@@ -86,7 +86,7 @@ const REMOVED_COMMANDS = {
   monitor: "Read task state with `workkeel status` and `workkeel task show|summary|metrics`.",
   workspace: "Run `workkeel status` in each project. Workkeel does not read or change existing workspace state directories.",
   workflow: "Run each step in your agent host and record it with the task lifecycle (`workkeel task claim|handoff|review|close`). Workkeel does not read or change existing workflow records.",
-  headroom: "Read tool output directly. Execution policies still accept the `headroom` key for compatibility. Workkeel no longer compresses tool output."
+  headroom: "Read tool output directly. Workkeel no longer compresses tool output. Execution policies do not need the `headroom` key; an old `headroom` key with mode `off` or `lossless` is still accepted and has no effect."
 };
 function removedCommand(command) {
   console.error(JSON.stringify({ schema_version: "workkeel.operation-error/v1", code: "command-removed",

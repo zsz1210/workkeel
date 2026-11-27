@@ -34,8 +34,10 @@ reference usage may change or be removed in a minor release.
 
 Workkeel 2.0.0 removes `workkeel monitor`, `workkeel workspace`, `workkeel workflow`
 and `workkeel headroom`. Each removed command exits with status 1 and prints a
-`command-removed` error that names the replacement. Execution policies still
-accept the `headroom` key, so existing policy files stay valid.
+`command-removed` error that names the replacement. Execution policies no longer
+need the `headroom` key. Existing policy files that contain
+`headroom: { "mode": "off" | "lossless" }` stay valid. A missing key means `off`,
+and `lossless` has no effect.
 
 ## Never guaranteed
 

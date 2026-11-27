@@ -9,8 +9,9 @@ Workkeel uses original explanatory diagrams:
   with optional parts in dashed boxes.
 - `workkeel-architecture.svg` and `workkeel-architecture-mobile.svg`: retained
   four-layer diagrams, still referenced by package checks and existing tests.
-- `workkeel-flow.html`: self-contained, offline state animation; play, pause and
-  step through native execution, approval, rework, pause, block or cancellation.
+- `workkeel-flow.html`: self-contained, offline state animation of the task
+  lifecycle (`intake` → `build` → `test` → `release_gate` → `done`); play, pause
+  and step through native execution, review and handoff, rework or cancellation.
   English and Traditional Chinese labels are included. This is a simulation,
   not a monitor; it never reads task data, contacts a service or calls a model.
 

@@ -7,6 +7,18 @@ repository migration does not republish old tags, archives or npm versions.
 
 ## Unreleased changes
 
+### Changes
+
+- Execution policies no longer need the `headroom` key. Old policy files that
+  contain `headroom: { "mode": "off" | "lossless" }` stay valid. A missing key
+  means `off`. `lossless` has no effect, and the Codex runtime no longer
+  rejects it or tells you to use Headroom. Goal runs no longer add the key.
+  This resolves the 2.0.0 known issue about the required `headroom` key.
+- Documentation: the offline explorer `docs/assets/workkeel-flow.html` no
+  longer shows the removed graph runner. It now steps through the native task
+  lifecycle: claim, handoff, review, rework, acceptance and cancellation. This
+  resolves the 2.0.0 known issue about the explorer.
+
 ## 2.1.0
 
 Released 2026-11-27. This release has no breaking changes.

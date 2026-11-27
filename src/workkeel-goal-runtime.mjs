@@ -72,7 +72,7 @@ function effective(ctx){
   contract.environment.external_actions=[];
   contract.execution.runtime={kind:'adapter',adapter_id:'codex-app-server',required_features:['filesystem-sandbox','network-disabled','fixed-model','resume','cancel']};
   contract.execution.model_connection={kind:'codex-subscription',model:ctx.input.model.model,effort:ctx.input.model.reasoning};
-  return {contract,access:read?'read':'write',selection:{connection:contract.execution.model_connection,runtime_selection:ctx.input.model},policy:{headroom:{mode:'off'},limits:{timeout_ms:duration(ctx),max_cost_usd:null}}};
+  return {contract,access:read?'read':'write',selection:{connection:contract.execution.model_connection,runtime_selection:ctx.input.model},policy:{limits:{timeout_ms:duration(ctx),max_cost_usd:null}}};
 }
 async function processResult(command,args,{cwd,signal,timeout_ms,env=environment()}){
   return new Promise((resolve,reject)=>{

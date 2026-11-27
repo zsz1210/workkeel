@@ -196,8 +196,18 @@ test("unqualified hosts and unsupported conditions fail before connecting", asyn
   const runtime = createCodexRuntime({ assertCompatible: async () => { throw new Error("Unqualified host tools"); }, connect: () => { connections++; } });
   await assert.rejects(runtime.start(c), /Unqualified/);
   c.policy.limits.max_cost_usd = 1; await assert.rejects(runtime.start(c), /financial cap/);
-  c.policy.limits.max_cost_usd = null; c.policy.headroom.mode = "lossless";
-  await assert.rejects(runtime.start(c), /cannot be intercepted/); assert.equal(connections, 0);
+  assert.equal(connections, 0);
+});
+
+test("legacy headroom modes and a missing headroom key do not block Codex", async t => {
+  for (const headroom of [{ mode: "lossless" }, { mode: "off" }, undefined]) {
+    const c = await context(t);
+    if (headroom === undefined) delete c.policy.headroom; else c.policy.headroom = headroom;
+    let checked = 0;
+    const runtime = createCodexRuntime({ assertCompatible: async () => { checked++; throw new Error("Host check reached"); }, connect: () => { throw new Error("Unexpected connect"); } });
+    await assert.rejects(runtime.start(c), /Host check reached/);
+    assert.equal(checked, 1);
+  }
 });
 
 test("trusted embedding can assign checks without changing task authority or sandbox", async t => {

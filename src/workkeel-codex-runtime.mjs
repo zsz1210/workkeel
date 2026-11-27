@@ -108,7 +108,6 @@ export function createCodexRuntime(host, options = {}) {
     if (contract.execution.runtime.adapter_id !== "codex-app-server") throw new Error("Contract does not select the Codex adapter");
     if (contract.environment.data.model_access !== "approved-connection") throw new Error("Model data access must be explicitly approved");
     if (contract.environment.external_actions.length) throw new Error("Codex v1 adapter does not support external actions");
-    if (policy.headroom.mode !== "off") throw new Error("Codex native tool output cannot be intercepted by this adapter; use Headroom through a host-owned tool integration");
     if (policy.limits.max_cost_usd !== null) throw new Error("Codex adapter cannot enforce a financial cap; use a qualified hard-budget host adapter");
     context.signal?.throwIfAborted();
     await codexPermissionsForContract(context.target, contract, { productAccess });

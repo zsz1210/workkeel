@@ -33,12 +33,17 @@ test("committed explanatory diagrams match their dependency-free source", async 
   }
 });
 
-test("offline flow explorer declares isolation and preserves distinct task and run states", async () => {
+test("offline flow explorer declares isolation and simulates the current native task lifecycle", async () => {
   const html = await fs.readFile(new URL("../docs/assets/workkeel-flow.html", import.meta.url), "utf8");
   assert.match(html, /connect-src 'none'/);
   assert.doesNotMatch(html, /\b(?:fetch|XMLHttpRequest|WebSocket|EventSource)\s*\(|<script[^>]+src=/);
   for (const state of ["intake", "build", "test", "release_gate", "done"]) assert.ok(html.includes(`data-state="${state}"`));
-  for (const state of ["created", "running", "awaiting-approval", "paused", "blocked", "completed", "cancelled", "rejected"]) assert.ok(html.includes(`'${state}'`));
+  for (const scenario of ["native", "rework", "cancelled"]) assert.ok(html.includes(`<option value="${scenario}"`), scenario);
+  for (const command of ["task new", "task claim", "task handoff", "task review", "task rework", "task close", "task cancel"]) assert.ok(html.includes(`'${command}'`), command);
+  for (const node of ["claim", "work", "handoff"]) assert.ok(html.includes(`data-node="${node}"`), node);
+  // The graph runner was removed in 2.0.0 and must not be presented as current behavior.
+  assert.doesNotMatch(html, /graph|Luna|\bSol\b|awaiting-approval|checkpoint|run-state/i);
+  assert.match(html, /data-zh="[^"]*[\u4e00-\u9fff]/);
   assert.match(html, /prefers-reduced-motion/);
   assert.match(html, /aria-live="polite"/);
 });

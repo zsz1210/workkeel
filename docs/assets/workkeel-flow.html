@@ -18,13 +18,9 @@
   <p class="intro" data-en="An explanatory simulation. No real tasks, model calls, network access or telemetry. Nothing starts automatically." data-zh="這是流程示範，不是即時監控；不讀取任務、不呼叫模型、不連網，也不會自動播放。">An explanatory simulation. No real tasks, model calls, network access or telemetry. Nothing starts automatically.</p>
   <div class="toolbar">
     <label><span data-en="Scenario" data-zh="情境">Scenario</span><select id="scenario" aria-label="Scenario">
-      <option value="graph" data-en="Graph + approval → accepted" data-zh="Graph → 等待核准 → 驗收">Graph + approval → accepted</option>
-      <option value="native" data-en="Default: native coding agent" data-zh="預設：使用原生 Coding Agent">Default: native coding agent</option>
+      <option value="native" data-en="Default: native coding agent → accepted" data-zh="預設：原生 Coding Agent → 驗收">Default: native coding agent → accepted</option>
       <option value="rework" data-en="Review fails → rework" data-zh="審查失敗 → 保留證據 → 返工">Review fails → rework</option>
-      <option value="blocked" data-en="Execution blocked" data-zh="執行受阻 → 等待釐清">Execution blocked</option>
-      <option value="paused" data-en="Execution paused" data-zh="執行暫停 → 保留檢查點">Execution paused</option>
-      <option value="rejected" data-en="Approval rejected" data-zh="拒絕執行核准">Approval rejected</option>
-      <option value="cancelled" data-en="Run cancelled (task stays open)" data-zh="中止執行（不等於取消任務）">Run cancelled (task stays open)</option>
+      <option value="cancelled" data-en="Task cancelled" data-zh="取消任務">Task cancelled</option>
     </select></label>
     <button id="play" type="button">Play</button><button id="previous" type="button">Previous</button><button id="next" type="button">Next</button>
     <label class="language"><span data-en="Language" data-zh="語言">Language</span><select id="language" aria-label="Language"><option value="en">English</option><option value="zh">繁體中文</option></select></label>
@@ -39,45 +35,43 @@
   </ol></div>
   <div class="detail" role="status" aria-live="polite"><p id="caption"></p><span id="frame"></span></div>
   <section class="execution" aria-labelledby="execution-heading">
-    <div class="section-head" style="margin-top:0"><h2 id="execution-heading" data-en="2 · Optional graph — runs inside build" data-zh="2 · 選配 Graph：在 build 內執行">2 · Optional graph — runs inside build</h2><span class="badge" id="run-state">not-started</span></div>
+    <div class="section-head" style="margin-top:0"><h2 id="execution-heading" data-en="2 · Commands — what moves the task" data-zh="2 · 指令：推動任務狀態的動作">2 · Commands — what moves the task</h2><span class="badge" id="command">task new</span></div>
     <div class="nodes">
-      <div class="node" data-node="inspect"><strong data-en="Inspect" data-zh="檢查問題">Inspect</strong><span>Luna · example policy</span></div>
-      <div class="node" data-node="approve"><strong data-en="Approval" data-zh="等待核准">Approval</strong><span data-en="Human-in-the-loop" data-zh="Human-in-the-loop">Human-in-the-loop</span></div>
-      <div class="node" data-node="implement"><strong data-en="Implement + verify" data-zh="實作與驗證">Implement + verify</strong><span>Sol · example policy</span></div>
+      <div class="node" data-node="claim"><strong data-en="Claim" data-zh="認領">Claim</strong><span>task claim</span></div>
+      <div class="node" data-node="work"><strong data-en="Implement + check" data-zh="實作與檢查">Implement + check</strong><span data-en="Your native coding agent" data-zh="你自己的 Coding Agent">Your native coding agent</span></div>
+      <div class="node" data-node="handoff"><strong data-en="Handoff" data-zh="交接">Handoff</strong><span>task handoff</span></div>
     </div>
-    <p class="legend" data-en="Luna and Sol are examples, not universal defaults. Graph states do not advance the task lifecycle automatically." data-zh="Luna、Sol 是範例政策，不是全域預設。Graph 的執行狀態不會自動推進任務驗收。">Luna and Sol are examples, not universal defaults. Graph states do not advance the task lifecycle automatically.</p>
+    <p class="legend" data-en="Workkeel records claims, candidates, reviews and acceptance. Your coding agent does the work; Workkeel does not pick a model or run it for you." data-zh="Workkeel 記錄認領、候選版本、審查與驗收；實作由你的 Coding Agent 負責，Workkeel 不替你選模型，也不替你執行 Agent。">Workkeel records claims, candidates, reviews and acceptance. Your coding agent does the work; Workkeel does not pick a model or run it for you.</p>
   </section>
-  <p class="principle" data-en="Core use needs no graph or always-on service. Review failure returns to intake with the previous evidence preserved. Missing telemetry is unknown, never zero." data-zh="基本使用不需要 Graph 或常駐服務。審查失敗會保留證據並回到 intake。觀測不到的數值是未知，不是零。">Core use needs no graph or always-on service. Review failure returns to intake with the previous evidence preserved. Missing telemetry is unknown, never zero.</p>
+  <p class="principle" data-en="Core use needs no always-on service. A failed review keeps its candidate and evidence; rework returns the same contract to intake. Missing telemetry is unknown, never zero." data-zh="基本使用不需要常駐服務。審查失敗會保留候選版本與證據；返工時沿用同一份任務約定回到 intake。觀測不到的數值是未知，不是零。">Core use needs no always-on service. A failed review keeps its candidate and evidence; rework returns the same contract to intake. Missing telemetry is unknown, never zero.</p>
   <noscript>This simulation requires local JavaScript. Use the adjacent static workflow SVG for the complete task path.</noscript>
 </main>
 <script>
 (() => {
   const root = document.getElementById('workkeel-explorer');
   const get = id => root.querySelector('#' + id);
-  const f = (task,run,node,en,zh) => ({task,run,node,en,zh});
-  const start = f('intake','not-started',null,'Agree on the goal, allowed environment and acceptance criteria.','先確認目標、允許的環境與驗收條件。');
-  const claim = f('build','created',null,'A matching claim starts implementation. The optional runner is created.','認領工作後進入實作；選配執行器建立本輪紀錄。');
-  const inspect = f('build','running','inspect','The policy chooses Luna for this inspection node.','政策把這個檢查步驟交給 Luna。');
-  const approve = f('build','awaiting-approval','approve','Execution waits for a recorded approval; the task remains in build.','執行等待有紀錄的核准；任務仍在 build。');
-  const implement = f('build','running','implement','After approval, Sol implements within the same task boundaries.','核准後由 Sol 實作；任務權限不會擴大。');
-  const completed = f('build','completed',null,'The graph completed. The task is not reviewed or accepted yet.','Graph 已跑完，但任務尚未經過審查與驗收。');
-  const review = f('test','completed',null,'Handoff pins an exact candidate. Review uses that revision and its evidence.','交接綁定確切候選版本，依這個版本與證據進行審查。');
-  const accept = f('release_gate','completed',null,'The required review passed; check acceptance and approval records.','必要審查通過，再確認驗收條件與核准紀錄。');
-  const done = f('done','completed',null,'Accepted and recorded. This does not publish or deploy the change.','成果已驗收並保存；不代表已發布或部署。');
+  const f = (task,command,node,en,zh) => ({task,command,node,en,zh});
+  const start = f('intake','task new',null,'Agree on the goal, allowed write paths and acceptance criteria. The task starts in intake.','先確認目標、允許寫入的路徑與驗收條件；任務從 intake 開始。');
+  const claim = f('build','task claim','claim','A claim records who is working. Only the claimed actor continues, within the approved paths.','認領後記下由誰負責；只有認領者能在核准的路徑內繼續工作。');
+  const work = f('build','task claim','work','Your own coding agent edits and runs checks under the task contract. Workkeel does not choose the model.','你自己的 Coding Agent 依任務約定修改並執行檢查；Workkeel 不替你選模型。');
+  const handoff = f('test','task handoff','handoff','Handoff pins the exact candidate revision and its evidence. The task moves to test.','交接綁定確切的候選版本與證據，任務進入 test。');
+  const pass = f('release_gate','task review',null,'A different Agent reviews that exact candidate and records pass. The task waits for acceptance.','由另一個 Agent 審查這個確切版本並記錄通過；任務等待驗收。');
+  const done = f('done','task close',null,'Acceptance and a rollback note are recorded. This does not publish or deploy the change.','記錄驗收與回復方式；不代表已發布或部署。');
   const scenarios = {
-    graph: [start,claim,inspect,approve,implement,completed,review,accept,done],
-    native: [start,f('build','not-used',null,'Your native coding agent works under the task contract. No graph or model routing.','既有 Coding Agent 按任務契約工作；不啟用 Graph 或自動選模。'), ...[review,accept,done].map(s => ({...s,run:'not-used'}))],
-    rework: [start,claim,inspect,approve,implement,completed,review,f('intake','completed',null,'Review failed. Preserve this candidate and its evidence; prepare a same-scope claim.','審查未通過，保留失敗版本與證據；同一範圍重新認領。'),f('build','not-used',null,'A new claim starts the correction with a native agent. Previous run history stays intact.','重新認領後由原生 Agent 修正；前次執行紀錄完整保留。'),...[review,accept,done].map(s => ({...s,run:'not-used'}))],
-    blocked: [start,claim,inspect,f('build','blocked','inspect','A refusal or uncertain effect stops dispatch. Inspect evidence before continuing.','拒絕或不確定的執行效果會停止派工；先查證據，不盲目重跑。')],
-    paused: [start,claim,inspect,f('build','paused',null,'Execution has remaining work and a checkpoint. Resume only after validating current authority.','還有工作未完成，保留檢查點；續跑前重新確認授權。')],
-    rejected: [start,claim,inspect,approve,f('build','rejected','approve','Approval was declined. This run is terminal; the task is not automatically cancelled.','核准被拒絕，這次執行結束；任務不會被自動取消。')],
-    cancelled: [start,claim,inspect,f('build','cancelled',null,'Cancellation stops the run after cleanup. The task remains open; uncertain cleanup is blocked instead.','清理完成後中止執行；任務仍未結案。若清理無法確認，則記為 blocked。')]
+    native: [start,claim,work,handoff,pass,done],
+    rework: [start,claim,work,handoff,
+      f('test','task review',null,'Review records fail with findings. The task stays in test; the candidate and evidence are kept.','審查記錄未通過與發現的問題；任務停在 test，候選版本與證據都保留。'),
+      f('intake','task rework',null,'Rework returns the same approved contract to intake. Earlier attempts and reviews stay in history; the risk tier limits the rounds.','返工沿用同一份核准約定回到 intake；先前的嘗試與審查留在歷史中，返工輪數受風險等級限制。'),
+      f('build','task claim','work','A new claim starts the correction within the same scope.','重新認領後，在同一範圍內修正。'),
+      f('test','task handoff','handoff','Handoff pins the corrected candidate as a new revision for review.','交接把修正後的版本綁定為新的候選版本，再送審。'),
+      pass,done],
+    cancelled: [start,claim,work,f('cancelled','task cancel',null,'Cancelling ends the task and releases the claim. Its history and evidence are preserved; nothing is deleted.','取消會結束任務並釋放認領；歷史與證據都保留，不會刪除任何東西。')]
   };
   let index = 0, timer = null, language = location.hash === '#zh' ? 'zh' : 'en';
   const frames = () => scenarios[get('scenario').value];
   function stop(){clearInterval(timer);timer=null;}
   function moveToken(){
-    const active=root.querySelector('.state.active');if(!active)return;
+    const active=root.querySelector('.state.active');get('token').style.visibility=active?'visible':'hidden';if(!active)return;
     const box=active.getBoundingClientRect(), track=get('track').getBoundingClientRect();
     const mobile=matchMedia('(max-width:640px)').matches;
     get('token').style.transform='translate('+(mobile?box.left-track.left-19:box.left-track.left+box.width/2-7)+'px,'+(mobile?box.top-track.top+box.height/2-7:box.top-track.top-18)+'px)';
@@ -90,11 +84,10 @@
     get('play').setAttribute('aria-pressed',String(Boolean(timer)));
     get('previous').textContent=language==='zh'?'上一步':'Previous';get('next').textContent=language==='zh'?'下一步':'Next';
     get('previous').disabled=index===0;get('next').disabled=index===list.length-1;
-    get('task-state').textContent=current.task;get('run-state').textContent=current.run;
+    get('task-state').textContent=current.task;get('command').textContent=current.command;
     get('caption').textContent=current[language];get('frame').textContent=(language==='zh'?'示範畫面 ':'Illustration frame ')+(index+1)+' / '+list.length;
     root.querySelectorAll('.state').forEach(el=>{const active=el.dataset.state===current.task;el.classList.toggle('active',active);el.classList.toggle('visited',list.slice(0,index).some(s=>s.task===el.dataset.state));if(active)el.setAttribute('aria-current','step');else el.removeAttribute('aria-current');});
     root.querySelectorAll('.node').forEach(el=>el.classList.toggle('active',el.dataset.node===current.node));
-    root.querySelector('.nodes').hidden=current.run==='not-used';
     requestAnimationFrame(moveToken);
   }
   get('scenario').addEventListener('change',()=>{stop();index=0;render();});

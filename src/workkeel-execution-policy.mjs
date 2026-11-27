@@ -17,7 +17,7 @@ function identifier(value) {
   if (typeof value !== "string" || !EXECUTION_ID.test(value) || ["constructor", "prototype"].includes(value)) throw new Error("Invalid execution identifier");
 }
 export function validateExecutionPolicy(policy) {
-  exactKeys(policy, ["schema_version", "models", "default_model", "rules", "limits", "headroom"], ["fallbacks", "model_policy", "model_contexts"]);
+  exactKeys(policy, ["schema_version", "models", "default_model", "rules", "limits"], ["fallbacks", "model_policy", "model_contexts", "headroom"]);
   if (policy.model_policy !== undefined) validateModelPolicyPin(policy.model_policy, {bridge: true});
   if (policy.model_contexts !== undefined) {
     if (!Array.isArray(policy.model_contexts) || policy.model_contexts.length > 100) throw Error('Invalid workflow model contexts');
@@ -72,8 +72,11 @@ export function validateExecutionPolicy(policy) {
   boundedInteger(policy.limits.parallelism, 1, 16, "parallelism");
   boundedInteger(policy.limits.timeout_ms, 1, 86400000, "timeout");
   if (policy.limits.max_cost_usd !== null && (!Number.isFinite(policy.limits.max_cost_usd) || policy.limits.max_cost_usd <= 0)) throw new Error("Invalid cost limit");
-  exactKeys(policy.headroom, ["mode"]);
-  if (!["off", "lossless"].includes(policy.headroom.mode)) throw new Error("Unsupported Headroom policy; lossy compression requires separate approval");
+  // Legacy compatibility key: optional, validated when present, no runtime effect.
+  if (policy.headroom !== undefined) {
+    exactKeys(policy.headroom, ["mode"]);
+    if (!["off", "lossless"].includes(policy.headroom.mode)) throw new Error("Unsupported headroom mode; only off or lossless is accepted for compatibility");
+  }
   return policy;
 }
 
