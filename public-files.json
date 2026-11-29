@@ -754,7 +754,15 @@
     "test/workkeel-workspace.test.mjs",
     "tsconfig.json",
     "docs/operations/workkeel-usage.md",
-    "test/fixtures/workkeel-task-fixture.mjs"
+    "test/fixtures/workkeel-task-fixture.mjs",
+    "cmd/workkeel/main.go",
+    "cmd/workkeel/main_test.go",
+    "cmd/workkeel/testdata/script/delegate.txtar",
+    "cmd/workkeel/testdata/script/native.txtar",
+    "go.mod",
+    "go.sum",
+    "internal/cli/cli.go",
+    "internal/cli/delegate.go"
   ],
   "historical_files": [
     {

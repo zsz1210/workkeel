@@ -1,0 +1,36 @@
+# help and version are answered by the Go entry itself and match Node.
+
+exec node $NODE_ENTRY help
+cp stdout node-help.txt
+exec node $NODE_ENTRY version
+cp stdout node-version.txt
+
+# Point delegation at nothing: a native command must not need Node.
+env WORKKEEL_NODE_ENTRY=$WORK/missing.mjs
+env WORKKEEL_NODE=$WORK/missing-node
+
+exec workkeel
+cmp stdout node-help.txt
+! stderr .
+
+exec workkeel help
+cmp stdout node-help.txt
+! stderr .
+
+exec workkeel --help
+cmp stdout node-help.txt
+
+exec workkeel -h
+cmp stdout node-help.txt
+
+# Node routes on the first argument only, so this is help, not version.
+exec workkeel -h version
+cmp stdout node-help.txt
+
+exec workkeel version
+cmp stdout node-version.txt
+stdout '^2\.1\.0\n$'
+! stderr .
+
+exec workkeel --version
+cmp stdout node-version.txt
