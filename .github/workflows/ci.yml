@@ -47,12 +47,31 @@ jobs:
         run: |
           npm run verify
           npm run check:source-checkout
+      - id: setup-go
+        name: Set up Go from go.mod
+        if: ${{ always() && steps.install.outcome == 'success' }}
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - id: go-test
+        name: Go entry — go test and Node contract comparison
+        if: ${{ always() && steps.setup-go.outcome == 'success' }}
+        run: go test ./...
+      - id: go-lint
+        name: Go entry — golangci-lint
+        if: ${{ always() && steps.setup-go.outcome == 'success' }}
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
       - name: Report verification results
         if: ${{ always() }}
         env:
           INSTALL_OUTCOME: ${{ steps.install.outcome }}
           DOCTOR_OUTCOME: ${{ steps.doctor.outcome }}
           VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+          GO_TEST_OUTCOME: ${{ steps.go-test.outcome }}
+          GO_LINT_OUTCOME: ${{ steps.go-lint.outcome }}
         run: |
           {
             echo "### CI verification"
@@ -61,6 +80,8 @@ jobs:
             echo "- Dependency install: \`$INSTALL_OUTCOME\`"
             echo "- Clean-clone entrypoint and publication boundary: \`$DOCTOR_OUTCOME\`"
             echo "- npm run verify: \`$VERIFY_OUTCOME\`"
+            echo "- go test: \`$GO_TEST_OUTCOME\`"
+            echo "- golangci-lint: \`$GO_LINT_OUTCOME\`"
             echo
             echo "Release publishing reruns verification. Browser verification remains local."
           } >> "$GITHUB_STEP_SUMMARY"
@@ -70,6 +91,8 @@ jobs:
           INSTALL_OUTCOME: ${{ steps.install.outcome }}
           DOCTOR_OUTCOME: ${{ steps.doctor.outcome }}
           VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+          GO_TEST_OUTCOME: ${{ steps.go-test.outcome }}
+          GO_LINT_OUTCOME: ${{ steps.go-lint.outcome }}
         run: |
           failed=0
           require_success() {
@@ -81,4 +104,6 @@ jobs:
           require_success "Dependency install" "$INSTALL_OUTCOME"
           require_success "Clean-clone entrypoint and publication boundary" "$DOCTOR_OUTCOME"
           require_success "Verification" "$VERIFY_OUTCOME"
+          require_success "Go test" "$GO_TEST_OUTCOME"
+          require_success "golangci-lint" "$GO_LINT_OUTCOME"
           exit "$failed"

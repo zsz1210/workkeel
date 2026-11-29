@@ -64,7 +64,7 @@ test("CI is one bounded Node.js 24 gate requiring verify and the publication che
   assert.match(workflow, /cancel-in-progress: true/);
   assert.match(workflow, /^permissions:\n  contents: read$/m);
 
-  const actionReferences = [...workflow.matchAll(/^\s+- uses: ([^\s#]+)/gm)].map((match) => match[1]);
+  const actionReferences = [...workflow.matchAll(/^\s+(?:- )?uses: ([^\s#]+)/gm)].map((match) => match[1]);
   assert.ok(actionReferences.length > 0);
   for (const reference of actionReferences) {
     assert.match(reference, /^[^@]+@[a-f0-9]{40}$/, reference);
@@ -75,8 +75,15 @@ test("CI is one bounded Node.js 24 gate requiring verify and the publication che
   assert.match(workflowStep(workflow, "doctor"), /node \.\/bin\/workkeel\.mjs start \./);
   assert.match(workflowStep(workflow, "doctor"), /npm run check:public-history/);
   assert.doesNotMatch(workflowStep(workflow, "doctor"), /workkeelw\.mjs/, "A clean source clone has no initialized local launcher");
-  for (const id of ["install", "doctor", "verify"]) {
+  for (const id of ["install", "doctor", "verify", "setup-go", "go-test", "go-lint"]) {
     assert.match(workflowStep(workflow, id), /if:.*always\(\)/, id);
+  }
+  assert.match(workflowStep(workflow, "setup-go"), /uses: actions\/setup-go@[a-f0-9]{40}/);
+  assert.match(workflowStep(workflow, "setup-go"), /go-version-file: go\.mod/);
+  assert.match(workflowStep(workflow, "go-test"), /run: go test \.\/\.\.\.$/);
+  assert.match(workflowStep(workflow, "go-lint"), /uses: golangci\/golangci-lint-action@[a-f0-9]{40}/);
+  for (const id of ["go-test", "go-lint"]) {
+    assert.match(workflow, new RegExp(`steps\\.${id}\\.outcome`), id);
   }
 });
 
