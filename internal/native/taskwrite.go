@@ -869,7 +869,12 @@ func assertNoLoopRun(target string) error {
 		return err
 	}
 	_, err = withProjectMutationLock(filepath.Join(loop, ".ai-org/loop"), func() (bool, error) {
-		_, err := readTaskFile(target, ".ai-org/loop/run.json", false)
+		// readStable in src/workkeel-loop-run.mjs: an atomic replacement can
+		// race the final inode check, so that one observation is retried twice.
+		err := readStable(func() error {
+			_, err := readTaskFile(target, ".ai-org/loop/run.json", false)
+			return err
+		})
 		if err == nil {
 			return false, needNode("loop run ledger")
 		}
@@ -878,6 +883,17 @@ func assertNoLoopRun(target string) error {
 		}
 		return false, err
 	})
+	return err
+}
+
+// readStable is readStable in src/workkeel-loop-run.mjs: a read that fails
+// with "Contract input changed while reading" (an atomic replacement racing
+// the final inode check) is tried again, at most twice.
+func readStable(read func() error) error {
+	err := read()
+	for attempt := 0; err != nil && err.Error() == "Contract input changed while reading" && attempt < 2; attempt++ {
+		err = read()
+	}
 	return err
 }
 
