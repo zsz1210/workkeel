@@ -1,0 +1,136 @@
+package jsv
+
+import (
+	"encoding/json"
+	"math"
+	"os/exec"
+	"strings"
+	"testing"
+)
+
+// node runs a JavaScript snippet that reads JSON input on stdin and returns
+// its stdout. These tests compare with Node itself, the specification.
+func node(t *testing.T, script string, input any) string {
+	t.Helper()
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Fatalf("these tests compare with Node and need node on PATH: %v", err)
+	}
+	data, err := json.Marshal(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command("node", "--input-type=module", "-e", "import fs from 'node:fs';\nconst input = JSON.parse(fs.readFileSync(0, 'utf8'));\n"+script)
+	cmd.Stdin = strings.NewReader(string(data))
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("node: %v", err)
+	}
+	return string(out)
+}
+
+func TestNumberStringMatchesNode(t *testing.T) {
+	values := []float64{0, 1, -1, 0.1, 0.2 + 0.1, 2.0 / 3, 13.0 / 3, 18, 4.5, 1e21, 1e20, 123456789012345680000, 1e-6, 1e-7,
+		1.5e-10, 123e-20, 1e300, 5e-324, math.MaxFloat64, -0.000001, 9007199254740993, 0.000123, 1234.5678, 1e100, 2e-7}
+	texts := make([]string, len(values))
+	for i, v := range values {
+		texts[i] = NumberString(v)
+	}
+	// JSON cannot carry every double exactly as text; send the bit patterns.
+	bits := make([]string, len(values))
+	for i, v := range values {
+		bits[i] = "0x" + hex64(math.Float64bits(v))
+	}
+	got := node(t, `const view = new DataView(new ArrayBuffer(8));
+process.stdout.write(JSON.stringify(input.map(b => { view.setBigUint64(0, BigInt(b)); return String(view.getFloat64(0)); })));`, bits)
+	var want []string
+	if err := json.Unmarshal([]byte(got), &want); err != nil {
+		t.Fatal(err)
+	}
+	for i := range values {
+		if texts[i] != want[i] {
+			t.Errorf("NumberString(%v) = %q, Node %q", values[i], texts[i], want[i])
+		}
+	}
+}
+
+func hex64(u uint64) string {
+	const digits = "0123456789abcdef"
+	var b [16]byte
+	for i := 15; i >= 0; i-- {
+		b[i] = digits[u&0xF]
+		u >>= 4
+	}
+	return string(b[:])
+}
+
+func TestParseAndStringifyMatchNode(t *testing.T) {
+	texts := []string{
+		`{"b":1,"a":[],"c":{},"2":"x","10":"y","1":"z","d":{"e":[1,2,{"f":null}]}}`,
+		`{"dup":1,"other":2,"dup":3}`,
+		`"quote \" backslash \\ slash \/ controls \b\f\n\r\t \u0001 \u001f del \u007f"`,
+		`"lone \ud800 high, lone \udc00 low, pair \ud83d\ude00, raw 😀 é \u2028 \u2029 <&>"`,
+		`[1.0, -0, 1e400, -1e400, 1E2, 0.5e-3, 123456789012345678901234567890]`,
+		`{"4294967295":"not an index","4294967294":"index","01":"named","-1":"named"}`,
+		" \t\r\n [ true , false , null ] \n",
+		`{}`, `[]`, `""`, `0`,
+	}
+	invalid := []string{`{"a":1,}`, `[1,]`, `01`, `1.`, `.5`, `+1`, `'x'`, `{"a" 1}`, "\"tab\tinside\"", `"\x"`, `"\u12"`, `NaN`, `[1] 2`, ``, `tru`}
+	var gotValid []string
+	for _, text := range texts {
+		v, err := Parse(text)
+		if err != nil {
+			t.Fatalf("Parse(%q): %v", text, err)
+		}
+		gotValid = append(gotValid, Stringify(v)+"\n"+Compact(v))
+	}
+	var gotInvalid []bool
+	for _, text := range invalid {
+		_, err := Parse(text)
+		gotInvalid = append(gotInvalid, err != nil)
+	}
+	out := node(t, `const valid = input.valid.map(t => { const v = JSON.parse(t); return JSON.stringify(v, null, 2) + "\n" + JSON.stringify(v); });
+const invalid = input.invalid.map(t => { try { JSON.parse(t); return false; } catch { return true; } });
+process.stdout.write(JSON.stringify({ valid, invalid }));`, map[string]any{"valid": texts, "invalid": invalid})
+	var want struct {
+		Valid   []string `json:"valid"`
+		Invalid []bool   `json:"invalid"`
+	}
+	if err := json.Unmarshal([]byte(out), &want); err != nil {
+		t.Fatal(err)
+	}
+	for i := range texts {
+		if gotValid[i] != want.Valid[i] {
+			t.Errorf("round trip of %q:\n go:   %q\n node: %q", texts[i], gotValid[i], want.Valid[i])
+		}
+	}
+	for i := range invalid {
+		if gotInvalid[i] != want.Invalid[i] {
+			t.Errorf("Parse(%q) rejected=%v, Node rejected=%v", invalid[i], gotInvalid[i], want.Invalid[i])
+		}
+	}
+}
+
+func TestStringHelpersMatchNode(t *testing.T) {
+	inputs := []string{"  a b  ", "\u00a0\u2003x\u3000\ufeff", "\n\t", "", "😀é", "İSTANBUL ΟΔΟΣ Σ", "MiXeD"}
+	type result struct {
+		Trim   string `json:"trim"`
+		Len    int    `json:"len"`
+		Lower  string `json:"lower"`
+		Ns     bool   `json:"nonspace"`
+		Points int    `json:"points"`
+	}
+	var got []result
+	for _, s := range inputs {
+		got = append(got, result{Trim(s), Len(s), ToLower(s), HasNonSpace(s), CodePoints(s)})
+	}
+	out := node(t, `process.stdout.write(JSON.stringify(input.map(s => ({ trim: s.trim(), len: s.length, lower: s.toLowerCase(), nonspace: /\S/u.test(s), points: [...s].length }))));`, inputs)
+	var want []result
+	if err := json.Unmarshal([]byte(out), &want); err != nil {
+		t.Fatal(err)
+	}
+	for i := range inputs {
+		if got[i] != want[i] {
+			t.Errorf("%q: go %+v, node %+v", inputs[i], got[i], want[i])
+		}
+	}
+}

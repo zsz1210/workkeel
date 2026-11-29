@@ -1,7 +1,9 @@
 // Package cli is the Go entry for the workkeel command.
 //
-// Phase 1 of the Go rewrite is a strangler: help and version are answered
-// natively, and every other command is delegated unchanged to the Node
+// The Go rewrite is a strangler. help and version are answered here; the
+// read-only commands (start, status, doctor, stats, policy show and task
+// show|summary|metrics) run in package native; every other command, and the
+// few inputs package native leaves to Node, is delegated unchanged to the Node
 // implementation in bin/workkeel.mjs.
 package cli
 
@@ -10,6 +12,7 @@ import (
 	"io"
 
 	"github.com/spf13/cobra"
+	"github.com/zsz1210/workkeel/internal/native"
 )
 
 // Version is the product version. It must equal TEMPLATE_VERSION in
@@ -37,6 +40,9 @@ See docs/getting-started/workkeel.md.
 func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	command, ok := nativeCommand(args)
 	if !ok {
+		if code, handled := native.Run(args, stdout, stderr); handled {
+			return code
+		}
 		return delegate(args, stdin, stdout, stderr)
 	}
 	root := newRootCommand(stdout)
@@ -51,8 +57,9 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 }
 
 // nativeCommand mirrors the routing at the top of workkeelMain in
-// src/workkeel-cli.mjs: it looks only at the first argument (and at the
-// second for "help advanced"), and ignores the rest as Node does. Routing is
+// src/workkeel-cli.mjs for help and version: it looks only at the first
+// argument (and at the second for "help advanced"), and ignores the rest as
+// Node does. native.Run routes the read-only commands after parsing. Routing is
 // decided here rather than by cobra's own lookup, which skips leading flags
 // and would send "-h version" to version instead of help.
 func nativeCommand(args []string) (string, bool) {

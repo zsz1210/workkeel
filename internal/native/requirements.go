@@ -1,0 +1,212 @@
+package native
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/zsz1210/workkeel/internal/jsv"
+)
+
+// exactKeys is exactKeys in src/workkeel-execution-policy.mjs.
+func exactKeys(v jsv.Value, required, optional []string) error {
+	o := jsv.Obj(v)
+	if o == nil || !keysWithin(o, append(append([]string{}, required...), optional...), required) {
+		return plain("Missing or unknown execution fields")
+	}
+	return nil
+}
+
+func requirementsFail(message string) error { return plain("Requirements: " + message) }
+
+// boundedText is text() in src/workkeel-requirements.mjs.
+func boundedText(v jsv.Value, max int) bool {
+	s, ok := v.(string)
+	return ok && jsv.Trim(s) != "" && jsv.Len(s) <= max
+}
+
+var sha256Pattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
+
+func requirementRelative(v jsv.Value) bool {
+	s, ok := v.(string)
+	if !ok || jsv.Len(s) > 1024 || jsv.Trim(s) != s || s == "" || unsafePathChars.MatchString(s) || strings.HasPrefix(s, "/") {
+		return false
+	}
+	if s == "." {
+		return true
+	}
+	for _, part := range strings.Split(s, "/") {
+		if part == "" || part == "." || part == ".." {
+			return false
+		}
+	}
+	return true
+}
+
+func boundedList(v jsv.Value, max int) ([]jsv.Value, bool) {
+	items, ok := jsv.Arr(v)
+	return items, ok && len(items) > 0 && len(items) <= max
+}
+
+func stringValues(v jsv.Value) []string {
+	items, _ := jsv.Arr(v)
+	out := make([]string, 0, len(items))
+	for _, x := range items {
+		if s, ok := x.(string); ok {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// loadTaskRequirements is loadTaskRequirements in src/workkeel-requirements.mjs
+// with enforceCoverage true; it returns only whether the sources are valid.
+func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []string) error {
+	env := contract.Get("environment")
+	readPaths := stringValues(jsv.Get(env, "read_paths"))
+	writePaths := stringValues(jsv.Get(env, "write_paths"))
+	criteria, _ := jsv.Arr(jsv.Get(contract.Get("acceptance"), "criteria"))
+	var documents []string
+	ids := map[string]bool{}
+	sources := map[string]string{}
+	sourceBytes := 0
+	for _, ref := range stringValues(jsv.Get(jsv.Get(env, "data"), "policy_refs")) {
+		file, err := readTaskFile(target, ref, true)
+		if err != nil {
+			return err
+		}
+		doc, err := jsv.Parse(strings.TrimPrefix(file.content, "\uFEFF"))
+		if err != nil {
+			continue
+		}
+		version, ok := jsv.Get(doc, "schema_version").(string)
+		if !ok || !strings.HasPrefix(version, "workkeel.requirements/") {
+			continue
+		}
+		if version != "workkeel.requirements/v1" {
+			return requirementsFail("unsupported decision source version")
+		}
+		if err := exactKeys(doc, []string{"schema_version", "id", "requirements"}, nil); err != nil {
+			return err
+		}
+		reqs, ok := boundedList(jsv.Get(doc, "requirements"), 64)
+		if !isIdentifier96(jsv.Get(doc, "id")) || !ok {
+			return requirementsFail("invalid bounded decision source")
+		}
+		if len(documents) >= 8 {
+			return requirementsFail("too many decision sources")
+		}
+		local := map[string]*jsv.Object{}
+		var order []string
+		for _, r := range reqs {
+			if err := exactKeys(r, []string{"id", "criterion", "paths", "sources", "superseded_by", "visual"}, nil); err != nil {
+				return err
+			}
+			req := r.(*jsv.Object)
+			id, _ := req.Get("id").(string)
+			paths, pathsOK := boundedList(req.Get("paths"), 32)
+			srcs, srcsOK := boundedList(req.Get("sources"), 8)
+			bad := !isIdentifier96(req.Get("id")) || ids[id] || !boundedText(req.Get("criterion"), 8000) || !pathsOK
+			if !bad {
+				seen := map[string]bool{}
+				for _, p := range paths {
+					if !requirementRelative(p) {
+						bad = true
+						break
+					}
+					seen[p.(string)] = true
+				}
+				if !bad && len(seen) != len(paths) {
+					bad = true
+				}
+			}
+			_, visualBool := req.Get("visual").(bool)
+			if !bad && (!srcsOK || !visualBool || req.Get("superseded_by") != nil && !isIdentifier96(req.Get("superseded_by"))) {
+				bad = true
+			}
+			if bad {
+				return requirementsFail("invalid or duplicate requirement")
+			}
+			ids[id] = true
+			if _, ok := local[id]; !ok {
+				order = append(order, id)
+			}
+			local[id] = req
+			if len(ids) > 64 {
+				return requirementsFail("too many requirements")
+			}
+			sourcePaths := map[string]bool{}
+			for _, s := range srcs {
+				if err := exactKeys(s, []string{"path", "sha256", "quote"}, nil); err != nil {
+					return err
+				}
+				src := s.(*jsv.Object)
+				path, _ := src.Get("path").(string)
+				hash, hashOK := src.Get("sha256").(string)
+				if !requirementRelative(src.Get("path")) || path == "." || !hashOK || !sha256Pattern.MatchString(hash) ||
+					!boundedText(src.Get("quote"), 8000) || sourcePaths[path] {
+					return requirementsFail("invalid original source")
+				}
+				sourcePaths[path] = true
+				inScope := false
+				for _, root := range readPaths {
+					if under(path, root) {
+						inScope = true
+					}
+				}
+				if !inScope {
+					return requirementsFail("original source is outside task read scope")
+				}
+				actual, err := readTaskFile(target, path, true)
+				if err != nil {
+					return err
+				}
+				if _, ok := sources[path]; !ok {
+					sourceBytes += len(wellFormed(actual.content))
+				}
+				if sourceBytes > 1024*1024 {
+					return requirementsFail("original decision sources exceed 1 MiB; split the approved scope")
+				}
+				if actual.bytesDigest != hash || !strings.Contains(actual.content, src.Get("quote").(string)) {
+					return requirementsFail("original decision source changed or quote is missing")
+				}
+				if existing, ok := sources[path]; ok && existing != hash {
+					return requirementsFail("conflicting original source versions")
+				}
+				sources[path] = hash
+			}
+			applicable := false
+			if req.Get("superseded_by") == nil {
+				for _, p := range paths {
+					for _, root := range writePaths {
+						if under(p.(string), root) || under(root, p.(string)) {
+							applicable = true
+						}
+					}
+				}
+			}
+			if applicable && !valueIn(req.Get("criterion"), criteria) {
+				return requirementsFail("approved requirement omitted: " + id)
+			}
+		}
+		for _, id := range order {
+			seen := map[string]bool{id: true}
+			next := local[id].Get("superseded_by")
+			for next != nil {
+				n := next.(string)
+				target, ok := local[n]
+				if !ok || seen[n] {
+					return requirementsFail("supersession must resolve to an active decision in the same document")
+				}
+				seen[n] = true
+				next = target.Get("superseded_by")
+			}
+		}
+		documents = append(documents, ref)
+	}
+	for _, ref := range requiredRefs {
+		if !contains(documents, ref) {
+			return requirementsFail("required project decision source has no valid requirement bundle")
+		}
+	}
+	return nil
+}

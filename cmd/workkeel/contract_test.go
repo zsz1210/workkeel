@@ -37,10 +37,12 @@ import (
 // and runs the Go entry. The Go run's files, stdout and stderr stay in place,
 // so later script lines (stdout, cmp, the next contract step) see the Go result.
 //
-// Usage: [!] contract [-exit N] args...
+// Usage: [!] contract [-native] [-exit N] args...
 //
 // -exit N also requires that both runs exit with N. Without it, the runs only
-// have to agree with each other. With "!", the step passes only if the runs
+// have to agree with each other. -native points WORKKEEL_NODE_ENTRY and
+// WORKKEEL_NODE at nothing for the Go run, so a command the Go entry answers
+// itself is proven not to fall back to Node. With "!", the step passes only if the runs
 // differ, and writes the problems to $WORK/contract-diff.txt; negative scripts
 // use it to show that the harness catches a difference.
 //
@@ -48,6 +50,10 @@ import (
 // itself, so the snapshot cannot contain itself. $TMPDIR (set by testscript
 // inside $WORK) must not be inside it either.
 func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
+	native := false
+	if len(args) >= 1 && args[0] == "-native" {
+		native, args = true, args[1:]
+	}
 	want := -1
 	if len(args) >= 2 && args[0] == "-exit" {
 		n, err := strconv.Atoi(args[1])
@@ -57,7 +63,7 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 		want, args = n, args[2:]
 	}
 	if len(args) == 0 {
-		ts.Fatalf("usage: [!] contract [-exit N] args...")
+		ts.Fatalf("usage: [!] contract [-native] [-exit N] args...")
 	}
 
 	work := ts.Getenv("WORK")
@@ -91,6 +97,15 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 		}
 	}
 
+	if native {
+		entry, node := ts.Getenv("WORKKEEL_NODE_ENTRY"), ts.Getenv("WORKKEEL_NODE")
+		ts.Setenv("WORKKEEL_NODE_ENTRY", filepath.Join(work, "no-node-entry.mjs"))
+		ts.Setenv("WORKKEEL_NODE", filepath.Join(work, "no-node"))
+		defer func() {
+			ts.Setenv("WORKKEEL_NODE_ENTRY", entry)
+			ts.Setenv("WORKKEEL_NODE", node)
+		}()
+	}
 	goRun := runCaptured(ts, "workkeel", args)
 	goRun.files, err = readContractTree(dir)
 	ts.Check(err)

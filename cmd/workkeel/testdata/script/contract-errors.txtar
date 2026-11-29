@@ -1,0 +1,132 @@
+# Node-vs-Go contract for read commands on unusual or damaged projects: bad
+# targets, stray and backup files in the task store, a task record that no
+# longer matches its hashes, broken locks and a policy changed after approval.
+# Every step is a native read; see contract.txtar for the harness.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+
+mkdir project
+cd project
+exec git init -q -b main
+exec node $NODE_ENTRY init .
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+exec node $NODE_ENTRY task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+exec node $NODE_ENTRY task new . --goal 'Second' --acceptance 'Done' --write docs --id other-task --actor builder
+cp .ai-org/work-items/demo-task.json $WORK/demo-task.json
+now-env CUTOFF 1h
+
+# Targets that are missing or not directories.
+contract -native -exit 1 status $WORK/missing
+contract -native -exit 1 status workkeel.lock
+contract -native -exit 1 doctor workkeel.lock
+contract -native -exit 1 start workkeel.lock
+contract -native -exit 1 start $WORK/missing
+contract -native -exit 1 task show $WORK/missing --id demo-task
+contract -native -exit 1 task show . --id ../demo-task
+
+# On a case-insensitive volume, a working directory named in another letter
+# case is the same project (macOS only).
+[darwin] cd $WORK/PROJECT
+[darwin] contract -native -exit 0 status .
+[darwin] contract -native -exit 0 start .
+[darwin] contract -native -exit 0 doctor $WORK/Project
+cd $WORK/project
+
+# A backup copy in the task store: status stops, the weekly report skips it.
+cp $WORK/demo-task.json .ai-org/work-items/demo-task.json.bak
+contract -native -exit 1 status .
+contract -native -exit 1 doctor .
+contract -native -exit 1 stats .
+contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
+stdout '"rule": "backup-suffix"'
+rm .ai-org/work-items/demo-task.json.bak
+cp $WORK/demo-task.json .ai-org/work-items/notes.txt
+contract -native -exit 1 status .
+contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
+rm .ai-org/work-items/notes.txt
+
+# A record edited by hand: its hashes no longer match. Reads that isolate
+# errors report it; the others stop.
+exec node $WORK/tamper.mjs .ai-org/work-items/demo-task.json
+contract -native -exit 1 task show . --id demo-task
+contract -native -exit 1 task summary . --id demo-task
+contract -native -exit 1 task metrics . --id demo-task
+contract -native -exit 1 status .
+contract -native -exit 1 doctor .
+contract -native -exit 0 stats .
+stdout 'Task record unavailable'
+contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC
+contract -native -exit 3 stats . --report --cutoff $CUTOFF --timezone UTC --strict
+cp $WORK/not-json.txt .ai-org/work-items/demo-task.json
+contract -native -exit 1 task show . --id demo-task
+contract -native -exit 0 stats . --json
+cp $WORK/demo-task.json .ai-org/work-items/demo-task.json
+
+# The policy changed after approval: doctor reports each open task.
+cp workkeel.lock $WORK/workkeel.lock
+exec node $WORK/add-principal.mjs
+contract -native -exit 1 doctor .
+stdout 'Task policy changed after approval'
+contract -native -exit 0 task summary . --id demo-task
+stdout 'policy-changed'
+contract -native -exit 0 policy show .
+
+# Broken locks.
+cp $WORK/not-json.txt workkeel.lock
+contract -native -exit 1 status .
+contract -native -exit 1 start .
+contract -native -exit 1 policy show .
+cp $WORK/bad-schema.lock workkeel.lock
+contract -native -exit 1 status .
+contract -native -exit 1 doctor .
+cp $WORK/bad-policy.lock workkeel.lock
+contract -native -exit 1 policy show .
+# task show reads the record only; the lock is checked for its version.
+contract -native -exit 0 task show . --id demo-task
+cp $WORK/workkeel.lock workkeel.lock
+contract -native -exit 0 status .
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- not-json.txt --
+{ not json
+-- tamper.mjs --
+// Changes the goal of a task record without updating its hashes.
+import fs from "node:fs";
+const file = process.argv[2];
+const item = JSON.parse(fs.readFileSync(file, "utf8"));
+item.contract.goal = "Edited by hand";
+fs.writeFileSync(file, JSON.stringify(item, null, 2) + "\n");
+-- add-principal.mjs --
+// Adds a Principal to the project policy, as a policy update would.
+import fs from "node:fs";
+const lock = JSON.parse(fs.readFileSync("workkeel.lock", "utf8"));
+lock.policy.principals.push("second-owner");
+fs.writeFileSync("workkeel.lock", JSON.stringify(lock, null, 2) + "\n");
+-- bad-schema.lock --
+{
+  "schema_version": "workkeel.project/v9",
+  "cli": { "package_name": "@zsz1210/workkeel", "version": "2.1.0" },
+  "policy": {}
+}
+-- bad-policy.lock --
+{
+  "schema_version": "workkeel.project/v2",
+  "cli": { "package_name": "@zsz1210/workkeel", "version": "2.1.0" },
+  "policy": {
+    "schema_version": "workkeel.task-policy/v1",
+    "principals": ["owner"],
+    "agents": [{ "agent_id": "builder", "principal_id": "nobody" }],
+    "approvers": ["owner"],
+    "review_separation": "distinct-agent"
+  }
+}

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/rogpeppe/go-internal/testscript"
 	"github.com/zsz1210/workkeel/internal/cli"
@@ -55,6 +56,7 @@ func scriptCmds() map[string]func(ts *testscript.TestScript, neg bool, args []st
 		"exitcode":   exitCodeCmd,
 		"copy-entry": copyEntryCmd,
 		"contract":   contractCmd,
+		"now-env":    nowEnvCmd,
 	}
 	for name, cmd := range platformCmds {
 		cmds[name] = cmd
@@ -83,6 +85,21 @@ func copyEntryCmd(ts *testscript.TestScript, neg bool, args []string) {
 	if err := os.WriteFile(dest, data, 0o755); err != nil {
 		ts.Fatalf("copy-entry: %v", err)
 	}
+}
+
+// nowEnvCmd implements "now-env NAME DURATION": it sets NAME to the current
+// time plus DURATION as an ISO-8601 UTC timestamp with milliseconds, the form
+// Date.prototype.toISOString writes, for commands that need a cutoff after
+// the records the script just wrote.
+func nowEnvCmd(ts *testscript.TestScript, neg bool, args []string) {
+	if neg || len(args) != 2 {
+		ts.Fatalf("usage: now-env NAME DURATION")
+	}
+	d, err := time.ParseDuration(args[1])
+	if err != nil {
+		ts.Fatalf("now-env: %v", err)
+	}
+	ts.Setenv(args[0], time.Now().Add(d).UTC().Format("2006-01-02T15:04:05.000Z"))
 }
 
 // exitCodeCmd implements "exitcode N program [args...]": it runs the program
