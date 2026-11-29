@@ -80,17 +80,25 @@ test('leftover learning records are never opened, parsed, followed or archived',
   const touched = [], names = ['open', 'opendir', 'lstat', 'stat', 'readFile', 'readdir', 'realpath', 'access'], originals = {};
   for (const name of names) {
     originals[name] = fs[name];
-    fs[name] = (target, ...rest) => { if (String(target).startsWith(learning)) touched.push(`${name} ${target}`); return originals[name].call(fs, target, ...rest); };
+    fs[name] = (target, ...rest) => { if (String(target).toLowerCase().startsWith(learning.toLowerCase())) touched.push(`${name} ${target}`); return originals[name].call(fs, target, ...rest); };
   }
   try {
     await fs.chmod(learning, 0o000);
-    for (const roots of [['logs', '.ai-org/learning'], ['.ai-org/learning/native'], ['.ai-org/learning/skill-lifecycle', '.ai-org/work-items']]) {
-      const inventory = await inventoryRetention(f.root, policy(roots));
-      assert.ok(inventory.files.every(file => !file.path.startsWith('.ai-org/learning')), roots.join(','));
-      assert.ok(!inventory.files.find(file => file.path === 'logs/source.bin')?.reasons.includes('referenced-evidence-or-skill-source'));
+    // Case aliases reach the same directory on a case-insensitive filesystem and must be skipped too.
+    const learningRoots = [['logs', '.ai-org/learning'], ['.ai-org/learning/native'], ['.ai-org/learning/skill-lifecycle', '.ai-org/work-items'],
+      ['logs', '.ai-org/Learning'], ['.AI-ORG/LEARNING'], ['.ai-org/Learning/Native']];
+    for (const roots of learningRoots) {
+      for (const view of [await inventoryRetention(f.root, policy(roots)), (await previewRetention(f.root, policy(roots))).inventory]) {
+        assert.ok(view.files.every(file => !file.path.toLowerCase().startsWith('.ai-org/learning')), roots.join(','));
+        assert.ok(!view.files.find(file => file.path === 'logs/source.bin')?.reasons.includes('referenced-evidence-or-skill-source'));
+      }
     }
-    const result = await applyRetentionArchive(f.root, await archiveRequest(f, policy(['logs', '.ai-org/learning'])));
-    assert.ok(result.receipt_ref);
+    // Archive apply collects twice: once to copy and once to re-check the sources.
+    for (const [index, roots] of [['logs', '.ai-org/learning'], ['logs', '.ai-org/Learning'], ['logs', '.AI-ORG/LEARNING']].entries()) {
+      const request = {...await archiveRequest(f, policy(roots)), archive_id: `archive-${index}`};
+      assert.deepEqual(request.preview.inventory.files.map(file => file.path), ['logs/source.bin'], roots.join(','));
+      assert.ok((await applyRetentionArchive(f.root, request)).receipt_ref);
+    }
   } finally { for (const name of names) fs[name] = originals[name]; await fs.chmod(learning, 0o755); }
   assert.deepEqual(touched, []);
   for (const [name, body] of Object.entries(files)) assert.equal(await fs.readFile(path.join(learning, name), 'utf8'), body);

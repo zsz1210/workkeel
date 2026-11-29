@@ -15,7 +15,7 @@ repository migration does not republish old tags, archives or npm versions.
   they read project state, and point to Workkeel 2.1.0. Existing
   `.ai-org/learning/` records stay in place; Workkeel does not read, change or
   delete them. Retention inventory and archive skip the whole
-  `.ai-org/learning/` subtree without opening it.
+  `.ai-org/learning/` subtree, in any letter case, without opening it.
 - `workkeel context prepare` no longer accepts `learning_query` and no longer
   adds learning material or a learning review instruction to the packet.
 - The Codex host keeps versioned project Skills under

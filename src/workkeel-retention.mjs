@@ -105,7 +105,8 @@ async function collect(targetInput, policy, withBytes = false) {
   let bytes = 0, allocated = 0, visited = 0;
   async function visit(ref, depth = 0) {
     // Learning was removed in 3.0.0. Its leftover records are never opened, parsed, followed or archived.
-    if (under(ref, REMOVED_LEARNING_ROOT)) return;
+    // Compare case-insensitively: on a case-insensitive filesystem .ai-org/Learning is the same directory.
+    if (under(ref.toLowerCase(), REMOVED_LEARNING_ROOT)) return;
     if (++visited > policy.limits.max_files * 4 + 128 || depth > 32) throw Error('Retention directory bound exceeded');
     await safeDirectory(target, path.posix.dirname(ref) === '.' ? '.' : path.posix.dirname(ref));
     const stat = await fs.lstat(path.join(target, ref));
