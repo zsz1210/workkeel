@@ -175,7 +175,7 @@ func (s *session) initializeTaskProject(targetInput string, policy jsv.Value) (*
 						return nil, readErr
 					}
 					if file.digest == done[i].digest {
-						if rmErr := os.Remove(filepath.Join(target, done[i].ref)); rmErr != nil {
+						if rmErr := ops.unlink(filepath.Join(target, done[i].ref)); rmErr != nil {
 							return nil, fsError(rmErr, "unlink", filepath.Join(target, done[i].ref))
 						}
 					}

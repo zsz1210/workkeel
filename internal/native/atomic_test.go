@@ -1,3 +1,5 @@
+//go:build unix
+
 package native
 
 import (
@@ -22,7 +24,7 @@ func TestCrashChild(t *testing.T) {
 		t.Skip("child process of the crash tests")
 	}
 	kind, target, _ := strings.Cut(spec, ":")
-	beforePublish = func(string, string) error {
+	ops.beforePublish = func(string, string) error {
 		_ = syscall.Kill(os.Getpid(), syscall.SIGKILL)
 		select {}
 	}
@@ -154,9 +156,8 @@ func TestDurableWriteFailureCleansUp(t *testing.T) {
 	if info.Mode().Perm() != 0o600 {
 		t.Fatalf("durable target mode %v, want 0600", info.Mode().Perm())
 	}
-	publish := beforePublish
-	beforePublish = func(string, string) error { return errors.New("injected failure") }
-	defer func() { beforePublish = publish }()
+	defer func() { ops = osFileOps }()
+	ops.beforePublish = func(string, string) error { return errors.New("injected failure") }
 	if err := durableAtomicWrite(target, "second\n"); err == nil || err.Error() != "injected failure" {
 		t.Fatalf("error %v", err)
 	}

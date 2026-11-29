@@ -822,7 +822,11 @@
     "internal/native/runwrite.go",
     "internal/native/setup.go",
     "internal/native/setup_text.go",
-    "internal/native/taskwrite.go"
+    "internal/native/taskwrite.go",
+    "internal/native/errno_other.go",
+    "internal/native/errno_unix.go",
+    "internal/native/fsfault_test.go",
+    "internal/native/uv_errors.go"
   ],
   "historical_files": [
     {

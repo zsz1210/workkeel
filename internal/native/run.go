@@ -66,7 +66,14 @@ func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
 	case !nativeRoute(line.command, line.action):
 		return 0, false
 	default:
+		written := projectWrites.Load()
 		code, err = s.runCommand(line, &out)
+		if err != nil && isNeedNode(err) && projectWrites.Load() != written {
+			// Never hand a changed tree to Node: it would replay a command
+			// that already wrote. Fail here, as Node fails on an error it
+			// meets after a write.
+			err = afterWriteFailure(err)
+		}
 		if err != nil {
 			if isNeedNode(err) {
 				return 0, false

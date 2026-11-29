@@ -7,18 +7,69 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"syscall"
+	"strings"
+	"sync/atomic"
 )
 
 // The atomic writers of src/files.mjs. Each writes a temporary file next to
 // the target and then renames (replace) or hard-links (create) it into place,
 // so a reader or a crash sees either the old file or the complete new one,
 // never a partly written target. A crash can leave the temporary file behind;
-// it is never mistaken for the target.
+// it is never mistaken for the target. The durable writers also sync the
+// temporary file before publishing it and the directory after, as Node does.
+//
+// Every failure is reported as Node reports it: a path operation (open,
+// rename, link, unlink) names its path, a file handle operation (write,
+// fsync, close) does not, and an error in a finally block replaces the
+// error before it. None of them asks for Node once a file is written.
 
-// beforePublish runs after the temporary file is complete and before it is
-// renamed or linked to the target. Tests use it to simulate a crash there.
-var beforePublish = func(temporary, target string) error { return nil }
+// fileOps are the file system operations the writers and the mutation lock
+// use, so tests can observe their order and make one of them fail.
+type fileOps struct {
+	openFile  func(path string, flag int, mode os.FileMode) (*os.File, error)
+	write     func(f *os.File, s string) error
+	syncFile  func(f *os.File) error
+	closeFile func(f *os.File) error
+	openDir   func(dir string) (*os.File, error)
+	syncDir   func(f *os.File) error
+	closeDir  func(f *os.File) error
+	rename    func(from, to string) error
+	link      func(from, to string) error
+	unlink    func(path string) error
+	// beforePublish runs after the temporary file is complete and before it
+	// is renamed or linked to the target; tests simulate a crash there.
+	beforePublish func(temporary, target string) error
+}
+
+func writeString(f *os.File, s string) error { _, err := f.WriteString(s); return err }
+
+var osFileOps = fileOps{
+	openFile:      os.OpenFile,
+	write:         writeString,
+	syncFile:      (*os.File).Sync,
+	closeFile:     (*os.File).Close,
+	openDir:       os.Open,
+	syncDir:       (*os.File).Sync,
+	closeDir:      (*os.File).Close,
+	rename:        os.Rename,
+	link:          os.Link,
+	unlink:        unlink,
+	beforePublish: func(string, string) error { return nil },
+}
+
+// ops is the set in use; tests replace parts of it.
+var ops = osFileOps
+
+// projectWrites counts the files published into place outside the saved CLI
+// requests under .git/workkeel. Run never hands a command to Node once it
+// has changed: Node must not replay an already changed tree.
+var projectWrites atomic.Int64
+
+func notePublished(target string) {
+	if !strings.Contains(filepath.ToSlash(target), "/workkeel/cli-operations/") {
+		projectWrites.Add(1)
+	}
+}
 
 func randomHex(n int) string {
 	b := make([]byte, n)
@@ -29,8 +80,8 @@ func randomHex(n int) string {
 }
 
 // mkdirAll is fs.mkdir(dir, { recursive: true }). Node words a failed
-// recursive mkdir in its own way, so a failure goes to Node; no write of the
-// command has happened yet when a directory cannot be made.
+// recursive mkdir in its own way, so a failure goes to Node, unless the
+// command has already changed a file (see projectWrites in Run).
 func mkdirAll(dir string) error {
 	if err := os.MkdirAll(dir, 0o777); err != nil {
 		return needNode("mkdir " + dir + ": " + err.Error())
@@ -43,62 +94,54 @@ func temporaryPath(dir, prefix string, n int) string {
 }
 
 // unlinkTemporary is the finally block of the Node writers: remove the
-// temporary file, ignoring only a missing one.
+// temporary file, ignoring only a missing one. Its own failure replaces err.
 func unlinkTemporary(path string, err error) error {
-	if rmErr := os.Remove(path); rmErr != nil && !errors.Is(rmErr, os.ErrNotExist) {
+	if rmErr := ops.unlink(path); rmErr != nil && !errors.Is(rmErr, os.ErrNotExist) {
 		return fsError(rmErr, "unlink", path)
 	}
 	return err
 }
 
-func writeFileMode(path, content string, flag int, mode os.FileMode, sync bool) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|flag, mode)
+// writeFile is fs.writeFile(path, content) (flag "w") and, with durable,
+// writeAndSync in src/files.mjs (flag "wx", mode 0600, then fsync). The
+// close in the finally block replaces an earlier error when it fails too.
+func writeFile(path, content string, durable bool) error {
+	flag, mode := os.O_TRUNC, os.FileMode(0o666)
+	if durable {
+		flag, mode = os.O_EXCL, 0o600
+	}
+	f, err := ops.openFile(path, os.O_WRONLY|os.O_CREATE|flag, mode)
 	if err != nil {
 		return fsError(err, "open", path)
 	}
-	_, err = f.WriteString(wellFormed(content))
-	if err == nil && sync {
-		err = f.Sync()
-	}
-	closeErr := f.Close()
+	err = ops.write(f, wellFormed(content))
 	if err != nil {
-		return fsError(err, "write", path)
+		err = handleError(err, "write")
+	} else if durable {
+		if syncErr := ops.syncFile(f); syncErr != nil {
+			err = handleError(syncErr, "fsync")
+		}
 	}
-	if closeErr != nil {
-		return fsError(closeErr, "close", path)
+	if closeErr := ops.closeFile(f); closeErr != nil {
+		return handleError(closeErr, "close")
 	}
-	return nil
+	return err
 }
 
-func rename(from, to string) error {
-	if err := os.Rename(from, to); err != nil {
+func renameFile(from, to string) error {
+	if err := ops.rename(from, to); err != nil {
 		return linkError(err, "rename", from, to)
 	}
+	notePublished(to)
 	return nil
 }
 
-func link(from, to string) error {
-	if err := os.Link(from, to); err != nil {
+func linkFile(from, to string) error {
+	if err := ops.link(from, to); err != nil {
 		return linkError(err, "link", from, to)
 	}
+	notePublished(to)
 	return nil
-}
-
-// linkError is Node's two-path fs error: "CODE: description, syscall 'a' -> 'b'".
-func linkError(err error, syscallName, from, to string) error {
-	var linkErr *os.LinkError
-	if errors.As(err, &linkErr) {
-		err = linkErr.Err
-	}
-	var errno syscall.Errno
-	if !errors.As(err, &errno) {
-		return &jsError{msg: err.Error()}
-	}
-	name, ok := errnoNames[errno]
-	if !ok {
-		return needNode("unmapped errno " + errno.Error())
-	}
-	return &jsError{msg: fmt.Sprintf("%s: %s, %s '%s' -> '%s'", name[0], name[1], syscallName, from, to), code: name[0]}
 }
 
 // atomicWrite is atomicWrite in src/files.mjs.
@@ -108,13 +151,13 @@ func atomicWrite(target, content string) error {
 		return err
 	}
 	temporary := temporaryPath(dir, ".workkeel-tmp", 5)
-	if err := writeFileMode(temporary, content, os.O_TRUNC, 0o666, false); err != nil {
+	if err := writeFile(temporary, content, false); err != nil {
 		return err
 	}
-	if err := beforePublish(temporary, target); err != nil {
+	if err := ops.beforePublish(temporary, target); err != nil {
 		return err
 	}
-	return rename(temporary, target)
+	return renameFile(temporary, target)
 }
 
 // atomicCreate is atomicCreate in src/files.mjs: it fails with EEXIST when
@@ -125,34 +168,39 @@ func atomicCreate(target, content string) error {
 		return err
 	}
 	temporary := temporaryPath(dir, ".workkeel-tmp", 5)
-	if err := writeFileMode(temporary, content, os.O_TRUNC, 0o666, false); err != nil {
+	if err := writeFile(temporary, content, false); err != nil {
 		return err
 	}
-	err := beforePublish(temporary, target)
+	err := ops.beforePublish(temporary, target)
 	if err == nil {
-		err = link(temporary, target)
+		err = linkFile(temporary, target)
 	}
 	return unlinkTemporary(temporary, err)
 }
 
-// syncDirectory is syncDirectory in src/files.mjs.
+// ignoredSyncErrors are the codes syncDirectory in src/files.mjs ignores,
+// where a directory cannot be opened or synced.
+var ignoredSyncErrors = []string{"EINVAL", "ENOTSUP", "EPERM", "EISDIR", "EBADF"}
+
+// syncDirectory is syncDirectory in src/files.mjs: open and fsync failures
+// with an ignored code pass, others fail, and a failed close in its finally
+// block fails the write either way.
 func syncDirectory(dir string) error {
-	f, err := os.Open(dir)
-	if err == nil {
-		err = f.Sync()
-		_ = f.Close()
+	f, err := ops.openDir(dir)
+	if err != nil {
+		f, err = nil, fsError(err, "open", dir)
+	} else if syncErr := ops.syncDir(f); syncErr != nil {
+		err = handleError(syncErr, "fsync")
 	}
-	if err == nil {
-		return nil
+	if code, _ := errorCode(err).(string); err != nil && contains(ignoredSyncErrors, code) {
+		err = nil
 	}
-	var errno syscall.Errno
-	if errors.As(err, &errno) {
-		switch errno {
-		case syscall.EINVAL, syscall.ENOTSUP, syscall.EPERM, syscall.EISDIR, syscall.EBADF:
-			return nil
+	if f != nil {
+		if closeErr := ops.closeDir(f); closeErr != nil {
+			return handleError(closeErr, "close")
 		}
 	}
-	return fsError(err, "fsync", dir)
+	return err
 }
 
 // durableWrite is the shared body of durableAtomicWrite and durableAtomicCreate.
@@ -162,9 +210,9 @@ func durableWrite(target, content string, publish func(from, to string) error) e
 		return err
 	}
 	temporary := temporaryPath(dir, ".workkeel-durable", 8)
-	err := writeFileMode(temporary, content, os.O_EXCL, 0o600, true)
+	err := writeFile(temporary, content, true)
 	if err == nil {
-		err = beforePublish(temporary, target)
+		err = ops.beforePublish(temporary, target)
 	}
 	if err == nil {
 		err = publish(temporary, target)
@@ -177,7 +225,11 @@ func durableWrite(target, content string, publish func(from, to string) error) e
 
 // durableAtomicWrite is durableAtomicWrite in src/files.mjs: the file and its
 // directory are synced, so the replacement survives a power loss.
-func durableAtomicWrite(target, content string) error { return durableWrite(target, content, rename) }
+func durableAtomicWrite(target, content string) error {
+	return durableWrite(target, content, renameFile)
+}
 
 // durableAtomicCreate is durableAtomicCreate in src/files.mjs.
-func durableAtomicCreate(target, content string) error { return durableWrite(target, content, link) }
+func durableAtomicCreate(target, content string) error {
+	return durableWrite(target, content, linkFile)
+}
