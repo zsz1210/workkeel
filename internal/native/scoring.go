@@ -36,7 +36,9 @@ func note(v jsv.Value) bool {
 	return ok && jsv.Trim(s) != "" && jsv.Len(s) <= 1000
 }
 
-// scoreKeys is keys() in src/workkeel-scoring.mjs.
+// scoreKeys is keys() in src/workkeel-scoring.mjs. Node finds the first key
+// outside allowed and tests it for truthiness, so when that first key is ""
+// no unknown field is reported, even if a later key is also not allowed.
 func scoreKeys(v jsv.Value, allowed, required []string) error {
 	o := jsv.Obj(v)
 	if o == nil {
@@ -44,7 +46,10 @@ func scoreKeys(v jsv.Value, allowed, required []string) error {
 	}
 	for _, k := range o.Keys() {
 		if !contains(allowed, k) {
-			return plain("unknown field " + k)
+			if k != "" {
+				return plain("unknown field " + k)
+			}
+			break
 		}
 	}
 	for _, k := range required {
