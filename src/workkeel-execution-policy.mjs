@@ -1,7 +1,7 @@
 // @ts-check
 import { formatJson, sha256 } from "./files.mjs";
 import { codexModelConnectionParams } from "./workkeel-runtime.mjs";
-import { validateModelPolicyPin, validateRoutingTuple, validateWorkflowRoutingAuthority } from './workkeel-model-routing.mjs';
+import { validateModelPolicyPin, validateRoutingTuple, validateWorkflowRoutingAuthority } from './workkeel-model-pin.mjs';
 
 export const executionDigest = value => sha256(formatJson(value));
 export const EXECUTION_ID = /^[a-z][a-z0-9-]{0,63}$/;

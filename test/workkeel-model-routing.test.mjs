@@ -9,7 +9,6 @@ import {previewTaskIntake, applyTaskIntake} from '../src/workkeel-intake.mjs';
 import {mutateNativeTask, readNativeTask} from '../src/workkeel-tasks.mjs';
 import {saveModelPolicyDraft, approveModelPolicy} from '../src/workkeel-model-policy.mjs';
 import {prepareDispatchTicket, readDispatchTicket, bindDispatchTicket, validateDispatchPolicy, assertDispatchCapability} from '../src/workkeel-dispatch.mjs';
-import {validateModelPolicyPin} from '../src/workkeel-model-routing.mjs';
 import {executionDigest, validateExecutionPolicy} from '../src/workkeel-execution-policy.mjs';
 import {bindHostUsage, reportHostUsage} from '../src/workkeel-host-usage.mjs';
 
@@ -147,24 +146,12 @@ test('rehashed persisted snapshots/capabilities/selected service cannot alter im
   await fs.writeFile(file, JSON.stringify(original)); assert.equal((await readDispatchTicket(f.root, ticket.execution_id)).selected.service, 'priority');
 });
 
-test('policy bridge and capability extensions reject malformed dimension lists and unknown fields', () => {
+test('dispatch capability extensions reject malformed dimension lists and unknown fields', () => {
   const pin = {policy_id: 'synthetic', version: 1, sha256: 'a'.repeat(64)};
-  assert.throws(() => validateModelPolicyPin({...pin, extra: true}));
   for (const value of [Array(1), [], ['high', 'high'], ['__proto__']]) {
     const p = authority(pin); p.models[0].reasoning_efforts = value; assert.throws(() => validateDispatchPolicy(p));
   }
   assert.throws(() => assertDispatchCapability({provider: 'synthetic', model: 'fast-model', reasoning: 'high', service: 'priority'}, {host: 'host', models: [{provider: 'synthetic', model: 'fast-model', reasoning: ['high']}]}), /capability mismatch/);
-});
-
-test('subscription routing authority retains exact connection effort and provider; malformed contexts reject', () => {
-  const base = {schema_version: 'workkeel.execution-policy/v1', models: [{id: 'subscription', connection: {kind: 'codex-subscription', model: 'synthetic-model', effort: 'high'}, data_classes: ['internal'],
-    routing: {provider: 'openai', model: 'synthetic-model', reasoning_efforts: ['high'], service_tiers: ['provider-default']}}], default_model: 'subscription', rules: [], headroom: {mode: 'off'},
-    limits: {steps: 10, attempts_per_node: 1, parallelism: 1, timeout_ms: 30000, max_cost_usd: null}};
-  validateExecutionPolicy(base);
-  for (const edit of [p => p.models[0].routing.provider = 'other', p => p.models[0].routing.model = 'different-model', p => p.models[0].routing.reasoning_efforts.push('low'),
-    p => p.model_contexts = Array(1), p => p.model_contexts = [{node: 'work', activity: 'planning', extra: true}]]) {
-    const copy = structuredClone(base); edit(copy); assert.throws(() => validateExecutionPolicy(copy));
-  }
 });
 
 test('execution policy headroom key is optional legacy compatibility', () => {

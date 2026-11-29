@@ -1,0 +1,68 @@
+# Node-vs-Go contract for `policy update` after model-policy left the core.
+# The repository task policy names agents and their model families; it never
+# carried a model policy pin or a model routing entry, so those keys are
+# unknown fields and stay rejected. The Go entry answers policy update itself
+# (-native), so both runs must agree on exit code, stdout, stderr and every
+# project file. A refused update leaves workkeel.lock byte-identical.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+contract -native -exit 0 init .
+cp $WORK/policy-families.json policy-families.json
+cp $WORK/policy-plain.json policy-plain.json
+cp $WORK/policy-model-policy.json policy-model-policy.json
+cp $WORK/policy-agent-routing.json policy-agent-routing.json
+cp $WORK/policy-bad-family.json policy-bad-family.json
+exec git add -A
+exec git commit -q -m baseline
+cp workkeel.lock $WORK/lock-before
+
+# With a model policy pin or a routing entry: refused the same way, no write.
+contract -native -exit 1 policy update . --policy policy-model-policy.json --actor builder
+stderr 'Invalid task policy'
+cmp workkeel.lock $WORK/lock-before
+contract -native -exit 1 policy update . --policy policy-agent-routing.json --actor builder
+stderr 'Invalid task policy'
+cmp workkeel.lock $WORK/lock-before
+contract -native -exit 1 policy update . --policy policy-bad-family.json --actor builder
+stderr 'Invalid task policy'
+cmp workkeel.lock $WORK/lock-before
+
+# With model families on the agents: applied.
+contract -native -exit 0 policy update . --policy policy-families.json --actor builder
+stdout '"updated": true'
+contract -native -exit 0 policy show .
+stdout '"model_family": "gemini"'
+exec git add -A
+exec git commit -q -m 'policy families'
+
+# Without any model field: applied.
+contract -native -exit 0 policy update . --policy policy-plain.json --actor builder
+stdout '"updated": true'
+contract -native -exit 0 policy show .
+! stdout 'model_family'
+
+-- gitconfig --
+[init]
+	defaultBranch = main
+-- policy-families.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}, {"agent_id": "auditor", "principal_id": "owner", "model_family": "gemini"}], "approvers": ["owner"], "review_separation": "distinct-agent"}
+-- policy-plain.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner"}, {"agent_id": "reviewer", "principal_id": "owner"}], "approvers": ["owner"], "review_separation": "distinct-agent"}
+-- policy-model-policy.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}], "approvers": ["owner"], "review_separation": "distinct-agent", "model_policy": {"policy_id": "project-routing", "version": 1, "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "min_quality": 0}}
+-- policy-agent-routing.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude", "routing": {"provider": "openai", "model": "synthetic-model", "reasoning_efforts": ["high"], "service_tiers": ["standard"]}}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}], "approvers": ["owner"], "review_separation": "distinct-agent"}
+-- policy-bad-family.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "bad family"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}], "approvers": ["owner"], "review_separation": "distinct-agent"}

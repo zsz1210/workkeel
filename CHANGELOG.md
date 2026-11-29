@@ -23,6 +23,18 @@ repository migration does not republish old tags, archives or npm versions.
   without the Skill lifecycle.
 - Removed the loop comparison validators (`src/workkeel-loop-comparison.mjs`).
   The loop run guard stays.
+- Removed the model-policy command (`workkeel model-policy show|draft|approve|preview`).
+  It now stops with the same `command-removed` error before it reads project
+  state, and points to Workkeel 2.1.0. Existing `.ai-org/model-policies/`
+  records (approved versions and drafts) stay in place; Workkeel never changes
+  or deletes them. Removed the model rules editor module
+  (`src/workkeel-model-rules-ui.mjs`), which no page served since 2.0.0.
+- Model policy and its routing are no longer part of the core. The core keeps
+  only the shape checks for the `model_policy` pin, model `routing` entries and
+  runtime routing tuples (`src/workkeel-model-pin.mjs`); execution policies
+  validate exactly as before. Dispatch, usage and goal runtime still read an
+  approved model policy through their pinned bridge until those subsystems
+  leave the core.
 
 ### Changes
 

@@ -130,9 +130,12 @@ export const OPTIONAL_TIERS = {
   dispatch: ["src/workkeel-dispatch.mjs", "src/workkeel-dispatch-classifier.mjs", "scripts/prepare-workkeel-dispatch.mjs"],
   usage: ["src/workkeel-host-usage.mjs", "scripts/collect-workkeel-host-usage.mjs", "scripts/workkeel-background-collector.mjs",
     "scripts/workkeel-execution-capture.mjs"],
-  "model-policy": ["src/workkeel-model-policy.mjs", "src/workkeel-model-policy-resolution.mjs", "src/workkeel-model-routing.mjs",
-    "src/workkeel-model-rules-ui.mjs"],
-  goal: ["src/workkeel-goals.mjs", "src/workkeel-goal-runtime.mjs"],
+  // Model policy and its routing are no longer a subsystem of their own. Goal
+  // runtime and dispatch still use them until those subsystems leave, so they
+  // stay optional with goal, the last of their users to go. The validators
+  // core execution policies need live in the core src/workkeel-model-pin.mjs.
+  goal: ["src/workkeel-goals.mjs", "src/workkeel-goal-runtime.mjs", "src/workkeel-model-policy.mjs", "src/workkeel-model-policy-resolution.mjs",
+    "src/workkeel-model-routing.mjs"],
   autonomy: ["src/workkeel-autonomy.mjs", "src/workkeel-autonomy-admission.mjs", "src/workkeel-improvement-cycle.mjs"],
   retention: ["src/workkeel-retention.mjs"],
   loop: ["src/workkeel-loop-run.mjs"]
@@ -140,7 +143,6 @@ export const OPTIONAL_TIERS = {
 
 // Optional tests without a src/<test name>.mjs module, mapped to the modules they cover.
 export const OPTIONAL_TEST_MODULES = {
-  "workkeel-desktop-product": ["src/workkeel-model-rules-ui.mjs"],
   "workkeel-background-collector": ["scripts/workkeel-background-collector.mjs"],
   "workkeel-dispatch-history": ["src/workkeel-dispatch.mjs"],
   "workkeel-execution-capture": ["scripts/workkeel-execution-capture.mjs"],
@@ -156,13 +158,11 @@ const router = (to, command) => ({ from: "src/workkeel-cli.mjs", to: `src/${to}`
 export const OPTIONAL_IMPORT_ALLOWLIST = [
   router("workkeel-scoring.mjs", "`workkeel stats`"),
   router("workkeel-retention.mjs", "`workkeel retention`"),
-  router("workkeel-model-policy.mjs", "`workkeel model-policy`"),
   router("workkeel-goals.mjs", "`workkeel goal`"),
   router("workkeel-autonomy-admission.mjs", "`workkeel goal extend-admission|dispose-proposal`"),
   router("workkeel-autonomy.mjs", "`workkeel autonomy`"),
   router("workkeel-dispatch.mjs", "`workkeel dispatch`"),
   router("workkeel-host-usage.mjs", "`workkeel usage`"),
-  { from: "src/workkeel-execution-policy.mjs", to: "src/workkeel-model-routing.mjs", reason: "execution policy resolves the model route of each role" },
   { from: "src/workkeel-measurements.mjs", to: "src/workkeel-host-usage.mjs", reason: "task metrics include bound host usage records" },
   { from: "src/workkeel-review-recovery.mjs", to: "src/workkeel-dispatch.mjs", reason: "review recovery reads the dispatch record of the failed review" },
   { from: "src/workkeel-review-recovery.mjs", to: "src/workkeel-host-usage.mjs", reason: "review recovery reads the usage binding of the failed review" },

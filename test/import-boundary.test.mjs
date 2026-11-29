@@ -299,6 +299,19 @@ test("the repository's core modules import optional modules only through allowli
     assert.ok(!result.optional.includes(file), file);
 });
 
+test("no core module imports model policy, its resolution or the model routing code", async () => {
+  const modelFiles = ["src/workkeel-model-policy.mjs", "src/workkeel-model-policy-resolution.mjs", "src/workkeel-model-routing.mjs"];
+  const result = checkOptionalBoundary();
+  for (const file of modelFiles) assert.ok(result.optional.includes(file), file);
+  assert.ok(!result.optional.includes("src/workkeel-model-pin.mjs"));
+  assert.deepEqual(result.edges.filter(edge => modelFiles.some(file => edge.endsWith(` -> ${file}`))), []);
+  assert.ok(OPTIONAL_IMPORT_ALLOWLIST.every(entry => !modelFiles.includes(entry.to)));
+  // The core execution policy takes its validators from the core module only.
+  const imports = readImports(await fs.readFile("src/workkeel-execution-policy.mjs", "utf8")).map(item => item.specifier);
+  assert.ok(imports.includes("./workkeel-model-pin.mjs"));
+  assert.ok(imports.every(specifier => !/workkeel-model-(policy|routing)/.test(specifier)));
+});
+
 test("the optional tiers name exactly the optional subsystems of `workkeel help advanced`", () => {
   const help = spawnSync(process.execPath, ["bin/workkeel.mjs", "help", "advanced"], { encoding: "utf8" });
   assert.equal(help.status, 0, help.stderr);

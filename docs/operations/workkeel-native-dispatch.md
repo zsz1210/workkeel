@@ -47,12 +47,20 @@ Names above are placeholders. Use models approved and actually supported by the
 host. There is no framework default vendor, paid API requirement or universal
 reasoning scale. Host capabilities and permitted data classes must match.
 
-### Layered settings for new operations
+### Layered settings for new operations (moved out of the core)
+
+> Moved out of the core in Workkeel 3.0.0. The `workkeel model-policy` command is
+> removed; use Workkeel 2.1.0 to draft, approve, show or preview a model policy.
+> Dispatch still reads an approved version that its pinned bridge names until
+> the dispatch subsystem itself leaves the core. Workkeel never changes or deletes
+> existing `.ai-org/model-policies` records. The core keeps only the shape checks
+> for the `model_policy` pin, model `routing` entries and runtime routing tuples
+> that execution policies and runtime results may carry.
 
 A model policy independently configures model, reasoning and service as
 inherited, automatic or fixed. It can narrow the model catalog already approved
-for the task. Save a draft with `workkeel model-policy draft`. A saved draft needs
-exact-version approval with `workkeel model-policy approve`; neither save nor
+for the task. Workkeel 2.1.0 saves a draft with `model-policy draft`. A saved
+draft needs exact-version approval with `model-policy approve`; neither save nor
 approval starts an operation.
 
 To authorize runtime adoption, a new pinned dispatch policy may include:

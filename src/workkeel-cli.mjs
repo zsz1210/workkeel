@@ -59,8 +59,6 @@ workkeel dispatch prepare|plan|bind [target] --request dispatch-request.json
 workkeel dispatch show [target] --id execution-id
 workkeel usage bind|report|activity|close [target] --request usage-request.json
 workkeel usage collect [target] --id binding-id
-workkeel model-policy show [target] --id policy-id
-workkeel model-policy draft|approve|preview [target] --request policy-request.json
 workkeel goal list [target]
 workkeel goal show|tick|serve [target] --id goal-id
 workkeel goal create|pause|resume|cancel|recover|extend-admission|dispose-proposal [target] --request request.json
@@ -76,7 +74,7 @@ Otherwise reads warn on stderr and mutations stop until workkeel upgrade.
 See docs/getting-started/workkeel.md and docs/README.md for the optional subsystems.
 Native host execution is the default. Runtime plans do not launch models or grant
 permissions. Workkeel 2.0.0 removed monitor, workspace, workflow and headroom.
-Workkeel 3.0.0 removes learning and skill-lifecycle.
+Workkeel 3.0.0 removes learning, skill-lifecycle and model-policy.
 `;
 // Removed commands, each with the version that removed it. Each one stops before it reads or writes project state.
 const REMOVED_COMMANDS = {
@@ -85,7 +83,8 @@ const REMOVED_COMMANDS = {
   workflow: ["2.0.0", "Run each step in your agent host and record it with the task lifecycle (`workkeel task claim|handoff|review|close`). Workkeel does not read or change existing workflow records."],
   headroom: ["2.0.0", "Read tool output directly. Workkeel no longer compresses tool output. Execution policies do not need the `headroom` key; an old `headroom` key with mode `off` or `lossless` is still accepted and has no effect."],
   learning: ["3.0.0", "Use Workkeel 2.1.0 to read or change learning records. Workkeel does not read, change or delete existing .ai-org/learning records."],
-  "skill-lifecycle": ["3.0.0", "Use Workkeel 2.1.0 to read or change Skill lifecycle records. Workkeel does not read, change or delete existing .ai-org/learning/skill-lifecycle records."]
+  "skill-lifecycle": ["3.0.0", "Use Workkeel 2.1.0 to read or change Skill lifecycle records. Workkeel does not read, change or delete existing .ai-org/learning/skill-lifecycle records."],
+  "model-policy": ["3.0.0", "Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records."]
 };
 function removedCommand(command) {
   const [version, nextAction] = REMOVED_COMMANDS[command];
@@ -99,7 +98,7 @@ function allow(options, keys) { if (Object.keys(options).some(k => !keys.include
 const READ_ONLY = {
   start: null, status: null, doctor: null, stats: null, policy: ["show"], runtime: ["plan"], context: ["prepare"], skills: ["audit"],
   task: ["show", "assess", "evidence-check", "metrics", "summary"], dispatch: ["show", "plan"], intake: ["preview"],
-  "model-policy": ["show", "preview"], autonomy: ["show"], goal: ["list", "show"],
+  autonomy: ["show"], goal: ["list", "show"],
   instructions: ["preview"], retention: ["inventory", "preview", "verify", "usage"]
 };
 const readOnly = (command, action) => Object.hasOwn(READ_ONLY, command) && (READ_ONLY[command] === null || READ_ONLY[command].includes(action));
@@ -203,14 +202,6 @@ async function runCommand(args) {
     else if(action==='verify')output=await retention.verifyRetentionArchive(target,request);
     else if(action==='usage')output=retention.summarizeRetentionUsage(request.samples);
     else throw Error('Unknown retention action');
-  } else if(command==='model-policy') {
-    const policy=await import('./workkeel-model-policy.mjs');
-    if(action==='show'){allow(options,['--id']);output=await policy.readModelPolicy(target,required(options,'--id'));}
-    else {allow(options,['--request']);const request=(await readTaskContractInput(target,required(options,'--request'))).document;
-      if(action==='draft')output=await policy.saveModelPolicyDraft(target,request);
-      else if(action==='approve')output=await policy.approveModelPolicy(target,request);
-      else if(action==='preview')output=policy.selectModelPolicy(request.policy,request.context);
-      else throw Error('Unknown model policy action');}
   } else if(command==='goal') {
     const goals=await import('./workkeel-goals.mjs');
     if(action==='list'){allow(options,[]);output=await goals.listNativeGoals(target);}

@@ -9,7 +9,8 @@ import {safeDirectory, existsEntry} from './workkeel-project.mjs';
 import {withProjectMutationLock} from './workkeel-lock.mjs';
 import {durableAtomicCreate, formatJson, errorCode} from './files.mjs';
 import {readTaskFile, readTaskContractInput} from './task-contract.mjs';
-import {validateModelPolicyPin, validateRoutingDimensions, resolveDispatchModelRouting, assertRoutingAcknowledgement, recordRoutingBinding} from './workkeel-model-routing.mjs';
+import {validateModelPolicyPin} from './workkeel-model-pin.mjs';
+import {validateRoutingDimensions, resolveDispatchModelRouting, assertRoutingAcknowledgement, recordRoutingBinding} from './workkeel-model-routing.mjs';
 
 const ROOT='.ai-org/dispatch';
 const ID=/^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;

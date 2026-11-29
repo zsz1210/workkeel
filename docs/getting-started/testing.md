@@ -33,7 +33,7 @@ For a wider edit, choose an explicit local group:
 | `npm run test:daily` | Curated representative lifecycle, risk, recovery and JSON-RPC paths for a broad routine check |
 | `npm run test:fast` | Small contracts, package-validator edge cases, and evidence Git-read behavior |
 
-Every product test belongs to the core or the optional group, and new test files are core by default. The optional group covers native dispatch, usage, model policy and routing, whole goals, autonomy and retention. The complete suite runs both groups. Fast tests overlap these groups intentionally; they are not another full suite. Historical development experiment harnesses and their results belong in the private archive.
+Every product test belongs to the core or the optional group, and new test files are core by default. The optional group covers native dispatch, usage, whole goals (with the model policy and routing code that goal runtime and dispatch still use), autonomy and retention. The complete suite runs both groups. Fast tests overlap these groups intentionally; they are not another full suite. Historical development experiment harnesses and their results belong in the private archive.
 
 Use `npm run verify:daily` for a broad routine check when the changed area needs more than the fast contracts. It covers representative production CLI, lifecycle, risk-tier, review recovery, delivery request, lock and JSON-RPC paths in one Node process. It is intentionally not an exhaustive matrix: changed test files still select their whole group, and every retained product test remains in the complete suite. A final behavioral candidate or Release still requires `npm run verify`.
 

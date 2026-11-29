@@ -16,7 +16,7 @@ export const dailyFiles = [...new Set([...fastFiles, ...[
 // Tests of the optional subsystems listed by `workkeel help advanced`. The core
 // lifecycle never needs them; the full suite still runs them.
 export const optionalFiles = [
-  "workkeel-autonomy", "workkeel-background-collector", "workkeel-desktop-product", "workkeel-dispatch", "workkeel-dispatch-classifier",
+  "workkeel-autonomy", "workkeel-background-collector", "workkeel-dispatch", "workkeel-dispatch-classifier",
   "workkeel-dispatch-history", "workkeel-execution-capture", "workkeel-goal-runtime", "workkeel-goals", "workkeel-host-usage",
   "workkeel-improvement-cycle", "workkeel-model-policy",
   "workkeel-model-routing", "workkeel-retention", "workkeel-scoring", "workkeel-usage-scope"
