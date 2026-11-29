@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -191,7 +192,37 @@ func TestComparePairLifecycleDurations(t *testing.T) {
 	mustDiffer(t, "layout without growth", before, node,
 		run(strings.Replace(sameTime, `"elapsed_ms": 900`, `"elapsed_ms":900`, 1), nil))
 
-	// Without exactly one task state the phase is unknown: no alignment.
+	// Stale durations with a later read time: as_of normalization must not
+	// hide that elapsed_ms and the current phase did not grow.
+	mustDiffer(t, "later as_of, unchanged durations", before, node, doc("build", 0, asOf1, true, "900", base))
+	if problems := comparePair(before, node, doc("build", 0, asOf1, true, "900", base)); len(problems) != 1 ||
+		!strings.HasPrefix(problems[0], "stdout: ongoing lifecycle timing 1: ") {
+		t.Errorf("stale durations: want one timing problem, got %q", problems)
+	}
+	// as_of must differ by whole milliseconds.
+	mustDiffer(t, "fractional millisecond as_of", before, node,
+		doc("build", 0, "2026-11-29T07:42:13.5004Z", true, "2400", grown))
+
+	// Several lifecycles in one document: each is checked and aligned.
+	two := func(asOf, e1, p1, e2, p2 string) capturedRun {
+		return run(fmt.Sprintf(`{"task_state": "build", "a": {"as_of": "%s", "ongoing": true, "elapsed_ms": %s, "phases": {%s}}, `+
+			`"b": {"as_of": "%s", "ongoing": true, "elapsed_ms": %s, "phases": {%s}}, "quality": {"rework_count": 0}}`, asOf, e1, p1, asOf, e2, p2), nil)
+	}
+	const small = `"waiting": 5, "implementation": 4`
+	nodeTwo := two(asOf0, "900", base, "9", small)
+	mustAgree(t, "two blocks, both grew (digit counts change)", before, nodeTwo,
+		two(asOf1, "2400", grown, "1509", `"waiting": 5, "implementation": 1504`))
+	mustDiffer(t, "two blocks, second stale", before, nodeTwo, two(asOf1, "2400", grown, "9", small))
+	mustDiffer(t, "two blocks, first stale", before, nodeTwo, two(asOf1, "900", base, "1509", `"waiting": 5, "implementation": 1504`))
+	mustDiffer(t, "block count differs", before, nodeTwo, doc("build", 0, asOf1, true, "2400", grown))
+
+	// Without exactly one task state the phase is unknown: no alignment, and
+	// a changed block is a problem even when its numbers are unchanged.
+	unknownNode := strings.Replace(summaryDoc("build", 0, asOf0, true, "900", base), `"task_state": "build", `, ``, 1)
+	mustAgree(t, "unknown phase, identical block", before, run(unknownNode, nil), run(unknownNode, nil))
+	mustDiffer(t, "unknown phase, changed as_of only", before, run(unknownNode, nil),
+		run(strings.Replace(summaryDoc("build", 0, asOf1, true, "900", base), `"task_state": "build", `, ``, 1), nil))
+	mustDiffer(t, "task state differs", before, node, doc("test", 0, asOf1, true, "2400", grown))
 	noState := run(strings.Replace(summaryDoc("build", 0, asOf0, true, "900", base), `"task_state": "build", `, ``, 1), nil)
 	mustDiffer(t, "no task state", before, noState,
 		run(strings.Replace(goGrown, `"task_state": "build", `, ``, 1), nil))
@@ -205,9 +236,11 @@ func phaseGrown(doc, phase string, ms int) string {
 	for j < len(doc) && doc[j] >= '0' && doc[j] <= '9' {
 		j++
 	}
-	var n int
-	fmt.Sscan(doc[i:j], &n)
-	return doc[:i] + fmt.Sprint(n+ms) + doc[j:]
+	n, err := strconv.Atoi(doc[i:j])
+	if err != nil {
+		panic(fmt.Sprintf("phaseGrown: no %s value in %s", phase, doc))
+	}
+	return doc[:i] + strconv.Itoa(n+ms) + doc[j:]
 }
 
 func TestComparePairFormatting(t *testing.T) {

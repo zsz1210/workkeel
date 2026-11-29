@@ -195,14 +195,17 @@ func runCaptured(ts *testscript.TestScript, program string, args []string) captu
 //     d = Go as_of - Node as_of. Go's elapsed_ms and its current phase (from
 //     task_state, see currentPhase) must be exactly Node's plus d, and every
 //     other phase must be equal. Then only those digits are taken from Node;
-//     the rest of the block, layout included, is compared byte for byte.
-//     Every number of a finished lifecycle must match exactly.
+//     the rest of the block, layout included, is compared byte for byte. A
+//     pair that is not byte-identical and fails this check is a problem, even
+//     if normalizing as_of would make the texts equal. Every number of a
+//     finished lifecycle must match exactly.
 func comparePair(before map[string]contractFile, nodeRun, goRun capturedRun) []string {
 	var problems []string
 	if nodeRun.code != goRun.code {
 		problems = append(problems, fmt.Sprintf("exit code: node %d, go %d", nodeRun.code, goRun.code))
 	}
-	goRun = alignOngoing(nodeRun, goRun)
+	goRun, timing := alignOngoing(nodeRun, goRun)
+	problems = append(problems, timing...)
 	known := knownText(before)
 	n, g := normalizeRun(nodeRun, known), normalizeRun(goRun, known)
 	problems = append(problems, compareText("stdout", n.stdout, g.stdout)...)
@@ -327,34 +330,62 @@ func currentPhase(text []byte) string {
 	return ""
 }
 
-// alignOngoing applies rule 2 of comparePair to every text the two runs share.
-func alignOngoing(nodeRun, goRun capturedRun) capturedRun {
-	out := capturedRun{code: goRun.code, stdout: alignText(nodeRun.stdout, goRun.stdout), stderr: alignText(nodeRun.stderr, goRun.stderr), files: map[string]contractFile{}}
-	for path, f := range goRun.files {
+// alignOngoing applies rule 2 of comparePair to every text the two runs share
+// and returns the aligned Go run with the timing problems found.
+func alignOngoing(nodeRun, goRun capturedRun) (capturedRun, []string) {
+	var problems []string
+	align := func(name string, nodeText, goText []byte) []byte {
+		out, err := alignText(nodeText, goText)
+		if err != "" {
+			problems = append(problems, name+": "+err)
+		}
+		return out
+	}
+	out := capturedRun{code: goRun.code, stdout: align("stdout", nodeRun.stdout, goRun.stdout), stderr: align("stderr", nodeRun.stderr, goRun.stderr), files: map[string]contractFile{}}
+	for _, path := range sortedPaths(goRun.files) {
+		f := goRun.files[path]
 		if n, ok := nodeRun.files[path]; ok {
-			f = contractFile{mode: f.mode, data: alignText(n.data, f.data)}
+			f = contractFile{mode: f.mode, data: align("file "+path, n.data, f.data)}
 		}
 		out.files[path] = f
 	}
-	return out
+	return out, problems
 }
 
 // alignText copies Node's duration digits over Go's, for each ongoing
 // lifecycle whose Go durations are exactly Node's plus the read-time
 // difference in the current phase. Only the digit spans change; every other
-// byte of the block is left for the byte-for-byte comparison.
-func alignText(nodeText, goText []byte) []byte {
+// byte of the block is left for the byte-for-byte comparison. A pair of
+// blocks that differ in any other way is reported, so as_of normalization
+// cannot hide it: for example a later as_of with durations that did not grow.
+func alignText(nodeText, goText []byte) ([]byte, string) {
 	nodeMatches := ongoingLifecycle.FindAllSubmatchIndex(nodeText, -1)
 	goMatches := ongoingLifecycle.FindAllSubmatchIndex(goText, -1)
+	if len(nodeMatches) == 0 && len(goMatches) == 0 {
+		return goText, ""
+	}
+	if len(nodeMatches) != len(goMatches) {
+		return goText, fmt.Sprintf("ongoing lifecycle timing: node has %d blocks, go %d", len(nodeMatches), len(goMatches))
+	}
 	phase := currentPhase(nodeText)
-	if len(nodeMatches) == 0 || len(nodeMatches) != len(goMatches) || phase == "" || currentPhase(goText) != phase {
-		return goText
+	if currentPhase(goText) != phase {
+		phase = ""
 	}
 	out := bytes.Clone(goText)
+	var bad []string
 	// Digit counts may differ, so replace from the end of the text backwards.
 	for i := len(goMatches) - 1; i >= 0; i-- {
-		spans, ok := grownSpans(nodeText, nodeMatches[i], goText, goMatches[i], phase)
+		nm, gm := nodeMatches[i], goMatches[i]
+		if bytes.Equal(nodeText[nm[0]:nm[1]], goText[gm[0]:gm[1]]) {
+			continue
+		}
+		spans, ok := []digitSpan(nil), false
+		if phase != "" {
+			spans, ok = grownSpans(nodeText, nm, goText, gm, phase)
+		}
 		if !ok {
+			bad = append([]string{fmt.Sprintf("ongoing lifecycle timing %d: go is not node plus the as_of difference in phase %q:\n  node: %s\n  go:   %s",
+				i+1, phase, nodeText[nm[0]:nm[1]], goText[gm[0]:gm[1]])}, bad...)
 			continue
 		}
 		for k := len(spans) - 1; k >= 0; k-- {
@@ -362,7 +393,7 @@ func alignText(nodeText, goText []byte) []byte {
 			out = append(out[:sp.start:sp.start], append([]byte(sp.digits), out[sp.end:]...)...)
 		}
 	}
-	return out
+	return out, strings.Join(bad, "\n")
 }
 
 type digitSpan struct {
