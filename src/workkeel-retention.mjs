@@ -76,6 +76,7 @@ async function readBytes(target, ref, max) {
     return {bytes, stat: {bytes: bytes.length, allocated_bytes: Number(before.blocks) * 512, modified_at: Number.isFinite(mtime) ? new Date(mtime).toISOString() : null, identity: identity(before)}};
   } finally { await file.close(); }
 }
+const REMOVED_LEARNING_ROOT = '.ai-org/learning';
 function canonicalReasons(ref) {
   const reasons = [];
   for (const [root, reason] of [['.ai-org/work-items', 'canonical-task-history'],
@@ -103,6 +104,8 @@ async function collect(targetInput, policy, withBytes = false) {
   const target = await fs.realpath(targetInput), rows = [], contents = [], roots = [], refs = new Set(policy.protected_paths);
   let bytes = 0, allocated = 0, visited = 0;
   async function visit(ref, depth = 0) {
+    // Learning was removed in 3.0.0. Its leftover records are never opened, parsed, followed or archived.
+    if (under(ref, REMOVED_LEARNING_ROOT)) return;
     if (++visited > policy.limits.max_files * 4 + 128 || depth > 32) throw Error('Retention directory bound exceeded');
     await safeDirectory(target, path.posix.dirname(ref) === '.' ? '.' : path.posix.dirname(ref));
     const stat = await fs.lstat(path.join(target, ref));

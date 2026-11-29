@@ -14,7 +14,8 @@ repository migration does not republish old tags, archives or npm versions.
   `command-removed` error (`mutation_status: no-write`, exit code 1) before
   they read project state, and point to Workkeel 2.1.0. Existing
   `.ai-org/learning/` records stay in place; Workkeel does not read, change or
-  delete them. Retention inventory protects them as private evidence.
+  delete them. Retention inventory and archive skip the whole
+  `.ai-org/learning/` subtree without opening it.
 - `workkeel context prepare` no longer accepts `learning_query` and no longer
   adds learning material or a learning review instruction to the packet.
 - The Codex host keeps versioned project Skills under

@@ -52,24 +52,48 @@ test('no symlink reads, external paths, overlapping roots, excess counts or byte
   assert.throws(() => validateRetentionPolicy({...policy(), roots: Array(1)}));
 });
 
-test('canonical task references, leftover learning records, Skill versions and host identity receive protection reasons', async t => {
+test('canonical task references, Skill versions and host identity receive protection reasons', async t => {
   const root = await directory(t);
   await fs.mkdir(root + '/.ai-org/work-items', {recursive: true});
-  await fs.mkdir(root + '/.ai-org/learning/native', {recursive: true});
   await fs.mkdir(root + '/.ai-org/host-usage/source-one', {recursive: true});
   await fs.mkdir(root + '/.agents/skills/local-skill/1.0.0', {recursive: true});
   await fs.writeFile(root + '/.ai-org/work-items/WK-synthetic.json', JSON.stringify({delivery: {evidence: [{path: 'logs/review.txt', sha256: 'a'.repeat(64)}]}, review: {evidence: ['logs/review.txt']}}));
-  await fs.writeFile(root + '/.ai-org/learning/native/one.json', JSON.stringify({pins: [{path: 'logs/provenance.txt', sha256: 'b'.repeat(64)}], skill_refs: ['.agents/skills/local-skill/1.0.0/SKILL.md']}));
   await fs.writeFile(root + '/.ai-org/host-usage/source-one/binding.json', JSON.stringify({source: {path: '/outside/provider/history', thread_id: 'keep-thread', turn_id: 'keep-turn'}}));
   await fs.writeFile(root + '/.agents/skills/local-skill/1.0.0/SKILL.md', 'Synthetic immutable Skill version');
-  await fs.writeFile(root + '/logs/review.txt', 'exact acceptance'); await fs.writeFile(root + '/logs/provenance.txt', 'exact learning source');
-  const inventory = await inventoryRetention(root, policy(['logs', '.ai-org/work-items', '.ai-org/learning', '.ai-org/host-usage', '.agents/skills']));
-  assert.equal(inventory.protected_files, 6);
-  for (const name of ['logs/review.txt', 'logs/provenance.txt']) assert.ok(inventory.files.find(f => f.path === name).reasons.includes('referenced-evidence-or-skill-source'));
+  await fs.writeFile(root + '/logs/review.txt', 'exact acceptance');
+  const inventory = await inventoryRetention(root, policy(['logs', '.ai-org/work-items', '.ai-org/host-usage', '.agents/skills']));
+  assert.equal(inventory.protected_files, 4);
+  assert.ok(inventory.files.find(f => f.path === 'logs/review.txt').reasons.includes('referenced-evidence-or-skill-source'));
   assert.ok(inventory.files.find(f => f.path.endsWith('binding.json')).reasons.includes('host-source-identity-history'));
   assert.ok(inventory.files.find(f => f.path.endsWith('SKILL.md')).reasons.includes('skill-version-source'));
-  // Learning was removed in 3.0.0; its leftover records stay protected as private evidence.
-  assert.deepEqual(inventory.files.find(f => f.path === '.ai-org/learning/native/one.json').reasons, ['canonical-private-evidence']);
+});
+
+test('leftover learning records are never opened, parsed, followed or archived', async t => {
+  const f = await fixture(t);
+  const learning = path.join(f.root, '.ai-org/learning');
+  const files = {'native/broken.json': '{not json', 'native/one.json': JSON.stringify({pins: [{path: 'logs/source.bin', sha256: 'b'.repeat(64)}]}),
+    'skill-lifecycle/active.json': JSON.stringify({entrypoint: 'logs/source.bin'})};
+  for (const [name, body] of Object.entries(files)) {
+    await fs.mkdir(path.dirname(path.join(learning, name)), {recursive: true}); await fs.writeFile(path.join(learning, name), body);
+  }
+  // Any access below .ai-org/learning fails the test: the directory is unreadable and every file API is trapped.
+  const touched = [], names = ['open', 'opendir', 'lstat', 'stat', 'readFile', 'readdir', 'realpath', 'access'], originals = {};
+  for (const name of names) {
+    originals[name] = fs[name];
+    fs[name] = (target, ...rest) => { if (String(target).startsWith(learning)) touched.push(`${name} ${target}`); return originals[name].call(fs, target, ...rest); };
+  }
+  try {
+    await fs.chmod(learning, 0o000);
+    for (const roots of [['logs', '.ai-org/learning'], ['.ai-org/learning/native'], ['.ai-org/learning/skill-lifecycle', '.ai-org/work-items']]) {
+      const inventory = await inventoryRetention(f.root, policy(roots));
+      assert.ok(inventory.files.every(file => !file.path.startsWith('.ai-org/learning')), roots.join(','));
+      assert.ok(!inventory.files.find(file => file.path === 'logs/source.bin')?.reasons.includes('referenced-evidence-or-skill-source'));
+    }
+    const result = await applyRetentionArchive(f.root, await archiveRequest(f, policy(['logs', '.ai-org/learning'])));
+    assert.ok(result.receipt_ref);
+  } finally { for (const name of names) fs[name] = originals[name]; await fs.chmod(learning, 0o755); }
+  assert.deepEqual(touched, []);
+  for (const [name, body] of Object.entries(files)) assert.equal(await fs.readFile(path.join(learning, name), 'utf8'), body);
 });
 
 test('final usage supersedes cumulative samples exactly once, including explicit unknown replacement', () => {
