@@ -428,7 +428,7 @@ func readHostFile(path string, max int64) (string, error) {
 		return "", hostFail()
 	}
 	after, err := file.Stat()
-	if err != nil || int64(len(data)) != before.Size() || after.Size() != before.Size() || !after.ModTime().Equal(before.ModTime()) {
+	if err != nil || int64(len(data)) != before.Size() || after.Size() != before.Size() || mtimeMs(after) != mtimeMs(before) {
 		return "", hostFail()
 	}
 	if !utf8.Valid(data) {
@@ -436,6 +436,13 @@ func readHostFile(path string, max int64) (string, error) {
 	}
 	// TextDecoder drops a leading byte order mark.
 	return utf8String(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))), nil
+}
+
+// mtimeMs is Stats.mtimeMs: seconds * 1e3 + nanoseconds / 1e6 as a double,
+// so two times Node sees as equal compare equal here too.
+func mtimeMs(info os.FileInfo) float64 {
+	t := info.ModTime()
+	return float64(t.Unix())*1e3 + float64(t.Nanosecond())/1e6
 }
 
 // readHostRecord is record() in the reader: the verified value of an envelope.
@@ -477,20 +484,20 @@ func hostInventory(target string) ([]string, error) {
 	if err != nil || ignore != "*\n" {
 		return nil, hostFail()
 	}
-	entries, err := readDirEntries(dir)
-	if err != nil {
-		return nil, hostFail()
-	}
 	var out []string
-	for _, entry := range entries {
+	err = forEachDirEntry(dir, func(entry os.DirEntry) error {
 		name := utf8String([]byte(entry.Name()))
 		if name == ".gitignore" || name == ".locks" {
-			continue
+			return nil
 		}
 		if len(out) >= hostBindingLimit || !hostID.MatchString(name) || !entry.IsDir() || entry.Type()&os.ModeSymlink != 0 {
-			return nil, hostFail()
+			return hostFail()
 		}
 		out = append(out, name)
+		return nil
+	})
+	if err != nil {
+		return nil, hostFail()
 	}
 	sortStrings(out)
 	return out, nil

@@ -140,9 +140,31 @@ func readDirNames(dir string) ([]string, error) {
 	return names, nil
 }
 
-// readDirEntries is the entry list fs.opendir(dir) iterates, with each
-// entry's type; callers decode names with utf8String.
-func readDirEntries(dir string) ([]os.DirEntry, error) { return os.ReadDir(dir) }
+// forEachDirEntry is a for await loop over fs.opendir(dir): it reads the
+// entries in small batches, in directory order and with their types, and stops
+// at the first error fn returns, so a bound holds without reading the whole
+// directory. Callers decode names with utf8String.
+func forEachDirEntry(dir string, fn func(os.DirEntry) error) error {
+	f, err := os.Open(dir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	for {
+		entries, err := f.ReadDir(64)
+		for _, entry := range entries {
+			if err := fn(entry); err != nil {
+				return err
+			}
+		}
+		if err == io.EOF {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+	}
+}
 
 // evalSymlinks resolves symlinks; the result is decoded as fs.realpath's is.
 func evalSymlinks(path string) (string, error) {

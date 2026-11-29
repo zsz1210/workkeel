@@ -101,6 +101,13 @@ cp .ai-org/work-items/demo-task.json $WORK/before.json
 contract -native -exit 1 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
 cmp stderr $WORK/recovery.err
 cmp .ai-org/work-items/demo-task.json $WORK/before.json
+# A Workkeel Loop ledger is not read or charged by a stopped review.
+mkdir .ai-org/loop
+cp $WORK/loop-run.json .ai-org/loop/run.json
+contract -native -exit 1 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
+cmp stderr $WORK/recovery.err
+cmp .ai-org/loop/run.json $WORK/loop-run.json
+rm .ai-org/loop
 exec node $WORK/chain.mjs temporary demo-task
 contract -native -exit 0 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
 exec node $WORK/chain.mjs add demo-task
@@ -134,6 +141,8 @@ stdout '"state": "cancelled"'
 .workkeel/
 -- README.md --
 hello
+-- loop-run.json --
+{"value":{"note":"a leftover ledger the stop must not read or charge"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
 -- recovery.err --
 {"schema_version":"workkeel.operation-error/v1","message":"This task has a review recovery chain from Workkeel 2.x for its current delivery. Workkeel 3.0.0 cannot review or close it; finish the review and close with Workkeel 2.1.0, or cancel the task.","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
 -- review-report.mjs --

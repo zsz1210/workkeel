@@ -870,6 +870,31 @@ func assertNoRecoveryChain(target string, item *jsv.Object) error {
 	return nil
 }
 
+// assertNoRecoveryChainBeforeCharge is assertNoRecoveryChainBeforeCharge in
+// src/workkeel-tasks.mjs: the recovery stop before the loop ledger is
+// charged. Read problems and an identical replay are left to the checks under
+// the lock; a hand-off to Node is kept.
+func assertNoRecoveryChainBeforeCharge(targetInput, id, action string, request *jsv.Object) error {
+	if action != "review" && action != "close" {
+		return nil
+	}
+	target, err := realpath(targetInput)
+	if err != nil {
+		return needNodeOnly(err)
+	}
+	item, err := readNativeTask(target, id)
+	if err != nil {
+		return needNodeOnly(err)
+	}
+	if replayed, err := replay(item, action, request); err != nil || replayed {
+		return needNodeOnly(err)
+	}
+	if err := assertNoRecoveryChain(target, item); err != nil && (isNeedNode(err) || err.Error() == reviewRecoveryStop) {
+		return err
+	}
+	return nil
+}
+
 // requirementOutcomesNeeded leaves tasks with decision sources to Node, which
 // checks their workkeel.requirement-outcomes/v1 reports.
 func requirementOutcomesNeeded(item *jsv.Object) error {
@@ -1068,6 +1093,9 @@ func (s *session) mutateNativeTask(targetInput, id, action string, input jsv.Val
 	}
 	request, err := s.assertRequest(input, fields)
 	if err != nil {
+		return nil, err
+	}
+	if err := assertNoRecoveryChainBeforeCharge(targetInput, id, action, request); err != nil {
 		return nil, err
 	}
 	if err := assertNoLoopRun(targetInput); err != nil {

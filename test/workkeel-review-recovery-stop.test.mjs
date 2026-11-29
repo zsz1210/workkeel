@@ -58,3 +58,20 @@ test('without a chain the paths are unchanged: no attempt can be named, and left
   assert.equal(JSON.parse(await f.record()).review.attempt_id, undefined);
   assert.equal((await mutateNativeTask(f.root, 'WK-review', 'close', f.close)).state, 'done');
 });
+
+test('the stop comes before the Workkeel Loop ledger is charged, and an identical replay still returns its result', async t => {
+  const {startLoopRun} = await import('../src/workkeel-loop-run.mjs');
+  const f = await setup(t), costPath = {path: 'synthetic-local-host', billing: 'local'};
+  await startLoopRun(f.root, {id: 'trial-one', goal_id: 'one', proposal_sha256: 'a'.repeat(64), baseline_sha256: 'b'.repeat(64), cost_path: costPath},
+    {authorizeUser: async () => true, costPath});
+  const ledger = path.join(f.root, '.ai-org/loop/run.json'), before = await fs.readFile(ledger, 'utf8');
+  await fs.mkdir(f.chain, {recursive: true}); await fs.writeFile(path.join(f.chain, 'attempt-001.json'), '{}');
+  await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'review', f.review), {message: REVIEW_RECOVERY_STOP});
+  await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'close', f.close), {message: REVIEW_RECOVERY_STOP});
+  assert.equal(await fs.readFile(ledger, 'utf8'), before);
+  // Without the chain the review is recorded; replaying it with a chain back in place returns the recorded result.
+  await fs.rm(path.join(f.root, '.ai-org/review-recovery'), {recursive: true});
+  await mutateNativeTask(f.root, 'WK-review', 'review', f.review);
+  await fs.mkdir(f.chain, {recursive: true}); await fs.writeFile(path.join(f.chain, 'attempt-001.json'), '{}');
+  assert.equal((await mutateNativeTask(f.root, 'WK-review', 'review', f.review)).replayed, true);
+});

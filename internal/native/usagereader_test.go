@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/zsz1210/workkeel/internal/jsv"
@@ -202,4 +203,30 @@ func TestAssertNoRecoveryChain(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("a file where the chain directory belongs", "Project directories must not contain symlinks or non-directories")
+}
+
+func TestHostInventoryBound(t *testing.T) {
+	root := t.TempDir()
+	store := filepath.Join(root, hostUsageRoot)
+	if err := os.MkdirAll(filepath.Join(store, ".locks"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(store, ".gitignore"), []byte("*\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < hostBindingLimit; i++ {
+		if err := os.Mkdir(filepath.Join(store, "b"+strconv.Itoa(i)), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	names, err := hostInventory(root)
+	if err != nil || len(names) != hostBindingLimit || names[0] != "b0" || names[1] != "b1" || names[2] != "b10" {
+		t.Fatalf("1,024 bindings: %d names, %v", len(names), err)
+	}
+	if err := os.Mkdir(filepath.Join(store, "extra"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := hostInventory(root); err != errHostInvalid {
+		t.Errorf("1,025 bindings: %v, want the inventory bound", err)
+	}
 }
