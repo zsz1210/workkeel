@@ -565,18 +565,20 @@ async function assertNoRecoveryChain(target, item) {
   const dir = await safeDirectory(target, `.ai-org/review-recovery/${item.id}/${item.delivery.claim_id}`);
   if ((await fs.readdir(dir)).some(name => !DURABLE_TEMPORARY_NAME.test(name))) throw new Error(REVIEW_RECOVERY_STOP);
 }
-// The same stop before the Workkeel Loop ledger is charged, so a stopped review
-// or close writes nothing under .ai-org. Any read problem and an identical
-// replay are left to the checks under the lock.
-async function assertNoRecoveryChainBeforeCharge(targetInput, id, action, request) {
-  if (action !== "review" && action !== "close") return;
-  let target, item;
+// Review and close check for a chain before the Workkeel Loop ledger is
+// charged, under the project mutation lock Workkeel 2.x held to publish chain
+// records, so a stopped review or close writes nothing under .ai-org. A task
+// that cannot be read and an identical replay are left to the checks below;
+// a failed read of the chain itself stops the command here.
+async function assertNoRecoveryChainBeforeCharge(target, id, request, action) {
+  let item;
   try {
-    target = await fs.realpath(targetInput); item = await readNativeTask(target, id);
+    item = await readNativeTask(target, id);
     if (replay(item, action, request)) return;
   } catch { return; }
-  await assertNoRecoveryChain(target, item).catch(error => { if (error.message === REVIEW_RECOVERY_STOP) throw error; });
+  await assertNoRecoveryChain(target, item);
 }
+const CHAIN_CHECKED = new Set(["review", "close"]);
 
 const FIELDS = {
   claim: ["base_revision", "pre_claim"], release: ["claim_id", "summary"],
@@ -587,10 +589,11 @@ const FIELDS = {
 export async function mutateNativeTask(targetInput, id, action, request) {
   if (!Object.hasOwn(FIELDS, action)) throw new Error("Unknown task operation");
   request = assertRequest(request, FIELDS[action]);
-  await assertNoRecoveryChainBeforeCharge(targetInput, id, action, request);
-  await countLoopOperation('native-task-' + action, targetInput, { cancellation: action === "cancel" });
+  const charge = () => countLoopOperation('native-task-' + action, targetInput, { cancellation: action === "cancel" });
+  if (!CHAIN_CHECKED.has(action)) await charge();
   const target = await fs.realpath(targetInput);
   return withProjectMutationLock(target, async () => {
+    if (CHAIN_CHECKED.has(action)) { await assertNoRecoveryChainBeforeCharge(target, id, request, action); await charge(); }
     const project = await readTaskProject(target);
     const item = await readNativeTask(target, id);
     assertActor(project.policy, request.actor);

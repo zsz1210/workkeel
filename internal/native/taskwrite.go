@@ -871,9 +871,11 @@ func assertNoRecoveryChain(target string, item *jsv.Object) error {
 }
 
 // assertNoRecoveryChainBeforeCharge is assertNoRecoveryChainBeforeCharge in
-// src/workkeel-tasks.mjs: the recovery stop before the loop ledger is
-// charged. Read problems and an identical replay are left to the checks under
-// the lock; a hand-off to Node is kept.
+// src/workkeel-tasks.mjs: the chain check review and close make before the
+// loop ledger is charged. A task that cannot be read and an identical replay
+// are left to the checks under the lock (a hand-off to Node is kept); a failed
+// read of the chain itself is returned. Go hands every project with a loop
+// ledger to Node, so no charge can follow here.
 func assertNoRecoveryChainBeforeCharge(targetInput, id, action string, request *jsv.Object) error {
 	if action != "review" && action != "close" {
 		return nil
@@ -889,10 +891,7 @@ func assertNoRecoveryChainBeforeCharge(targetInput, id, action string, request *
 	if replayed, err := replay(item, action, request); err != nil || replayed {
 		return needNodeOnly(err)
 	}
-	if err := assertNoRecoveryChain(target, item); err != nil && (isNeedNode(err) || err.Error() == reviewRecoveryStop) {
-		return err
-	}
-	return nil
+	return assertNoRecoveryChain(target, item)
 }
 
 // requirementOutcomesNeeded leaves tasks with decision sources to Node, which

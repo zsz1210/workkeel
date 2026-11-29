@@ -69,6 +69,14 @@ test('the stop comes before the Workkeel Loop ledger is charged, and an identica
   await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'review', f.review), {message: REVIEW_RECOVERY_STOP});
   await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'close', f.close), {message: REVIEW_RECOVERY_STOP});
   assert.equal(await fs.readFile(ledger, 'utf8'), before);
+  // A chain that cannot be listed stops the command before the charge too.
+  if (process.getuid?.() !== 0) {
+    await fs.chmod(f.chain, 0o000);
+    try {
+      await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'review', f.review), {code: 'EACCES'});
+      assert.equal(await fs.readFile(ledger, 'utf8'), before);
+    } finally { await fs.chmod(f.chain, 0o755); }
+  }
   // Without the chain the review is recorded; replaying it with a chain back in place returns the recorded result.
   await fs.rm(path.join(f.root, '.ai-org/review-recovery'), {recursive: true});
   await mutateNativeTask(f.root, 'WK-review', 'review', f.review);
