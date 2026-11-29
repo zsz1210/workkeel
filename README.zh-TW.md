@@ -135,10 +135,8 @@ Workkeel 2.0.0 移除了四個選用指令：
 
 ## 選用功能
 
-- **[任務量測與原生執行回報](docs/operations/workkeel-usage.md)：**`workkeel task metrics` 讀取已記錄的 token 與時間；`workkeel usage` 負責綁定與收集 host 回報。
+- **[任務量測](docs/operations/workkeel-usage.md)：**`workkeel task metrics` 讀取已記錄的 token 與時間，也包含 Workkeel 2.x 記下的 host 用量。
 - **[Workkeel Loop L1 報告](docs/operations/loop-trial.md)：**`workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>` 產生每週唯讀報告，模型／API 花費為零。重複 `--project` 可以一次統計多個專案；也能讀取 0.1.0-beta.1 的任務紀錄，不會改動它們。
-- **[原生派工](docs/operations/workkeel-native-dispatch.md)：**記錄執行交接和指定模型，實際執行結果由 host 回報。
-- **[Bot 層參考用法](docs/operations/reference-usage-bot-layer.md)：**示範如何用人工關卡協調專案 Bot、Claude Code 與 Codex，屬於核心以外的用法。
 
 到[文件索引](docs/README.md)查看這些功能與其他選用功能。
 

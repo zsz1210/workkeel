@@ -834,19 +834,38 @@ func revertedReview(target string, item *jsv.Object) (*jsv.Object, error) {
 	return nil, nil
 }
 
-// recoveryChainPresent reports whether a review recovery chain exists for
-// the current delivery; readReviewRecoveryChain is not ported.
-func recoveryChainPresent(target string, item *jsv.Object) error {
+// reviewRecoveryStop is REVIEW_RECOVERY_STOP in src/workkeel-tasks.mjs.
+const reviewRecoveryStop = "This task has a review recovery chain from Workkeel 2.x for its current delivery. Workkeel 3.0.0 cannot review or close it; finish the review and close with Workkeel 2.1.0, or cancel the task."
+
+// durableTemporaryName is DURABLE_TEMPORARY_NAME in src/files.mjs.
+var durableTemporaryName = regexp.MustCompile(`^\.workkeel-durable-[A-Za-z0-9-]+$`)
+
+// assertNoRecoveryChain is assertNoRecoveryChain in src/workkeel-tasks.mjs: a
+// Workkeel 2.x review recovery chain for the current delivery stops review
+// and close before any write. A directory holding only durable temporary
+// files is no chain.
+func assertNoRecoveryChain(target string, item *jsv.Object) error {
 	delivery := item.Get("delivery")
 	if !jsv.Truthy(delivery) {
 		return nil
 	}
-	exists, err := existsEntry(target, ".ai-org/review-recovery/"+jsString(item.Get("id"))+"/"+jsString(jsv.Get(delivery, "claim_id")))
+	ref := ".ai-org/review-recovery/" + jsString(item.Get("id")) + "/" + jsString(jsv.Get(delivery, "claim_id"))
+	exists, err := existsEntry(target, ref)
+	if err != nil || !exists {
+		return err
+	}
+	dir, err := safeDirectory(target, ref)
 	if err != nil {
 		return err
 	}
-	if exists {
-		return needNode("review recovery chain")
+	names, err := readDirNames(dir)
+	if err != nil {
+		return fsError(err, "scandir", dir)
+	}
+	for _, name := range names {
+		if !durableTemporaryName.MatchString(name) {
+			return plain(reviewRecoveryStop)
+		}
 	}
 	return nil
 }
@@ -1311,7 +1330,7 @@ func review(target string, item *jsv.Object, request *jsv.Object, project taskPr
 	if revision == "" {
 		return plain("Review must match the exact delivered candidate; an abbreviation must name exactly one commit")
 	}
-	if err := recoveryChainPresent(target, item); err != nil {
+	if err := assertNoRecoveryChain(target, item); err != nil {
 		return err
 	}
 	if !jsv.IsUndefined(request.Get("review_attempt_id")) {
@@ -1432,7 +1451,7 @@ func closeTask(target string, item *jsv.Object, request *jsv.Object, project tas
 		}
 		return plain("Close requires the independently accepted exact candidate")
 	}
-	if err := recoveryChainPresent(target, item); err != nil {
+	if err := assertNoRecoveryChain(target, item); err != nil {
 		return err
 	}
 	if !jsv.IsNullish(jsv.Get(reviewValue, "attempt_id")) {

@@ -7,7 +7,7 @@ import (
 )
 
 var (
-	commandGroups = []string{"task", "usage", "dispatch", "intake", "runtime", "instructions", "skills", "context",
+	commandGroups = []string{"task", "intake", "runtime", "instructions", "skills", "context",
 		"autonomy", "goal", "policy"}
 	singleOptions = []string{"policy", "source", "request", "id", "fingerprint", "actor", "revision", "base", "claim", "summary",
 		"judgment", "rollback", "mode", "expect", "goal", "risk", "principal", "builder", "reviewer", "attempt", "approval", "days", "previous", "cutoff", "timezone", "stale-after", "projects-file"}

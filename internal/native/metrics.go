@@ -1,6 +1,7 @@
 package native
 
 import (
+	"math"
 	"regexp"
 
 	"github.com/zsz1210/workkeel/internal/jsv"
@@ -13,8 +14,9 @@ func validExecutionID(id string) bool {
 }
 
 // readTaskMeasurements is readTaskMeasurements in src/workkeel-measurements.mjs.
-// Execution journals and native host usage records are read by Node; a task
-// without them has no runs and every measurement unknown.
+// Execution journals are read by Node. Native host usage records are read
+// here (src/workkeel-usage-reader.mjs), except those hostTaskMeasurements
+// leaves to Node.
 func (s *session) readTaskMeasurements(target string, id jsv.Value) (*jsv.Object, error) {
 	task, err := readNativeTask(target, id)
 	if err != nil {
@@ -43,25 +45,87 @@ func (s *session) readTaskMeasurements(target string, id jsv.Value) (*jsv.Object
 			return nil, needNode("workflow execution journal")
 		}
 	}
-	host, err := existsEntry(target, ".ai-org/host-usage")
+	runs, err := s.hostTaskMeasurements(target, id.(string))
 	if err != nil {
-		return nil, needNode("host usage inventory")
+		return nil, err
 	}
-	if host {
-		return nil, needNode("native host usage journal")
+	usage, timing := summarizeHostMeasurements(runs)
+	coverage := "unobserved"
+	if len(runs) > 0 {
+		coverage = "bound-host-operations-only"
 	}
-	usage := jsv.NewObject()
-	for _, key := range []string{"input_tokens", "output_tokens", "cost_usd"} {
-		usage.Set(key, jsv.O("total", nil, "known_subtotal", nil, "observed_operations", 0, "complete_operations", 0,
-			"total_operations", 0, "complete", false))
+	if runs == nil {
+		runs = []jsv.Value{}
 	}
-	timing := jsv.O("adapter_work_ms", nil, "known_adapter_work_ms", nil, "measured_operations", 0, "total_operations", 0,
-		"meaning", "Sum of measured adapter calls, including setup/tools/cleanup; parallel calls overlap. Not model compute time or run wall time.")
 	return jsv.O("schema_version", "workkeel.task-measurements/v1", "authority", "observation-only", "mutation_status", "no-write",
 		"task_id", id, "task_state", task.Get("state"), "read_at", isoTime(nowMillis()),
-		"coverage", "unobserved", "usage", usage, "timing", timing, "runs", []jsv.Value{},
+		"coverage", coverage, "usage", usage, "timing", timing, "runs", runs,
 		"limitations", jsv.A("Native host reports cover only explicitly bound operations; unbound sessions and agents are excluded.",
 			"Unknown is null, never an inferred zero. Live snapshots are point-in-time observations, not transactional across runs.",
 			"Partial snapshots are not final totals. No token-to-subscription-quota or dollar conversion.",
 			"Measurements do not accept tasks or establish model quality.")), nil
+}
+
+// finiteNumber is finite() in src/workkeel-measurements.mjs.
+func finiteNumber(v jsv.Value) (float64, bool) {
+	n, ok := v.(float64)
+	return n, ok && !math.IsInf(n, 0) && n == n && n >= 0
+}
+
+// measurementSum is sum() in src/workkeel-measurements.mjs.
+func measurementSum(values []float64, token bool) jsv.Value {
+	total := 0.0
+	for _, v := range values {
+		total += v
+	}
+	if _, ok := finiteNumber(total); ok && (!token || isSafeIntegerFloat(total)) {
+		return total
+	}
+	return nil
+}
+
+// summarizeHostMeasurements is summarizeMeasurements in
+// src/workkeel-measurements.mjs for host runs only, with observed set by
+// hasObservedRun: a host operation never has complete coverage.
+func summarizeHostMeasurements(runs []jsv.Value) (*jsv.Object, *jsv.Object) {
+	var operations []jsv.Value
+	for _, run := range runs {
+		ops, _ := jsv.Arr(jsv.Get(run, "operations"))
+		operations = append(operations, ops...)
+	}
+	observed := len(operations) > 0
+	usage := jsv.NewObject()
+	for _, key := range []string{"input_tokens", "output_tokens", "cost_usd"} {
+		var seen []float64
+		complete := 0
+		for _, op := range operations {
+			if n, ok := finiteNumber(jsv.Get(jsv.Get(op, "usage"), key)); ok {
+				seen = append(seen, n)
+				if jsv.Get(op, "result_recorded") == true {
+					complete++
+				}
+			}
+		}
+		// Node: observed && (seen.length || !operations.length); observed means
+		// at least one operation here.
+		var subtotal jsv.Value
+		if observed && len(seen) > 0 {
+			subtotal = measurementSum(seen, key != "cost_usd")
+		}
+		usage.Set(key, jsv.O("total", nil, "known_subtotal", subtotal, "observed_operations", len(seen), "complete_operations", complete,
+			"total_operations", len(operations), "complete", false))
+	}
+	var measured []float64
+	for _, op := range operations {
+		if n, ok := finiteNumber(jsv.Get(op, "adapter_elapsed_ms")); ok {
+			measured = append(measured, n)
+		}
+	}
+	var known jsv.Value
+	if len(measured) > 0 {
+		known = measurementSum(measured, false)
+	}
+	timing := jsv.O("adapter_work_ms", nil, "known_adapter_work_ms", known, "measured_operations", len(measured), "total_operations", len(operations),
+		"meaning", "Sum of measured adapter calls, including setup/tools/cleanup; parallel calls overlap. Not model compute time or run wall time.")
+	return usage, timing
 }

@@ -52,10 +52,6 @@ export const COMMAND_FORMS = [
   form("autonomy", ["policy", "pause", "resume", "event"], "request!"),
   form("intake", ["preview"], "request!"),
   form("intake", ["apply"], "request! fingerprint!"),
-  form("dispatch", ["show"], "id!"),
-  form("dispatch", ["prepare", "plan", "bind"], "request!"),
-  form("usage", ["collect"], "id!"),
-  form("usage", ["bind", "report", "activity", "close"], "request!"),
   form("task", ["evidence-check"], "id! request!"),
   form("task", ["assess"], "id! request?"),
   form("task", ["summary"], "id!"),
@@ -74,7 +70,7 @@ export const COMMAND_FORMS = [
   form("instructions", ["apply"], "fingerprint!")
 ];
 // Removed commands and the version that removed each one. The CLI rejects them before it parses any argument.
-export const REMOVED_COMMANDS = { monitor: "2.0.0", workspace: "2.0.0", workflow: "2.0.0", headroom: "2.0.0", learning: "3.0.0", "skill-lifecycle": "3.0.0", "model-policy": "3.0.0", retention: "3.0.0" };
+export const REMOVED_COMMANDS = { monitor: "2.0.0", workspace: "2.0.0", workflow: "2.0.0", headroom: "2.0.0", learning: "3.0.0", "skill-lifecycle": "3.0.0", "model-policy": "3.0.0", retention: "3.0.0", dispatch: "3.0.0", usage: "3.0.0" };
 
 // Task operations that build a request from flags and need --summary (src/workkeel-cli-flags.mjs).
 const SUMMARY_ACTIONS = new Set(["release", "handoff", "review", "rework", "close", "cancel"]);

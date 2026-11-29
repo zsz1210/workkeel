@@ -127,24 +127,20 @@ export function checkImportBoundary(target = root, entries = nativeEntries(targe
 // docs/concepts/compatibility.md, which OPTIONAL_TIERS lists by command name.
 // "loop" stands for the experimental Workkeel Loop features of that document.
 export const OPTIONAL_TIERS = {
-  dispatch: ["src/workkeel-dispatch.mjs", "src/workkeel-dispatch-classifier.mjs", "scripts/prepare-workkeel-dispatch.mjs"],
-  usage: ["src/workkeel-host-usage.mjs", "scripts/collect-workkeel-host-usage.mjs", "scripts/workkeel-background-collector.mjs"],
   // Model policy and its routing are no longer a subsystem of their own. Goal
-  // runtime and dispatch still use them until those subsystems leave, so they
+  // runtime still uses them until it leaves, so they
   // stay optional with goal, the last of their users to go. The validators
   // core execution policies need live in the core src/workkeel-model-pin.mjs.
+  // Role preflight stays with goal for the same reason: review recovery left
+  // in Workkeel 3.0.0, and only the goal and Codex host runtimes still use it.
   goal: ["src/workkeel-goals.mjs", "src/workkeel-goal-runtime.mjs", "src/workkeel-model-policy.mjs", "src/workkeel-model-policy-resolution.mjs",
-    "src/workkeel-model-routing.mjs"],
+    "src/workkeel-model-routing.mjs", "src/workkeel-role-preflight.mjs"],
   autonomy: ["src/workkeel-autonomy.mjs", "src/workkeel-autonomy-admission.mjs", "src/workkeel-improvement-cycle.mjs"],
   loop: ["src/workkeel-loop-run.mjs"]
 };
 
 // Optional tests without a src/<test name>.mjs module, mapped to the modules they cover.
-export const OPTIONAL_TEST_MODULES = {
-  "workkeel-background-collector": ["scripts/workkeel-background-collector.mjs"],
-  "workkeel-dispatch-history": ["src/workkeel-dispatch.mjs"],
-  "workkeel-usage-scope": ["src/workkeel-host-usage.mjs"]
-};
+export const OPTIONAL_TEST_MODULES = {};
 
 // Core-to-optional edges that existed when the rule was introduced. Each entry
 // is one importer and one imported module. "lazy" entries accept import() only,
@@ -157,11 +153,10 @@ export const OPTIONAL_IMPORT_ALLOWLIST = [
   router("workkeel-goals.mjs", "`workkeel goal`"),
   router("workkeel-autonomy-admission.mjs", "`workkeel goal extend-admission|dispose-proposal`"),
   router("workkeel-autonomy.mjs", "`workkeel autonomy`"),
-  router("workkeel-dispatch.mjs", "`workkeel dispatch`"),
-  router("workkeel-host-usage.mjs", "`workkeel usage`"),
-  { from: "src/workkeel-measurements.mjs", to: "src/workkeel-host-usage.mjs", reason: "task metrics include bound host usage records" },
-  { from: "src/workkeel-review-recovery.mjs", to: "src/workkeel-dispatch.mjs", reason: "review recovery reads the dispatch record of the failed review" },
-  { from: "src/workkeel-review-recovery.mjs", to: "src/workkeel-host-usage.mjs", reason: "review recovery reads the usage binding of the failed review" },
+  // Batch 5 follow-up: the Codex host runtime leaves with the goal layer.
+  { from: "src/workkeel-codex-runtime.mjs", to: "src/workkeel-role-preflight.mjs", reason: "the Codex host runtime checks the role contract before a goal step" },
+  // Batch 5 follow-up: model routing leaves with the goal layer; the usage reader then needs its own layered-ticket check.
+  { from: "src/workkeel-usage-reader.mjs", to: "src/workkeel-model-routing.mjs", lazy: true, reason: "task metrics validate the layered model selection of a 2.x dispatch ticket" },
   { from: "src/workkeel-stats-report.mjs", to: "src/workkeel-scoring.mjs", reason: "`stats --report` reuses the review score model" },
   { from: "src/workkeel-tasks.mjs", to: "src/workkeel-loop-run.mjs", reason: "task records carry the Workkeel Loop run fields" }
 ];

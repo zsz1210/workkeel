@@ -56,7 +56,7 @@ function v8Evaluate(sources, { run = true } = {}) {
 test("the repository's native modules reach only native and shared modules", () => {
   const result = checkImportBoundary();
   assert.deepEqual(result.errors, []);
-  assert.ok(result.entries.includes("src/workkeel-risk.mjs") && result.entries.includes("src/workkeel-dispatch-classifier.mjs"));
+  assert.ok(result.entries.includes("src/workkeel-risk.mjs") && result.entries.includes("src/workkeel-usage-reader.mjs"));
   assert.ok(result.reached.every(file => file === "bin/workkeel.mjs" || /^src\/(?:workkeel-[^/]+|files|task-contract)\.mjs$/.test(file)));
 });
 
@@ -293,9 +293,10 @@ test("the repository's core modules import optional modules only through allowli
   assert.deepEqual(result.errors, []);
   assert.deepEqual(result.edges, OPTIONAL_IMPORT_ALLOWLIST.map(entry => `${entry.from} -> ${entry.to}`).sort());
   assert.ok(OPTIONAL_IMPORT_ALLOWLIST.every(entry => entry.reason.trim() && !entry.reason.includes("\n")));
-  for (const file of ["src/workkeel-dispatch.mjs", "src/workkeel-host-usage.mjs", "src/workkeel-loop-run.mjs", "src/workkeel-model-routing.mjs",
-    "src/workkeel-goals.mjs", "scripts/collect-workkeel-host-usage.mjs"]) assert.ok(result.optional.includes(file), file);
-  for (const file of ["src/workkeel-tasks.mjs", "src/workkeel-execution-policy.mjs", "src/workkeel-codex-host.mjs", "src/workkeel-review-recovery.mjs"])
+  for (const file of ["src/workkeel-loop-run.mjs", "src/workkeel-model-routing.mjs", "src/workkeel-role-preflight.mjs",
+    "src/workkeel-goals.mjs"]) assert.ok(result.optional.includes(file), file);
+  for (const file of ["src/workkeel-tasks.mjs", "src/workkeel-execution-policy.mjs", "src/workkeel-codex-host.mjs", "src/workkeel-usage-reader.mjs",
+    "src/workkeel-measurements.mjs"])
     assert.ok(!result.optional.includes(file), file);
 });
 
@@ -304,8 +305,11 @@ test("no core module imports model policy, its resolution or the model routing c
   const result = checkOptionalBoundary();
   for (const file of modelFiles) assert.ok(result.optional.includes(file), file);
   assert.ok(!result.optional.includes("src/workkeel-model-pin.mjs"));
-  assert.deepEqual(result.edges.filter(edge => modelFiles.some(file => edge.endsWith(` -> ${file}`))), []);
-  assert.ok(OPTIONAL_IMPORT_ALLOWLIST.every(entry => !modelFiles.includes(entry.to)));
+  // One lazy edge stays until batch 5: the usage reader checks the layered
+  // model selection of a 2.x dispatch ticket bound to host usage.
+  const layered = "src/workkeel-usage-reader.mjs -> src/workkeel-model-routing.mjs";
+  assert.deepEqual(result.edges.filter(edge => modelFiles.some(file => edge.endsWith(` -> ${file}`))), [layered]);
+  assert.deepEqual(OPTIONAL_IMPORT_ALLOWLIST.filter(entry => modelFiles.includes(entry.to)).map(entry => [`${entry.from} -> ${entry.to}`, entry.lazy]), [[layered, true]]);
   // The core execution policy takes its validators from the core module only.
   const imports = readImports(await fs.readFile("src/workkeel-execution-policy.mjs", "utf8")).map(item => item.specifier);
   assert.ok(imports.includes("./workkeel-model-pin.mjs"));
@@ -317,7 +321,7 @@ const REMOVED_TOOLS = ["src/workkeel-retention.mjs", "src/workkeel-command-super
   "src/workkeel-claude-review.mjs", ...["delivery", "delivery-preflight", "delivery-request", "check-evidence", "execution-capture",
     "evidence-availability", "iteration", "history-recover", "media-retention"].map(name => `scripts/workkeel-${name}.mjs`)];
 
-test("no module left in the repository imports a file of the removed tools group", async () => {
+async function assertNothingImports(REMOVED_TOOLS) {
   for (const file of REMOVED_TOOLS) await assert.rejects(fs.access(file), { code: "ENOENT" }, file);
   const files = [];
   for (const dir of ["bin", "src", "scripts", "test"]) {
@@ -341,6 +345,21 @@ test("no module left in the repository imports a file of the removed tools group
   }
   assert.ok(Object.values(OPTIONAL_TIERS).flat().every(file => !REMOVED_TOOLS.includes(file)));
   assert.ok(OPTIONAL_IMPORT_ALLOWLIST.every(entry => !REMOVED_TOOLS.includes(entry.from) && !REMOVED_TOOLS.includes(entry.to)));
+}
+
+test("no module left in the repository imports a file of the removed tools group", () => assertNothingImports(REMOVED_TOOLS));
+
+// Dispatch, host usage and review recovery left the repository in Workkeel 3.0.
+// Task metrics read host usage through the core src/workkeel-usage-reader.mjs.
+const REMOVED_DISPATCH = ["src/workkeel-dispatch.mjs", "src/workkeel-dispatch-classifier.mjs", "src/workkeel-host-usage.mjs",
+  "src/workkeel-review-recovery.mjs", "scripts/prepare-workkeel-dispatch.mjs", "scripts/collect-workkeel-host-usage.mjs",
+  "scripts/workkeel-background-collector.mjs"];
+
+test("no module left in the repository imports dispatch, host usage or review recovery code", async () => {
+  await assertNothingImports(REMOVED_DISPATCH);
+  const layer = checkOptionalBoundary();
+  for (const file of ["src/workkeel-usage-reader.mjs", "src/workkeel-measurements.mjs", "src/workkeel-tasks.mjs"]) assert.ok(!layer.optional.includes(file), file);
+  assert.ok(!Object.hasOwn(OPTIONAL_TIERS, "dispatch") && !Object.hasOwn(OPTIONAL_TIERS, "usage"));
 });
 
 test("the optional tiers name exactly the optional subsystems of `workkeel help advanced`", () => {

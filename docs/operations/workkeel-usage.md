@@ -2,8 +2,7 @@
 
 Workkeel reads the execution measurements that a project already records. It
 never calls a model to get time, tokens or explanations. Task execution by a
-coding tool is separate and can use tokens. Collection is optional and separate
-from task state.
+coding tool is separate and can use tokens.
 
 Workkeel 2.0.0 removed the local observer website (`workkeel monitor`) and the
 workflow runner (`workkeel workflow`). Read measurements with the JSON commands
@@ -24,9 +23,9 @@ dependency.
 
 ### Coverage and defaults
 
-Native coding-agent operations can use the optional
-[explicitly bound native collector](#native-execution-reports). Workkeel does
-**not** collect unbound sessions or other desktop tasks. A task without recorded
+Workkeel 2.x could bind native coding-agent operations to a task and collect
+their measurements; see [native execution reports](#native-execution-reports).
+Workkeel does **not** collect unbound sessions or other desktop tasks. A task without recorded
 measurements has `coverage: unobserved` and null totals. Native-only coverage is
 `bound-host-operations-only`. Native reports stay partial task coverage, even
 when a bound operation has completed.
@@ -65,174 +64,27 @@ execution. No observation satisfies review or acceptance gates.
 
 ## Native execution reports
 
-Task metrics can include measurements from a coding tool, a local model runner or
-another runtime. Workkeel reads normalized metadata only.
+> Removed from Workkeel in 3.0.0. The `workkeel usage bind|report|activity|collect|close`
+> commands, the source-checkout collector helpers and native dispatch tickets
+> left the repository. Use Workkeel 2.1.0 to bind, report or collect host usage.
+> The full 2.1 guide is kept in the private Workkeel tools archive.
 
-For new operations, bind the exact host source and report its measured intervals
-with the `workkeel usage` commands below. The host still has to provide
-measurements. Workkeel does not discover sessions, infer model activity or grant
-permission to read another conversation.
+`workkeel task metrics` still reads the host usage records a Workkeel 2.x project
+already has in the private, ignored `.ai-org/host-usage/` directory. The read is
+the one Workkeel 2.1.0 performed:
 
-### Scope and meaning
+- Each binding record and its measurement projection must pass the 2.1 checks:
+  the store's `*` ignore file, one directory per binding with no symlinks,
+  record checksums, the task claim the binding names and, for a binding with a
+  dispatch ticket, that ticket under `.ai-org/dispatch/`.
+- A binding that does not load stops every task's metrics with
+  `Native host measurement journal unavailable`. A binding that loads but fails a
+  later check, or that recorded a collector error, stops only its own task's
+  metrics.
+- Native totals are **known subtotals**: input plus output tokens the runtime
+  reported, with missing values null and measured zero kept as zero. A host
+  turn reference (`usage_scope.turn_reference`) is listed per operation and is
+  never added to task totals.
 
-- A binding identifies one approved task contract, its active claim and one exact
-  host thread/turn or operation. Unbound conversations and agents are excluded.
-- Tokens are input plus output reported by the runtime. Cached input is already
-  part of input and reasoning output is already part of output; neither is added
-  twice. These are usage counts, not subscription quota or prices.
-- Native totals are **known subtotals**. A completed bound turn does not prove
-  that every agent or earlier operation in the task was captured.
-- Active execution requires reported intervals that exclude waiting for a person.
-  A host's total turn duration is retained separately because it may include
-  waiting. It is never converted into active time or a fabricated stage interval.
-- Repeated collection replaces cumulative observations; it does not add them
-  again. Missing values remain null and measured zero remains zero.
-
-Records live in the private, ignored `.ai-org/host-usage/` directory. Task metrics
-contain only validated measurement fields, not private source paths, prompts,
-responses or credentials. Local checksums detect changed records. They do not
-authenticate a provider's billing statement.
-
-### Bind an approved operation
-
-Use the actual task contract hash, current claim and approved actor. The request
-must be a repository-relative JSON file. A Codex source is an explicitly selected
-local rollout file for an exact thread and turn; the collector does not search
-other conversations. Other tools use `source.kind: "host-report"` and submit
-normalized reports through the same interface.
-Keep requests containing private source paths out of Git. The source-checkout
-helper `scripts/collect-workkeel-host-usage.mjs bind TARGET REQUEST.json` also
-accepts a bounded private request file outside the repository.
-
-```sh
-workkeel usage bind . --request docs/usage-binding.json
-workkeel usage collect . --id my-binding
-workkeel task metrics . --id WK-example
-```
-
-The collector defaults to measurements after attachment. Capturing an existing
-turn from its start requires the explicit `capture_turn_from_start` option and
-the task's exact approved authority reference. Do not use this option to assign
-an entire conversation to a task. A new task or turn needs its own binding;
-finishing a turn does not authorize following future conversations.
-
-#### Recording boundaries for new work
-
-Claim the approved task, then bind before detailed planning or implementation.
-For an approved Codex turn, explicitly pass `capture_turn_from_start: true` and
-the exact `approval_ref` at begin to include eligible samples after that claim.
-This remains opt-in: it does not include pre-claim samples, backdate activity
-time, or change any earlier binding. Check the begin result's
-`measurement.usage_scope` immediately; excluded responses signal a narrower
-recording boundary, even if final collection later succeeds.
-
-| Work | Recording start and end |
-| --- | --- |
-| Preparation and planning | Bind immediately after the approved claim, before the detailed work. Pre-claim intake/setup stays outside task attribution. |
-| Implementation or repair | Bind the actual operation before edits; use the matching activity kind. Pause on waits and finish after the work. |
-| Independent review | Prepare the ticket first; the reviewer binds its own exact source before reading the candidate. |
-| Verification and closeout | Plan this work in the expected-operation list before handoff. Preserve an existing coordinator binding through its actual final work, pausing on review waits; collect its terminal row after the turn ends. |
-
-One mixed coordinator turn is not several separately measured activities. Never
-reuse a source with invented operation IDs to bypass binding guards or assign all
-of its time to each stage. If the runtime has no separate operations or measured
-segments, record the mixed scope and leave the per-activity split unknown. A
-finished activity clock does not extend when late tokens are collected. New
-bindings/resumes still require the existing live-claim authority; handoff does
-not grant a new claim for closeout.
-
-#### Source-turn references and gaps
-
-Measurements and delivery receipts expose `usage_scope` separately from the
-recorded operation's `usage`. For an already bound Codex source with a healthy
-scan and turn-start metadata, `turn_reference.usage` is its validated cumulative
-turn counter; `outside_operation_usage` subtracts known recorded values from
-known reference values. Missing, unsafe or inconsistent fields remain null.
-This may include preparation or other work and is not newly attributed task
-usage. A nonzero difference is not proof of a lost task report.
-
-Task metrics list these references per operation. Workkeel never adds them to
-task/model totals or to each other. Unknown, pending, stopped
-and unavailable references remain distinct. Other runtimes without a turn
-reference report that absence. Existing bindings, token totals, activity
-intervals and evidence retain their original scope; the supplemental projection
-does not rewrite them. Reading it does not open another source or call a model.
-
-An undeclared activity is not measured zero or proof it was unnecessary. Keep
-preparation and closeout explicitly in the expected work plan, including a
-missing binding when one is genuinely needed; complete declared reports still
-do not prove complete task coverage.
-
-The installed Codex adapter reads bounded metadata rows such as
-`token_usage_record`, `turn_context` and turn lifecycle events. The local storage
-format is version-sensitive. Source identity changes, truncation and malformed
-usage must remain visible as incomplete observations. No credentials, provider
-request or new model turn are needed. The adapter cannot infer missing child-agent
-usage or distinguish human waiting from every host-reported turn duration.
-
-### Capture an operation from start to finish (moved out of the core)
-
-> Removed from Workkeel in 3.0.0. The source-checkout execution capture helper
-> is no longer part of this repository; use a Workkeel 2.1.0 source checkout to
-> run it. Workkeel does not read, change or delete an existing ignored
-> `.ai-org/execution-capture/` ledger. Bind and report usage with the
-> `workkeel usage` commands below.
-
-### Report from another runtime
-
-```sh
-workkeel usage report . --request docs/usage-report.json
-workkeel usage close . --request docs/usage-close.json
-```
-
-A report supplies the binding identity, actor, claim and contract hash, a stable
-report ID, cumulative input/output usage, tool, provider/model when known,
-reasoning setting, status and observation timestamp. Unknown model fields stay
-null. Actual execution intervals and a measured execution duration are optional;
-the reporter must exclude user waiting and must not derive them from task state.
-Reports may describe a local tool invocation with zero model tokens when that
-invocation truly made no model calls. This covers the tool work only.
-
-### Explicit activity and dispatch identity
-
-The [native dispatch path](workkeel-native-dispatch.md) attaches immutable requested
-model/reasoning, selection reason, execution UUID and optional nickname. Actual host
-model reports stay separate. New explicit activity kinds distinguish planning,
-implementation, review, repair and verification even while governance state is build.
-
-For a bound Codex source, `usage activity` reports cumulative, measured intervals
-without changing source-derived tokens or model. Supply `binding_id`, `report_id`,
-`actor`, `claim_id`, `contract_sha256`, `observed_at`, `activity_kind`,
-`execution_duration_ms` and `execution_intervals` with start/end timestamps.
-Reports are attributed assertions, not automatic measurements of model compute.
-They may finish after handoff but not after release, rework, cancellation or closing
-the binding. Intervals cannot erase earlier coverage or change the activity kind.
-Use separate operations for separate kinds; report gaps rather than inventing them.
-
-For long-lived logs, optional `source.start_offset` must point to the exact matching
-`task_started` row at a byte boundary. The reader separately verifies the source
-header and preserves its 32 MiB scan limit, checkpoints and source replacement guards.
-This is an explicit offset, not a search across conversations.
-
-### Collection limits
-
-Every new operation needs its own approved exact binding. Collection is not
-automatic session discovery, permission to scan other conversations or proof of
-whole-task coverage. It changes no global model settings or accounts.
-
-Workkeel 2.0.0 has no command that collects bindings continuously. Run
-`workkeel usage collect` for each binding when you need its latest measurements.
-
-Closing collection with `usage close` frees an open slot while preserving the
-original binding, measurements and duplicate-source guards. A completed host turn
-can still receive late metadata, so it remains open until explicitly closed.
-
-The store is bounded to 1,024 retained bindings, 128 open collectors and 4,096 response/report identities per
-binding, with a 1 MiB record limit. Source reads use incremental byte checkpoints
-and bounded metadata rows; limits and identity changes produce an explicit
-incomplete result. Archive or export retained measurements deliberately before
-reaching the inventory limit; the collector does not silently delete history.
-
-The adapter and normalized report format are covered by offline fixtures. A live
-read from an explicitly bound local session verifies the installed host format;
-it does not prove coverage of unobserved agents or unsupported host versions.
+The read never writes the host usage or dispatch stores: it rebuilds no
+projection, takes no writer lock and deletes nothing.

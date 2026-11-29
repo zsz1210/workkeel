@@ -33,14 +33,13 @@ These subsystems are listed only by `workkeel help advanced`. The core lifecycle
 never needs them, and each one stays off until you use it. They are kept and tested,
 but may be removed in a later release if nobody uses them. Workkeel 2.0.0
 removed the monitor, workspace, workflow and headroom subsystems. Workkeel 3.0.0
-removes learning, skill-lifecycle and the loop comparison validators; see the
+removes learning, skill-lifecycle, the loop comparison validators, model policy,
+retention, native dispatch, host usage collection and review recovery; see the
 [changelog](../CHANGELOG.md).
 
 | Goal | Read |
 | --- | --- |
-| Bind host sessions and collect recorded time and tokens | [Task metrics and native execution reports](operations/workkeel-usage.md) |
 | Deliver all mandatory repositories with distinct review and bounded repair | [Whole-goal coordination](operations/workkeel-goals.md), [opt-in improvement](operations/workkeel-autonomy.md) |
-| Record execution handoffs and requested models | [Native dispatch](operations/workkeel-native-dispatch.md) |
 
 ## Decision records
 

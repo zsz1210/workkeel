@@ -22,13 +22,15 @@ it. It never downgrades the pin or converts task records.
 
 ## Optional parts, best effort
 
-Native dispatch and usage records have best-effort compatibility. Their JSON may gain fields in minor releases.
-We announce breaking changes in the CHANGELOG first.
+Optional parts have best-effort compatibility. Their JSON may gain fields in minor releases.
+We announce breaking changes in the CHANGELOG first. Workkeel 3.0.0 removes native
+dispatch and host usage collection; `task metrics` still reads the host usage
+records a 2.x project kept, without changing them.
 
 ## Experimental, no guarantee
 
-Goals and autonomy, Workkeel Loop features, review helpers and the Bot-layer
-reference usage may change or be removed in a minor release.
+Goals and autonomy, Workkeel Loop features and review helpers may change or be
+removed in a minor release.
 
 ## Removed in 2.0.0
 

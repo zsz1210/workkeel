@@ -1,10 +1,10 @@
 # Node-vs-Go contract for the subsystems Workkeel 3.0.0 removes: learning,
-# skill-lifecycle, model-policy and retention. The Go entry does not answer them itself;
+# skill-lifecycle, model-policy, retention, dispatch and usage. The Go entry does not answer them itself;
 # it hands them to Node (removedCommands in internal/native/run.go), so these
 # steps run without -native. Both runs must print the same command-removed
 # error, exit 1 and leave every project file, including leftover
-# .ai-org/learning, .ai-org/model-policies and .ai-org/retention records,
-# byte-identical.
+# .ai-org/learning, .ai-org/model-policies, .ai-org/retention,
+# .ai-org/dispatch and .ai-org/host-usage records, byte-identical.
 # context prepare on a project with leftover learning data must also agree
 # and leave that data unchanged.
 [!exec:git] skip 'needs git'
@@ -35,6 +35,12 @@ cmp stderr $WORK/model-policy.err
 contract -exit 1 retention inventory . --request retention-request.json
 ! stdout .
 cmp stderr $WORK/retention.err
+contract -exit 1 dispatch show . --id 00000000-0000-4000-8000-000000000000
+! stdout .
+cmp stderr $WORK/dispatch.err
+contract -exit 1 usage collect . --id leftover-binding
+! stdout .
+cmp stderr $WORK/usage.err
 ! exists workkeel.lock
 
 # A Workkeel project with leftover learning and Skill lifecycle records.
@@ -47,6 +53,12 @@ cp $WORK/model-policy.json .ai-org/model-policies/leftover-policy.json
 cp $WORK/model-policy-request.json model-policy-request.json
 cp $WORK/retention-manifest.json .ai-org/retention/leftover-archive/manifest.json
 cp $WORK/retention-request.json retention-request.json
+mkdir .ai-org/dispatch .ai-org/host-usage/leftover-binding
+cp $WORK/dispatch-ticket.json .ai-org/dispatch/leftover-ticket.json
+cp $WORK/host-ignore .ai-org/host-usage/.gitignore
+cp $WORK/host-binding.json .ai-org/host-usage/leftover-binding/binding.json
+cp $WORK/dispatch-request.json dispatch-request.json
+cp $WORK/usage-request.json usage-request.json
 exec git add -A
 exec git commit -q -m baseline
 contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
@@ -102,6 +114,42 @@ cmp .ai-org/retention/leftover-archive/manifest.json $WORK/retention-manifest.js
 ! exists .ai-org/retention/.gitignore
 cmp README.md $WORK/README.md
 
+# Every dispatch and usage action reads and writes nothing: the leftover
+# ticket and binding stay byte-identical and no new record appears.
+contract -exit 1 dispatch show . --id 00000000-0000-4000-8000-000000000000
+! stdout .
+cmp stderr $WORK/dispatch.err
+contract -exit 1 dispatch prepare . --request dispatch-request.json
+! stdout .
+cmp stderr $WORK/dispatch.err
+contract -exit 1 dispatch plan . --request dispatch-request.json
+cmp stderr $WORK/dispatch.err
+contract -exit 1 dispatch bind . --request dispatch-request.json
+cmp stderr $WORK/dispatch.err
+contract -exit 1 dispatch
+cmp stderr $WORK/dispatch.err
+contract -exit 1 usage bind . --request usage-request.json
+! stdout .
+cmp stderr $WORK/usage.err
+contract -exit 1 usage report . --request usage-request.json
+cmp stderr $WORK/usage.err
+contract -exit 1 usage activity . --request usage-request.json
+cmp stderr $WORK/usage.err
+contract -exit 1 usage collect . --id leftover-binding
+! stdout .
+cmp stderr $WORK/usage.err
+contract -exit 1 usage close . --request usage-request.json
+cmp stderr $WORK/usage.err
+contract -exit 1 usage
+cmp stderr $WORK/usage.err
+cmp .ai-org/dispatch/leftover-ticket.json $WORK/dispatch-ticket.json
+cmp .ai-org/host-usage/.gitignore $WORK/host-ignore
+cmp .ai-org/host-usage/leftover-binding/binding.json $WORK/host-binding.json
+! exists .ai-org/host-usage/.locks
+! exists .ai-org/host-usage/leftover-binding/measurement.json
+! exists .ai-org/host-usage/new-binding
+cmp README.md $WORK/README.md
+
 # context prepare ignores the leftover records and leaves them in place.
 cp $WORK/material.json material.json
 contract -exit 0 context prepare . --id demo-task --request material.json
@@ -138,6 +186,16 @@ hello
 {"schema_version":"workkeel.retention-archive/v1","archive_id":"leftover-archive","note":"kept as is"}
 -- retention-request.json --
 {"policy":{"schema_version":"workkeel.retention-policy/v1","roots":["README.md"],"protected_paths":[],"archive_root":".ai-org/retention","limits":{"max_files":16,"max_bytes":1024,"max_file_bytes":1024}},"archive_id":"new-archive","samples":[]}
+-- dispatch-ticket.json --
+{"value":{"schema_version":"workkeel.dispatch-ticket/v1","note":"kept as is"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
+-- host-ignore --
+*
+-- host-binding.json --
+{"value":{"schema_version":"workkeel.host-usage/v1","binding_id":"leftover-binding","note":"kept as is"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
+-- dispatch-request.json --
+{"task_id":"demo-task","operation_id":"op-dispatch","policy":{"schema_version":"workkeel.dispatch-policy/v1"},"plan":{}}
+-- usage-request.json --
+{"task_id":"demo-task","operation_id":"op-usage","binding_id":"new-binding"}
 -- learning.err --
 {"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel learning` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to read or change learning records. Workkeel does not read, change or delete existing .ai-org/learning records."}
 -- skill-lifecycle.err --
@@ -146,3 +204,7 @@ hello
 {"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel model-policy` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records."}
 -- retention.err --
 {"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel retention` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives."}
+-- dispatch.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel dispatch` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to prepare, plan, bind or show dispatch tickets. Workkeel does not read, change or delete existing .ai-org/dispatch records."}
+-- usage.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel usage` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them."}

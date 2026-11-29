@@ -2,6 +2,9 @@
 
 - Status: Accepted
 - Date: 2026-09-26
+- Superseded in part: Workkeel 3.0.0 moves native dispatch and host usage out of
+  the core. Task metrics still read existing 2.x host usage records and their
+  dispatch tickets, read-only. The text is kept as history.
 
 ## Context
 

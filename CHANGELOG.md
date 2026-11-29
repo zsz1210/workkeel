@@ -48,6 +48,27 @@ repository migration does not republish old tags, archives or npm versions.
   run them. Existing ignored `.ai-org/execution-capture/` ledgers stay in place.
 - Removed the Claude supplied-source review protocol module
   (`src/workkeel-claude-review.mjs`), which no command used.
+- Removed native dispatch (`workkeel dispatch prepare|plan|bind|show`) and host
+  usage collection (`workkeel usage bind|report|activity|collect|close`). Both
+  commands now stop with the same `command-removed` error before they read
+  project state, and point to Workkeel 2.1.0. Also removed: the dispatch
+  classifier, the source-checkout helpers `scripts/prepare-workkeel-dispatch.mjs`,
+  `scripts/collect-workkeel-host-usage.mjs` and
+  `scripts/workkeel-background-collector.mjs`, and the optional Bot-layer
+  reference guide. Existing `.ai-org/dispatch/` and `.ai-org/host-usage/`
+  records stay in place; Workkeel never changes or deletes them.
+- `workkeel task metrics` still reads existing `.ai-org/host-usage/` records,
+  read-only, with the same checks and the same output as Workkeel 2.1.0. The Go
+  entry now reads them itself; a binding with a dispatch ticket, or a project that
+  also has a workflow execution journal, is still read by Node.
+- Removed interrupted review recovery (`recoverInterruptedReview`,
+  `readReviewRecovery`, `confirmReviewRecoveryStopped`). If a Workkeel 2.x
+  recovery chain exists under `.ai-org/review-recovery/` for a task's current
+  delivery, `task review` and `task close` now stop before any write and tell
+  you to finish with Workkeel 2.1.0 or cancel the task. Before 3.0, a completed
+  recovery attempt could be reviewed and closed. Cancel, and rework after a
+  failed review, stay available. Without a chain, review and close behave as
+  before. Workkeel never changes or deletes the chain.
 
 ### Changes
 

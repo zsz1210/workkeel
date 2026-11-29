@@ -9,7 +9,7 @@ You need no server or model call for core task coordination.
 
 ![Workkeel core: repository files and CLI, beside your coding tool. Dashed optional boxes: Workkeel Loop L1 report and native dispatch.](../assets/workkeel-core-optional.svg)
 
-The dashed boxes show optional additions. Use native dispatch to record execution handoffs. For a weekly read-only view
+The dashed boxes show optional additions. Workkeel 3.0.0 removes native dispatch. For a weekly read-only view
 with no model/API spend, use the
 [Workkeel Loop L1 report](../operations/loop-trial.md) through
 `workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>`.

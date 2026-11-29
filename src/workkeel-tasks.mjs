@@ -3,7 +3,7 @@ import {assertLoopAdmission, countLoopOperation} from './workkeel-loop-run.mjs';
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
-import { durableAtomicCreate, durableAtomicWrite, formatJson, sha256, errorMessage } from "./files.mjs";
+import { DURABLE_TEMPORARY_NAME, durableAtomicCreate, durableAtomicWrite, formatJson, sha256, errorMessage } from "./files.mjs";
 import { withProjectMutationLock } from "./workkeel-lock.mjs";
 import { warnUnknownFields } from "./workkeel-compat.mjs";
 import { readTaskContractInput, readTaskFile, validateTaskContract } from "./task-contract.mjs";
@@ -554,9 +554,16 @@ async function assertElevatedClose(target, item, policy, actor) {
   try { blob = new TextDecoder("utf-8", { fatal: true }).decode(await readNativeGit(target, ["cat-file", "blob", `${item.delivery.revision}:${ref}`], { encoding: "buffer" })); } catch {}
   if (blob === null || !pin || sha256(blob) !== pin.sha256) throw new Error("Critical close requires the approval record committed in the candidate with its approved content");
 }
-async function recoveryChain(target, item) {
-  const { readReviewRecoveryChain } = await import("./workkeel-review-recovery.mjs");
-  return readReviewRecoveryChain(target, item);
+// Review recovery left the core in Workkeel 3.0.0. A Workkeel 2.x recovery chain
+// for the current delivery stops review and close before any write; only
+// cancel and rework stay available. The check reads the same entries
+// readReviewRecoveryChain read at 03145a84: no delivery, no chain directory or
+// a directory holding only durable temporary files means no chain.
+export const REVIEW_RECOVERY_STOP = "This task has a review recovery chain from Workkeel 2.x for its current delivery. Workkeel 3.0.0 cannot review or close it; finish the review and close with Workkeel 2.1.0, or cancel the task.";
+async function assertNoRecoveryChain(target, item) {
+  if (!item.delivery || !await existsEntry(target, `.ai-org/review-recovery/${item.id}/${item.delivery.claim_id}`)) return;
+  const dir = await safeDirectory(target, `.ai-org/review-recovery/${item.id}/${item.delivery.claim_id}`);
+  if ((await fs.readdir(dir)).some(name => !DURABLE_TEMPORARY_NAME.test(name))) throw new Error(REVIEW_RECOVERY_STOP);
 }
 
 const FIELDS = {
@@ -642,12 +649,9 @@ export async function mutateNativeTask(targetInput, id, action, request) {
       assertSeparation(item, request.actor, project.policy);
       const revision = await deliveredRevision(target, item, request.revision);
       if (!revision) throw new Error("Review must match the exact delivered candidate; an abbreviation must name exactly one commit");
-      // After a recovery, only the current completed attempt's reviewer can author
-      // the verdict; a predecessor's late result is never accepted.
-      const chain = await recoveryChain(target, item), attempt = chain.head;
-      if (attempt ? request.review_attempt_id !== attempt.value.attempt_id : request.review_attempt_id !== undefined) throw new Error("Review must name the current review recovery attempt, if any");
-      if (attempt && (attempt.result?.value.status !== "completed" || !sameActor(attempt.value.reviewer, request.actor) ||
-          attempt.value.revision !== revision)) throw new Error("Review recovery attempt is not completed by this reviewer for this candidate");
+      // A recovery attempt from Workkeel 2.x stops the review; without one, no attempt can be named.
+      await assertNoRecoveryChain(target, item);
+      if (request.review_attempt_id !== undefined) throw new Error("Review must name the current review recovery attempt, if any");
       await assertDelivery(target, item); assertText(request.summary);
       // A review's evidence may be its summary alone; the validated report is the same read.
       const reviewed = await readEvidence(target, request.evidence, revision);
@@ -659,9 +663,7 @@ export async function mutateNativeTask(targetInput, id, action, request) {
         await assertRequirementOutcomes(target, item, { ...request, revision }, 'review');
       }
       item.review = { actor: request.actor, revision, judgment: request.judgment,
-        summary: request.summary, evidence: refsOf(reviewed),
-        // A recovered review names the attempt it completed and that attempt's commit.
-        ...(attempt ? { attempt_id: attempt.value.attempt_id, attempt_revision: attempt.value.revision } : {}) };
+        summary: request.summary, evidence: refsOf(reviewed) };
       if (request.judgment === "pass") item.state = "release_gate";
     } else if (action === "rework") {
       assertApprover(project.policy, request.actor); assertText(request.summary);
@@ -686,10 +688,10 @@ export async function mutateNativeTask(targetInput, id, action, request) {
         throw new Error(missing ? `Close requires the independently accepted exact candidate, but delivered candidate ${item.delivery.revision} is missing from this repository, for example in a shallow clone. Fetch the full history (git fetch --unshallow) before closing.` :
           "Close requires the independently accepted exact candidate");
       }
-      // The current recovery attempt must still be the completed one the review named, on the same commit.
-      const attempt = (await recoveryChain(target, item)).head, reviewed = item.review;
-      if ((attempt?.value.attempt_id ?? null) !== (reviewed.attempt_id ?? null) || attempt && (attempt.result?.value.status !== "completed" ||
-          attempt.value.revision !== reviewed.attempt_revision || reviewed.attempt_revision !== revision)) throw new Error("Review recovery chain changed after the authored review");
+      // A recovery chain from Workkeel 2.x stops the close. Without one, a review
+      // that names a recovery attempt no longer matches its chain.
+      await assertNoRecoveryChain(target, item);
+      if ((item.review.attempt_id ?? null) !== null) throw new Error("Review recovery chain changed after the authored review");
       // Every product commit after the reviewed one blocks close, inside the write
       // roots or not: nobody reviewed it. `.ai-org/`-only commits are records.
       await assertNoUnreviewedCommits(target, item);

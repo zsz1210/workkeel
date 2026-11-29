@@ -10,16 +10,15 @@ export const fastFiles = [
 ].map((name) => `test/${name}.test.mjs`);
 export const dailyFiles = [...new Set([...fastFiles, ...[
   "json-rpc-process-cleanup", "json-rpc-process-protocol", "task-contract", "workkeel-cli-flags", "workkeel-daily-entry",
-  "workkeel-lifecycle", "workkeel-lock", "workkeel-review-recovery", "workkeel-risk-tiers"
+  "workkeel-lifecycle", "workkeel-lock", "workkeel-risk-tiers"
 ].map((name) => `test/${name}.test.mjs`)])].sort();
 
 // Tests of the optional subsystems listed by `workkeel help advanced`. The core
 // lifecycle never needs them; the full suite still runs them.
 export const optionalFiles = [
-  "workkeel-autonomy", "workkeel-background-collector", "workkeel-dispatch", "workkeel-dispatch-classifier",
-  "workkeel-dispatch-history", "workkeel-goal-runtime", "workkeel-goals", "workkeel-host-usage",
+  "workkeel-autonomy", "workkeel-goal-runtime", "workkeel-goals",
   "workkeel-improvement-cycle", "workkeel-model-policy",
-  "workkeel-model-routing", "workkeel-scoring", "workkeel-usage-scope"
+  "workkeel-model-routing", "workkeel-role-preflight", "workkeel-scoring"
 ].map((name) => `test/${name}.test.mjs`);
 
 // New tests default to core; the group also drives changed-file selection.

@@ -4,7 +4,7 @@ import { readTaskContractInput } from "./task-contract.mjs";
 import { safeDirectory, existsEntry } from "./workkeel-project.mjs";
 import { readNativeTask } from "./workkeel-tasks.mjs";
 import { executionDigest, exactKeys, EXECUTION_ID, validateRuntimeResult } from "./workkeel-execution-policy.mjs";
-import { readHostMeasurements } from "./workkeel-host-usage.mjs";
+import { readHostMeasurements } from "./workkeel-usage-reader.mjs";
 
 const keys = ["input_tokens", "output_tokens", "cost_usd"];
 const unknownUsage = () => Object.fromEntries(keys.map(key => [key, null]));

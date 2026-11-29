@@ -7,7 +7,6 @@ import { executionDigest } from '../src/workkeel-execution-policy.mjs';
 import { startLoopRun, readLoopRun, countLoopOperation, withLoopRun, requestLoopStop, confirmLoopStop, clearLoopStop, assertLoopAdmission, LOOP_MAX_WALL_MS } from '../src/workkeel-loop-run.mjs';
 import { execFileSync } from 'node:child_process';
 import { initializeTaskProject } from '../src/workkeel-project.mjs';
-import { prepareDispatchTicket } from '../src/workkeel-dispatch.mjs';
 import { admitGoalImprovement } from '../src/workkeel-autonomy-admission.mjs';
 import { createNativeTask, mutateNativeTask, assertTaskExecutionContext } from '../src/workkeel-tasks.mjs';
 
@@ -32,7 +31,7 @@ test('zero API spend fails closed before starting: missing proof, unknown, API a
 });
 test('only real execution attempts share 60 operations; gates do not charge and nested jobs cannot reset it', async t => {
   const root = await fixture(t); await startLoopRun(root, approval(), { authorizeUser, costPath });
-  await assert.rejects(prepareDispatchTicket(root, {}));
+  await assertLoopAdmission(root); // The admission gate charges nothing.
   await assert.rejects(admitGoalImprovement(root, {}), /one L2/);
   await assert.rejects(mutateNativeTask(root, 'missing', 'claim', {}));
   assert.equal((await readLoopRun(root)).operations, 0);
@@ -53,7 +52,7 @@ test('persistent stop closes admission before cancellation; restart and user cle
   let cancelled = false;
   await assert.rejects(withLoopRun(root, 'one', { costPath }, async () => assert.fail('dispatch after stop'), async () => {
     cancelled = true; assert.equal((await readLoopRun(root)).stop.requested, true);
-    await assert.rejects(prepareDispatchTicket(root, {}), /stop/); return [];
+    await assert.rejects(assertLoopAdmission(root), /stop/); return [];
   }), /stop/);
   assert.equal(cancelled, true);
   // A fresh module/context reads the retained flag, not an in-memory reset.
@@ -106,7 +105,7 @@ for (const entryStop of [false, true]) test(`cancellation after cap survives res
     // @ts-expect-error The query string forces a fresh module instance; TypeScript cannot resolve it.
     const restarted = await import('../src/workkeel-loop-run.mjs?cancellation-restart');
     assert.equal((await restarted.readLoopRun(root)).stop.requested, true);
-    await assert.rejects(prepareDispatchTicket(root, {}), /stop/);
+    await assert.rejects(assertLoopAdmission(root), /stop/);
     await restarted.countLoopOperation('host-cancel', root, { cancellation: true });
     return [];
   }), /budget/);
@@ -170,7 +169,6 @@ for (const terminal of ['finish', 'clear']) test(`ordinary task claims resume af
   await assertTaskExecutionContext(root, task.id, { actor: builder, claim_id: claimed.claim.id });
   assert.equal(await assertLoopAdmission(root, 'another-goal'), null);
   // These invalid requests reach ordinary validation, rather than a loop gate.
-  await assert.rejects(prepareDispatchTicket(root, {}), (/** @type {any} */ error) => !error.message.startsWith('Loop run:'));
   await assert.rejects(admitGoalImprovement(root, {}), (/** @type {any} */ error) => !error.message.startsWith('Loop run:'));
   await requestLoopStop(root); // Ordinary goal cancellation must not reactivate the old ledger.
   assert.equal(await fs.readFile(path.join(root, '.ai-org/loop/run.json'), 'utf8'), before);

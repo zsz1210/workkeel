@@ -140,6 +140,10 @@ func readDirNames(dir string) ([]string, error) {
 	return names, nil
 }
 
+// readDirEntries is the entry list fs.opendir(dir) iterates, with each
+// entry's type; callers decode names with utf8String.
+func readDirEntries(dir string) ([]os.DirEntry, error) { return os.ReadDir(dir) }
+
 // evalSymlinks resolves symlinks; the result is decoded as fs.realpath's is.
 func evalSymlinks(path string) (string, error) {
 	resolved, err := filepath.EvalSymlinks(path)

@@ -15,9 +15,10 @@ is required. Commands below use `workkeel` as shorthand for
 ## Keep one delivery together
 
 Use one native task for one approved user outcome. Implementation, documentation,
-review and verification can be dispatch nodes under that task. Before intake,
+review and verification can be separate steps under that task. Before intake,
 check their shared files, dependencies, candidate integration and release boundary.
-Use the existing dispatch planner for parallel nodes with nonconflicting scopes.
+Run parallel steps only with nonconflicting scopes; Workkeel 3.0.0 removed the
+dispatch planner.
 Separate checkouts are appropriate when independently claimed tasks need separate
 candidates; a combined checkout must not bypass either task's path restrictions.
 
@@ -99,10 +100,8 @@ Intake and the lifecycle commands do not launch a model.
 Keep each executor's prompt bounded to its goal, permitted files, relevant
 interfaces, acceptance and required instructions. Link supporting evidence instead
 of copying the full parent discussion into every node. One executor reports its
-own work; the coordinator alone performs lifecycle mutations. Prepare each exact
-host binding at dispatch and complete its report before the task's closing steps.
-The host reports its own active intervals; exclude waits. Keep the original binding while waiting for a late host completion row. Explicit
-source metadata is required; a missing child report is not evidence of zero usage.
+own work; the coordinator alone performs lifecycle mutations. A missing child
+report is not evidence of zero usage.
 
 ## Handoff and quality
 
@@ -123,12 +122,10 @@ the same turn; the coordinator must not impersonate that reviewer.
 Keep coordination with the Agent that already knows the task. Use programs for
 numeric reports and evidence checks; creating another Agent solely to copy
 numbers, update status or reformat a report adds another context handoff.
-For measurement-enabled work, declare preparation, implementation, review and
-closeout in the expected work plan before detailed execution. Follow the
-[recording-boundary table](workkeel-usage.md#recording-boundaries-for-new-work)
-immediately after claim. Inspect excluded responses at begin and preserve pending
-terminal collection through closeout. A mixed coordinator turn must not be
-reported as several invented stage operations.
+Workkeel 3.0.0 no longer binds or collects host usage for new work; `task metrics`
+reads only what Workkeel 2.x recorded (see
+[native execution reports](workkeel-usage.md#native-execution-reports)). A mixed
+coordinator turn must not be reported as several invented stage operations.
 Delegate a separate implementation only when its scope is independent enough to
 justify that handoff. Actual independent review remains a separate responsibility.
 For a small coupled helper, test and documentation change, keep implementation
@@ -231,10 +228,10 @@ observations remain supported.
 
 ## Measurement limits
 
-Host-owned tasks report lifecycle transitions independently from usage. The
-optional [native measurement collector](workkeel-usage.md#native-execution-reports) reads metadata
-from explicitly bound operations; it does not scan unrelated conversations or
-call models. Native tokens can arrive before timing. A total turn duration is
+Host-owned tasks report lifecycle transitions independently from usage. Task
+metrics read the [host usage records](workkeel-usage.md#native-execution-reports)
+Workkeel 2.x kept for explicitly bound operations; they do not scan unrelated
+conversations or call models. Native tokens can arrive before timing. A total turn duration is
 kept separate when human waiting cannot be excluded. Task content, documents and
 events remain available when either measurement is missing. A recorded zero is
 preserved; missing measurements are not zero.

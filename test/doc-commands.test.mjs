@@ -174,7 +174,7 @@ test("every command, action and flag of `workkeel help advanced` has a form in C
   const help = spawnSync(process.execPath, [path.join(root, "bin/workkeel.mjs"), "help", "advanced"], { encoding: "utf8" });
   assert.equal(help.status, 0, help.stderr);
   const forms = helpForms(help.stdout).filter(entry => !entry.actions.includes("<operation>"));
-  assert.ok(forms.length >= 35);
+  assert.ok(forms.length >= 30);
   for (const entry of forms) for (const action of entry.actions.length ? entry.actions : [null]) {
     const matching = COMMAND_FORMS.filter(candidate => candidate.command === entry.command && (action === null ? !candidate.actions.length : candidate.actions.includes(action)));
     assert.ok(matching.length, `${entry.command} ${action ?? ""}`);

@@ -55,10 +55,6 @@ workkeel context prepare [target] --id task-id --request material-request.json
 workkeel skills audit [target] --request skill-use.json
 
 Optional subsystems. The core lifecycle never needs them; each one is off until used:
-workkeel dispatch prepare|plan|bind [target] --request dispatch-request.json
-workkeel dispatch show [target] --id execution-id
-workkeel usage bind|report|activity|close [target] --request usage-request.json
-workkeel usage collect [target] --id binding-id
 workkeel goal list [target]
 workkeel goal show|tick|serve [target] --id goal-id
 workkeel goal create|pause|resume|cancel|recover|extend-admission|dispose-proposal [target] --request request.json
@@ -73,7 +69,8 @@ Otherwise reads warn on stderr and mutations stop until workkeel upgrade.
 See docs/getting-started/workkeel.md and docs/README.md for the optional subsystems.
 Native host execution is the default. Runtime plans do not launch models or grant
 permissions. Workkeel 2.0.0 removed monitor, workspace, workflow and headroom.
-Workkeel 3.0.0 removes learning, skill-lifecycle, model-policy and retention.
+Workkeel 3.0.0 removes learning, skill-lifecycle, model-policy, retention, dispatch
+and usage.
 `;
 // Removed commands, each with the version that removed it. Each one stops before it reads or writes project state.
 const REMOVED_COMMANDS = {
@@ -84,7 +81,9 @@ const REMOVED_COMMANDS = {
   learning: ["3.0.0", "Use Workkeel 2.1.0 to read or change learning records. Workkeel does not read, change or delete existing .ai-org/learning records."],
   "skill-lifecycle": ["3.0.0", "Use Workkeel 2.1.0 to read or change Skill lifecycle records. Workkeel does not read, change or delete existing .ai-org/learning/skill-lifecycle records."],
   "model-policy": ["3.0.0", "Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records."],
-  retention: ["3.0.0", "Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives."]
+  retention: ["3.0.0", "Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives."],
+  dispatch: ["3.0.0", "Use Workkeel 2.1.0 to prepare, plan, bind or show dispatch tickets. Workkeel does not read, change or delete existing .ai-org/dispatch records."],
+  usage: ["3.0.0", "Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them."]
 };
 function removedCommand(command) {
   const [version, nextAction] = REMOVED_COMMANDS[command];
@@ -97,7 +96,7 @@ function allow(options, keys) { if (Object.keys(options).some(k => !keys.include
 // Commands that never write project state. Everything else counts as a mutation.
 const READ_ONLY = {
   start: null, status: null, doctor: null, stats: null, policy: ["show"], runtime: ["plan"], context: ["prepare"], skills: ["audit"],
-  task: ["show", "assess", "evidence-check", "metrics", "summary"], dispatch: ["show", "plan"], intake: ["preview"],
+  task: ["show", "assess", "evidence-check", "metrics", "summary"], intake: ["preview"],
   autonomy: ["show"], goal: ["list", "show"],
   instructions: ["preview"]
 };
@@ -223,26 +222,6 @@ async function runCommand(args) {
     if(action==='preview')output=await previewTaskIntake(target,brief);
     else if(action==='apply')output=await applyTaskIntake(target,brief,required(options,'--fingerprint'));
     else throw Error('Intake requires preview or apply');
-  } else if (command === 'dispatch') {
-    const {prepareDispatchTicket,readDispatchTicket,planDispatch,bindDispatchTicket}=await import('./workkeel-dispatch.mjs');
-    if(action==='show'){
-      allow(options,['--id']);output=await readDispatchTicket(target,required(options,'--id'));
-    }else{
-      allow(options,['--request']);const request=(await readTaskContractInput(target,required(options,'--request'))).document;
-      if(action==='prepare')output=await prepareDispatchTicket(target,request);
-      else if(action==='plan')output=planDispatch(request.policy,request.plan);
-      else if(action==='bind')output=await bindDispatchTicket(target,request);
-      else throw Error('Dispatch requires prepare, plan, bind or show');
-    }
-  } else if (command === 'usage') {
-    const {bindHostUsage,reportHostUsage,reportHostActivity,collectHostUsage,closeHostUsage}=await import('./workkeel-host-usage.mjs');
-    if(action==='collect'){
-      allow(options,['--id']);output=await collectHostUsage(target,required(options,'--id'));
-    }else{
-      const handler={bind:bindHostUsage,report:reportHostUsage,activity:reportHostActivity,close:closeHostUsage}[action];
-      if(typeof handler!=='function')throw Error('Usage requires bind, report, activity, collect or close');
-      allow(options,['--request']);output=await handler(target,(await readTaskContractInput(target,required(options,'--request'))).document);
-    }
   } else if (command === "task") {
     if (action === 'evidence-check') {
       allow(options, ['--id', '--request']);
