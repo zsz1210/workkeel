@@ -18,6 +18,8 @@ var boundaryCalls = map[string]bool{
 	"os.Getenv": true, "os.LookupEnv": true, "os.Environ": true, "os.Args": true, "os.ReadFile": true,
 	"os.ReadDir": true, "os.Getwd": true, "os.Executable": true, "os.Stdin": true, "io.ReadAll": true,
 	"filepath.EvalSymlinks": true, "unix.Getwd": true, "syscall.Getenv": true, "syscall.Environ": true,
+	// exec looks a program up through the raw PATH.
+	"exec.Command": true, "exec.CommandContext": true, "exec.LookPath": true,
 }
 
 // reviewedConversions are the functions outside boundary.go allowed a
@@ -32,6 +34,15 @@ var reviewedConversions = map[string]string{
 	"realpath_darwin.go:canonicalCase": "passed to decodedPath",
 	"getwd_unix.go:getwd":              "passed to decodedPath",
 	"getwd_other.go:getwd":             "passed to decodedPath",
+}
+
+// A PATH that is not UTF-8 goes to Node before Git is looked up: exec would
+// search the raw directories, Node the decoded ones.
+func TestGitLookupWithRawPath(t *testing.T) {
+	t.Setenv("PATH", "/nonexistent/bin-\xff:"+os.Getenv("PATH"))
+	if _, err := readNativeGit(t.TempDir(), "rev-parse", "--show-toplevel"); !isNeedNode(err) {
+		t.Fatalf("error %v, want a request for Node", err)
+	}
 }
 
 // TestInputBoundary fails when code outside boundary.go reads arguments,

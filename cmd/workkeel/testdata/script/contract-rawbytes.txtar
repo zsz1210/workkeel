@@ -3,7 +3,8 @@
 # turns \xHH into raw bytes in the arguments of both runs; env-unquote does
 # the same for an environment value. The records, saved requests and output
 # must match Node's, and a raw-byte TMPDIR must name the same lock directory
-# as Node, so a Node holder still excludes a Go writer.
+# as Node, so a Node holder still excludes a Go writer. A raw-byte PATH
+# sends the command to Node, which looks git up in the decoded directories.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -50,6 +51,20 @@ stderr 'Another Workkeel mutation is still active: .*/lock-��/workkeel-mutat
 wait
 env TMPDIR=$SAVED_TMPDIR
 
+# A PATH that is not UTF-8: Node looks git up in the decoded directories,
+# where the only "git" fails, so Node finds no repository. Go must hand the
+# command to Node instead of finding the real git through the raw PATH.
+mkdir $WORK/bin-��
+cp $WORK/fake-git $WORK/bin-��/git
+chmod 0755 $WORK/bin-��/git
+env SAVED_PATH=$PATH
+env-unquote PATH $WORK/bin-\xff\xfe:$PATH
+contract -exit 1 status .
+stderr 'requires an initialized Git repository'
+contract -exit 1 task new . --goal 'Path' --acceptance 'x' --id path-task --actor builder
+! contract -native status .
+env PATH=$SAVED_PATH
+
 -- gitconfig --
 -- gitignore --
 .workkeel/
@@ -71,3 +86,7 @@ while (!fs.existsSync(process.argv[2])) {
   if (Date.now() > until) throw Error("timed out waiting for " + process.argv[2]);
   await new Promise(resolve => setTimeout(resolve, 20));
 }
+-- fake-git --
+#!/bin/sh
+# A git that never works, found only through the decoded PATH.
+exit 128

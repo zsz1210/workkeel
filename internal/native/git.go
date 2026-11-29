@@ -21,11 +21,14 @@ var nativeGitCommands = map[string]bool{"rev-parse": true, "merge-base": true, "
 func runGit(args []string, env []string, maxBuffer int) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), gitTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd, err := gitCommand(ctx, args)
+	if err != nil {
+		return nil, err
+	}
 	cmd.Env = env
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	err := cmd.Run()
+	err = cmd.Run()
 	if ctx.Err() != nil {
 		return nil, needNode("git timed out")
 	}

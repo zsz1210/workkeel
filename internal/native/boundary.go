@@ -1,8 +1,10 @@
 package native
 
 import (
+	"context"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"unicode/utf8"
@@ -146,3 +148,15 @@ func evalSymlinks(path string) (string, error) {
 
 // decodedPath decodes a path the kernel reported.
 func decodedPath(p string) string { return utf8String([]byte(p)) }
+
+// gitCommand is exec.CommandContext for git. exec finds "git" through this
+// process's raw PATH, while Node's execFile finds it through the decoded
+// PATH it gives the child; when PATH is not UTF-8 those can name different
+// directories, so such a PATH goes to Node before Git is looked up. Every
+// command that runs Git looks it up before it writes anything.
+func gitCommand(ctx context.Context, args []string) (*exec.Cmd, error) {
+	if path, ok := os.LookupEnv("PATH"); ok && !utf8.ValidString(path) {
+		return nil, needNode("PATH is not UTF-8")
+	}
+	return exec.CommandContext(ctx, "git", args...), nil
+}
