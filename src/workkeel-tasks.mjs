@@ -569,14 +569,14 @@ async function assertNoRecoveryChain(target, item) {
 // charged, under the project mutation lock Workkeel 2.x held to publish chain
 // records, so a stopped review or close writes nothing under .ai-org. A task
 // that cannot be read and an identical replay are left to the checks below;
-// a failed read of the chain itself stops the command here.
+// a failed read of the chain itself stops the command here. A request that
+// reuses an operation ID with other input is checked too; its replay error
+// comes later.
 async function assertNoRecoveryChainBeforeCharge(target, id, request, action) {
-  let item;
-  try {
-    item = await readNativeTask(target, id);
-    if (replay(item, action, request)) return;
-  } catch { return; }
-  await assertNoRecoveryChain(target, item);
+  let item, replayed = false;
+  try { item = await readNativeTask(target, id); } catch { return; }
+  try { replayed = replay(item, action, request); } catch { /* reported by the replay check below */ }
+  if (!replayed) await assertNoRecoveryChain(target, item);
 }
 const CHAIN_CHECKED = new Set(["review", "close"]);
 

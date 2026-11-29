@@ -82,4 +82,11 @@ test('the stop comes before the Workkeel Loop ledger is charged, and an identica
   await mutateNativeTask(f.root, 'WK-review', 'review', f.review);
   await fs.mkdir(f.chain, {recursive: true}); await fs.writeFile(path.join(f.chain, 'attempt-001.json'), '{}');
   assert.equal((await mutateNativeTask(f.root, 'WK-review', 'review', f.review)).replayed, true);
+  // The same operation ID with other input is not a replay: the chain stops it before the charge.
+  const charged = await fs.readFile(ledger, 'utf8');
+  await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'review', {...f.review, summary: 'Other input'}), {message: REVIEW_RECOVERY_STOP});
+  await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'close', {...f.close, operation_id: 'review'}), {message: REVIEW_RECOVERY_STOP});
+  assert.equal(await fs.readFile(ledger, 'utf8'), charged);
+  await fs.rm(path.join(f.root, '.ai-org/review-recovery'), {recursive: true});
+  await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'review', {...f.review, summary: 'Other input'}), /already used with different input/);
 });

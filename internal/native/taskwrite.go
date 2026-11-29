@@ -874,22 +874,16 @@ func assertNoRecoveryChain(target string, item *jsv.Object) error {
 // src/workkeel-tasks.mjs: the chain check review and close make before the
 // loop ledger is charged. A task that cannot be read and an identical replay
 // are left to the checks under the lock (a hand-off to Node is kept); a failed
-// read of the chain itself is returned. Go hands every project with a loop
-// ledger to Node, so no charge can follow here.
-func assertNoRecoveryChainBeforeCharge(targetInput, id, action string, request *jsv.Object) error {
-	if action != "review" && action != "close" {
-		return nil
-	}
-	target, err := realpath(targetInput)
-	if err != nil {
-		return needNodeOnly(err)
-	}
+// read of the chain itself is returned. A request that reuses an operation ID
+// with other input is checked too; its replay error comes later. Go hands
+// every project with a loop ledger to Node, so no charge can follow here.
+func assertNoRecoveryChainBeforeCharge(target, id, action string, request *jsv.Object) error {
 	item, err := readNativeTask(target, id)
 	if err != nil {
 		return needNodeOnly(err)
 	}
-	if replayed, err := replay(item, action, request); err != nil || replayed {
-		return needNodeOnly(err)
+	if replayed, err := replay(item, action, request); isNeedNode(err) || err == nil && replayed {
+		return err
 	}
 	return assertNoRecoveryChain(target, item)
 }
@@ -1094,17 +1088,27 @@ func (s *session) mutateNativeTask(targetInput, id, action string, input jsv.Val
 	if err != nil {
 		return nil, err
 	}
-	if err := assertNoRecoveryChainBeforeCharge(targetInput, id, action, request); err != nil {
-		return nil, err
-	}
-	if err := assertNoLoopRun(targetInput); err != nil {
-		return nil, err
+	// Review and close check the chain and the loop ledger under the project
+	// lock, as Node checks the chain and charges there.
+	chainChecked := action == "review" || action == "close"
+	if !chainChecked {
+		if err := assertNoLoopRun(targetInput); err != nil {
+			return nil, err
+		}
 	}
 	target, err := realpath(targetInput)
 	if err != nil {
 		return nil, err
 	}
 	return withProjectMutationLock(target, func() (*jsv.Object, error) {
+		if chainChecked {
+			if err := assertNoRecoveryChainBeforeCharge(target, id, action, request); err != nil {
+				return nil, err
+			}
+			if err := assertNoLoopRun(targetInput); err != nil {
+				return nil, err
+			}
+		}
 		project, err := s.readTaskProject(target)
 		if err != nil {
 			return nil, err
