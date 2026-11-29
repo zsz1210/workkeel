@@ -769,6 +769,7 @@
     "cmd/workkeel/contract_test.go",
     "cmd/workkeel/contract_compare_test.go",
     "cmd/workkeel/testdata/script/contract.txtar",
+    "cmd/workkeel/testdata/script/contract-negative.txtar",
     "internal/cli/terminal_other.go",
     "internal/cli/terminal_unix.go"
   ],

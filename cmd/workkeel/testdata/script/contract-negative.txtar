@@ -1,0 +1,84 @@
+# The contract harness must fail when the Go run differs from the Node run.
+# The Go entry runs a wrapper (WORKKEEL_NODE_ENTRY) that runs the real Node CLI
+# and then changes one thing on exit; the Node run uses bin/workkeel.mjs
+# directly. Each "! contract" must report the difference.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+exec node $NODE_ENTRY init .
+exec git add -A
+exec git commit -q -m baseline
+
+# Without a change the wrapper is transparent.
+env WORKKEEL_NODE_ENTRY=$WORK/wrap.mjs
+env WRAP_MODE=none
+contract -exit 0 status .
+
+env WRAP_MODE=extra-file
+! contract status .
+grep '^file only written by go: stray.json$' $WORK/contract-diff.txt
+rm stray.json
+
+env WRAP_MODE=edit-file
+! contract status .
+grep '^file WORKKEEL.md \(normalized\):' $WORK/contract-diff.txt
+exec git checkout -q -- WORKKEEL.md
+
+env WRAP_MODE=chmod
+! contract status .
+grep '^file mode workkeelw.mjs: node -rw-------, go -rwxr-xr-x$' $WORK/contract-diff.txt
+chmod 0600 workkeelw.mjs
+
+env WRAP_MODE=stderr
+! contract status .
+grep '^stderr \(normalized\):' $WORK/contract-diff.txt
+
+# A stored timestamp printed differently is not hidden by normalization.
+env WRAP_MODE=none
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+env WRAP_MODE=shift-stored-time
+! contract task show . --id demo-task
+grep '^stdout \(normalized\):' $WORK/contract-diff.txt
+# 2001-... is not in the starting files, so it counts as generated and shows as
+# a placeholder against the stored time Node printed.
+grep '^-\s+"at": "20\d\d-\d\d-\d\dT[0-9:.]+Z",?$' $WORK/contract-diff.txt
+grep '^\+\s+"at": "<timestamp>",?$' $WORK/contract-diff.txt
+
+# A mutation whose lock under $TMPDIR is left behind fails the contract,
+# although its output and files agree. Last, since the lock then stays.
+env WRAP_MODE=leak-lock
+! contract task new . --goal 'Second task' --acceptance 'Done' --write README.md --id second-task --actor builder
+grep -count=1 '^mutation lock left behind by go: \$TMPDIR/workkeel-mutation-[0-9a-f]{20}\.lock$' $WORK/contract-diff.txt
+grep -count=1 '^.' $WORK/contract-diff.txt
+
+-- gitconfig --
+-- wrap.mjs --
+// Runs the real CLI, then makes the change WRAP_MODE names when it exits.
+import fs from "node:fs";
+import path from "node:path";
+const entry = process.env.NODE_ENTRY;
+const { projectMutationLockPath } = await import(path.join(path.dirname(entry), "..", "src", "workkeel-lock.mjs"));
+const mode = process.env.WRAP_MODE;
+if (mode === "shift-stored-time") {
+  const write = process.stdout.write.bind(process.stdout);
+  process.stdout.write = (chunk, ...rest) => write(String(chunk).replace(/"at": "\d{4}-[^"]*"/, '"at": "2001-01-01T00:00:00.000Z"'), ...rest);
+}
+process.on("exit", () => {
+  if (mode === "extra-file") fs.writeFileSync("stray.json", "{}\n");
+  if (mode === "edit-file") fs.appendFileSync("WORKKEEL.md", "\n");
+  if (mode === "chmod") fs.chmodSync("workkeelw.mjs", 0o755);
+  if (mode === "stderr") fs.writeSync(2, "warning: extra\n");
+  if (mode === "leak-lock") fs.writeFileSync(projectMutationLockPath("."), "{}\n");
+});
+await import(entry);
