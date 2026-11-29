@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -115,44 +116,98 @@ func TestComparePairStoredValuesExact(t *testing.T) {
 		run(`{"expires_at": "`+nodeTime+`"}`, nil), run(`{"expires_at": "`+goTime+`"}`, nil))
 }
 
-func lifecycle(ongoing bool, elapsed string, phases string) string {
-	state := "false"
-	if ongoing {
-		state = "true"
-	}
-	return `{"lifecycle": {"as_of": "` + nodeTime + `", "ongoing": ` + state + `, "elapsed_ms": ` + elapsed + `, "phases": {` + phases + `}}}`
+// summaryDoc renders the parts of a task summary the lifecycle rule reads,
+// in the layout src/workkeel-task-summary.mjs uses.
+func summaryDoc(state string, reworks int, asOf string, ongoing bool, elapsed, phases string) string {
+	return fmt.Sprintf(`{"task_state": "%s", "lifecycle": {"coverage": "complete-history", "as_of": "%s", "ongoing": %t, "elapsed_ms": %s, "phases": {%s}}, "quality": {"rework_count": %d}}`,
+		state, asOf, ongoing, elapsed, phases, reworks)
 }
 
 func TestComparePairLifecycleDurations(t *testing.T) {
 	before := snapshotOf(nil)
-	summary := func(ongoing bool, elapsed, phases string) capturedRun {
-		return run(lifecycle(ongoing, elapsed, phases), nil)
+	const (
+		asOf0 = "2026-11-29T07:42:12.000Z"
+		asOf1 = "2026-11-29T07:42:13.500Z" // Go reads 1500 ms later
+	)
+	doc := func(state string, reworks int, asOf string, ongoing bool, elapsed, phases string) capturedRun {
+		return run(summaryDoc(state, reworks, asOf, ongoing, elapsed, phases), nil)
 	}
+	const base = `"waiting": 300, "implementation": 500, "review": 100, "rework": 0, "acceptance": 0`
 
 	// A closed task: durations come from stored history and must match exactly.
-	closed := summary(false, "900", `"waiting": 300, "implementation": 500, "review": 100`)
-	mustAgree(t, "closed, same", before, closed, summary(false, "900", `"waiting": 300, "implementation": 500, "review": 100`))
+	closed := doc("done", 0, asOf0, false, "900", base)
+	mustAgree(t, "closed, same", before, closed, doc("done", 0, asOf1, false, "900", base))
 	mustDiffer(t, "closed, waiting and implementation swapped", before, closed,
-		summary(false, "900", `"waiting": 500, "implementation": 300, "review": 100`))
+		doc("done", 0, asOf1, false, "900", `"waiting": 500, "implementation": 300, "review": 100, "rework": 0, "acceptance": 0`))
 	mustDiffer(t, "closed, elapsed changed", before, closed,
-		summary(false, "901", `"waiting": 300, "implementation": 501, "review": 100`))
+		doc("done", 0, asOf1, false, "901", `"waiting": 300, "implementation": 501, "review": 100, "rework": 0, "acceptance": 0`))
 
-	// An ongoing task: only the current phase grows with the read time.
-	ongoing := summary(true, "900", `"waiting": 300, "implementation": 500, "review": 100`)
-	mustAgree(t, "ongoing, current phase grew", before, ongoing,
-		summary(true, "2400", `"waiting": 300, "implementation": 2000, "review": 100`))
-	mustDiffer(t, "ongoing, completed phases swapped", before, ongoing,
-		summary(true, "900", `"waiting": 500, "implementation": 300, "review": 100`))
-	mustDiffer(t, "ongoing, swapped while growing", before, ongoing,
-		summary(true, "2400", `"waiting": 500, "implementation": 1800, "review": 100`))
-	mustDiffer(t, "ongoing, two phases grew", before, ongoing,
-		summary(true, "2400", `"waiting": 1050, "implementation": 1250, "review": 100`))
-	mustDiffer(t, "ongoing, growth not matching elapsed", before, ongoing,
-		summary(true, "2400", `"waiting": 300, "implementation": 1999, "review": 100`))
-	mustDiffer(t, "ongoing, shrank", before, ongoing,
-		summary(true, "800", `"waiting": 300, "implementation": 400, "review": 100`))
-	mustDiffer(t, "ongoing, phase renamed", before, ongoing,
-		summary(true, "900", `"waiting": 300, "build": 500, "review": 100`))
+	// An ongoing task in build: implementation and elapsed_ms grow by exactly
+	// the as_of difference (1500 ms); nothing else may change.
+	node := doc("build", 0, asOf0, true, "900", base)
+	grown := `"waiting": 300, "implementation": 2000, "review": 100, "rework": 0, "acceptance": 0`
+	mustAgree(t, "ongoing, current phase grew by the read-time difference", before, node, doc("build", 0, asOf1, true, "2400", grown))
+	mustAgree(t, "ongoing, same read time", before, node, doc("build", 0, asOf0, true, "900", base))
+	mustDiffer(t, "ongoing, fixed extra offset", before, node,
+		doc("build", 0, asOf1, true, "3400", `"waiting": 300, "implementation": 3000, "review": 100, "rework": 0, "acceptance": 0`))
+	mustDiffer(t, "ongoing, growth with unchanged as_of", before, node, doc("build", 0, asOf0, true, "2400", grown))
+	mustDiffer(t, "ongoing, growth in a completed phase", before, node,
+		doc("build", 0, asOf1, true, "2400", `"waiting": 1800, "implementation": 500, "review": 100, "rework": 0, "acceptance": 0`))
+	mustDiffer(t, "ongoing, completed phases swapped", before, node,
+		doc("build", 0, asOf0, true, "900", `"waiting": 500, "implementation": 300, "review": 100, "rework": 0, "acceptance": 0`))
+	mustDiffer(t, "ongoing, swapped while growing", before, node,
+		doc("build", 0, asOf1, true, "2400", `"waiting": 500, "implementation": 1800, "review": 100, "rework": 0, "acceptance": 0`))
+	mustDiffer(t, "ongoing, growth split over two phases", before, node,
+		doc("build", 0, asOf1, true, "2400", `"waiting": 1050, "implementation": 1250, "review": 100, "rework": 0, "acceptance": 0`))
+	mustDiffer(t, "ongoing, phase off by one", before, node,
+		doc("build", 0, asOf1, true, "2400", `"waiting": 300, "implementation": 1999, "review": 100, "rework": 0, "acceptance": 0`))
+	mustDiffer(t, "ongoing, Go read earlier", before, doc("build", 0, asOf1, true, "2400", grown), node)
+	mustDiffer(t, "ongoing, phase renamed", before, node,
+		doc("build", 0, asOf0, true, "900", `"waiting": 300, "build": 500, "review": 100, "rework": 0, "acceptance": 0`))
+
+	// After a rejected attempt, build time counts as rework.
+	reworkNode := doc("build", 1, asOf0, true, "900", base)
+	mustAgree(t, "rework, rework grew", before, reworkNode,
+		doc("build", 1, asOf1, true, "2400", `"waiting": 300, "implementation": 500, "review": 100, "rework": 1500, "acceptance": 0`))
+	mustDiffer(t, "rework, implementation grew instead", before, reworkNode,
+		doc("build", 1, asOf1, true, "2400", grown))
+	for state, phase := range map[string]string{"intake": "waiting", "test": "review", "release_gate": "acceptance"} {
+		n := doc(state, 0, asOf0, true, "900", base)
+		g := phaseGrown(summaryDoc(state, 0, asOf1, true, "2400", base), phase, 1500)
+		mustAgree(t, state+", "+phase+" grew", before, n, run(g, nil))
+	}
+
+	// Layout inside the block is compared byte for byte.
+	goGrown := summaryDoc("build", 0, asOf1, true, "2400", grown)
+	for name, changed := range map[string]string{
+		"compact ongoing":     strings.Replace(goGrown, `"ongoing": true, "elapsed_ms"`, `"ongoing":true,"elapsed_ms"`, 1),
+		"phase colon spacing": strings.Replace(goGrown, `"review": 100`, `"review":100`, 1),
+		"phases spacing":      strings.Replace(goGrown, `"phases": {`, `"phases":{`, 1),
+		"phase key order":     strings.Replace(goGrown, `"review": 100, "rework": 0`, `"rework": 0, "review": 100`, 1),
+	} {
+		mustDiffer(t, "layout, "+name, before, node, run(changed, nil))
+	}
+	sameTime := summaryDoc("build", 0, asOf0, true, "900", base)
+	mustDiffer(t, "layout without growth", before, node,
+		run(strings.Replace(sameTime, `"elapsed_ms": 900`, `"elapsed_ms":900`, 1), nil))
+
+	// Without exactly one task state the phase is unknown: no alignment.
+	noState := run(strings.Replace(summaryDoc("build", 0, asOf0, true, "900", base), `"task_state": "build", `, ``, 1), nil)
+	mustDiffer(t, "no task state", before, noState,
+		run(strings.Replace(goGrown, `"task_state": "build", `, ``, 1), nil))
+}
+
+// phaseGrown adds ms to one phase and leaves the rest of doc unchanged.
+func phaseGrown(doc, phase string, ms int) string {
+	key := `"` + phase + `": `
+	i := strings.Index(doc, key) + len(key)
+	j := i
+	for j < len(doc) && doc[j] >= '0' && doc[j] <= '9' {
+		j++
+	}
+	var n int
+	fmt.Sscan(doc[i:j], &n)
+	return doc[:i] + fmt.Sprint(n+ms) + doc[j:]
 }
 
 func TestComparePairFormatting(t *testing.T) {

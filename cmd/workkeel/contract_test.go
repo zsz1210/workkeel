@@ -13,6 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/rogpeppe/go-internal/diff"
 	"github.com/rogpeppe/go-internal/testscript"
@@ -189,12 +190,13 @@ func runCaptured(ts *testscript.TestScript, program string, args []string) captu
 //     end each work-item history entry. Both cover the entry's time and
 //     claim id. Other hashes (request_sha256, contract_sha256, policy_sha256,
 //     dependency record_sha256) stay exact.
-//  2. An ongoing lifecycle ("ongoing": true, then elapsed_ms and a flat phases
-//     object) is measured up to the read time. The Go run reads later, so it may
-//     differ from the Node run in at most one phase, by exactly the same
-//     non-negative amount as elapsed_ms. Then the Go numbers are taken as equal.
-//     Any other difference, and every number of a finished lifecycle, must
-//     match exactly.
+//  2. An ongoing lifecycle (as_of, "ongoing": true, elapsed_ms, a flat phases
+//     object) is measured up to the read time as_of. The Go run reads later by
+//     d = Go as_of - Node as_of. Go's elapsed_ms and its current phase (from
+//     task_state, see currentPhase) must be exactly Node's plus d, and every
+//     other phase must be equal. Then only those digits are taken from Node;
+//     the rest of the block, layout included, is compared byte for byte.
+//     Every number of a finished lifecycle must match exactly.
 func comparePair(before map[string]contractFile, nodeRun, goRun capturedRun) []string {
 	var problems []string
 	if nodeRun.code != goRun.code {
@@ -288,9 +290,42 @@ func normalizeRun(run capturedRun, known []byte) capturedRun {
 }
 
 var (
-	ongoingLifecycle = regexp.MustCompile(`"ongoing":\s*true,\s*"elapsed_ms":\s*(\d+),\s*"phases":\s*\{([^{}]*)\}`)
+	// The timing fields of an ongoing lifecycle as src/workkeel-task-timing.mjs
+	// writes them: as_of, ongoing, elapsed_ms, then a flat phases object.
+	ongoingLifecycle = regexp.MustCompile(`"as_of":\s*"([^"]+)",\s*"ongoing":\s*true,\s*"elapsed_ms":\s*(\d+),\s*"phases":\s*\{([^{}]*)\}`)
 	phaseEntry       = regexp.MustCompile(`"([a-z_]+)":\s*(\d+)`)
+	taskStateField   = regexp.MustCompile(`"task_state":\s*"([a-z_]+)"`)
+	reworkCountField = regexp.MustCompile(`"rework_count":\s*(\d+)`)
 )
+
+// currentPhase is the lifecycle phase that grows with the read time, from the
+// summary's task_state, as projectTaskTiming assigns it: build counts as
+// rework after a rejected attempt (quality.rework_count > 0). It is "" unless
+// the text names exactly one task state (and, for build, one rework count).
+func currentPhase(text []byte) string {
+	states := taskStateField.FindAllSubmatch(text, -1)
+	if len(states) != 1 {
+		return ""
+	}
+	switch string(states[0][1]) {
+	case "intake":
+		return "waiting"
+	case "test":
+		return "review"
+	case "release_gate":
+		return "acceptance"
+	case "build":
+		counts := reworkCountField.FindAllSubmatch(text, -1)
+		if len(counts) != 1 {
+			return ""
+		}
+		if string(counts[0][1]) == "0" {
+			return "implementation"
+		}
+		return "rework"
+	}
+	return ""
+}
 
 // alignOngoing applies rule 2 of comparePair to every text the two runs share.
 func alignOngoing(nodeRun, goRun capturedRun) capturedRun {
@@ -304,55 +339,82 @@ func alignOngoing(nodeRun, goRun capturedRun) capturedRun {
 	return out
 }
 
+// alignText copies Node's duration digits over Go's, for each ongoing
+// lifecycle whose Go durations are exactly Node's plus the read-time
+// difference in the current phase. Only the digit spans change; every other
+// byte of the block is left for the byte-for-byte comparison.
 func alignText(nodeText, goText []byte) []byte {
 	nodeMatches := ongoingLifecycle.FindAllSubmatchIndex(nodeText, -1)
 	goMatches := ongoingLifecycle.FindAllSubmatchIndex(goText, -1)
-	if len(nodeMatches) == 0 || len(nodeMatches) != len(goMatches) {
+	phase := currentPhase(nodeText)
+	if len(nodeMatches) == 0 || len(nodeMatches) != len(goMatches) || phase == "" || currentPhase(goText) != phase {
 		return goText
 	}
-	var out []byte
-	last := 0
-	for i, gm := range goMatches {
-		nm := nodeMatches[i]
-		nodeBlock, goBlock := nodeText[nm[0]:nm[1]], goText[gm[0]:gm[1]]
-		if ongoingGrowthOnly(nodeText, nm, goText, gm) {
-			goBlock = nodeBlock
-		}
-		out = append(out, goText[last:gm[0]]...)
-		out = append(out, goBlock...)
-		last = gm[1]
-	}
-	return append(out, goText[last:]...)
-}
-
-// ongoingGrowthOnly reports whether the Go lifecycle equals the Node one except
-// that one phase and elapsed_ms grew by the same non-negative amount.
-func ongoingGrowthOnly(nodeText []byte, nm []int, goText []byte, gm []int) bool {
-	nodeElapsed, err1 := strconv.Atoi(string(nodeText[nm[2]:nm[3]]))
-	goElapsed, err2 := strconv.Atoi(string(goText[gm[2]:gm[3]]))
-	if err1 != nil || err2 != nil || goElapsed < nodeElapsed {
-		return false
-	}
-	nodePhases := phaseEntry.FindAllSubmatch(nodeText[nm[4]:nm[5]], -1)
-	goPhases := phaseEntry.FindAllSubmatch(goText[gm[4]:gm[5]], -1)
-	// The whole object must be "key": number pairs, in the same layout.
-	if len(nodePhases) != len(goPhases) ||
-		!bytes.Equal(phaseEntry.ReplaceAll(nodeText[nm[4]:nm[5]], []byte(`"$1": 0`)), phaseEntry.ReplaceAll(goText[gm[4]:gm[5]], []byte(`"$1": 0`))) {
-		return false
-	}
-	grown := 0
-	for i := range nodePhases {
-		n, _ := strconv.Atoi(string(nodePhases[i][2]))
-		g, _ := strconv.Atoi(string(goPhases[i][2]))
-		if n == g {
+	out := bytes.Clone(goText)
+	// Digit counts may differ, so replace from the end of the text backwards.
+	for i := len(goMatches) - 1; i >= 0; i-- {
+		spans, ok := grownSpans(nodeText, nodeMatches[i], goText, goMatches[i], phase)
+		if !ok {
 			continue
 		}
-		grown++
-		if grown > 1 || g-n != goElapsed-nodeElapsed {
-			return false
+		for k := len(spans) - 1; k >= 0; k-- {
+			sp := spans[k]
+			out = append(out[:sp.start:sp.start], append([]byte(sp.digits), out[sp.end:]...)...)
 		}
 	}
-	return grown == 1 || goElapsed == nodeElapsed
+	return out
+}
+
+type digitSpan struct {
+	start, end int
+	digits     string
+}
+
+// grownSpans checks one ongoing lifecycle pair. Let d be the Go as_of minus
+// the Node as_of in milliseconds (d >= 0). It requires Go elapsed_ms = Node
+// elapsed_ms + d, Go phase = Node phase + d, and every other phase equal, with
+// the same phase keys in the same order. Node takes both elapsed_ms and as_of
+// from one clock reading, so no tolerance is needed. On success it returns
+// the Go digit spans (elapsed_ms, then each phase) with Node's digits.
+func grownSpans(nodeText []byte, nm []int, goText []byte, gm []int, phase string) ([]digitSpan, bool) {
+	nodeAsOf, err1 := time.Parse(time.RFC3339Nano, string(nodeText[nm[2]:nm[3]]))
+	goAsOf, err2 := time.Parse(time.RFC3339Nano, string(goText[gm[2]:gm[3]]))
+	nodeElapsed, err3 := strconv.ParseInt(string(nodeText[nm[4]:nm[5]]), 10, 64)
+	goElapsed, err4 := strconv.ParseInt(string(goText[gm[4]:gm[5]]), 10, 64)
+	if err1 != nil || err2 != nil || err3 != nil || err4 != nil {
+		return nil, false
+	}
+	d := goAsOf.Sub(nodeAsOf).Milliseconds()
+	if d < 0 || goAsOf.Sub(nodeAsOf)%time.Millisecond != 0 || goElapsed != nodeElapsed+d {
+		return nil, false
+	}
+	nodePhases := phaseEntry.FindAllSubmatchIndex(nodeText[nm[6]:nm[7]], -1)
+	goPhases := phaseEntry.FindAllSubmatchIndex(goText[gm[6]:gm[7]], -1)
+	if len(nodePhases) != len(goPhases) {
+		return nil, false
+	}
+	spans := []digitSpan{{gm[4], gm[5], string(nodeText[nm[4]:nm[5]])}}
+	sawPhase := false
+	for k := range nodePhases {
+		np, gp := nodePhases[k], goPhases[k]
+		nodeKey := string(nodeText[nm[6]+np[2] : nm[6]+np[3]])
+		goKey := string(goText[gm[6]+gp[2] : gm[6]+gp[3]])
+		nodeDigits := string(nodeText[nm[6]+np[4] : nm[6]+np[5]])
+		n, errN := strconv.ParseInt(nodeDigits, 10, 64)
+		g, errG := strconv.ParseInt(string(goText[gm[6]+gp[4]:gm[6]+gp[5]]), 10, 64)
+		if errN != nil || errG != nil || nodeKey != goKey {
+			return nil, false
+		}
+		want := n
+		if nodeKey == phase {
+			want, sawPhase = n+d, true
+		}
+		if g != want {
+			return nil, false
+		}
+		spans = append(spans, digitSpan{gm[6] + gp[4], gm[6] + gp[5], nodeDigits})
+	}
+	return spans, sawPhase
 }
 
 func compareText(name string, node, goOut []byte) []string {
