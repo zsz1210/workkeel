@@ -22,7 +22,7 @@ const (
 func nodeTmpdir() string {
 	dir := "/tmp"
 	for _, name := range []string{"TMPDIR", "TMP", "TEMP"} {
-		if v := os.Getenv(name); v != "" {
+		if v := getenv(name); v != "" {
 			dir = v
 			break
 		}

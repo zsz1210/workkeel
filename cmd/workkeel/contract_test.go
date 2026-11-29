@@ -39,7 +39,7 @@ import (
 // runs the Go entry. The Go run's files, stdout and stderr stay in place,
 // so later script lines (stdout, cmp, the next contract step) see the Go result.
 //
-// Usage: [!] contract [-native] [-exit N] args...
+// Usage: [!] contract [-native] [-unquote] [-exit N] args...
 //
 // -exit N also requires that both runs exit with N. Without it, the runs only
 // have to agree with each other. -native points WORKKEEL_NODE_ENTRY and
@@ -56,6 +56,14 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 	if len(args) >= 1 && args[0] == "-native" {
 		native, args = true, args[1:]
 	}
+	// -unquote turns \xHH escapes in the arguments into raw bytes, so both
+	// runs get arguments that are not UTF-8.
+	if len(args) >= 1 && args[0] == "-unquote" {
+		args = args[1:]
+		for i, a := range args {
+			args[i] = unquoteBytes(ts, a)
+		}
+	}
 	want := -1
 	if len(args) >= 2 && args[0] == "-exit" {
 		n, err := strconv.Atoi(args[1])
@@ -65,7 +73,7 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 		want, args = n, args[2:]
 	}
 	if len(args) == 0 {
-		ts.Fatalf("usage: [!] contract [-native] [-exit N] args...")
+		ts.Fatalf("usage: [!] contract [-native] [-unquote] [-exit N] args...")
 	}
 
 	work := ts.Getenv("WORK")
@@ -139,6 +147,22 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 	default:
 		ts.Logf("contract %s: exit %d, %d files agree", label, goRun.code, len(goRun.files))
 	}
+}
+
+// unquoteBytes replaces each \xHH in s with the byte HH.
+func unquoteBytes(ts *testscript.TestScript, s string) string {
+	var b []byte
+	for i := 0; i < len(s); i++ {
+		if s[i] == '\\' && i+3 < len(s) && s[i+1] == 'x' {
+			n, err := strconv.ParseUint(s[i+2:i+4], 16, 8)
+			ts.Check(err)
+			b = append(b, byte(n))
+			i += 3
+			continue
+		}
+		b = append(b, s[i])
+	}
+	return string(b)
 }
 
 // strictlyInside reports whether path is below root (not root itself).

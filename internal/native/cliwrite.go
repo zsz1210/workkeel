@@ -3,7 +3,6 @@ package native
 import (
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -65,7 +64,7 @@ func savedRequestPath(target string, parts ...string) (string, error) {
 
 // readSaved is readSaved in src/workkeel-cli-flags.mjs: nil when absent.
 func readSaved(file string) (jsv.Value, bool, error) {
-	data, err := os.ReadFile(file)
+	text, err := readTextFile(file)
 	if err != nil {
 		if errors.Is(err, syscall.ENOENT) {
 			return nil, false, nil
@@ -73,7 +72,7 @@ func readSaved(file string) (jsv.Value, bool, error) {
 		// fs.readFile words other failures (EISDIR on read) its own way.
 		return nil, false, needNode("read saved request: " + err.Error())
 	}
-	v, err := jsv.Parse(utf8String(data))
+	v, err := jsv.Parse(text)
 	if err != nil {
 		// JSON.parse names the offending token; that message is Node's.
 		return nil, false, needNode("saved request is not JSON")
@@ -90,7 +89,7 @@ type savedAttempt struct {
 
 // savedAttempts is savedAttempts in src/workkeel-cli-flags.mjs.
 func savedAttempts(dir, key string) ([]savedAttempt, error) {
-	entries, err := os.ReadDir(dir)
+	names, err := readDirNames(dir)
 	if err != nil {
 		if errors.Is(err, syscall.ENOENT) {
 			return nil, nil
@@ -98,11 +97,11 @@ func savedAttempts(dir, key string) ([]savedAttempt, error) {
 		return nil, fsError(err, "scandir", dir)
 	}
 	var numbers []int
-	for _, e := range entries {
-		if !attemptName.MatchString(e.Name()) {
+	for _, name := range names {
+		if !attemptName.MatchString(name) {
 			continue
 		}
-		digits := strings.TrimSuffix(e.Name(), ".json")
+		digits := strings.TrimSuffix(name, ".json")
 		n, err := strconv.Atoi(digits)
 		if err != nil || strconv.Itoa(n) != digits {
 			// Number("01") names 1.json, not this file.

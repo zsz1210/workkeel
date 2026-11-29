@@ -2,7 +2,6 @@ package native
 
 import (
 	"math"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -385,12 +384,12 @@ func candidateHistoryAvailable(target, delivered, head string) (bool, error) {
 		if filepath.IsAbs(jsv.Trim(ref)) {
 			shallowFile = jsv.Trim(ref)
 		}
-		data, err := os.ReadFile(shallowFile)
+		data, err := readTextFile(shallowFile)
 		if err != nil {
 			return false, err
 		}
 		boundary := map[string]bool{}
-		for _, c := range splitNonEmpty(string(data), "\n") {
+		for _, c := range splitNonEmpty(data, "\n") {
 			boundary[c] = true
 		}
 		rng, err := commits(delivered + ".." + head)

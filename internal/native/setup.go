@@ -58,7 +58,7 @@ func assertSafeTarget(input string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	home := os.Getenv("HOME")
+	home := getenv("HOME")
 	if home == "" {
 		// os.homedir() then asks the password database.
 		return "", needNode("HOME is not set")

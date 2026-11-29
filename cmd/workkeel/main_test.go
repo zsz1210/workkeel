@@ -54,11 +54,12 @@ var platformCmds = map[string]func(ts *testscript.TestScript, neg bool, args []s
 
 func scriptCmds() map[string]func(ts *testscript.TestScript, neg bool, args []string) {
 	cmds := map[string]func(ts *testscript.TestScript, neg bool, args []string){
-		"exitcode":   exitCodeCmd,
-		"copy-entry": copyEntryCmd,
-		"contract":   contractCmd,
-		"now-env":    nowEnvCmd,
-		"stdout-env": stdoutEnvCmd,
+		"exitcode":    exitCodeCmd,
+		"copy-entry":  copyEntryCmd,
+		"contract":    contractCmd,
+		"now-env":     nowEnvCmd,
+		"stdout-env":  stdoutEnvCmd,
+		"env-unquote": envUnquoteCmd,
 	}
 	for name, cmd := range platformCmds {
 		cmds[name] = cmd
@@ -111,6 +112,15 @@ func stdoutEnvCmd(ts *testscript.TestScript, neg bool, args []string) {
 		ts.Fatalf("usage: stdout-env NAME")
 	}
 	ts.Setenv(args[0], strings.TrimSpace(ts.ReadFile("stdout")))
+}
+
+// envUnquoteCmd implements "env-unquote NAME VALUE": it sets NAME to VALUE
+// with each \xHH replaced by the byte HH, for values that are not UTF-8.
+func envUnquoteCmd(ts *testscript.TestScript, neg bool, args []string) {
+	if neg || len(args) != 2 {
+		ts.Fatalf("usage: env-unquote NAME VALUE")
+	}
+	ts.Setenv(args[0], unquoteBytes(ts, args[1]))
 }
 
 // exitCodeCmd implements "exitcode N program [args...]": it runs the program

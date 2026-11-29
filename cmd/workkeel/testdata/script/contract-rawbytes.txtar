@@ -1,0 +1,73 @@
+# Arguments and environment values that are not UTF-8 are decoded as Node
+# decodes them: one U+FFFD per invalid byte sequence. "contract -unquote"
+# turns \xHH into raw bytes in the arguments of both runs; env-unquote does
+# the same for an environment value. The records, saved requests and output
+# must match Node's, and a raw-byte TMPDIR must name the same lock directory
+# as Node, so a Node holder still excludes a Go writer.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+contract -native -exit 0 init .
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+
+# Raw bytes in a summary, a goal and acceptance text, and a task ID.
+contract -native -exit 0 task new . --goal 'Raw' --acceptance 'Done' --write docs --risk low --id raw-task --actor builder
+contract -native -unquote -exit 0 task cancel . --id raw-task --actor builder --summary 'Stop \xff\xfe now'
+contract -native -exit 0 task show . --id raw-task
+stdout '"summary": "Stop �� now"'
+contract -native -unquote -exit 0 task new . --goal 'Raw \xe2\x82 goal' --acceptance 'A \xc3' --write docs --risk low --id raw-goal --actor builder
+contract -native -exit 0 status .
+stdout '"title": "Raw � goal"'
+contract -native -unquote -exit 1 task claim . --id 'raw-goal\xff' --actor builder
+contract -native -unquote -exit 1 task claim . --id raw-goal --actor 'builder\xff'
+contract -native -unquote -exit 1 status '.\xff'
+
+# A TMPDIR that is not UTF-8: Node locks in the decoded directory, and so
+# must Go. Only the decoded directory exists.
+mkdir $WORK/lock-��
+env SAVED_TMPDIR=$TMPDIR
+env-unquote TMPDIR $WORK/lock-\xff\xfe
+contract -native -exit 0 task claim . --id raw-goal --actor builder
+
+# A Node writer holding the lock under that TMPDIR excludes a Go writer.
+exec node $WORK/hold.mjs $WORK/ready 12000 &
+exec node $WORK/wait-file.mjs $WORK/ready
+contract -native -exit 1 task new . --goal 'Blocked' --acceptance 'Waits' --write notes --id blocked --actor builder
+stderr 'Another Workkeel mutation is still active: .*/lock-��/workkeel-mutation-[0-9a-f]{20}\.lock'
+wait
+env TMPDIR=$SAVED_TMPDIR
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- hold.mjs --
+// Holds the current project's mutation lock for argv[3] ms with Node's lock
+// code, after writing the ready file argv[2].
+import fs from "node:fs";
+import path from "node:path";
+const { withProjectMutationLock } = await import(path.join(path.dirname(process.env.NODE_ENTRY), "..", "src", "workkeel-lock.mjs"));
+await withProjectMutationLock(fs.realpathSync("."), async () => {
+  fs.writeFileSync(process.argv[2], "held\n");
+  await new Promise(resolve => setTimeout(resolve, Number(process.argv[3])));
+});
+-- wait-file.mjs --
+// Waits up to 20 seconds for a file to exist.
+import fs from "node:fs";
+const until = Date.now() + 20000;
+while (!fs.existsSync(process.argv[2])) {
+  if (Date.now() > until) throw Error("timed out waiting for " + process.argv[2]);
+  await new Promise(resolve => setTimeout(resolve, 20));
+}

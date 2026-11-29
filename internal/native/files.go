@@ -4,7 +4,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -67,7 +66,7 @@ func realpath(path string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	resolved, err := filepath.EvalSymlinks(abs)
+	resolved, err := evalSymlinks(abs)
 	if err != nil {
 		return "", fsError(err, "realpath", path)
 	}
@@ -146,7 +145,7 @@ func readTaskFile(target, source string, preserveBOM bool) (taskFile, error) {
 	if !before.Mode().IsRegular() || before.Size() > maxContractBytes {
 		return taskFile{}, plain("Contract input must be a regular JSON file of at most 1 MiB")
 	}
-	data, err := io.ReadAll(io.LimitReader(file, maxContractBytes+1))
+	data, err := readAllLimited(file, maxContractBytes+1)
 	if err != nil {
 		return taskFile{}, fsError(err, "read", current)
 	}
@@ -254,13 +253,9 @@ func internalDirectoryParts(relative string) ([]string, error) {
 
 // readdirSorted is (await fs.readdir(dir)).sort(): names in UTF-16 order.
 func readdirSorted(dir string) ([]string, error) {
-	entries, err := os.ReadDir(dir)
+	names, err := readDirNames(dir)
 	if err != nil {
 		return nil, fsError(err, "scandir", dir)
-	}
-	names := make([]string, len(entries))
-	for i, e := range entries {
-		names[i] = e.Name()
 	}
 	sortStrings(names)
 	return names, nil

@@ -42,6 +42,7 @@ func nativeRoute(command string, action jsv.Value) bool {
 // the task record or project files change; at most a deterministic saved
 // CLI request under .git/workkeel is written first, which Node then reuses.
 func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
+	args = decodeArgs(args)
 	if len(args) == 0 || contains(removedCommands, args[0]) {
 		return 0, false
 	}

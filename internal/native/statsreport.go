@@ -700,12 +700,12 @@ func readSourceList(file string) ([]string, error) {
 	if err == nil && info.IsDir() {
 		return nil, &jsError{msg: "EISDIR: illegal operation on a directory, read", code: "EISDIR"}
 	}
-	data, err := os.ReadFile(file)
+	data, err := readTextFile(file)
 	if err != nil {
 		return nil, fsError(err, "open", file)
 	}
 	var out []string
-	for _, line := range regexp.MustCompile(`\r?\n`).Split(utf8String(data), -1) {
+	for _, line := range regexp.MustCompile(`\r?\n`).Split(data, -1) {
 		line = jsv.Trim(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue

@@ -30,7 +30,7 @@ func canonicalCase(resolved string) string {
 	for n < len(buf) && buf[n] != 0 {
 		n++
 	}
-	kernel := string(buf[:n])
+	kernel := decodedPath(string(buf[:n]))
 	if kernel != resolved && strings.EqualFold(kernel, resolved) {
 		return kernel
 	}
