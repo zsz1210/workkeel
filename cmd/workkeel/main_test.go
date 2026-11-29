@@ -41,6 +41,9 @@ func TestScripts(t *testing.T) {
 			return nil
 		},
 		Cmds: scriptCmds(),
+		// UPDATE_SCRIPTS=1 go test rewrites checked-in goldens that cmp
+		// compares with, from the current output. Review the diff.
+		UpdateScripts: os.Getenv("UPDATE_SCRIPTS") != "",
 	})
 }
 
@@ -51,6 +54,7 @@ func scriptCmds() map[string]func(ts *testscript.TestScript, neg bool, args []st
 	cmds := map[string]func(ts *testscript.TestScript, neg bool, args []string){
 		"exitcode":   exitCodeCmd,
 		"copy-entry": copyEntryCmd,
+		"contract":   contractCmd,
 	}
 	for name, cmd := range platformCmds {
 		cmds[name] = cmd

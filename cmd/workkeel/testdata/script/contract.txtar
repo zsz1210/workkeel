@@ -1,0 +1,211 @@
+# Node-vs-Go contract for the core lifecycle. Each "contract" line runs the
+# command once with node bin/workkeel.mjs and once with the Go entry, from the
+# same starting files, and compares exit code, stdout, stderr and the written
+# files (outside .git, plus .git/workkeel). See contract_test.go for the
+# normalized fields. Two goldens are checked in for reviewers: the lock file
+# init writes and the stats JSON for one scored review. Refresh them with
+# UPDATE_SCRIPTS=1 go test ./cmd/workkeel after an intended change.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+
+# Before init: a repository without Workkeel setup.
+contract -exit 0 start .
+contract -exit 1 status .
+
+# init writes workkeel.lock, workkeelw.mjs and WORKKEEL.md.
+contract -exit 0 init .
+stdout '"initialized": true'
+exists workkeel.lock workkeelw.mjs WORKKEEL.md
+cmp workkeel.lock $WORK/golden/workkeel.lock
+
+# A second init must fail the same way.
+contract -exit 1 init .
+stderr 'workkeel.operation-error/v1'
+
+# Reads of the fresh project: status and policy succeed, doctor reports the
+# missing baseline commit.
+contract -exit 0 status .
+stdout '"tasks": \[\]'
+contract -exit 0 policy show .
+stdout '"schema_version": "workkeel.task-policy/v1"'
+contract -exit 1 doctor .
+stdout '"valid": false'
+contract -exit 0 start .
+
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+contract -exit 0 doctor .
+stdout '"valid": true'
+
+# Create a task: the work item under .ai-org and the saved request under
+# .git/workkeel are compared.
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --write .ai-org/artifacts --id demo-task --actor builder
+exists .ai-org/work-items/demo-task.json .git/workkeel
+
+# Task reads on the new item.
+contract -exit 0 task show . --id demo-task
+stdout '"state": "intake"'
+contract -exit 0 task summary . --id demo-task
+stdout '"schema_version": "workkeel.task-summary/v1"'
+contract -exit 0 task metrics . --id demo-task
+stdout '"schema_version": "workkeel.task-measurements/v1"'
+contract -exit 1 task show . --id no-such-task
+contract -exit 0 status .
+stdout '"id": "demo-task"'
+
+# Wrong actor: the error envelope and the unchanged files must agree.
+contract -exit 1 task claim . --id demo-task --actor nobody
+
+# Full lifecycle with a scored review, so stats has a record.
+contract -exit 0 task claim . --id demo-task --actor builder
+stdout '"state": "build"'
+cp $WORK/README.md README.md
+mkdir .ai-org/artifacts/demo-task
+cp $WORK/check.md .ai-org/artifacts/demo-task/check.md
+exec git add README.md .ai-org
+exec git commit -q -m greeting
+contract -exit 0 task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence .ai-org/artifacts/demo-task/check.md
+exec node $WORK/review-report.mjs .ai-org/artifacts/demo-task/review-r1.json
+contract -exit 0 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
+contract -exit 0 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
+stdout '"state": "done"'
+
+# Reads after close.
+contract -exit 0 task show . --id demo-task
+contract -exit 0 task summary . --id demo-task
+contract -exit 0 task metrics . --id demo-task
+contract -exit 0 status .
+contract -exit 0 stats .
+contract -exit 0 stats . --json
+cp stdout $WORK/stats.json
+cmp $WORK/stats.json $WORK/golden/stats.json
+contract -exit 0 doctor .
+contract -exit 0 policy show .
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- README.md --
+hello
+-- check.md --
+The README says hello.
+-- review-report.mjs --
+// Writes the reviewer's scored review report for the delivered candidate (HEAD).
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+fs.writeFileSync(process.argv[2], JSON.stringify({
+  schema_version: "workkeel.review-report/v1", task_id: "demo-task", revision, judgment: "pass",
+  reviewer: { agent_id: "reviewer", principal_id: "owner" },
+  score: { model: "fixture-model", reasoning_effort: "high", findings: [],
+    external_score: { reviewer_model: "fixture-model", rubric: "code",
+      scores: { requirements: 5, correctness: 4, tests: 4, maintainability: 5 } } }
+}, null, 2) + "\n");
+-- golden/workkeel.lock --
+{
+  "schema_version": "workkeel.project/v2",
+  "cli": {
+    "package_name": "@zsz1210/workkeel",
+    "version": "2.1.0"
+  },
+  "policy": {
+    "schema_version": "workkeel.task-policy/v1",
+    "principals": [
+      "owner"
+    ],
+    "agents": [
+      {
+        "agent_id": "builder",
+        "principal_id": "owner",
+        "model_family": "claude"
+      },
+      {
+        "agent_id": "reviewer",
+        "principal_id": "owner",
+        "model_family": "codex"
+      }
+    ],
+    "approvers": [
+      "owner"
+    ],
+    "review_separation": "distinct-agent"
+  }
+}
+-- golden/stats.json --
+{
+  "schema_version": "workkeel.stats/v1",
+  "authority": "observation-only",
+  "mutation_status": "no-write",
+  "by_risk": {
+    "standard": {
+      "tasks": 1,
+      "scores": {
+        "code": {
+          "tasks": 1,
+          "max": 20,
+          "average_total": 18,
+          "average_by_criterion": {
+            "requirements": 5,
+            "correctness": 4,
+            "tests": 4,
+            "maintainability": 5
+          }
+        }
+      },
+      "rework": {
+        "total_rounds": 0,
+        "average_rounds": 0,
+        "max_rounds": 0,
+        "tasks_reworked": 0,
+        "reasons_by_level": {
+          "P1": 0,
+          "P2": 0,
+          "unclassified": 0
+        }
+      }
+    }
+  },
+  "records": [
+    {
+      "task_id": "demo-task",
+      "risk": "standard",
+      "model": "fixture-model",
+      "reasoning_effort": "high",
+      "external_score": {
+        "reviewer_model": "fixture-model",
+        "rubric": "code",
+        "scores": {
+          "requirements": 5,
+          "correctness": 4,
+          "tests": 4,
+          "maintainability": 5
+        },
+        "total": 18,
+        "max": 20,
+        "review_round": 1
+      },
+      "rework": {
+        "rounds": 0,
+        "reasons": []
+      }
+    }
+  ],
+  "errors": [],
+  "limitations": [
+    "Scores are statistics only. They never trigger rework or block acceptance; the risk-tier review rules decide that.",
+    "Only the actual reviewer's own workkeel.review-report/v1 file for that candidate and judgment is scored; author or delivered reports are ignored. Rework reasons without P-level findings use the rework summary."
+  ]
+}
