@@ -40,10 +40,45 @@ func TestScripts(t *testing.T) {
 			env.Setenv("WORKKEEL_NODE_ENTRY", entry)
 			return nil
 		},
-		Cmds: map[string]func(ts *testscript.TestScript, neg bool, args []string){
-			"exitcode": exitCodeCmd,
-		},
+		Cmds: scriptCmds(),
 	})
+}
+
+// platformCmds holds script commands that only some platforms provide.
+var platformCmds = map[string]func(ts *testscript.TestScript, neg bool, args []string){}
+
+func scriptCmds() map[string]func(ts *testscript.TestScript, neg bool, args []string) {
+	cmds := map[string]func(ts *testscript.TestScript, neg bool, args []string){
+		"exitcode":   exitCodeCmd,
+		"copy-entry": copyEntryCmd,
+	}
+	for name, cmd := range platformCmds {
+		cmds[name] = cmd
+	}
+	return cmds
+}
+
+// copyEntryCmd implements "copy-entry DEST": it copies the workkeel command
+// binary to DEST, so a script can run it from a directory of its choosing.
+func copyEntryCmd(ts *testscript.TestScript, neg bool, args []string) {
+	if neg || len(args) != 1 {
+		ts.Fatalf("usage: copy-entry DEST")
+	}
+	source, err := exec.LookPath("workkeel")
+	if err != nil {
+		ts.Fatalf("copy-entry: %v", err)
+	}
+	data, err := os.ReadFile(source)
+	if err != nil {
+		ts.Fatalf("copy-entry: %v", err)
+	}
+	dest := ts.MkAbs(args[0])
+	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+		ts.Fatalf("copy-entry: %v", err)
+	}
+	if err := os.WriteFile(dest, data, 0o755); err != nil {
+		ts.Fatalf("copy-entry: %v", err)
+	}
 }
 
 // exitCodeCmd implements "exitcode N program [args...]": it runs the program

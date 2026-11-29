@@ -1,0 +1,15 @@
+# SIGINT sent to the Go entry alone, outside a terminal, reaches the delegated
+# Node command exactly once and stops it. The probe exits with 40 plus the
+# number of SIGINTs it received.
+[windows] skip 'Unix signals only'
+
+env WORKKEEL_NODE_ENTRY=$WORK/serve-probe.mjs
+interrupt 41 workkeel serve-probe
+
+-- serve-probe.mjs --
+let count = 0;
+process.on("SIGINT", () => {
+  if (count++ === 0) setTimeout(() => { console.log("sigint " + count); process.exit(40 + count); }, 500);
+});
+setInterval(() => {}, 1000);
+console.log("ready");

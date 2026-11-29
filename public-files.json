@@ -762,7 +762,12 @@
     "go.mod",
     "go.sum",
     "internal/cli/cli.go",
-    "internal/cli/delegate.go"
+    "internal/cli/delegate.go",
+    "cmd/workkeel/interrupt_unix_test.go",
+    "cmd/workkeel/testdata/script/interrupt.txtar",
+    "cmd/workkeel/testdata/script/lookup.txtar",
+    "internal/cli/terminal_other.go",
+    "internal/cli/terminal_unix.go"
   ],
   "historical_files": [
     {

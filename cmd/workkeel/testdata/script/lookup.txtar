@@ -1,0 +1,18 @@
+# Without WORKKEEL_NODE_ENTRY, the entry finds bin/workkeel.mjs by walking up
+# from its own executable.
+env WORKKEEL_NODE_ENTRY=
+
+copy-entry checkout/tools/go/workkeel
+exec $WORK/checkout/tools/go/workkeel start 'two words'
+cmp stdout want.out
+! stderr .
+
+# With no checkout above the executable, delegation fails with a clear error.
+copy-entry lonely/workkeel
+! exec $WORK/lonely/workkeel start
+stderr 'cannot find bin/workkeel.mjs'
+
+-- checkout/bin/workkeel.mjs --
+process.stdout.write("walk-up " + JSON.stringify(process.argv.slice(2)) + "\n");
+-- want.out --
+walk-up ["start","two words"]

@@ -27,10 +27,15 @@ func delegate(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	cmd := exec.Command(node, append([]string{entry}, args...)...)
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
 
-	// A terminal sends SIGINT to the whole foreground process group, so Node
-	// already receives it; forwarding it again would deliver it twice. SIGINT
-	// is therefore only kept from stopping this process early. SIGTERM and
-	// SIGHUP usually target this process alone and are forwarded.
+	// Node stays in this process group so terminal input and job control
+	// (Ctrl-Z, fg, bg) keep working. A terminal sends Ctrl-C to the whole
+	// foreground process group, so Node already receives that SIGINT and a
+	// forwarded copy would arrive twice. SIGINT is therefore forwarded only
+	// when this process is not in its terminal's foreground group: a
+	// background job, a supervisor, or a script without a terminal. A
+	// kill -INT aimed at a foreground entry alone is not forwarded, because it
+	// cannot be told apart from Ctrl-C. SIGTERM and SIGHUP are always
+	// forwarded.
 	signals := make(chan os.Signal, 4)
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP)
 	defer signal.Stop(signals)
@@ -44,9 +49,10 @@ func delegate(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		for {
 			select {
 			case sig := <-signals:
-				if sig != os.Interrupt {
-					_ = cmd.Process.Signal(sig)
+				if sig == os.Interrupt && terminalForeground() {
+					continue
 				}
+				_ = cmd.Process.Signal(sig)
 			case <-done:
 				return
 			}
