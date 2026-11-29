@@ -6,11 +6,8 @@ policy, or certify that a lifecycle command will succeed. Existing required
 suites and distinct review still apply. See [ADR-0082](../adr/0082-advisory-review-assessment.md)
 and the [native task guide](../getting-started/workkeel.md).
 
-For fresh authorized Node checks, the optional source-only
-[check evidence adapter](#original-check-evidence) captures original execution
-dimensions and converts explicit retained attempts into this assessor's input.
-It separately attributes criterion statements to a current pinned distinct review;
-it does not change this assessor's authority or establish semantic coverage.
+The source-only [check evidence adapter](#original-check-evidence-moved-out-of-the-core)
+that fed this assessor was removed in Workkeel 3.0.0.
 
 ## Independent QA and release gate
 
@@ -276,186 +273,12 @@ candidate/project readers allow 4 MiB/10 seconds per Git child. Read inputs and
 candidate diagnostics are checked again at the end; this is not a transaction or a distributed lock. A
 subsequent lifecycle action must always perform its own fresh checks.
 
-## Original check evidence
+## Original check evidence (moved out of the core)
 
-The optional source-checkout adapter joins the existing Node check recorder to
-the [read-only assessor](workkeel-review-assessment.md). It retains original
-execution context and keeps author coverage separate from a reviewer's criterion
-statement. It does not execute a second test engine, accept a task, relax review,
-or establish that a requirement was tested merely because a command passed.
-The bounded design deliberately stays source-only, with no core lifecycle or
-assessor schema change. Existing execution and review guards retain authority.
-
-`scripts/workkeel-check-evidence.mjs` and the delivery script are source utilities,
-not npm package exports. Use an existing source checkout on a POSIX host with
-Node 24.15 or later. No model, new dependency, external service or provider is used.
-The approved native task must already have a current build claim. Its environment
-must allow Node, root execution, the selected input reads and both reads and writes
-under its task artifact directory. The host still enforces those boundaries.
-
-### Capture a fresh authorized check
-
-Commit the candidate first. This example runs the exact selected tests through
-the existing recorder; it is an execution operation, not an inspection command.
-The criterion text must exactly match an approved criterion on `WK-example`:
-
-```sh
-node /path/to/workkeel/scripts/workkeel-delivery.mjs capture-check /absolute/project - <<'JSON'
-{
-  "schema_version": "workkeel.capture-check/v1",
-  "task_id": "WK-example",
-  "actor": {"agent_id": "builder", "principal_id": "owner"},
-  "expected_version": 2,
-  "name": "candidate-check",
-  "inventory": {
-    "tests": ["test/example.test.mjs"],
-    "oracles": ["docs/acceptance.md"],
-    "inputs": ["src/example.mjs"],
-    "configuration": ["package-lock.json"],
-    "packages": [{"name": "example-dependency", "version": "1.2.3"}],
-    "environment": ["NODE_ENV", "WK_CHECK_MODE"]
-  },
-  "coverage": [{"criterion": "Reject negative quantities", "extent": "complete"}]
-}
-JSON
-```
-
-Use actual relevant files and package versions, not the example inventory. Tests,
-oracles and inputs are nonempty. Configuration and packages may be explicit empty
-arrays when none are declared relevant. The union has at most 32 files, including
-at most 16 tests. Packages are author declarations, not resolved dependency
-closure. Pin relevant lockfiles as configuration and include other input files
-deliberately. The adapter observes byte digests, the running Node version and
-executable path; it does not hash the executable or inventory installed tools.
-
-The response returns byte pins for two exclusive new files:
-
-- `.ai-org/artifacts/WK-example/candidate-check.log`: original recorder output.
-- `.ai-org/artifacts/WK-example/candidate-check.json`: versioned bundle containing
-  the raw receipt, original before/after repository dimensions, input pins,
-  runtime observation, launch environment fingerprints and attributed coverage.
-
-Capture returns nonzero for red, invalidated or incomplete results. Preserve them
-alongside green attempts and use a new name for an authorized retry. The bundle
-is first reserved with `state: "capturing"` and no receipt/completion, then completed
-through that same file handle. A process interrupted in between can leave that
-incomplete reservation or an unreadable partial file; neither is usable proof.
-Recoverable capture failures retain an incomplete bundle and any captured log.
-An existing name is never replaced. A changed reserved file is rejected.
-
-The snapshot retains original authority and candidate problems. Product drift or
-changing input/authority invalidates reuse even when the command exits zero.
-New exact evidence files are still ordinary `unlisted-report` findings until
-handoff. Include **both exact log and bundle paths for every retained attempt** in
-the existing native handoff evidence. The adapter does not exempt artifact roots
-or perform that handoff. If interruption left a log without a pin, inspect and
-register the exact file as incomplete evidence, not as a successful capture.
-
-### Select environment inputs deliberately
-
-Only `TZ`, `LANG`, `LC_ALL`, `NODE_ENV`, `CI`, `NODE_OPTIONS`, `NODE_PATH`,
-`NODE_TEST_CONTEXT` and names beginning `WK_CHECK_` are selectable, up to 16 names.
-Names containing credential markers such as `SECRET`, `TOKEN`, `PASSWORD`,
-`CREDENTIAL`, `COOKIE`, `AUTHORIZATION`, `PRIVATE` or `KEY` are rejected.
-Do not use a permitted name for a secret: hashing is not secret protection.
-
-The bundle stores name, presence and SHA-256 only, never a selected raw value.
-Unset and empty are different. Values are bounded to 4 KiB. The launch observation
-uses the exact environment copy passed to the existing supervisor, after removing
-`NODE_OPTIONS`, `NODE_PATH` and `NODE_TEST_CONTEXT`; those selected entries are
-therefore absent. Node can introduce its own test-runner variables afterward.
-Other ambient variables remain inherited by the existing recorder and **unknown
-to this inventory**. Equal fingerprints cannot establish complete environment
-equivalence or detect a transient change between observations.
-
-### Assess explicit retained attempts without executing
-
-Save the returned bundle pins. Supply them unchanged in a request such as this,
-replacing the placeholder digest with the actual 64-character returned SHA-256:
-
-```json
-{
-  "schema_version": "workkeel.assess-checks/v1",
-  "task_id": "WK-example",
-  "inventory": {
-    "tests": ["test/example.test.mjs"],
-    "oracles": ["docs/acceptance.md"],
-    "inputs": ["src/example.mjs"],
-    "configuration": ["package-lock.json"],
-    "packages": [{"name": "example-dependency", "version": "1.2.3"}],
-    "environment": ["NODE_ENV", "WK_CHECK_MODE"]
-  },
-  "attempts": [{"path": ".ai-org/artifacts/WK-example/candidate-check.json", "sha256": "RETURNED_BUNDLE_SHA256"}],
-  "impact_ref": "docs/approved-impact.json"
-}
-```
-
-```sh
-node /path/to/workkeel/scripts/workkeel-delivery.mjs assess-checks /absolute/project /outside/project/assessment-request.json
-```
-
-The optional impact document must already be a pinned task authority reference,
-as explained in the assessor guide. Omitting it preserves the unknown-impact
-blocker. Requests may also come from standard input with `-`; the CLI accepts at
-most 64 KiB and rejects malformed input. A successfully emitted assessment exits
-zero even if its route is blocked. Check `assessment.route`, attempt issues and
-measurement eligibility. The operation writes no project files or lifecycle data.
-
-Assessment accepts at most 24 distinct pinned bundles. Missing, changed, malformed,
-cross-task and legacy raw receipts remain unresolved attempts. Legacy receipts
-have no original context and require a fresh authorized capture; today's context
-is never retrofitted. Incomplete current attempts block reuse. Recorded red remains
-visible even with mismatching environment. Historical red keeps its original
-candidate and is reported separately after a real repair and fresh capture.
-
-`attempt_inventory: "caller-listed-only"` is deliberate: selecting only green
-bundles cannot prove that omitted failures do not exist. Pins preserve local byte
-integrity, not provenance authenticity. A fabricated internally consistent bundle
-is not cryptographically distinguishable from real capture by this adapter.
-
-### Attribute a criterion statement to an actual review
-
-Coverage in a capture is always the author's exact-criterion declaration, bound
-to the original contract digest. For separate reviewer attribution, the actual
-distinct registered reviewer can create this versioned document and supply its
-path, plus each supporting evidence path, to the **existing native review**:
-
-```json
-{
-  "schema_version": "workkeel.criterion-confirmation/v1",
-  "task_id": "WK-example",
-  "candidate_revision": "EXACT_DELIVERED_COMMIT",
-  "contract_sha256": "EXACT_CONTRACT_SHA256",
-  "reviewer": {"agent_id": "reviewer", "principal_id": "owner"},
-  "criteria": [{
-    "criterion": "Reject negative quantities",
-    "status": "contradicted",
-    "evidence": [{"path": ".ai-org/artifacts/WK-example/reviewer-check.log", "sha256": "SUPPORT_BYTES_SHA256"}]
-  }]
-}
-```
-
-Use real immutable commit/digest values and actual review findings. Add the
-document's byte pin as optional `confirmation` in the assessment request. It is
-usable only when that document and its support are named in the current native
-review's evidence, matching the exact task, candidate, contract and reviewer separation.
-An author cannot manufacture review authority by supplying a different name in
-this document. Review identity records themselves remain local attribution, not
-provider authentication or proof of independent thought.
-
-Each criterion is reported as `confirmed`, `partial`, `contradicted` or `unknown`.
-Missing or invalid binding leaves unknown. A valid negative or partial finding
-stays visible when red or a failed independent review blocks the main route.
-`confirmation_binding` explains whether the statement is bound to the current
-pinned distinct review. An unavailable candidate or review evidence path, or a
-document whose bytes differ from the request pin, withholds the statement, including drift already present when assessment
-begins. Plain failed tests still retain correctly bound negative findings.
-Before/after rechecks are not atomic.
-
-Confirmation never upgrades the assessor route or changes measurement coverage
-into acceptance. Required suites, distinct judgment and the existing authorized
-closeout remain separate operations. This adapter measures no throughput, cost
-savings, defect-rate improvement or framework-wide review benefit.
+> Removed from Workkeel in 3.0.0. The source-checkout check evidence adapter
+> (`capture-check`, `assess-checks` and criterion attribution) is no longer part
+> of this repository. Use a Workkeel 2.1.0 source checkout to run it. The
+> read-only assessor above is unchanged.
 
 ## Role preflight and interrupted review recovery
 
@@ -576,8 +399,7 @@ host binding of any task and no recovery attempt of any chain may share either
 ID, and ordinary host binding rejects sources reserved by recovery attempts.
 Both stores form one source inventory guarded by the host-usage writer lock.
 Ordinary binding checks and records its source under that lock alone, so a
-caller that already holds the project mutation lock, such as execution capture,
-can still bind. Recovery takes the same writer lock inside its project-locked
+caller that already holds the project mutation lock can still bind. Recovery takes the same writer lock inside its project-locked
 reservation phase (order: project, then host), rechecks both stores and creates
 the attempt, then releases it before launch. Concurrent claims on one source
 therefore have exactly one winner. Neither lock is held while the model runs.

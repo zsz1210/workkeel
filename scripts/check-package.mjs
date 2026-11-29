@@ -62,9 +62,7 @@ export const REQUIRED_PACKAGE_PATHS = [
   "README.zh-TW.md",
   "package.json",
   "docs/getting-started/testing.md",
-  "src/workkeel-risk.mjs",
-  "src/workkeel-command-supervisor.mjs",
-  "src/workkeel-command-worker.mjs"
+  "src/workkeel-risk.mjs"
 ];
 
 export const FORBIDDEN_PACKAGE_PREFIXES = [

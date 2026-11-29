@@ -8,7 +8,7 @@ import { readNativeTask, listTaskItems, mutateNativeTask, createNativeTask } fro
 import { durableAtomicCreate, errorCode, errorMessage } from "./files.mjs";
 
 const GROUPS = ["task", "usage", "dispatch", "intake", "runtime", "instructions", "skills", "context",
-  "autonomy", "retention", "goal", "policy"];
+  "autonomy", "goal", "policy"];
 const SINGLE = ["policy", "source", "request", "id", "fingerprint", "actor", "revision", "base", "claim", "summary",
   "judgment", "rollback", "mode", "expect", "goal", "risk", "principal", "builder", "reviewer", "attempt", "approval", "days", "previous", "cutoff", "timezone", "stale-after", "projects-file"];
 const MULTIPLE = ["evidence", "acceptance", "write", "read", "include", "exclude", "unresolved", "project", "skill"];

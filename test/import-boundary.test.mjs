@@ -56,7 +56,7 @@ function v8Evaluate(sources, { run = true } = {}) {
 test("the repository's native modules reach only native and shared modules", () => {
   const result = checkImportBoundary();
   assert.deepEqual(result.errors, []);
-  assert.ok(result.entries.includes("src/workkeel-claude-review.mjs") && result.entries.includes("src/workkeel-dispatch-classifier.mjs"));
+  assert.ok(result.entries.includes("src/workkeel-risk.mjs") && result.entries.includes("src/workkeel-dispatch-classifier.mjs"));
   assert.ok(result.reached.every(file => file === "bin/workkeel.mjs" || /^src\/(?:workkeel-[^/]+|files|task-contract)\.mjs$/.test(file)));
 });
 
@@ -294,7 +294,7 @@ test("the repository's core modules import optional modules only through allowli
   assert.deepEqual(result.edges, OPTIONAL_IMPORT_ALLOWLIST.map(entry => `${entry.from} -> ${entry.to}`).sort());
   assert.ok(OPTIONAL_IMPORT_ALLOWLIST.every(entry => entry.reason.trim() && !entry.reason.includes("\n")));
   for (const file of ["src/workkeel-dispatch.mjs", "src/workkeel-host-usage.mjs", "src/workkeel-loop-run.mjs", "src/workkeel-model-routing.mjs",
-    "src/workkeel-goals.mjs", "scripts/workkeel-execution-capture.mjs"]) assert.ok(result.optional.includes(file), file);
+    "src/workkeel-goals.mjs", "scripts/collect-workkeel-host-usage.mjs"]) assert.ok(result.optional.includes(file), file);
   for (const file of ["src/workkeel-tasks.mjs", "src/workkeel-execution-policy.mjs", "src/workkeel-codex-host.mjs", "src/workkeel-review-recovery.mjs"])
     assert.ok(!result.optional.includes(file), file);
 });
@@ -310,6 +310,37 @@ test("no core module imports model policy, its resolution or the model routing c
   const imports = readImports(await fs.readFile("src/workkeel-execution-policy.mjs", "utf8")).map(item => item.specifier);
   assert.ok(imports.includes("./workkeel-model-pin.mjs"));
   assert.ok(imports.every(specifier => !/workkeel-model-(policy|routing)/.test(specifier)));
+});
+
+// The tools group left the repository in Workkeel 3.0 (claude-review was deleted).
+const REMOVED_TOOLS = ["src/workkeel-retention.mjs", "src/workkeel-command-supervisor.mjs", "src/workkeel-command-worker.mjs",
+  "src/workkeel-claude-review.mjs", ...["delivery", "delivery-preflight", "delivery-request", "check-evidence", "execution-capture",
+    "evidence-availability", "iteration", "history-recover", "media-retention"].map(name => `scripts/workkeel-${name}.mjs`)];
+
+test("no module left in the repository imports a file of the removed tools group", async () => {
+  for (const file of REMOVED_TOOLS) await assert.rejects(fs.access(file), { code: "ENOENT" }, file);
+  const files = [];
+  for (const dir of ["bin", "src", "scripts", "test"]) {
+    for (const entry of await fs.readdir(dir, { recursive: true, withFileTypes: true }))
+      if (entry.isFile() && /\.(?:mjs|js|cjs)$/.test(entry.name)) files.push(path.relative(".", path.join(entry.parentPath, entry.name)).split(path.sep).join("/"));
+  }
+  assert.ok(files.includes("src/workkeel-cli.mjs") && files.includes("src/workkeel-iteration.mjs"));
+  for (const file of files) {
+    const source = await fs.readFile(file, "utf8");
+    let imports;
+    // A file acorn cannot parse is checked by name instead.
+    try { imports = readImports(source); } catch {
+      for (const removed of REMOVED_TOOLS) assert.ok(!source.includes(path.posix.basename(removed)), `${file} names ${removed}`);
+      continue;
+    }
+    for (const item of imports) {
+      if (!item.specifier?.startsWith(".")) continue;
+      const dependency = path.posix.normalize(path.posix.join(path.posix.dirname(file), item.specifier.replace(/[?#].*$/s, "")));
+      assert.ok(!REMOVED_TOOLS.includes(dependency), `${file} imports ${dependency}`);
+    }
+  }
+  assert.ok(Object.values(OPTIONAL_TIERS).flat().every(file => !REMOVED_TOOLS.includes(file)));
+  assert.ok(OPTIONAL_IMPORT_ALLOWLIST.every(entry => !REMOVED_TOOLS.includes(entry.from) && !REMOVED_TOOLS.includes(entry.to)));
 });
 
 test("the optional tiers name exactly the optional subsystems of `workkeel help advanced`", () => {

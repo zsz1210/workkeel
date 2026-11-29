@@ -117,6 +117,7 @@ test("invalid examples are flagged: unknown commands, actions and flags, and fai
     "skill-lifecycle activate --request r.json": "skill-lifecycle was removed in Workkeel 3.0.0",
     "model-policy show --id p": "model-policy was removed in Workkeel 3.0.0",
     "model-policy draft --request p.json": "model-policy was removed in Workkeel 3.0.0",
+    "retention inventory --request r.json": "retention was removed in Workkeel 3.0.0",
     "goal create --request ./goal.json": "--request \"./goal.json\": must be a normalized repository-relative file path",
     "task create --source /tmp/contract.json": "--source \"/tmp/contract.json\": must be a normalized repository-relative file path",
     "init --policy ../policy.json": "--policy \"../policy.json\": must be a normalized repository-relative file path",

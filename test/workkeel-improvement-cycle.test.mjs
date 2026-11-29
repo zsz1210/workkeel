@@ -12,7 +12,6 @@ import {executionDigest} from '../src/workkeel-execution-policy.mjs';
 import {mutateAutonomy,readAutonomy,runAutonomyStep,serveAutonomy} from '../src/workkeel-autonomy.mjs';
 import {readGoalAdmissions,admitGoalImprovement,reconcileGoalAdmission,extendGoalAdmission,readGoalAdmissionAuthority,disposeGoalProposal} from '../src/workkeel-autonomy-admission.mjs';
 import {runImprovementCycle} from '../src/workkeel-improvement-cycle.mjs';
-import {inventoryRetention} from '../src/workkeel-retention.mjs';
 import {loadTaskRequirements} from '../src/workkeel-requirements.mjs';
 import {createHash} from 'node:crypto';
 import {crc32,deflateSync} from 'node:zlib';
@@ -82,7 +81,6 @@ test('opt-in discovery creates bounded work, retains reviewer FAIL, repairs, acc
   assert.ok(execution);const goal=await readNativeGoal(f.root,execution.intent.manifest.id);assert.equal(goal.accepted,true);const task=await readNativeTask(f.root,execution.intent.product.id);assert.equal(task.attempts[0].review.judgment,'fail');assert.notEqual(task.attempts[0].delivery.revision,task.delivery.revision);assert.equal(task.review.actor.agent_id,'reviewer');assert.equal(task.state,'done');
   assert.ok(f.calls.some(c=>c.component.purpose==='discovery'));assert.ok(f.calls.some(c=>c.input.phase==='repair'));
   for(const op of goal.operations.filter(o=>o.kind==='runtime')){assert.equal(op.timing.execution.basis,'goal-adapter-observed-wall-time');assert.ok(op.timing.execution.duration_ms>=0);assert.equal(op.result.usage.input_tokens,null);}
-  const footprint=await inventoryRetention(f.root,{schema_version:'workkeel.retention-policy/v1',roots:['.ai-org/goals','.ai-org/autonomy','.ai-org/artifacts','.ai-org/work-items'],protected_paths:[],archive_root:'.ai-org/retention',limits:{max_files:1024,max_bytes:16777216,max_file_bytes:1048576}});t.diagnostic('Synthetic accepted improvement footprint: '+JSON.stringify({bytes:footprint.bytes,files:footprint.file_count,roots:footprint.roots,scope:'one source goal, one discovery, one repaired improvement; not a daily production estimate'}));
   const admissionBeforeDisposal=await readGoalAdmissions(f.root);
   await assert.rejects(disposeGoalProposal(f.root,{
     goal_id:f.manifest.id,actor,operation_id:'do-not-dispose-admitted',expected_version:admissionBeforeDisposal.version,

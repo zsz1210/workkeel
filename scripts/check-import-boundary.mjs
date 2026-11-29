@@ -128,8 +128,7 @@ export function checkImportBoundary(target = root, entries = nativeEntries(targe
 // "loop" stands for the experimental Workkeel Loop features of that document.
 export const OPTIONAL_TIERS = {
   dispatch: ["src/workkeel-dispatch.mjs", "src/workkeel-dispatch-classifier.mjs", "scripts/prepare-workkeel-dispatch.mjs"],
-  usage: ["src/workkeel-host-usage.mjs", "scripts/collect-workkeel-host-usage.mjs", "scripts/workkeel-background-collector.mjs",
-    "scripts/workkeel-execution-capture.mjs"],
+  usage: ["src/workkeel-host-usage.mjs", "scripts/collect-workkeel-host-usage.mjs", "scripts/workkeel-background-collector.mjs"],
   // Model policy and its routing are no longer a subsystem of their own. Goal
   // runtime and dispatch still use them until those subsystems leave, so they
   // stay optional with goal, the last of their users to go. The validators
@@ -137,7 +136,6 @@ export const OPTIONAL_TIERS = {
   goal: ["src/workkeel-goals.mjs", "src/workkeel-goal-runtime.mjs", "src/workkeel-model-policy.mjs", "src/workkeel-model-policy-resolution.mjs",
     "src/workkeel-model-routing.mjs"],
   autonomy: ["src/workkeel-autonomy.mjs", "src/workkeel-autonomy-admission.mjs", "src/workkeel-improvement-cycle.mjs"],
-  retention: ["src/workkeel-retention.mjs"],
   loop: ["src/workkeel-loop-run.mjs"]
 };
 
@@ -145,7 +143,6 @@ export const OPTIONAL_TIERS = {
 export const OPTIONAL_TEST_MODULES = {
   "workkeel-background-collector": ["scripts/workkeel-background-collector.mjs"],
   "workkeel-dispatch-history": ["src/workkeel-dispatch.mjs"],
-  "workkeel-execution-capture": ["scripts/workkeel-execution-capture.mjs"],
   "workkeel-usage-scope": ["src/workkeel-host-usage.mjs"]
 };
 
@@ -157,7 +154,6 @@ const router = (to, command) => ({ from: "src/workkeel-cli.mjs", to: `src/${to}`
 /** @type {{ from: string, to: string, reason: string, lazy?: boolean }[]} */
 export const OPTIONAL_IMPORT_ALLOWLIST = [
   router("workkeel-scoring.mjs", "`workkeel stats`"),
-  router("workkeel-retention.mjs", "`workkeel retention`"),
   router("workkeel-goals.mjs", "`workkeel goal`"),
   router("workkeel-autonomy-admission.mjs", "`workkeel goal extend-admission|dispose-proposal`"),
   router("workkeel-autonomy.mjs", "`workkeel autonomy`"),
@@ -167,9 +163,7 @@ export const OPTIONAL_IMPORT_ALLOWLIST = [
   { from: "src/workkeel-review-recovery.mjs", to: "src/workkeel-dispatch.mjs", reason: "review recovery reads the dispatch record of the failed review" },
   { from: "src/workkeel-review-recovery.mjs", to: "src/workkeel-host-usage.mjs", reason: "review recovery reads the usage binding of the failed review" },
   { from: "src/workkeel-stats-report.mjs", to: "src/workkeel-scoring.mjs", reason: "`stats --report` reuses the review score model" },
-  { from: "src/workkeel-tasks.mjs", to: "src/workkeel-loop-run.mjs", reason: "task records carry the Workkeel Loop run fields" },
-  { from: "scripts/workkeel-delivery.mjs", to: "src/workkeel-dispatch.mjs", reason: "delivery reads the dispatch record of the task" },
-  { from: "scripts/workkeel-delivery.mjs", to: "src/workkeel-host-usage.mjs", reason: "delivery reads the usage binding of the task" }
+  { from: "src/workkeel-tasks.mjs", to: "src/workkeel-loop-run.mjs", reason: "task records carry the Workkeel Loop run fields" }
 ];
 
 /** Returns the sorted optional module set, and errors for mappings that name missing files. */

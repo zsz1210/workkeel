@@ -26,7 +26,7 @@ publication prerequisites before pinning it. Run the relevant inexpensive checks
 before the final full suite. A changed approved scope still requires explicit
 authority; never edit a pinned contract merely to make a candidate fit.
 
-For resumption, start with the [compact delivery context](workkeel-native-dispatch.md#compact-resumption-and-execution-receipts).
+For resumption, start with `workkeel task summary`.
 Read required project instructions and follow the current scope, attention reasons,
 candidate and evidence references. Open detailed history only to resolve a concrete
 question. A status question needs no new claim or repeat of completed verification.
@@ -36,9 +36,6 @@ The default delivery path uses the existing [native lifecycle requests](../getti
 read current task facts, save the complete request, inspect it, then apply it with
 the pinned native CLI. Use the documented request fields and relevant references;
 required project instructions and the approved contract remain mandatory.
-The source-checkout `guide` and `prepare` helpers are experimental and are not
-required by this path. The helper adds intermediate steps and is intended
-for explicitly scoped evaluation; see [its limits](workkeel-native-dispatch.md#direct-and-prepared-delivery-requests).
 
 ## One brief instead of repeating the full contract
 
@@ -104,10 +101,7 @@ interfaces, acceptance and required instructions. Link supporting evidence inste
 of copying the full parent discussion into every node. One executor reports its
 own work; the coordinator alone performs lifecycle mutations. Prepare each exact
 host binding at dispatch and complete its report before the task's closing steps.
-Use the [capture helper](workkeel-usage.md#capture-an-operation-from-start-to-finish)
-when the host does not already report active intervals. Begin before product work,
-pause during waits, resume only while working, then finish and inspect the receipt.
-Keep the original binding while waiting for a late host completion row. Explicit
+The host reports its own active intervals; exclude waits. Keep the original binding while waiting for a late host completion row. Explicit
 source metadata is required; a missing child report is not evidence of zero usage.
 
 ## Handoff and quality
@@ -122,8 +116,7 @@ First-review quality is unknown before a review. Lifecycle duration includes wai
 work; recorded time and tokens cover explicitly bound native reports and run
 journals recorded before 2.0.0 only.
 
-Use the [delivery report check and review packet](workkeel-native-dispatch.md#check-expected-operations-before-handoff-and-closeout)
-to check expected bindings before handoff and reports before acceptance. The
+Check expected bindings before handoff and reports before acceptance. The
 distinct reviewer inspects the delivered candidate and records its judgment in
 the same turn; the coordinator must not impersonate that reviewer.
 
@@ -143,17 +136,15 @@ with that coordinator and dispatch only the distinct review. Do not create a
 separate Agent simply because the changes occupy several files.
 
 Prepare delivery documents before committing and verifying the final candidate.
-The optional [evidence preflight and report](workkeel-native-dispatch.md#delivery-evidence-preflight-and-report)
-checks explicit files and produces a numeric summary from existing receipts.
 Then run the required repository gate on that candidate. If documentation is
 added later, check it before naming it as evidence. Prefer committing evidence in
 the candidate, where Git keeps it immutable; handoff records paths, not digests.
 A generated report never substitutes for executing verification
 or obtaining an actual independent review.
 
-Use the same expected-operation list for handoff and closeout reporting. The
-delivery check separates native task acceptance, terminal source collection and
-required metric completeness. A completed task can still have a pending source;
+Use the same expected-operation list for handoff and closeout reporting. Keep
+native task acceptance, terminal source collection and required metric
+completeness separate. A completed task can still have a pending source;
 keep that binding and its explicit follow-up instead of reopening the task or
 inventing missing time. Record any remaining reporting gap in closeout evidence.
 When a late terminal row arrives, collect that same source and generate a new

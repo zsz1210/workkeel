@@ -1,9 +1,10 @@
 # Node-vs-Go contract for the subsystems Workkeel 3.0.0 removes: learning,
-# skill-lifecycle and model-policy. The Go entry does not answer them itself;
+# skill-lifecycle, model-policy and retention. The Go entry does not answer them itself;
 # it hands them to Node (removedCommands in internal/native/run.go), so these
 # steps run without -native. Both runs must print the same command-removed
 # error, exit 1 and leave every project file, including leftover
-# .ai-org/learning and .ai-org/model-policies records, byte-identical.
+# .ai-org/learning, .ai-org/model-policies and .ai-org/retention records,
+# byte-identical.
 # context prepare on a project with leftover learning data must also agree
 # and leave that data unchanged.
 [!exec:git] skip 'needs git'
@@ -31,16 +32,21 @@ cmp stderr $WORK/skill-lifecycle.err
 contract -exit 1 model-policy show . --id leftover-policy
 ! stdout .
 cmp stderr $WORK/model-policy.err
+contract -exit 1 retention inventory . --request retention-request.json
+! stdout .
+cmp stderr $WORK/retention.err
 ! exists workkeel.lock
 
 # A Workkeel project with leftover learning and Skill lifecycle records.
 contract -native -exit 0 init .
 cp $WORK/README.md README.md
-mkdir .ai-org/learning/native .ai-org/learning/skill-lifecycle .ai-org/model-policies
+mkdir .ai-org/learning/native .ai-org/learning/skill-lifecycle .ai-org/model-policies .ai-org/retention/leftover-archive
 cp $WORK/lesson.json .ai-org/learning/native/lesson.json
 cp $WORK/skill.json .ai-org/learning/skill-lifecycle/skill.json
 cp $WORK/model-policy.json .ai-org/model-policies/leftover-policy.json
 cp $WORK/model-policy-request.json model-policy-request.json
+cp $WORK/retention-manifest.json .ai-org/retention/leftover-archive/manifest.json
+cp $WORK/retention-request.json retention-request.json
 exec git add -A
 exec git commit -q -m baseline
 contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
@@ -74,6 +80,28 @@ cmp .ai-org/model-policies/leftover-policy.json $WORK/model-policy.json
 ! exists .ai-org/model-policies/.gitignore
 ! exists .ai-org/model-policies/draft-policy.json
 
+# Every retention action reads and writes nothing: the leftover archive stays
+# byte-identical and no new archive appears.
+contract -exit 1 retention inventory . --request retention-request.json
+! stdout .
+cmp stderr $WORK/retention.err
+contract -exit 1 retention preview . --request retention-request.json
+! stdout .
+cmp stderr $WORK/retention.err
+contract -exit 1 retention archive . --request retention-request.json
+! stdout .
+cmp stderr $WORK/retention.err
+contract -exit 1 retention verify . --request retention-request.json
+cmp stderr $WORK/retention.err
+contract -exit 1 retention usage . --request retention-request.json
+cmp stderr $WORK/retention.err
+contract -exit 1 retention
+cmp stderr $WORK/retention.err
+cmp .ai-org/retention/leftover-archive/manifest.json $WORK/retention-manifest.json
+! exists .ai-org/retention/new-archive
+! exists .ai-org/retention/.gitignore
+cmp README.md $WORK/README.md
+
 # context prepare ignores the leftover records and leaves them in place.
 cp $WORK/material.json material.json
 contract -exit 0 context prepare . --id demo-task --request material.json
@@ -106,9 +134,15 @@ hello
 {"schema_version":"workkeel.model-policy-store/v1","id":"leftover-policy","active_version":1,"note":"kept as is"}
 -- model-policy-request.json --
 {"policy":{"schema_version":"workkeel.model-policy/v1","id":"draft-policy","version":1}}
+-- retention-manifest.json --
+{"schema_version":"workkeel.retention-archive/v1","archive_id":"leftover-archive","note":"kept as is"}
+-- retention-request.json --
+{"policy":{"schema_version":"workkeel.retention-policy/v1","roots":["README.md"],"protected_paths":[],"archive_root":".ai-org/retention","limits":{"max_files":16,"max_bytes":1024,"max_file_bytes":1024}},"archive_id":"new-archive","samples":[]}
 -- learning.err --
 {"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel learning` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to read or change learning records. Workkeel does not read, change or delete existing .ai-org/learning records."}
 -- skill-lifecycle.err --
 {"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel skill-lifecycle` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to read or change Skill lifecycle records. Workkeel does not read, change or delete existing .ai-org/learning/skill-lifecycle records."}
 -- model-policy.err --
 {"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel model-policy` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records."}
+-- retention.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel retention` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives."}

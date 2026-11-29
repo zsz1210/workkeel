@@ -35,6 +35,19 @@ repository migration does not republish old tags, archives or npm versions.
   validate exactly as before. Dispatch, usage and goal runtime still read an
   approved model policy through their pinned bridge until those subsystems
   leave the core.
+- Removed the retention command (`workkeel retention inventory|preview|archive|verify|usage`).
+  It now stops with the same `command-removed` error before it reads project
+  state, and points to Workkeel 2.1.0. Existing `.ai-org/retention/` archives
+  stay in place; Workkeel never changes or deletes them.
+- Removed the source-checkout delivery and evidence helpers: `scripts/workkeel-delivery`,
+  `-delivery-preflight`, `-delivery-request`, `-check-evidence`,
+  `-execution-capture`, `-evidence-availability`, `-iteration`,
+  `-history-recover` and `-media-retention`, with the command supervisor they
+  used (`src/workkeel-command-supervisor.mjs`, `src/workkeel-command-worker.mjs`).
+  They were never npm package exports. Use a Workkeel 2.1.0 source checkout to
+  run them. Existing ignored `.ai-org/execution-capture/` ledgers stay in place.
+- Removed the Claude supplied-source review protocol module
+  (`src/workkeel-claude-review.mjs`), which no command used.
 
 ### Changes
 

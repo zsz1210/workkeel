@@ -68,12 +68,10 @@ execution. No observation satisfies review or acceptance gates.
 Task metrics can include measurements from a coding tool, a local model runner or
 another runtime. Workkeel reads normalized metadata only.
 
-For new operations, use the [capture helper](#capture-an-operation-from-start-to-finish)
-to attach the exact host source, record work intervals and finish its report under
-the original identity. The [delivery helper](workkeel-native-dispatch.md#compact-resumption-and-execution-receipts)
-also remains available for hosts that already measure their own intervals.
-The host still has to provide measurements. The helper does not discover sessions,
-infer model activity or grant permission to read another conversation.
+For new operations, bind the exact host source and report its measured intervals
+with the `workkeel usage` commands below. The host still has to provide
+measurements. Workkeel does not discover sessions, infer model activity or grant
+permission to read another conversation.
 
 ### Scope and meaning
 
@@ -160,7 +158,6 @@ reference report that absence. Existing bindings, token totals, activity
 intervals and evidence retain their original scope; the supplemental projection
 does not rewrite them. Reading it does not open another source or call a model.
 
-The delivery helper also shows declared/reported counts for each activity kind.
 An undeclared activity is not measured zero or proof it was unnecessary. Keep
 preparation and closeout explicitly in the expected work plan, including a
 missing binding when one is genuinely needed; complete declared reports still
@@ -173,108 +170,13 @@ usage must remain visible as incomplete observations. No credentials, provider
 request or new model turn are needed. The adapter cannot infer missing child-agent
 usage or distinguish human waiting from every host-reported turn duration.
 
-### Capture an operation from start to finish
+### Capture an operation from start to finish (moved out of the core)
 
-The optional source-checkout `scripts/workkeel-execution-capture.mjs` helper
-combines binding, an explicit activity clock and existing native usage reports.
-It requires no package, model call or background service. The execution host
-must call it at the actual work boundaries; it cannot intercept arbitrary tool
-calls or automatically identify idle time inside an Agent turn.
-
-1. Prepare the approved dispatch ticket, then start the selected executor. Have
-   the host supply its exact thread/turn and source file before product work.
-2. Run `check` with the intended begin request to inspect binding readiness, then
-   call `begin` with that source and a stable capture ID. It resolves the exact
-   turn's byte offset, attaches the binding and starts the activity clock.
-3. Call `pause` before waiting for a person or another Agent, and `resume` when
-   work actually resumes. Give each transition a stable operation ID.
-4. Call `finish` after the operation. The helper freezes the clock and collects
-   available source metadata, or submits the supplied normalized host report.
-5. Inspect the receipt and the [expected-operation check](workkeel-native-dispatch.md#check-expected-operations-before-handoff-and-closeout).
-   A successful command alone does not establish complete task coverage.
-
-```sh
-node scripts/workkeel-execution-capture.mjs check /absolute/project /private/begin.json
-node scripts/workkeel-execution-capture.mjs begin /absolute/project /private/begin.json
-node scripts/workkeel-execution-capture.mjs pause /absolute/project /private/pause.json
-node scripts/workkeel-execution-capture.mjs resume /absolute/project /private/resume.json
-node scripts/workkeel-execution-capture.mjs finish /absolute/project /private/finish.json
-```
-
-`check` reads binding prerequisites without creating a ledger, binding, lock or
-source collection. It reports dependency or conflicting binding IDs when safe;
-it never returns source paths or contents. It cannot prove that a source is valid
-or reserve a place in the next execution group. `begin` checks predictable
-binding blockers before saving a new prepared ledger, and the actual bind checks
-again under its existing lock. A race or interrupted persistence still requires
-explicit recovery; a readiness result does not waive any guard.
-
-Dispatch dependencies require completed reports from the declared nodes in the
-same task and claim, not just an in-memory `completed` list. Declare coordinator
-work as host-owned when it is performed in the main conversation; inspect its
-actual report before review. Do not manufacture a dispatched model operation to
-stand in for that work. Each independently executing program has its own source
-identity. If a thread is occupied, complete/collect the actual prior operation
-or use the genuinely distinct execution source; never relabel the same operation
-to bypass a conflict. Reused checkouts can contain ignored bindings for absent
-historical tasks. Preserve that history and use a suitable checkout; do not delete
-the inventory to make readiness pass.
-
-A dispatch begin request uses this shape (replace every example identity):
-
-```json
-{
-  "capture_id":"implementation-1",
-  "binding":{"kind":"dispatch","execution_id":"returned-execution-id"},
-  "source":{
-    "kind":"codex-rollout",
-    "path":"/private/explicit-source.jsonl",
-    "thread_id":"exact-thread",
-    "turn_id":"exact-turn"
-  },
-  "sample_kind":"real-task"
-}
-```
-
-Other execution hosts use `source.kind:"host-report"` with their own thread and
-operation IDs. A coordinator without a dispatch ticket uses
-`binding:{kind:"host",binding_id,task_id,actor,claim_id,contract_sha256}` and
-an explicit `activity_kind`. A dispatch takes its activity kind from the ticket.
-Each activity needs a separate operation; an implementation clock cannot stand
-in for review or repair.
-
-Pause and resume requests contain `capture_id` and `operation_id`. A Codex finish
-request contains only `capture_id`; tokens and actual model are read from its
-bound source. For another runtime, finish also takes `report` with the supported
-usage and actual runtime metadata. Missing usage stays unknown. A real command
-that calls no model may report measured zero tokens; this says nothing about the
-Agent that arranged that command.
-
-Finishing an active source can return a pending receipt because the host has not
-yet written its completion row. Retry the same finish after that row arrives:
-the clock stays frozen while tokens and completion are collected. This avoids
-counting the collection delay as work or adding the same measurements twice.
-`final_collection:"completed"` means the terminal report was collected; inspect
-the measurement's `runner_state` for completed, interrupted or cancelled work.
-Successful collection does not turn an interrupted operation into a success.
-The clock measures explicitly declared working intervals, including tool work;
-it does not measure pure model inference. Forgotten pauses cannot be inferred
-from task status. Earlier unbound work and an unfinished coordinator turn remain
-outside complete coverage.
-
-The `source` command accepts an explicit path, exact thread and exact turn and
-returns metadata for optional preflight. It never chooses the latest conversation
-or scans directories. Rotated files must be selected by the host; an old file for
-the same thread is not evidence of the current turn. Source identity, header,
-anchor and bounded-read guards still apply at begin. An optional fingerprint
-pins a preflight result; a changed source must be inspected instead of silently
-accepted. Keep source requests and the ignored `.ai-org/execution-capture/`
-ledger private. The ledger contains checkpoints, not prompts or responses.
-
-Interrupted preparation is explicit and requires recovery; the helper does not
-adopt an unrelated existing binding. Begin and resume require a live approved
-claim. An operation already bound before handoff may finish afterward under the
-existing report rules; finishing never revives an ended claim or accepts a task.
+> Removed from Workkeel in 3.0.0. The source-checkout execution capture helper
+> is no longer part of this repository; use a Workkeel 2.1.0 source checkout to
+> run it. Workkeel does not read, change or delete an existing ignored
+> `.ai-org/execution-capture/` ledger. Bind and report usage with the
+> `workkeel usage` commands below.
 
 ### Report from another runtime
 
@@ -324,8 +226,6 @@ Workkeel 2.0.0 has no command that collects bindings continuously. Run
 Closing collection with `usage close` frees an open slot while preserving the
 original binding, measurements and duplicate-source guards. A completed host turn
 can still receive late metadata, so it remains open until explicitly closed.
-The capture helper similarly retains up to 1,024 ledgers, with at most 128
-unfinished clocks. It never removes a finished ledger automatically.
 
 The store is bounded to 1,024 retained bindings, 128 open collectors and 4,096 response/report identities per
 binding, with a 1 MiB record limit. Source reads use incremental byte checkpoints

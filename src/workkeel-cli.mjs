@@ -65,7 +65,6 @@ workkeel goal create|pause|resume|cancel|recover|extend-admission|dispose-propos
 workkeel autonomy show [target]
 workkeel autonomy policy|pause|resume|event [target] --request request.json
 workkeel autonomy tick|serve [target]
-workkeel retention inventory|preview|archive|verify|usage [target] --request request.json
 
 All task commands return JSON. Lifecycle mutation requests contain operation_id,
 expected_version and actor.
@@ -74,7 +73,7 @@ Otherwise reads warn on stderr and mutations stop until workkeel upgrade.
 See docs/getting-started/workkeel.md and docs/README.md for the optional subsystems.
 Native host execution is the default. Runtime plans do not launch models or grant
 permissions. Workkeel 2.0.0 removed monitor, workspace, workflow and headroom.
-Workkeel 3.0.0 removes learning, skill-lifecycle and model-policy.
+Workkeel 3.0.0 removes learning, skill-lifecycle, model-policy and retention.
 `;
 // Removed commands, each with the version that removed it. Each one stops before it reads or writes project state.
 const REMOVED_COMMANDS = {
@@ -84,7 +83,8 @@ const REMOVED_COMMANDS = {
   headroom: ["2.0.0", "Read tool output directly. Workkeel no longer compresses tool output. Execution policies do not need the `headroom` key; an old `headroom` key with mode `off` or `lossless` is still accepted and has no effect."],
   learning: ["3.0.0", "Use Workkeel 2.1.0 to read or change learning records. Workkeel does not read, change or delete existing .ai-org/learning records."],
   "skill-lifecycle": ["3.0.0", "Use Workkeel 2.1.0 to read or change Skill lifecycle records. Workkeel does not read, change or delete existing .ai-org/learning/skill-lifecycle records."],
-  "model-policy": ["3.0.0", "Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records."]
+  "model-policy": ["3.0.0", "Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records."],
+  retention: ["3.0.0", "Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives."]
 };
 function removedCommand(command) {
   const [version, nextAction] = REMOVED_COMMANDS[command];
@@ -99,7 +99,7 @@ const READ_ONLY = {
   start: null, status: null, doctor: null, stats: null, policy: ["show"], runtime: ["plan"], context: ["prepare"], skills: ["audit"],
   task: ["show", "assess", "evidence-check", "metrics", "summary"], dispatch: ["show", "plan"], intake: ["preview"],
   autonomy: ["show"], goal: ["list", "show"],
-  instructions: ["preview"], retention: ["inventory", "preview", "verify", "usage"]
+  instructions: ["preview"]
 };
 const readOnly = (command, action) => Object.hasOwn(READ_ONLY, command) && (READ_ONLY[command] === null || READ_ONLY[command].includes(action));
 /** Reads warn when this CLI is incompatible with the pin; mutations stop. */
@@ -194,14 +194,6 @@ async function runCommand(args) {
     allow(options, []);
     const { readScoreStats } = await import("./workkeel-scoring.mjs");
     output = await readScoreStats(target);
-  } else if(command==='retention') {
-    allow(options,['--request']);const retention=await import('./workkeel-retention.mjs');const request=(await readTaskContractInput(target,required(options,'--request'))).document;
-    if(action==='inventory')output=await retention.inventoryRetention(target,request);
-    else if(action==='preview')output=await retention.previewRetention(target,request);
-    else if(action==='archive')output=await retention.applyRetentionArchive(target,request);
-    else if(action==='verify')output=await retention.verifyRetentionArchive(target,request);
-    else if(action==='usage')output=retention.summarizeRetentionUsage(request.samples);
-    else throw Error('Unknown retention action');
   } else if(command==='goal') {
     const goals=await import('./workkeel-goals.mjs');
     if(action==='list'){allow(options,[]);output=await goals.listNativeGoals(target);}

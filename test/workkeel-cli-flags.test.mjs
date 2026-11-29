@@ -277,9 +277,9 @@ test("the short help lists only the everyday commands", async t => {
   assert.match(advanced, /workkeel task create \[target\] --source contract\.json --request request\.json/);
   assert.match(advanced, /policy update/);
   // Optional subsystems stay out of the short help and are grouped in advanced help.
-  const optional = ["dispatch", "usage", "goal", "autonomy", "retention"];
+  const optional = ["dispatch", "usage", "goal", "autonomy"];
   // Removed commands stay out of both help texts.
-  for (const command of ["monitor", "workspace", "workflow", "headroom", "learning", "skill-lifecycle", "model-policy"]) {
+  for (const command of ["monitor", "workspace", "workflow", "headroom", "learning", "skill-lifecycle", "model-policy", "retention"]) {
     assert.doesNotMatch(help.stdout, new RegExp(`^workkeel ${command}\\b`, "m"));
     assert.doesNotMatch(advanced, new RegExp(`^workkeel ${command}\\b`, "m"));
   }

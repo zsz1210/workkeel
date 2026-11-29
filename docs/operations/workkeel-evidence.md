@@ -1,6 +1,6 @@
-# Completion evidence and retained media
+# Completion and iteration evidence
 
-This guide collects the evidence checks that run before delivery: requirement coverage, per-repair iteration records, a short preflight gate before long tests, and media retention with an availability inventory. None of these tools grant lifecycle acceptance; native handoff, review and close remain the gates.
+This guide collects the evidence checks that run before delivery: requirement coverage and per-repair iteration records. None of these checks grant lifecycle acceptance; native handoff, review and close remain the gates.
 
 ## Check completion evidence before delivery
 
@@ -76,7 +76,7 @@ everything is complete. Budget, scope and external-action boundaries still apply
 Keep real reports, screenshots and raw checks in the private workspace and backup.
 Public source contains the framework checker, documentation and synthetic tests.
 
-## Iteration evidence, preflight and media retention
+## Iteration evidence
 
 Use the existing `task observe` command to add optional `delivery_progress` and
 `iteration` fields to a normal attributed observation. Read the observation envelope
@@ -121,125 +121,12 @@ does not establish a controlled experiment. Use one previously approved change
 per round and keep conditions fixed; stop after three observations to compare.
 Do not create new game work to fill an empty measurement window.
 
-### Short gate before long work
+### Source-checkout helpers (moved out of the core)
 
-Source checkout command:
-
-```sh
-node scripts/workkeel-iteration.mjs check PROJECT REQUEST.json
-node scripts/workkeel-iteration.mjs run PROJECT REQUEST.json
-```
-
-The request has `task_id`, current `claim_id`, exact `expected_revision`,
-`issue:{issue_id,hypothesis,change}`, `sample:{baseline,result,approval}`,
-`probe_command` and `test_command` argv arrays, and `timeout_ms` (up to one hour).
-Each sample reference is `{path,sha256}`. Both sample reports use
-`schema_version:"workkeel.sample/v1"`, `conditions_sha256`, `candidate_revision`
-and `pass`. The baseline must fail the declared repair criterion and be a distinct
-file and digest. The after sample must pass on the expected candidate, under the same
-conditions. Approval uses `workkeel.sample-decision/v1`, `candidate_revision`,
-`sample_sha256`, `decision:"ready"` and the task approver's `authority`.
-This is explicit recorded sample approval, not automatic visual judgment.
-
-The probe is a project-owned command, at most 30 seconds, returning JSON with
-`schema_version:"workkeel.test-probe/v1"`, `revision`, `observed_at`, actual
-`viewport:{width,height}`, `input_viewport:{width,height}`, visible interactive
-`targets:[{x,y,width,height}]`, `required_resources:[{path,sha256}]`,
-`estimated_generated_bytes`, `max_generated_bytes`, and `reserve_bytes`.
-Read the actual running app's viewport and target bounds; never echo the expected
-dimensions. Include every target/resource used by the intended journey.
-The helper reads actual free disk space. Probe age must be at most 30 seconds.
-
-Missing/mismatched samples, two identical unresolved repair approaches, changed
-claim/authority/revision, expired probes, offscreen targets, mismatched input
-coordinates, missing resources or exceeded disk budget block the long command.
-Exit 1 is a failed gate, not a successful long test. `check` runs the short probe
-only; `run` executes the long argv only after a passing gate. Commands must be in
-the task's approved tool list; the execution host still enforces filesystem and
-network boundaries. This helper is not a sandbox, scheduler or Unity plugin.
-Projects must explicitly invoke this wrapper; existing test commands are not
-silently intercepted.
-
-### Media retirement with a retained receipt
-
-The source-only `scripts/workkeel-media-retention.mjs` defaults to no action unless
-given a subcommand. `plan PROJECT POLICY.json` hashes only an explicit inventory
-and prints a plan. A `workkeel.media-policy/v1` has `roots`, `protected` file paths,
-`retire` file paths, `replacement:{path,sha256,validation_ref}`,
-`max_retained_bytes` and `reason`. Protected files, replacement and validation
-cannot be retired. No age-based scanning, automatic deletion or compression runs.
-Known incomplete receipts remain incomplete after interruption.
-
-Retain a real decoder report at `validation_ref` using
-`workkeel.media-validation/v1`, `status:"pass"`, `check:"full-decode"`,
-`replacement_sha256` and the actual `command`. A metadata probe alone is not full
-decode. This report is attributed evidence; the retention helper verifies its
-pin and replacement hash, not its truth. Use a real decoder before recording it.
-Protect current required originals, the latest failed reproduction and accepted
-baselines explicitly. Oversized protected evidence blocks retirement; adjust the
-budget or reviewed inventory without deleting required originals. Retained byte
-counts cover this inventory only.
-
-Only after explicit deletion authorization, use
-`retire PROJECT PLAN.json PLAN_SHA256 Evidence/NEW-RECEIPT.jsonl`.
-The exact preview is revalidated; changed data or symlinks stop retirement.
-The exclusively created receipt records intent, successful retirement and final
-counts, with durable writes. Keep it and compact reports permanently. Interrupted
-retirement may have removed some files: inspect its intents and do not blindly
-replay. Completed receipts can be read by the
-[availability helper](workkeel-evidence.md#evidence-availability) with format
-`workkeel-retirement-jsonl/v1`. A retirement receipt explains absence; it cannot
-replay deleted evidence or certify visual quality.
-
-## Evidence availability
-
-Large movies and frame sequences are not required to retain usage counters,
-task history or small test reports. Keep the original reports, candidate revision,
-media manifest with size and SHA-256, and any authorized retirement receipt.
-Keep the latest required capture and comparison baselines according to the
-project's retention policy. This document does not authorize deleting any file.
-
-A prior passing test remains a recorded historical result after media removal.
-Its visual evidence may no longer be replayable. A checksum identifies expected
-bytes; it cannot reconstruct deleted bytes or prove current availability.
-Missing media does not prove that a test failed, that an Agent spent zero time,
-or that a task should be accepted. Current visual acceptance may require a new
-capture if the necessary original cannot be retrieved.
-
-The optional source-checkout helper produces a read-only inventory:
-
-```sh
-node scripts/workkeel-evidence-availability.mjs /absolute/project /private/request.json
-```
-
-```json
-{
-  "files": [
-    {"path":"Evidence/latest.mp4","bytes":123,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
-    {"path":"Evidence/older.mp4","archive_path":"Evidence/archive.zip"}
-  ],
-  "retirement_journals":[
-    {"path":"Evidence/cleanup.jsonl","format":"slime-retirement-jsonl/v1"}
-  ]
-}
-```
-
-File paths are explicit repository-relative references. The helper reads no
-media bodies, follows no symlink and changes no project file. The caller chooses
-the inventory; this is not a completeness claim about all project evidence.
-It distinguishes present files, size mismatch, recorded retirement, unexplained
-absence, unsafe/unavailable paths and uninspected archive leads. SHA-256 values
-are declared metadata, not newly verified hashes. A present file is not a
-successful replay or content-integrity check.
-
-The optional Slime adapter validates bounded JSONL receipts with an authorization
-header, unique retire rows, a final completion row and matching file/byte totals.
-The header records the earlier operator's statement; it grants no authority here.
-Incomplete or conflicting receipts cannot explain a missing file. Availability is
-checked separately, so a recreated file is present even when an old receipt exists.
-
-Keep these three questions separate in reports: what the test reported, whether
-its original media is currently accessible, and whether the current candidate
-has been accepted. The tool does not mutate any of those historical decisions.
-Historical claim-proof errors in usage are a separate issue; see
-[dispatch retained claim evidence](workkeel-native-dispatch.md#retained-claim-evidence).
+> Removed from Workkeel in 3.0.0. The source-checkout iteration gate
+> (`workkeel-iteration`), media retirement (`workkeel-media-retention`), evidence
+> availability inventory (`workkeel-evidence-availability`) and history recovery
+> (`workkeel-history-recover`) helpers are no longer part of this repository. Use
+> a Workkeel 2.1.0 source checkout to run them. The `delivery_progress` and
+> `iteration` observation fields above are unchanged, and Workkeel does not read,
+> change or delete existing retirement receipts or media.
