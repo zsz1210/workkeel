@@ -2,14 +2,14 @@
 # from its own executable.
 env WORKKEEL_NODE_ENTRY=
 
-copy-entry checkout/tools/go/workkeel
-exec $WORK/checkout/tools/go/workkeel start 'two words'
+copy-entry checkout/tools/go/workkeel$exe
+exec $WORK/checkout/tools/go/workkeel$exe start 'two words'
 cmp stdout want.out
 ! stderr .
 
 # With no checkout above the executable, delegation fails with a clear error.
-copy-entry lonely/workkeel
-! exec $WORK/lonely/workkeel start
+copy-entry lonely/workkeel$exe
+! exec $WORK/lonely/workkeel$exe start
 stderr 'cannot find bin/workkeel.mjs'
 
 -- checkout/bin/workkeel.mjs --

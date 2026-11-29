@@ -47,8 +47,19 @@ func interruptCmd(ts *testscript.TestScript, neg bool, args []string) {
 	if err := cmd.Start(); err != nil {
 		ts.Fatalf("interrupt: %v", err)
 	}
-	// The new session is also a new process group; clean up Node as well.
-	defer func() { _ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }()
+	// The new session is also a new process group: on every path, kill Node
+	// as well and reap the entry. Once the waiting goroutine below has
+	// started, it owns cmd.Wait, so cleanup waits for it to finish instead.
+	waitDone := make(chan struct{})
+	waiting := false
+	defer func() {
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+		if waiting {
+			<-waitDone
+		} else {
+			_ = cmd.Wait()
+		}
+	}()
 
 	lines := bufio.NewScanner(stdout)
 	ready := make(chan bool, 1)
@@ -66,7 +77,9 @@ func interruptCmd(ts *testscript.TestScript, neg bool, args []string) {
 	}
 	var rest strings.Builder
 	exited := make(chan error, 1)
+	waiting = true
 	go func() {
+		defer close(waitDone)
 		for lines.Scan() {
 			rest.WriteString(lines.Text() + "\n")
 		}
