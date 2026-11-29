@@ -14,8 +14,6 @@ export const REQUIRED_PACKAGE_PATHS = [
   "docs/adr/0082-advisory-review-assessment.md",
   "src/workkeel-iteration.mjs",
   "docs/operations/workkeel-evidence.md",
-  "src/workkeel-learning.mjs",
-  "docs/extensions/workkeel-learning.md",
   "src/workkeel-dispatch.mjs",
   "src/workkeel-dispatch-classifier.mjs",
   "docs/operations/workkeel-native-dispatch.md",

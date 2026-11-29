@@ -18,7 +18,7 @@ export const dailyFiles = [...new Set([...fastFiles, ...[
 export const optionalFiles = [
   "workkeel-autonomy", "workkeel-background-collector", "workkeel-desktop-product", "workkeel-dispatch", "workkeel-dispatch-classifier",
   "workkeel-dispatch-history", "workkeel-execution-capture", "workkeel-goal-runtime", "workkeel-goals", "workkeel-host-usage",
-  "workkeel-improvement-cycle", "workkeel-learning", "workkeel-learning-lifecycle", "workkeel-learning-receipts", "workkeel-model-policy",
+  "workkeel-improvement-cycle", "workkeel-model-policy",
   "workkeel-model-routing", "workkeel-retention", "workkeel-scoring", "workkeel-usage-scope"
 ].map((name) => `test/${name}.test.mjs`);
 

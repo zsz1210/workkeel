@@ -8,7 +8,8 @@ import (
 )
 
 // removedCommands are the commands workkeelMain answers before parsing.
-var removedCommands = []string{"monitor", "workspace", "workflow", "headroom"}
+// Run hands them to Node, which prints the command-removed error.
+var removedCommands = []string{"monitor", "workspace", "workflow", "headroom", "learning", "skill-lifecycle"}
 
 var (
 	taskReadActions  = []string{"show", "summary", "metrics"}

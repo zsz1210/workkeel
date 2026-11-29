@@ -113,6 +113,8 @@ test("invalid examples are flagged: unknown commands, actions and flags, and fai
     "workspace serve": "workspace was removed in Workkeel 2.0.0",
     "workflow plan --request w.json": "workflow was removed in Workkeel 2.0.0",
     "headroom view --request v.json": "headroom was removed in Workkeel 2.0.0",
+    "learning list .": "learning was removed in Workkeel 3.0.0",
+    "skill-lifecycle activate --request r.json": "skill-lifecycle was removed in Workkeel 3.0.0",
     "goal create --request ./goal.json": "--request \"./goal.json\": must be a normalized repository-relative file path",
     "task create --source /tmp/contract.json": "--source \"/tmp/contract.json\": must be a normalized repository-relative file path",
     "init --policy ../policy.json": "--policy \"../policy.json\": must be a normalized repository-relative file path",
@@ -169,7 +171,7 @@ test("every command, action and flag of `workkeel help advanced` has a form in C
   const help = spawnSync(process.execPath, [path.join(root, "bin/workkeel.mjs"), "help", "advanced"], { encoding: "utf8" });
   assert.equal(help.status, 0, help.stderr);
   const forms = helpForms(help.stdout).filter(entry => !entry.actions.includes("<operation>"));
-  assert.ok(forms.length >= 40);
+  assert.ok(forms.length >= 35);
   for (const entry of forms) for (const action of entry.actions.length ? entry.actions : [null]) {
     const matching = COMMAND_FORMS.filter(candidate => candidate.command === entry.command && (action === null ? !candidate.actions.length : candidate.actions.includes(action)));
     assert.ok(matching.length, `${entry.command} ${action ?? ""}`);

@@ -46,7 +46,7 @@ Workkeel 2.0.0 removed that script with the monitor.
 
 - [ADR-0081: Native dispatch and retained reading state](0081-native-dispatch-and-reading-state.md)
 - [ADR-0078: Observer task lifecycle measurements](0078-observer-task-lifecycle-measurements.md)
-- [ADR-0085: Native workspace, bounded autonomy and versioned Skill learning](0085-native-workspace-bounded-autonomy-and-skill-learning.md)
+- [ADR-0085: Native workspace, bounded autonomy and versioned Skill learning](0085-native-workspace-bounded-autonomy-and-skill-learning.md) (versioned Skill learning superseded in 3.0.0)
 
 ADR-0090 was originally filed as a second `0071`; it was renumbered without
 changing its decision.

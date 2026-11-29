@@ -48,12 +48,6 @@ new brief. Summaries, current code and old screenshots cannot replace those
 decisions. Applicable criteria must survive derived implementation tasks; discovery
 assesses them without claiming fulfillment. Do not rewrite an existing contract.
 
-For relevant work with reusable prior evidence, use native
-[Learning search and use records](../extensions/workkeel-learning.md). Query the
-task's concrete topic, check applicability, and record a decision only when the
-guidance actually changes the work. Found/read/applied/outcome remain separate;
-there is no mandatory retrospective for every task or silent historical import.
-
 Run `workkeel start .` to identify the next setup step and obtain an incomplete
 brief draft. After saving the approved brief, `workkeel start . --request brief.json`
 connects to the same intake preview below. Neither command writes or dispatches.
@@ -398,7 +392,7 @@ references, missing evidence, legitimate supersession and a successful complete
 delivery. Run affected checks during repair, then the required full gate on the
 frozen candidate. Track uncovered/reopened requirements, repair rounds and
 reported time/usage; unavailable usage stays unknown. Keep real evidence and
-[scoped learning](../extensions/workkeel-learning.md) private. One incident does
+lessons private. One incident does
 not automatically become a framework-wide Skill.
 
 ## Task material and confirmed continuation

@@ -36,10 +36,10 @@ transport is separate. Native coordination uses the existing coding agent.
 Workkeel 2.0.0 removed the opt-in workflow runner.
 
 Goals and opt-in autonomy continue eligible approved work. Improvement discovery
-creates evidenced proposals rather than new permission. Versioned Skill reuse
-stays project-local. Dispatch completion does not accept a task, and a Skill
-cannot grant authority. See
-[ADR-0085](../adr/0085-native-workspace-bounded-autonomy-and-skill-learning.md).
+creates evidenced proposals rather than new permission. Dispatch completion
+does not accept a task, and a Skill cannot grant authority. See
+[ADR-0085](../adr/0085-native-workspace-bounded-autonomy-and-skill-learning.md);
+Workkeel 3.0.0 removes its versioned Skill learning part.
 
 | Boundary | Authoritative source | Enforcement |
 | --- | --- | --- |

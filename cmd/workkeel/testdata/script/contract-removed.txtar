@@ -1,0 +1,86 @@
+# Node-vs-Go contract for the subsystems Workkeel 3.0.0 removes: learning and
+# skill-lifecycle. The Go entry does not answer them itself; it hands them to
+# Node (removedCommands in internal/native/run.go), so these steps run without
+# -native. Both runs must print the same command-removed error, exit 1 and
+# leave every project file, including leftover .ai-org/learning records,
+# byte-identical. context prepare on a project with leftover learning data
+# must also agree and leave that data unchanged.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+
+# Removed before init: the error comes before any project read.
+contract -exit 1 learning list .
+! stdout .
+cmp stderr $WORK/learning.err
+contract -exit 1 skill-lifecycle list .
+! stdout .
+cmp stderr $WORK/skill-lifecycle.err
+! exists workkeel.lock
+
+# A Workkeel project with leftover learning and Skill lifecycle records.
+contract -native -exit 0 init .
+cp $WORK/README.md README.md
+mkdir .ai-org/learning/native .ai-org/learning/skill-lifecycle
+cp $WORK/lesson.json .ai-org/learning/native/lesson.json
+cp $WORK/skill.json .ai-org/learning/skill-lifecycle/skill.json
+exec git add -A
+exec git commit -q -m baseline
+contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+
+contract -exit 1 learning list .
+! stdout .
+cmp stderr $WORK/learning.err
+contract -exit 1 learning capture . --request learning-request.json
+cmp stderr $WORK/learning.err
+contract -exit 1 skill-lifecycle list .
+! stdout .
+cmp stderr $WORK/skill-lifecycle.err
+contract -exit 1 skill-lifecycle activate . --request request.json
+cmp stderr $WORK/skill-lifecycle.err
+cmp .ai-org/learning/native/lesson.json $WORK/lesson.json
+cmp .ai-org/learning/skill-lifecycle/skill.json $WORK/skill.json
+
+# context prepare ignores the leftover records and leaves them in place.
+cp $WORK/material.json material.json
+contract -exit 0 context prepare . --id demo-task --request material.json
+stdout '"schema_version": "workkeel.task-material/v1"'
+! stdout 'learning'
+cmp .ai-org/learning/native/lesson.json $WORK/lesson.json
+cmp .ai-org/learning/skill-lifecycle/skill.json $WORK/skill.json
+
+# A request that still names learning_query fails the same way from both entries.
+cp $WORK/material-learning.json material-learning.json
+contract -exit 1 context prepare . --id demo-task --request material-learning.json
+stderr 'Missing or unknown execution fields'
+cmp .ai-org/learning/native/lesson.json $WORK/lesson.json
+cmp .ai-org/learning/skill-lifecycle/skill.json $WORK/skill.json
+
+-- gitconfig --
+[init]
+	defaultBranch = main
+-- README.md --
+hello
+-- lesson.json --
+{"schema_version":"workkeel.learning/v1","id":"leftover-lesson","note":"kept as is"}
+-- skill.json --
+{"schema_version":"workkeel.skill-lifecycle/v1","id":"leftover-skill","state":"active"}
+-- material.json --
+{"kind":"initial","instruction":"Add the greeting","write_paths":["README.md"],"materials":[]}
+-- material-learning.json --
+{"kind":"initial","instruction":"Add the greeting","write_paths":["README.md"],"materials":[],"learning_query":{"text":"greeting"}}
+-- learning.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel learning` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to read or change learning records. Workkeel does not read, change or delete existing .ai-org/learning records."}
+-- skill-lifecycle.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel skill-lifecycle` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to read or change Skill lifecycle records. Workkeel does not read, change or delete existing .ai-org/learning/skill-lifecycle records."}

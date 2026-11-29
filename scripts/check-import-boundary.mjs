@@ -132,12 +132,10 @@ export const OPTIONAL_TIERS = {
     "scripts/workkeel-execution-capture.mjs"],
   "model-policy": ["src/workkeel-model-policy.mjs", "src/workkeel-model-policy-resolution.mjs", "src/workkeel-model-routing.mjs",
     "src/workkeel-model-rules-ui.mjs"],
-  learning: ["src/workkeel-learning.mjs", "src/workkeel-learning-context.mjs", "src/workkeel-learning-lifecycle.mjs", "src/workkeel-learning-receipts.mjs"],
-  "skill-lifecycle": ["src/workkeel-learning-lifecycle.mjs"],
   goal: ["src/workkeel-goals.mjs", "src/workkeel-goal-runtime.mjs"],
   autonomy: ["src/workkeel-autonomy.mjs", "src/workkeel-autonomy-admission.mjs", "src/workkeel-improvement-cycle.mjs"],
   retention: ["src/workkeel-retention.mjs"],
-  loop: ["src/workkeel-loop-run.mjs", "src/workkeel-loop-comparison.mjs"]
+  loop: ["src/workkeel-loop-run.mjs"]
 };
 
 // Optional tests without a src/<test name>.mjs module, mapped to the modules they cover.
@@ -159,16 +157,12 @@ export const OPTIONAL_IMPORT_ALLOWLIST = [
   router("workkeel-scoring.mjs", "`workkeel stats`"),
   router("workkeel-retention.mjs", "`workkeel retention`"),
   router("workkeel-model-policy.mjs", "`workkeel model-policy`"),
-  router("workkeel-learning-lifecycle.mjs", "`workkeel skill-lifecycle`"),
   router("workkeel-goals.mjs", "`workkeel goal`"),
   router("workkeel-autonomy-admission.mjs", "`workkeel goal extend-admission|dispose-proposal`"),
   router("workkeel-autonomy.mjs", "`workkeel autonomy`"),
-  router("workkeel-learning.mjs", "`workkeel learning`"),
   router("workkeel-dispatch.mjs", "`workkeel dispatch`"),
   router("workkeel-host-usage.mjs", "`workkeel usage`"),
-  { from: "src/workkeel-codex-host.mjs", to: "src/workkeel-learning-lifecycle.mjs", reason: "the Codex host records skill-lifecycle use for workflow runs" },
   { from: "src/workkeel-execution-policy.mjs", to: "src/workkeel-model-routing.mjs", reason: "execution policy resolves the model route of each role" },
-  { from: "src/workkeel-material.mjs", to: "src/workkeel-learning-context.mjs", lazy: true, reason: "`workkeel context prepare` adds approved learning context when requested" },
   { from: "src/workkeel-measurements.mjs", to: "src/workkeel-host-usage.mjs", reason: "task metrics include bound host usage records" },
   { from: "src/workkeel-review-recovery.mjs", to: "src/workkeel-dispatch.mjs", reason: "review recovery reads the dispatch record of the failed review" },
   { from: "src/workkeel-review-recovery.mjs", to: "src/workkeel-host-usage.mjs", reason: "review recovery reads the usage binding of the failed review" },

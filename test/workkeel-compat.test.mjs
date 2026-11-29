@@ -120,17 +120,6 @@ for (const pin of ["0.2.0", "0.2.0-beta.0"]) test(`source CLI upgrades pin ${pin
   assert.equal(JSON.parse(launch(root, cli, "upgrade", "--actor", "builder").stdout).mutation_status, "already-applied");
 });
 
-test("read-only learning reads run on CLI 1.0.0 with a warning", async t => {
-  const root = await fixture(t), cli = await cliAt(t, "1.0.0");
-  await fs.writeFile(path.join(root, "notes.txt"), "original\n");
-  for (const [name, body] of /** @type {[string, object][]} */ ([["search.json", { query: "anything" }], ["impact.json", { source: "notes.txt" }]]))
-    await fs.writeFile(path.join(root, name), JSON.stringify(body));
-  for (const args of [["learning", "search", "--request", "search.json"], ["learning", "impact", "--request", "impact.json"]]) {
-    const read = launch(root, cli, ...args);
-    assert.equal(read.status, 0, read.stderr); assert.equal(warnings(read)[0].code, "cli-major-mismatch");
-  }
-});
-
 test("commands removed in 2.0.0 stop with a replacement before reading the project", async t => {
   const root = await fixture(t), missing = path.join(root, "missing-project");
   for (const args of [["monitor", root], ["workspace", "serve", missing], ["workflow", "run", root, "--request", "run.json"], ["headroom", "view", root, "--request", "view.json"]]) {
@@ -142,6 +131,31 @@ test("commands removed in 2.0.0 stop with a replacement before reading the proje
     assert.match(lines[0].message, new RegExp(`workkeel ${args[0]}\` command was removed in Workkeel 2\\.0\\.0`));
     assert.ok(lines[0].next_action.length > 0);
   }
+});
+
+test("commands removed in 3.0.0 point to 2.1.0 and leave existing records untouched", async t => {
+  const root = await fixture(t), missing = path.join(root, "missing-project");
+  const records = path.join(root, ".ai-org", "learning");
+  await fs.mkdir(path.join(records, "native"), { recursive: true });
+  await fs.mkdir(path.join(records, "skill-lifecycle"), { recursive: true });
+  await fs.writeFile(path.join(records, "native", "one.json"), '{"leftover":true}\n');
+  await fs.writeFile(path.join(records, "skill-lifecycle", "one.json"), '{"leftover":true}\n');
+  const snapshot = async () => Promise.all(["native/one.json", "skill-lifecycle/one.json"].map(file => fs.readFile(path.join(records, file), "utf8")));
+  const before = await snapshot();
+  for (const args of [["learning", "list", root], ["learning", "capture", root, "--request", "learning.json"], ["skill-lifecycle", "list", root],
+    ["skill-lifecycle", "activate", missing, "--request", "request.json"]]) {
+    const run = spawnSync(process.execPath, [sourceCli, ...args], { encoding: "utf8" });
+    assert.equal(run.status, 1, args.join(" ")); assert.equal(run.stdout, "");
+    const lines = run.stderr.trim().split("\n").map(line => JSON.parse(line));
+    assert.equal(lines.length, 1, run.stderr);
+    assert.deepEqual(Object.keys(lines[0]), ["schema_version", "code", "message", "mutation_status", "next_action"]);
+    assert.equal(lines[0].schema_version, "workkeel.operation-error/v1");
+    assert.equal(lines[0].code, "command-removed"); assert.equal(lines[0].mutation_status, "no-write");
+    assert.equal(lines[0].message, `The \`workkeel ${args[0]}\` command was removed in Workkeel 3.0.0.`);
+    assert.match(lines[0].next_action, /Workkeel 2\.1\.0/);
+  }
+  assert.deepEqual(await snapshot(), before);
+  await assert.rejects(fs.access(missing));
 });
 
 test("the launcher rejects a pin that is not an exact version before any download", async t => {

@@ -78,7 +78,7 @@ async function readBytes(target, ref, max) {
 }
 function canonicalReasons(ref) {
   const reasons = [];
-  for (const [root, reason] of [['.ai-org/work-items', 'canonical-task-history'], ['.ai-org/learning', 'learning-provenance'],
+  for (const [root, reason] of [['.ai-org/work-items', 'canonical-task-history'],
     ['.agents/skills', 'skill-version-source'], ['.ai-org/host-usage', 'host-source-identity-history'], ['.ai-org/execution', 'execution-evidence-history'],
     ['.ai-org/model-policies', 'immutable-model-policy-history']]) if (under(ref, root)) reasons.push(reason);
   if (under(ref, '.ai-org') && !reasons.length) reasons.push('canonical-private-evidence');

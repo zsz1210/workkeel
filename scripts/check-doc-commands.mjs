@@ -47,16 +47,12 @@ export const COMMAND_FORMS = [
   form("retention", ["inventory", "preview", "archive", "verify", "usage"], "request!"),
   form("model-policy", ["show"], "id!"),
   form("model-policy", ["draft", "approve", "preview"], "request!"),
-  form("skill-lifecycle", ["list"], ""),
-  form("skill-lifecycle", ["candidate", "evaluate", "review", "approve", "policy", "activate", "suspend", "rollback", "revalidate", "use", "retrospective"], "request!"),
   form("goal", ["list"], ""),
   form("goal", ["show", "tick", "serve"], "id!"),
   form("goal", ["create", "pause", "resume", "cancel", "recover", "extend-admission", "dispose-proposal"], "request!"),
   form("autonomy", ["show"], ""),
   form("autonomy", ["tick", "serve"], ""),
   form("autonomy", ["policy", "pause", "resume", "event"], "request!"),
-  form("learning", ["list"], ""),
-  form("learning", ["capture", "review", "use", "search", "impact"], "request!"),
   form("intake", ["preview"], "request!"),
   form("intake", ["apply"], "request! fingerprint!"),
   form("dispatch", ["show"], "id!"),
@@ -80,8 +76,8 @@ export const COMMAND_FORMS = [
   form("instructions", ["preview"], ""),
   form("instructions", ["apply"], "fingerprint!")
 ];
-// Commands removed in 2.0.0. The CLI rejects them before it parses any argument.
-export const REMOVED_COMMANDS = ["monitor", "workspace", "workflow", "headroom"];
+// Removed commands and the version that removed each one. The CLI rejects them before it parses any argument.
+export const REMOVED_COMMANDS = { monitor: "2.0.0", workspace: "2.0.0", workflow: "2.0.0", headroom: "2.0.0", learning: "3.0.0", "skill-lifecycle": "3.0.0" };
 
 // Task operations that build a request from flags and need --summary (src/workkeel-cli-flags.mjs).
 const SUMMARY_ACTIONS = new Set(["release", "handoff", "review", "rework", "close", "cancel"]);
@@ -277,7 +273,7 @@ function contractProblems(parsed) {
 export function validateCommand(args, forms = COMMAND_FORMS) {
   if (!args.length || ["help", "--help", "-h"].includes(args[0])) return args.length > 2 || (args[1] && args[1] !== "advanced") ? ["help takes no argument but advanced"] : [];
   if (["version", "--version"].includes(args[0])) return args.length > 1 ? ["version takes no argument"] : [];
-  if (REMOVED_COMMANDS.includes(args[0])) return [`${args[0]} was removed in Workkeel 2.0.0`];
+  if (Object.hasOwn(REMOVED_COMMANDS, args[0])) return [`${args[0]} was removed in Workkeel ${REMOVED_COMMANDS[args[0]]}`];
   let parsed;
   try { parsed = parseCommandLine(args); } catch (error) { return [errorMessage(error)]; }
   const given = Object.keys(parsed.options).map(name => name.slice(2));

@@ -6,7 +6,6 @@ import path from "node:path";
 import { createJsonRpcProcess } from "./workkeel-json-rpc.mjs";
 import { createCodexRuntime, codexPermissionProfileArgs } from "./workkeel-codex-runtime.mjs";
 import { safeDirectory } from "./workkeel-project.mjs";
-import {listNativeSkillLifecycle} from './workkeel-learning-lifecycle.mjs';
 import { errorCode } from "./files.mjs";
 
 const exec = promisify(execFile);
@@ -87,12 +86,9 @@ async function readableProjectSkill(target, file) {
   }
 }
 
+// Versioned project Skills were activated through skill-lifecycle, removed in 3.0.0.
+// The active list is now empty, so the host keeps every versioned Skill disabled.
 const versionedSkill=(target,file)=>file.startsWith(path.join(target,'.agents/skills/workkeel-local')+path.sep);
-async function activeVersionedSkills(target,skills){
-  if(!skills.some(skill=>versionedSkill(target,skill.path)))return new Set();
-  const view=await listNativeSkillLifecycle(target);
-  return new Set(view.active.map(skill=>path.join(target,skill.entrypoint.path)));
-}
 function configuredSkillDisables(entries) {
   if (!Array.isArray(entries)) throw new Error("Invalid configured Skill overrides");
   const paths = new Set(), disabled = new Set();
@@ -113,10 +109,10 @@ export async function codexSkillPolicy(rpc, target, {configuredSkills = [], sour
   // Snapshot inherited disables before awaiting discovery. A temporarily missing
   // file is still disabled when it returns; discovery cannot grant it permission.
   const disabledPaths = configuredSkillDisables(configuredSkills), enabledPaths = [];
-  const skills=await skillCatalogue(rpc,target),activeVersions=sourceReview?new Set():await activeVersionedSkills(target,skills);
+  const skills=await skillCatalogue(rpc,target);
   for (const skill of skills) {
     // Replacing the config array must retain existing disabled project Skills.
-    if (sourceReview || disabledPaths.has(skill.path) || !skill.enabled || !await readableProjectSkill(target, skill.path) || versionedSkill(target,skill.path)&&!activeVersions.has(skill.path)) disabledPaths.add(skill.path);
+    if (sourceReview || disabledPaths.has(skill.path) || !skill.enabled || !await readableProjectSkill(target, skill.path) || versionedSkill(target,skill.path)) disabledPaths.add(skill.path);
     else enabledPaths.push(skill.path);
   }
   return { disabledPaths:[...disabledPaths], enabledPaths };
@@ -124,13 +120,12 @@ export async function codexSkillPolicy(rpc, target, {configuredSkills = [], sour
 
 export async function assertCodexSkills(rpc, target, { disabledPaths, enabledPaths }) {
   const disabledSet = new Set(disabledPaths), skills = await skillCatalogue(rpc, target);
-  const activeVersions=await activeVersionedSkills(target,skills);
   const activePaths = new Set(skills.filter(skill => skill.enabled).map(skill => skill.path));
   if (enabledPaths.some(file => !activePaths.has(file))) {
     throw new Error("Codex Skill catalogue lost an enabled project Skill; resolve host routing before dispatch");
   }
   for (const skill of skills) {
-    if (skill.enabled && (disabledSet.has(skill.path) || !await readableProjectSkill(target, skill.path) || versionedSkill(target,skill.path)&&!activeVersions.has(skill.path))) {
+    if (skill.enabled && (disabledSet.has(skill.path) || !await readableProjectSkill(target, skill.path) || versionedSkill(target,skill.path))) {
       throw new Error("Codex Skill catalogue contains an enabled out-of-scope or disabled Skill; resolve host routing before dispatch");
     }
   }

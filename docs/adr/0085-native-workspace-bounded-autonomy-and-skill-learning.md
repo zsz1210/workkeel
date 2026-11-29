@@ -1,6 +1,9 @@
 # ADR-0085: Native workspace, bounded autonomy and versioned Skill learning
 
 - Status: Implementation candidate; independent acceptance required
+- Partly superseded: Workkeel 3.0.0 removes native learning, the Skill lifecycle
+  and learning retrieval (the "Project Skill learning" and "Retrieval" paragraphs
+  below). The rest of this decision stands. The text is kept as history.
 
 ## Context
 
@@ -49,7 +52,7 @@ deduplicated; idle source observations do not invoke a model. Partial intake use
 the same frozen identities. No proposal fabricates an approval, installs a
 dependency or publishes a change.
 
-Project Skill learning has append-only candidate, comparison, independent review,
+Superseded in 3.0.0: Project Skill learning has append-only candidate, comparison, independent review,
 approval, activation, use, outcome and retrospective records. Comparison includes
 holdout and neighboring negative-trigger cases and requires demonstrated improvement
 without regression. Activation copies exact versioned project-local files with a
@@ -58,7 +61,7 @@ policy may authorize activation after independent review; higher-risk candidates
 still need explicit approval. Source drift, failed outcomes or revoked standing
 authority removes current eligibility while preserving historical evidence.
 
-Retrieval selects a bounded relevant subset under approved read roots. It cannot
+Superseded in 3.0.0: Retrieval selects a bounded relevant subset under approved read roots. It cannot
 infer reading, application, successful outcome or acceptance. A retrospective may
 legitimately conclude that there is no new reusable learning.
 
@@ -75,5 +78,6 @@ sealed original standing grant can admit new bounded tasks. Capacity
 limits fail explicitly rather than silently dropping evidence. All maintainer data
 stays outside public source under ADR-0083.
 
-See the [native Skill lifecycle](../extensions/workkeel-skill-lifecycle.md) and
-[native learning](../extensions/workkeel-learning.md).
+The native Skill lifecycle and native learning guides were removed in 3.0.0. Their
+last versions ship with Workkeel 2.1.0. Workkeel 3.0.0 leaves existing
+`.ai-org/learning/` records in place and does not read, change or delete them.

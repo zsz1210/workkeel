@@ -52,7 +52,7 @@ test('no symlink reads, external paths, overlapping roots, excess counts or byte
   assert.throws(() => validateRetentionPolicy({...policy(), roots: Array(1)}));
 });
 
-test('canonical task references, learning provenance, Skill versions and host identity receive protection reasons', async t => {
+test('canonical task references, leftover learning records, Skill versions and host identity receive protection reasons', async t => {
   const root = await directory(t);
   await fs.mkdir(root + '/.ai-org/work-items', {recursive: true});
   await fs.mkdir(root + '/.ai-org/learning/native', {recursive: true});
@@ -68,6 +68,8 @@ test('canonical task references, learning provenance, Skill versions and host id
   for (const name of ['logs/review.txt', 'logs/provenance.txt']) assert.ok(inventory.files.find(f => f.path === name).reasons.includes('referenced-evidence-or-skill-source'));
   assert.ok(inventory.files.find(f => f.path.endsWith('binding.json')).reasons.includes('host-source-identity-history'));
   assert.ok(inventory.files.find(f => f.path.endsWith('SKILL.md')).reasons.includes('skill-version-source'));
+  // Learning was removed in 3.0.0; its leftover records stay protected as private evidence.
+  assert.deepEqual(inventory.files.find(f => f.path === '.ai-org/learning/native/one.json').reasons, ['canonical-private-evidence']);
 });
 
 test('final usage supersedes cumulative samples exactly once, including explicit unknown replacement', () => {

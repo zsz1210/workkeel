@@ -8,9 +8,7 @@ approval. Keep actual reports, approvals and evidence in a private workspace.
 
 L2 delivery remains exclusively the existing native `goal` lifecycle: claim,
 implementation, checks, actual independent review and authorized acceptance.
-`learning_ids` are optional provenance and never an execution prerequisite. This
-batch provides guard infrastructure and comparison data validation, not an L2
-runner, automatic proposal approval or a second delivery path.
+This batch provides guard infrastructure, not an L2 runner, automatic proposal approval or a second delivery path.
 
 ## Trusted host integration
 
@@ -70,47 +68,12 @@ being charged to the terminal run. The guard applies only while a run is running
 or stopping, or its stop request remains uncleared. Keep the ledger: only
 `startLoopRun` uses it to refuse another L2.
 
-## Sealed comparison records
+## Sealed comparison records removed
 
-`validateLoopBaseline` and `validateLoopComparison` in
-`src/workkeel-loop-comparison.mjs` validate data only. They call no host and write
-nothing. Seal the baseline before approval using `executionDigest` over all
-baseline fields except `sha256`. A baseline contains:
-
-- `schema_version: workkeel.loop-baseline/v1`, exact `source_revision`, offset
-  `cutoff`, IANA `timezone`, task IDs and case IDs with task, input SHA256 and risk.
-- Source path/hash pins, the case risk distribution and fixed model settings.
-- Review rules, sealed required check IDs, checks version, calculation version and a distinct judge with
-  model family, anonymous review and randomized presentation requirements.
-- Fixed thresholds: at least five pairs; first-pass increase of 0.20 or average
-  rework decrease of 0.2; no regression in the other metric; total wall-clock
-  increase at most 10%; no additional unexpected human rescues. Tokens have no gate.
-
-The comparison record references that seal and the user approval digest, records
-its author and complete attempt inventory, and has pairs bound to each sealed
-case/input/risk. Both sides retain every attempt, including failure, with exact
-candidate, unchanged model/rules/check/calculation settings, actual check and
-review results, blind identity/order, findings and evidence pins. Measurements
-include first-pass outcome, correction rounds, wall milliseconds, human rescues
-and nullable recorded tokens. Unknown measurements are `null`, never zero.
-
-Findings use Must fix, Consider, Note or Dismiss. Must fix must be resolved for
-retention; Dismiss needs counterevidence or an explicit inapplicability reason.
-High/critical cases require distinct-Agent Codex/Claude cross-review. A failed
-check or review attempt remains recorded even when a later correction succeeds.
-The quality floor applies to the final result on each side, not scores.
-
-The final record has `conclusion` (`support-retain`, `do-not-support-retain` or
-`inconclusive`), a reason and rollback status. Incomplete data or fewer than five
-fixed pairs require `inconclusive`. Changed conditions fail validation and need
-new user approval; an author cannot silently replace the baseline or thresholds.
-Validation checks consistency, not the truth of host claims, completeness against
-an external attempt ledger, randomization provenance or user acceptance. The
-trusted host must pin the approval and full attempt inventory independently.
-The host wraps waiting comparison work in `withLoopRun` using the same goal,
-ledger and qualified adapter, and charges individual comparison operations with
-`countLoopOperation` before validation,
-then calls `finishLoopRun` after recording a normal comparison outcome. Goal
-acceptance does not reset or end the shared comparison allowance. This is stop
-bookkeeping, not an L2 runner. Only the user decides retention or rollback;
-results support this trial alone.
+Workkeel 3.0.0 removes the loop comparison validators (`validateLoopBaseline`
+and `validateLoopComparison`). Use Workkeel 2.1.0 to validate an existing
+`workkeel.loop-baseline/v1` or `workkeel.loop-comparison/v1` record. Workkeel
+does not read, change or delete those records. The run guard above still bounds
+comparison work: wrap it in `withLoopRun`, charge operations with
+`countLoopOperation`, then call `finishLoopRun` after recording the outcome.
+Only the user decides retention or rollback.

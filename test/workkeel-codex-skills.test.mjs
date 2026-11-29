@@ -146,3 +146,24 @@ test("named Skills remain validated in-project requirements and never expand the
     await assert.rejects(codexPermissionsForContract(root, {...contract,skills:[ref]}));
   }
 });
+
+test("versioned project Skills stay disabled now that skill-lifecycle is removed", async t => {
+  const temp = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), "workkeel-skills-")));
+  t.after(() => fs.rm(temp, { recursive: true, force: true }));
+  const plain = path.join(temp, ".agents/skills/local/SKILL.md");
+  const versioned = path.join(temp, ".agents/skills/workkeel-local/wire-contract/1.0.0/SKILL.md");
+  const record = path.join(temp, ".ai-org/learning/skill-lifecycle/active.json");
+  for (const file of [plain, versioned, record]) {
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, "Synthetic content");
+  }
+  const skills = [{path: plain, enabled: true}, {path: versioned, enabled: true}];
+  const rpc = { request: async () => ({data:[{cwd:temp, errors:[], skills}]}) };
+  const policy = await codexSkillPolicy(rpc, temp);
+  assert.deepEqual(policy.enabledPaths, [plain]);
+  assert.deepEqual(policy.disabledPaths, [versioned]);
+  await assert.rejects(assertCodexSkills(rpc, temp, policy), /disabled Skill/);
+  skills[1].enabled = false;
+  await assertCodexSkills(rpc, temp, policy);
+  assert.equal(await fs.readFile(record, "utf8"), "Synthetic content");
+});

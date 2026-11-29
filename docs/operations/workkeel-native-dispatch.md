@@ -590,7 +590,7 @@ the opt-in role preflight for dispatched roles.
 For future real product work, record the same fields and review/repair outcomes.
 Do not invent an unrelated product task or model benchmark to fill the dashboard.
 Compare only compatible recorded scopes; publishing, user waiting and unmeasured
-work must remain explicit. This helper does not alter learning promotion rules.
+work must remain explicit.
 
 ## Direct and prepared delivery requests
 

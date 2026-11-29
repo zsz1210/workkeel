@@ -782,6 +782,7 @@
     "cmd/workkeel/testdata/script/native-writes.txtar",
     "cmd/workkeel/testdata/script/contract-utf8.txtar",
     "cmd/workkeel/testdata/script/contract-rawbytes.txtar",
+    "cmd/workkeel/testdata/script/contract-removed.txtar",
     "internal/jsv/json.go",
     "internal/jsv/json_test.go",
     "internal/jsv/strings.go",

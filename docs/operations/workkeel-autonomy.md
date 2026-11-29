@@ -201,5 +201,4 @@ discovery never automatically retries the same unchanged source.
 Off, unchanged sources, empty findings, exhausted budgets and cooldown make no
 inference calls. Turning improvement off stops new exploration/admission; each
 goal has controls for existing work. Neither mode publishes, deploys, installs
-dependencies or promotes a Skill globally. Skill learning retains its own
-comparison, independent review and activation rules.
+dependencies or promotes a Skill globally.

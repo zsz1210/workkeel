@@ -221,7 +221,6 @@ test("stats --report turns repeated reasons, low scores and missing scores into 
   assert.equal(report.tasks.find(t => t.task_id === "WK-b").first_review.score.external_score.scores.tests, 1);
   assert.ok(report.coverage.missing.some(e => e.task_id === "WK-b"));
   assert.ok(report.next_steps.some(step => step.includes("one L2 proposal")));
-  assert.doesNotMatch(formatStatsReport(report), /learning capture|skill-lifecycle candidate/);
   assert.equal(report.by_risk.standard.first_pass_rate, 1 / 3);
   assert.equal(report.by_risk.standard.rework.recorded_total_rounds, 2);
   assert.equal(report.by_risk.standard.rework.total_rounds, null, "missing checks cannot become zero");

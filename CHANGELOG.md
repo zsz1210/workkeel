@@ -7,6 +7,22 @@ repository migration does not republish old tags, archives or npm versions.
 
 ## Unreleased changes
 
+### Breaking changes for 3.0
+
+- Removed native learning (`workkeel learning`) and the versioned Skill
+  lifecycle (`workkeel skill-lifecycle`). Both commands now stop with the
+  `command-removed` error (`mutation_status: no-write`, exit code 1) before
+  they read project state, and point to Workkeel 2.1.0. Existing
+  `.ai-org/learning/` records stay in place; Workkeel does not read, change or
+  delete them. Retention inventory protects them as private evidence.
+- `workkeel context prepare` no longer accepts `learning_query` and no longer
+  adds learning material or a learning review instruction to the packet.
+- The Codex host keeps versioned project Skills under
+  `.agents/skills/workkeel-local/` disabled, because no version can be active
+  without the Skill lifecycle.
+- Removed the loop comparison validators (`src/workkeel-loop-comparison.mjs`).
+  The loop run guard stays.
+
 ### Changes
 
 - Execution policies no longer need the `headroom` key. Old policy files that

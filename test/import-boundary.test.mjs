@@ -294,7 +294,7 @@ test("the repository's core modules import optional modules only through allowli
   assert.deepEqual(result.edges, OPTIONAL_IMPORT_ALLOWLIST.map(entry => `${entry.from} -> ${entry.to}`).sort());
   assert.ok(OPTIONAL_IMPORT_ALLOWLIST.every(entry => entry.reason.trim() && !entry.reason.includes("\n")));
   for (const file of ["src/workkeel-dispatch.mjs", "src/workkeel-host-usage.mjs", "src/workkeel-loop-run.mjs", "src/workkeel-model-routing.mjs",
-    "src/workkeel-learning-lifecycle.mjs", "src/workkeel-goals.mjs", "scripts/workkeel-execution-capture.mjs"]) assert.ok(result.optional.includes(file), file);
+    "src/workkeel-goals.mjs", "scripts/workkeel-execution-capture.mjs"]) assert.ok(result.optional.includes(file), file);
   for (const file of ["src/workkeel-tasks.mjs", "src/workkeel-execution-policy.mjs", "src/workkeel-codex-host.mjs", "src/workkeel-review-recovery.mjs"])
     assert.ok(!result.optional.includes(file), file);
 });
