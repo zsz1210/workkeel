@@ -3,7 +3,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import path from 'node:path';
 import { readTaskFile } from './task-contract.mjs';
 import { safeDirectory } from './workkeel-project.mjs';
-import { durableAtomicCreate, durableAtomicWrite, formatJson } from './files.mjs';
+import { durableAtomicCreate, durableAtomicWrite, formatJson, errorCode, errorMessage } from './files.mjs';
 import { executionDigest, exactKeys } from './workkeel-execution-policy.mjs';
 import { withProjectMutationLock } from './workkeel-lock.mjs';
 
@@ -31,12 +31,12 @@ async function write(target, value, create = false) {
 async function readStable(target, ref) {
   for (let attempt = 0; ; attempt++) {
     try { return await readTaskFile(target, ref); }
-    catch (error) { if (error.message === 'Contract input changed while reading' && attempt < 2) continue; throw error; }
+    catch (error) { if (errorMessage(error) === 'Contract input changed while reading' && attempt < 2) continue; throw error; }
   }
 }
 export async function readLoopRun(target) {
   let file;
-  try { file = await readStable(target, REF); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+  try { file = await readStable(target, REF); } catch (error) { if (errorCode(error) === 'ENOENT') return null; throw error; }
   const envelope = JSON.parse(file.content), s = envelope.value;
   if (executionDigest(s) !== envelope.sha256 || s.schema_version !== 'workkeel.loop-run/v1' || !Number.isSafeInteger(s.operations) || s.operations < 0 || s.operations > 60 || !Number.isFinite(Date.parse(s.started_at)) || !Number.isFinite(Date.parse(s.deadline))) fail('persistent ledger integrity failure');
   if(Date.parse(s.deadline)-Date.parse(s.started_at)!==LOOP_MAX_WALL_MS||!Array.isArray(s.attempts)||s.attempts.filter(a=>a.kind!=='stop-bookkeeping').length!==s.operations||!['running','stopping','stopped','completed'].includes(s.status)||typeof s.stop?.requested!=='boolean'||typeof s.stop.confirmed!=='boolean'||!Array.isArray(s.stop.unknown))fail('persistent ledger fields invalid');
@@ -62,7 +62,7 @@ export async function startLoopRun(target, approval, { authorizeUser, costPath }
   assertLoopCostPath(approval.cost_path, costPath);
   return withProjectMutationLock(target,()=>lock(target, async () => {
     if (await readLoopRun(target)) fail('this trial already consumed its one L2; clearing a stop never starts another');
-    try{const file=await readStable(target,'.ai-org/goals/'+approval.goal_id+'/state.json'),e=JSON.parse(file.content);if(executionDigest(e.value)!==e.sha256)fail('goal integrity before run');if(e.value.operations.some(o=>['running','intent','unknown'].includes(o.status)))fail('reconcile existing host work before starting a trial');}catch(error){if(error.code!=='ENOENT')throw error;}
+    try{const file=await readStable(target,'.ai-org/goals/'+approval.goal_id+'/state.json'),e=JSON.parse(file.content);if(executionDigest(e.value)!==e.sha256)fail('goal integrity before run');if(e.value.operations.some(o=>['running','intent','unknown'].includes(o.status)))fail('reconcile existing host work before starting a trial');}catch(error){if(errorCode(error)!=='ENOENT')throw error;}
     const started = Date.now();
     return write(target, { schema_version: 'workkeel.loop-run/v1', ...structuredClone(approval), started_at: new Date(started).toISOString(), deadline: new Date(started + LOOP_MAX_WALL_MS).toISOString(), operations: 0, attempts: [], status: 'running', stop: { requested: false, confirmed: false, unknown: [], reason: null }, user_clearances: 0 }, true);
   }));
@@ -162,7 +162,7 @@ export async function withLoopRun(target, goalId, adapter, operation, cancel) {
   try {
     await assertLoopAdmission(ledgerTarget, goalId);
     assertLoopCostPath(s.cost_path, adapter.costPath);
-  } catch (error) { await stopAndCancel(error.message); throw error; }
+  } catch (error) { await stopAndCancel(errorMessage(error)); throw error; }
   return context.run({ target: ledgerTarget }, async () => {
     const interrupted = new Promise((_, reject) => { rejectStop = reject; });
     // Attach immediately: a timeout may precede the operation's await boundary.
@@ -176,7 +176,7 @@ export async function withLoopRun(target, goalId, adapter, operation, cancel) {
       if (current.stop.requested || result?.operation?.status === 'unknown' || ['host-capability-unavailable', 'components-blocked', 'pre-dispatch-blocked', 'aborted'].includes(result?.idle) || result?.status === 'blocked') await stopAndCancel(current.stop.reason ?? result?.reason ?? 'uncertain-or-blocked-result');
       return result;
     }
-    catch (error) { await stopAndCancel(error.message); throw error; }
+    catch (error) { await stopAndCancel(errorMessage(error)); throw error; }
     finally { clearTimeout(timer); clearInterval(poll); if(polling) await polling; if(stopping) await stopping; }
   });
 }

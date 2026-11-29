@@ -78,5 +78,5 @@ export async function retireMedia(root,plan,{confirm_sha256,journal_ref}={}){
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{const [mode,root,file,confirm,journal]=process.argv.slice(2);if(!['plan','retire'].includes(mode)||!root||!file)throw Error('Usage: workkeel-media-retention.mjs plan PROJECT POLICY | retire PROJECT PLAN DIGEST JOURNAL');
  const data=JSON.parse(await fs.readFile(file,'utf8'));console.log(JSON.stringify(mode==='plan'?await planRetention(root,data):await retireMedia(root,data,{confirm_sha256:confirm,journal_ref:journal}),null,2));
- }catch(error){console.error(JSON.stringify({message:error.message}));process.exitCode=1;}
+ }catch(error){console.error(JSON.stringify({message:(error instanceof Error ? error.message : String(error))}));process.exitCode=1;}
 }

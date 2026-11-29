@@ -1,6 +1,6 @@
 // @ts-check
 import path from "node:path";
-import { atomicCreate, formatJson, pathExists, readJson, sha256 } from "./files.mjs";
+import { atomicCreate, formatJson, pathExists, readJson, sha256, errorCode } from "./files.mjs";
 
 export const EVIDENCE_PROFILES_SCHEMA = "workkeel.evidence-profiles/v1";
 export const EVIDENCE_PROFILES_RELATIVE_PATH = ".ai-org/project/evidence-profiles.json";
@@ -142,7 +142,7 @@ export async function ensureEvidenceProfiles(target) {
     await atomicCreate(policyPath, content);
     return { path: policyPath, created: true, afterHash: sha256(content) };
   } catch (error) {
-    if (error.code !== "EEXIST") throw error;
+    if (errorCode(error) !== "EEXIST") throw error;
     return { path: policyPath, created: false, afterHash: null };
   }
 }

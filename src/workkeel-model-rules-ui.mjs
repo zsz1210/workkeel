@@ -94,7 +94,7 @@ export function createModelRulesUI(host) {
   function ruleRow(activity) {
     const [key,en,zh,descEN,descZH,glyph] = activity;
     let effective, error;
-    try { effective = resolvePolicySettings(doc(), {activity:key,...(taskScope ? {task:taskScope} : {})}); } catch(e) { error=e.message; }
+    try { effective = resolvePolicySettings(doc(), {activity:key,...(taskScope ? {task:taskScope} : {})}); } catch(e) { error=(e instanceof Error?e.message:String(e)); }
     const setting = effective?.requested || {};
     const model = doc().models.find(m => m.id === setting.model?.value);
     return '<article class="mr-activity"><div class="mr-row"><div class="mr-activity-name"><span class="mr-symbol" aria-hidden="true">'+glyph+'</span><div><h3>'+t(en,zh)+'</h3></div></div><div class="mr-model"><strong>'+esc(error ? t('Needs attention','需要處理') : model?.model || valueLabel(setting.model))+'</strong><span>'+t(setting.model?.mode === 'fixed' ? 'Uses the specified model' : 'Select from qualified models',setting.model?.mode === 'fixed' ? '使用指定模型' : '依任務選擇合格模型')+'</span></div><div class="mr-behavior"><span>'+esc(valueLabel(setting.reasoning))+'</span><i>·</i><span>'+esc(valueLabel(setting.service))+'</span></div>'+button(t('Adjust','調整'),'edit:'+key,'aria-label="'+t('Adjust '+en,'調整'+zh)+'" '+(editable()?'':'disabled'))+'</div>'+(error?'<p class="mr-error">'+esc(error)+'</p>':'')+'<details class="mr-detail"><summary>'+t('Sources & execution report','來源與執行回報')+'</summary><p>'+t(descEN,descZH)+'</p><div class="mr-detail-grid"><section><h3>'+t('Rule sources','設定來源')+'</h3><dl>'+dimensions.map(([dim,en,zh])=>'<div><dt>'+t(en,zh)+'</dt><dd>'+esc(valueLabel(setting[dim]))+'<small>'+esc(effective?.sources[dim] || t('Unresolved','尚未解析'))+'</small></dd></div>').join('')+'</dl></section><section><h3>'+t('Latest recorded execution','最近執行回報')+'</h3>'+report(key)+'</section></div></details></article>';
@@ -150,7 +150,7 @@ export function createModelRulesUI(host) {
       el('rule-live-preview').innerHTML='<strong>'+t('With this change','變更後')+'</strong><p>'+dimensions.map(([key,en,zh])=>esc(t(en,zh))+': '+esc(valueLabel(resolved[key]))).join(' · ')+'</p>';
       if(!editor.unconfirmed)el('rule-editor-error').textContent='';(/** @type {HTMLButtonElement} */ (el('save-rule'))).disabled=saving||editor.unconfirmed||!editable();
       (/** @type {HTMLButtonElement} */ (el('preview-policy-v2'))).disabled=saving||editor.unconfirmed||!may('policy.preview')||!doc();
-    }catch(error){el('rule-editor-error').textContent=error.message;(/** @type {HTMLButtonElement} */ (el('save-rule'))).disabled=true;(/** @type {HTMLButtonElement} */ (el('preview-policy-v2'))).disabled=true;}
+    }catch(error){el('rule-editor-error').textContent=(error instanceof Error?error.message:String(error));(/** @type {HTMLButtonElement} */ (el('save-rule'))).disabled=true;(/** @type {HTMLButtonElement} */ (el('preview-policy-v2'))).disabled=true;}
   }
   function chooseTask() {
     picker=documentNode('<dialog class="project-dialog" aria-labelledby="rule-task-title"><div class="picker-head"><h2 id="rule-task-title">'+t('Task exceptions','任務例外')+'</h2><button data-rule-action="close-picker" aria-label="'+t('Close','關閉')+'">×</button></div><input type="search" id="rule-task-search" placeholder="'+t('Search title or task ID','搜尋任務名稱或識別')+'" aria-label="'+t('Search tasks','搜尋任務')+'"><div id="rule-task-results"></div><div id="rule-task-pages"></div></dialog>');
@@ -167,7 +167,7 @@ export function createModelRulesUI(host) {
       if(editor!==active)return;
       if(result?.status==='confirmed'){const legacy=!doc();dismiss();await reload();notice(t(legacy?'Host confirmed the request.':'Draft saved. Review its exact version before approval.',legacy?'主機已確認要求。':'已儲存草稿。請在核准前檢查精確版本。'));}
       else {editor.unconfirmed=true;el('rule-editor-error').textContent=t('The save was not confirmed. Close the editor and refresh to inspect the recorded request before retrying.','未確認儲存結果。請先關閉編輯器並重新整理，核對已記錄要求後再重試。');}
-    }catch(error){if(editor===active)el('rule-editor-error').textContent=error.message;}finally{saving=false;if(editor===active)(/** @type {HTMLButtonElement} */ (el('save-rule'))).disabled=true;}
+    }catch(error){if(editor===active)el('rule-editor-error').textContent=(error instanceof Error?error.message:String(error));}finally{saving=false;if(editor===active)(/** @type {HTMLButtonElement} */ (el('save-rule'))).disabled=true;}
   });
   document.addEventListener('click',async event=>{
     const target=/** @type {HTMLButtonElement|null} */ (/** @type {Element} */ (event.target).closest('[data-rule-action]'));if(!target)return;const action=target.dataset.ruleAction;
@@ -180,7 +180,7 @@ export function createModelRulesUI(host) {
     if(action==='close-picker')picker?.close();
     if(action.startsWith('task:')){taskScope=action.slice(5);const url=new URL(location.href);url.searchParams.set('policy_task',taskScope);history.replaceState(null,'',url);picker?.close();host.render();}
     if(action==='project-scope'){taskScope='';const url=new URL(location.href);url.searchParams.delete('policy_task');history.replaceState(null,'',url);host.render();}
-    if(action==='preview'&&editor&&!saving){const active=editor;try{const payload=capture();saving=true;validate();const result=await send('policy','policy.preview',payload,active.version);if(editor===active&&result?.status==='confirmed')el('rule-selection-preview').innerHTML=preview(result.result);else if(editor===active)el('rule-editor-error').textContent=t('Preview could not be confirmed.','無法確認預覽結果。');}catch(error){if(editor===active)el('rule-editor-error').textContent=error.message;}finally{saving=false;if(editor===active)validate();}}
+    if(action==='preview'&&editor&&!saving){const active=editor;try{const payload=capture();saving=true;validate();const result=await send('policy','policy.preview',payload,active.version);if(editor===active&&result?.status==='confirmed')el('rule-selection-preview').innerHTML=preview(result.result);else if(editor===active)el('rule-editor-error').textContent=t('Preview could not be confirmed.','無法確認預覽結果。');}catch(error){if(editor===active)el('rule-editor-error').textContent=(error instanceof Error?error.message:String(error));}finally{saving=false;if(editor===active)validate();}}
     if(action==='approve'&&may('policy.approve')){const latest=current.data.entries?.at(-1),project=current.project.id;if(!latest||latest.approval)return;target.disabled=true;const result=await send('policy','policy.approve',{policy_id:latest.policy.id,policy_version:latest.policy.version,policy_sha256:latest.sha256},current.data.version);if(current?.project.id!==project)return;if(result?.status==='confirmed'){await reload();notice(t('Exact draft approved. Existing task snapshots remain unchanged.','已核准精確草稿。既有任務快照維持原版本。'));}}
   });
   return {render,leave,validate,isOpen:()=>!!editor};

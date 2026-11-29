@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { durableAtomicCreate, durableAtomicWrite } from "../src/files.mjs";
+import { durableAtomicCreate, durableAtomicWrite, errorCode } from "../src/files.mjs";
 
 const helperUrl = new URL("../src/files.mjs", import.meta.url).href;
 const PARTICIPANTS = 6;
@@ -264,8 +264,8 @@ async function unsupportedLongBasename(directory, basename) {
     await fs.rm(probe);
     return null;
   } catch (error) {
-    if (error.code === "ENAMETOOLONG") {
-      return `filesystem rejected a ${Buffer.byteLength(basename)}-byte basename (${error.code}); property unverified here`;
+    if (errorCode(error) === "ENAMETOOLONG") {
+      return `filesystem rejected a ${Buffer.byteLength(basename)}-byte basename (${errorCode(error)}); property unverified here`;
     }
     throw error;
   }

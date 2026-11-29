@@ -10,7 +10,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { walkFiles } from "../src/files.mjs";
+import { walkFiles, errorMessage } from "../src/files.mjs";
 import { parseCommandLine } from "../src/workkeel-cli-flags.mjs";
 import { RISK_TIERS } from "../src/workkeel-risk.mjs";
 import { validateTaskContract } from "../src/task-contract.mjs";
@@ -270,7 +270,7 @@ function contractProblems(parsed) {
   if (parsed.options["--approval"] !== undefined) draft.authorization = { approved_by: actor.principal_id, approval_ref: value("approval", "docs/approval.md"),
     operations: ["read", "write"], expires_at: null };
   try { return validateTaskContract(completeTaskContract(draft, defaultPolicy(), actor)).errors.map(error => `task contract: ${error}`); }
-  catch (error) { return [`task contract: ${error.message}`]; }
+  catch (error) { return [`task contract: ${errorMessage(error)}`]; }
 }
 
 /** Problems with one example's arguments; an empty list means the CLI would accept its form and values. */
@@ -279,7 +279,7 @@ export function validateCommand(args, forms = COMMAND_FORMS) {
   if (["version", "--version"].includes(args[0])) return args.length > 1 ? ["version takes no argument"] : [];
   if (REMOVED_COMMANDS.includes(args[0])) return [`${args[0]} was removed in Workkeel 2.0.0`];
   let parsed;
-  try { parsed = parseCommandLine(args); } catch (error) { return [error.message]; }
+  try { parsed = parseCommandLine(args); } catch (error) { return [errorMessage(error)]; }
   const given = Object.keys(parsed.options).map(name => name.slice(2));
   const candidates = forms.filter(entry => entry.command === parsed.command);
   if (!candidates.length) return [`unknown command ${parsed.command}`];

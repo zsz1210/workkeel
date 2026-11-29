@@ -7,7 +7,7 @@ import {exactKeys, boundedInteger, executionDigest} from './workkeel-execution-p
 import {assertTaskExecutionContext, readNativeTask, validateNativeTaskSnapshot} from './workkeel-tasks.mjs';
 import {safeDirectory, existsEntry} from './workkeel-project.mjs';
 import {withProjectMutationLock} from './workkeel-lock.mjs';
-import {durableAtomicCreate, formatJson} from './files.mjs';
+import {durableAtomicCreate, formatJson, errorCode} from './files.mjs';
 import {readTaskFile, readTaskContractInput} from './task-contract.mjs';
 import {validateModelPolicyPin, validateRoutingDimensions, resolveDispatchModelRouting, assertRoutingAcknowledgement, recordRoutingBinding} from './workkeel-model-routing.mjs';
 
@@ -123,7 +123,7 @@ async function safeScope(target,ref) {
   for(const part of ref.split('/')) {
     current=path.join(current,part);
     try {if((await fs.lstat(current)).isSymbolicLink())fail('scope contains symlink');}
-    catch(error) {if(error.code==='ENOENT')return;throw error;}
+    catch(error) {if(errorCode(error)==='ENOENT')return;throw error;}
   }
 }
 

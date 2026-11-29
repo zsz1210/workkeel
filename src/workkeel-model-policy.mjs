@@ -1,7 +1,7 @@
 // @ts-check
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {durableAtomicCreate, durableAtomicWrite, formatJson, sha256} from './files.mjs';
+import {durableAtomicCreate, durableAtomicWrite, formatJson, sha256, errorCode} from './files.mjs';
 import {withProjectMutationLock} from './workkeel-lock.mjs';
 import {assertApprover, readTaskProject, safeDirectory} from './workkeel-project.mjs';
 import {assertTaskExecutionContext} from './workkeel-tasks.mjs';
@@ -231,7 +231,7 @@ export async function readModelPolicy(target, id) {
     if (digest(document.value) !== document.sha256) throw Error('Model policy store integrity failure');
     return freeze(validateStore(document.value, id));
   } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
+    if (errorCode(error) !== 'ENOENT') throw error;
     return freeze({schema_version: 'workkeel.model-policy-store/v1', id, version: 0, active_version: null, entries: []});
   }
 }
@@ -252,7 +252,7 @@ async function saveStore(target, store, first) {
   const ignoreRef = '.ai-org/model-policies/.gitignore';
   try { await durableAtomicCreate(path.join(target, ignoreRef), '*\n'); }
   catch (error) {
-    if (error.code !== 'EEXIST') throw error;
+    if (errorCode(error) !== 'EEXIST') throw error;
     if ((await readTaskFile(target, ignoreRef)).content !== '*\n') throw Error('Model policy private ignore policy changed');
   }
   const file = path.join(target, storeRef(store.id)), content = formatJson({value: store, sha256: digest(store)});

@@ -4,6 +4,35 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 
+/**
+ * Reads one property of a caught value. Non-objects (and null) have none.
+ * @param {unknown} error
+ * @param {string} key
+ * @returns {unknown}
+ */
+export function errorProperty(error, key) {
+  return (typeof error === "object" || typeof error === "function") && error !== null ? Reflect.get(error, key) : undefined;
+}
+
+/**
+ * The message of a caught value: its own message for an Error, else its string form.
+ * @param {unknown} error
+ * @returns {string}
+ */
+export function errorMessage(error) {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * The `code` of a caught value (a Node errno name, a Workkeel code, or a process exit status).
+ * @param {unknown} error
+ * @returns {string | number | undefined}
+ */
+export function errorCode(error) {
+  const code = errorProperty(error, "code");
+  return typeof code === "string" || typeof code === "number" ? code : undefined;
+}
+
 export async function pathExists(targetPath) {
   try {
     await fs.access(targetPath);
@@ -18,7 +47,7 @@ export async function readJson(targetPath) {
   try {
     return JSON.parse(content);
   } catch (error) {
-    throw new Error(`Invalid JSON in ${targetPath}: ${error.message}`);
+    throw new Error(`Invalid JSON in ${targetPath}: ${errorMessage(error)}`);
   }
 }
 
@@ -58,7 +87,7 @@ async function syncDirectory(directoryPath) {
     handle = await fs.open(directoryPath, "r");
     await handle.sync();
   } catch (error) {
-    if (!["EINVAL", "ENOTSUP", "EPERM", "EISDIR", "EBADF"].includes(error.code)) throw error;
+    if (!["EINVAL", "ENOTSUP", "EPERM", "EISDIR", "EBADF"].includes(String(errorCode(error)))) throw error;
   } finally {
     await handle?.close();
   }

@@ -1,7 +1,7 @@
 // @ts-check
 import fs from 'node:fs/promises';
 import { Ajv } from 'ajv';
-import { formatJson, sha256 } from './files.mjs';
+import { formatJson, sha256, errorMessage } from './files.mjs';
 import { readTaskFile, validateTaskContract } from './task-contract.mjs';
 import { readTaskProject, assertActor, safeDirectory, readNativeGit, requireHeadRevision } from './workkeel-project.mjs';
 import { readNativeTask, inspectTaskCandidate, evidenceStatus } from './workkeel-tasks.mjs';
@@ -88,7 +88,7 @@ export async function assessNativeTask(targetInput, id, input = {}) {
     for (const p of entries) {
       // Working files are observed like every other input, so a change during assessment is still seen.
       if (p.source === 'candidate') { if (await evidenceStatus(target, revision, p) === 'unavailable') issue(`${category}-unavailable`, p.path); continue; }
-      try { await read(p.path); } catch (error) { issue(`${category}-unavailable`, `${p.path}: ${error.message}`); }
+      try { await read(p.path); } catch (error) { issue(`${category}-unavailable`, `${p.path}: ${errorMessage(error)}`); }
     }
   };
   const checkAuthority = async task => {
@@ -96,16 +96,16 @@ export async function assessNativeTask(targetInput, id, input = {}) {
     const validation = validateTaskContract(task.contract);
     if (!validation.contract_complete) issue('authority-unresolved', `${task.id}: ${[...validation.errors, ...validation.incomplete_fields].join('; ')}`);
     try { assertActor(project.policy, task.contract.actor); }
-    catch (error) { issue('actor-unresolved', error.message); }
+    catch (error) { issue('actor-unresolved', errorMessage(error)); }
     if (!project.policy.approvers.includes(task.contract.authorization?.approved_by)) issue('approver-unresolved', task.id);
     // Approval is the Principal plus its commit: edited files are fine, missing ones are reported.
     for (const p of task.authority_pins) {
-      try { await read(p.path); } catch (error) { issue('authority-unavailable', `${p.path}: ${error.message}`); }
+      try { await read(p.path); } catch (error) { issue('authority-unavailable', `${p.path}: ${errorMessage(error)}`); }
     }
   };
   await checkAuthority(item);
   try { await safeDirectory(target, contract.environment.cwd); }
-  catch (error) { issue('working-directory-unavailable', error.message); }
+  catch (error) { issue('working-directory-unavailable', errorMessage(error)); }
   let dependencyReads = 0;
   const dependencySnapshot = async (task, ancestors = new Set()) => {
     if (ancestors.has(task.id)) throw Error('Cyclic dependency snapshot');
@@ -129,7 +129,7 @@ export async function assessNativeTask(targetInput, id, input = {}) {
   };
   let dependencies = null;
   try { dependencies = await dependencySnapshot(item); }
-  catch (error) { issue('dependency-unresolved', error.message); }
+  catch (error) { issue('dependency-unresolved', errorMessage(error)); }
   for (const stage of ['delivery', 'review', 'closeout']) if (item[stage]) await checkEvidence(item[stage].evidence, item.delivery?.revision ?? null, `${stage}-evidence`);
   // Open issues travel with the delivery; the reviewer decides below high risk.
   if (item.delivery?.unresolved?.length) issue('unresolved-at-delivery', item.delivery.unresolved.join('; '), elevatedRisk(taskRisk(item)));
@@ -146,7 +146,7 @@ export async function assessNativeTask(targetInput, id, input = {}) {
           document.task_id !== id || document.approved_by !== contract.authorization.approved_by ||
           !project.policy.approvers.includes(document.approved_by)) throw Error('Impact statement must match a current pinned task authority file and approving Principal');
       impact = { value: document.irreversible_impact, source: input.impact_ref, basis: 'approved-declaration-not-authentication' };
-    } catch (error) { issue('impact-authority-unresolved', error.message); }
+    } catch (error) { issue('impact-authority-unresolved', errorMessage(error)); }
   }
   if (impact.value === 'unknown') { missing.push('approved irreversible-impact assessment'); issue('irreversible-impact-unknown', 'Native v1 does not encode irreversible impact; do not infer it from diff size or network scope.'); }
   // Delivery escalation counts: the effective tier, not the contract's declared one.
@@ -179,14 +179,14 @@ export async function assessNativeTask(targetInput, id, input = {}) {
     }
     if (changes.length) issue('actual-changes-require-review', 'Inspect actual changed objects and requirements; extension, line count and self-test counts cannot waive independent review.', false);
     if (changes.some(c => /\.(?:md|txt|rst)$/.test(c.path))) issue('prose-semantics-unresolved', 'Prose can contain instructions, specifications or executable examples; non-normative use is not proven.', false);
-  } catch (error) { issue('candidate-unresolved', error.message); }
+  } catch (error) { issue('candidate-unresolved', errorMessage(error)); }
 
   const observedDimensions = { candidate_revision: candidate, contract_sha256: item.contract_sha256,
     policy_sha256: hash(project.policy), dependency_snapshot_sha256: dependencies === null ? null : hash(dependencies) };
   const checkDimensionFiles = async (env, failures) => {
     for (const key of fileDimensions) for (const p of env[key]) {
       try { if ((await read(p.path)).bytes_digest !== p.sha256) failures.push(`${key}-bytes-changed:${p.path}`); }
-      catch (error) { failures.push(`${key}-unavailable:${p.path}:${error.message}`); }
+      catch (error) { failures.push(`${key}-unavailable:${p.path}:${errorMessage(error)}`); }
     }
     for (const key of versionDimensions) if (env[key].some(v => /^(?:unknown|latest|\*|unresolved)$/i.test(v.version.trim()))) failures.push(`${key}-version-unknown`);
   };
@@ -209,7 +209,7 @@ export async function assessNativeTask(targetInput, id, input = {}) {
     try { assertActor(project.policy, m.provenance.actor); } catch { failures.push('source-actor-unregistered'); }
     for (const p of m.provenance.files) {
       try { if ((await read(p.path)).bytes_digest !== p.sha256) failures.push(`capture-bytes-changed:${p.path}`); }
-      catch (error) { failures.push(`capture-unavailable:${p.path}:${error.message}`); }
+      catch (error) { failures.push(`capture-unavailable:${p.path}:${errorMessage(error)}`); }
     }
     const criteria = m.coverage.map(c => c.criterion);
     if (new Set(criteria).size !== criteria.length || criteria.some(c => !contract.acceptance.criteria.includes(c))) throw Error('Coverage must name unique exact approved criteria');
@@ -224,12 +224,12 @@ export async function assessNativeTask(targetInput, id, input = {}) {
   // a durable snapshot; the actual lifecycle operation still checks afresh.
   for (const [ref, expected] of observedFiles) {
     try { if ((await readTaskFile(target, ref)).bytes_digest !== expected) issue('concurrent-input-change', ref); }
-    catch (error) { issue('concurrent-input-change', `${ref}: ${error.message}`); }
+    catch (error) { issue('concurrent-input-change', `${ref}: ${errorMessage(error)}`); }
   }
   if (await requireHeadRevision(target) !== head) issue('concurrent-head-change', 'HEAD changed during assessment.');
   if (inspection) {
     try { if (hash(await inspectTaskCandidate(target, id, inspectionInput)) !== hash(inspection)) issue('concurrent-candidate-change', 'Candidate diagnostics changed during assessment.'); }
-    catch (error) { issue('concurrent-candidate-change', error.message); }
+    catch (error) { issue('concurrent-candidate-change', errorMessage(error)); }
   }
   const blocked = reasons.some(r => r.blocking);
   if (blocked || assurance) for (const m of measurements) if (m.reuse === 'candidate-for-independent-confirmation') {

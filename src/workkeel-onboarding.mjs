@@ -3,7 +3,7 @@ import path from "node:path";
 import fs from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { durableAtomicCreate, durableAtomicWrite, formatJson, sha256 } from "./files.mjs";
+import { durableAtomicCreate, durableAtomicWrite, formatJson, sha256, errorMessage } from "./files.mjs";
 import { readTaskProject, existsEntry, requireHeadRevision, BASELINE_MESSAGE, BASELINE_COMMAND } from "./workkeel-project.mjs";
 import { readTaskFile, readTaskContractInput } from "./task-contract.mjs";
 import { withProjectMutationLock } from "./workkeel-lock.mjs";
@@ -27,7 +27,7 @@ export async function readStartGuide(target, { requestRef = null } = {}) {
     if (await fs.realpath(gitRoot) !== root) return step("git-root", "Run start at the Git repository root.", ["start", gitRoot]);
     try { await requireHeadRevision(root); }
     catch (error) {
-      if (error.message !== BASELINE_MESSAGE) throw error;
+      if (errorMessage(error) !== BASELINE_MESSAGE) throw error;
       return step("baseline", BASELINE_MESSAGE, ["git", "add", "-A"], [BASELINE_COMMAND]);
     }
     if (!await existsEntry(root, "workkeel.lock")) {
@@ -56,7 +56,7 @@ export async function readStartGuide(target, { requestRef = null } = {}) {
     return step("preview", "Inspect the generated contract and authority references; apply this fingerprint to create the task, then follow claim, delivery, review and acceptance in the quick start.", ["intake", "apply", ".", "--request", requestRef, "--fingerprint", guide.intake_preview.fingerprint]);
   } catch (error) {
     guide.valid = false;
-    guide.errors.push({ stage: guide.stage, message: error.message });
+    guide.errors.push({ stage: guide.stage, message: errorMessage(error) });
     guide.next_action = "Resolve the reported input or project error, then rerun start. Existing files have not been changed.";
     return guide;
   }

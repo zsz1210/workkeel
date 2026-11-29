@@ -4,6 +4,7 @@ import {readNativeGoal,runNativeGoalStep,assertNativeGoalAuthority} from './work
 import {readGoalAdmissions,admitGoalImprovement,readGoalAdmissionAuthority} from './workkeel-autonomy-admission.mjs';
 import {executionDigest} from './workkeel-execution-policy.mjs';
 import {readTaskFile} from './task-contract.mjs';
+import { errorMessage } from './files.mjs';
 
 const under=(p,r)=>r==='.'||p===r||p.startsWith(r+'/');
 const idle=(reason,details={})=>({idle:reason,progressed:false,model_called:false,...details});
@@ -59,7 +60,7 @@ export async function runImprovementCycle(target,{adapter,signal}={}){
     if(entries.length+state.jobs.length>=policy.max_jobs)return idle('project-job-budget');
     const bounded={...proposal,budget:{...proposal.budget,max_attempts:Math.min(proposal.budget.max_attempts,policy.max_attempts),max_runtime_ms:Math.min(proposal.budget.max_runtime_ms,policy.discovery.max_runtime_ms),max_cost_usd:policy.discovery.max_cost_usd===null?proposal.budget.max_cost_usd:proposal.budget.max_cost_usd===null?policy.discovery.max_cost_usd:Math.min(proposal.budget.max_cost_usd,policy.discovery.max_cost_usd)}};
     try{const result=await admitGoalImprovement(target,{goal_id:source.id,actor:source.manifest.roles.approver,operation_id:'auto-'+executionDigest({source:source.id,proposal:proposal.id}).slice(0,32),expected_version:(await readGoalAdmissions(target)).version,proposal_id:proposal.id},{proposal:bounded});return {...result,progressed:!result.replayed,model_called:false};}
-    catch(e){if(exhausted(e))return idle('standing-budget-or-cooldown',{reason:e.message});manual++;}
+    catch(e){if(exhausted(e))return idle('standing-budget-or-cooldown',{reason:errorMessage(e)});manual++;}
   }
   if(manual)return idle('known-findings-need-attention',{manual_proposals:manual});
   if(!policy.discovery?.enabled)return idle('discovery-disabled',{manual_proposals:manual});
@@ -78,7 +79,7 @@ export async function runImprovementCycle(target,{adapter,signal}={}){
     if(entries.length+state.jobs.length>=policy.max_jobs)return idle('project-job-budget');
     if(discoveries.at(-1)&&Date.now()-Date.parse(discoveries.at(-1).updated_at)<policy.discovery.cooldown_ms)return idle('discovery-cooldown');
     try{const result=await admitGoalImprovement(target,{goal_id:source.id,actor:source.manifest.roles.approver,operation_id:'event-'+fingerprint.slice(0,32),expected_version:(await readGoalAdmissions(target)).version},{trigger:{direction,source_refs:refs,read_paths:policy.discovery.read_paths,max_runtime_ms:policy.discovery.max_runtime_ms,max_cost_usd:policy.discovery.max_cost_usd}});return {...result,progressed:!result.replayed,model_called:false};}
-    catch(e){if(exhausted(e))return idle('standing-budget-or-cooldown',{reason:e.message});throw e;}
+    catch(e){if(exhausted(e))return idle('standing-budget-or-cooldown',{reason:errorMessage(e)});throw e;}
   }
   return idle('unchanged-approved-sources',{manual_proposals:manual,rounds_used:discoveries.length,rounds_limit:roundLimit});
 }

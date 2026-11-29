@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises';
 import {constants} from 'node:fs';
 import {bindHostUsage, collectHostUsage, reportHostUsage, reportHostActivity, closeHostUsage} from '../src/workkeel-host-usage.mjs';
+import { errorCode } from '../src/files.mjs';
 
 // Explicit target and binding only. This helper never discovers host sessions.
 const [command,target,value,...extra]=process.argv.slice(2);
@@ -29,6 +30,7 @@ try {
     }while(!stopped);
   }
 }catch(error) {
-  console.error(JSON.stringify({error:typeof error?.code==='string'&&/^host-[a-z-]+$/.test(error.code)?error.code:'host-usage-command-failed'}));
+  const code=errorCode(error);
+  console.error(JSON.stringify({error:typeof code==='string'&&/^host-[a-z-]+$/.test(code)?code:'host-usage-command-failed'}));
   process.exitCode=1;
 }

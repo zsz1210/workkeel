@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { parseArgs } from "node:util";
 import { readNativeGit, readLocalActor, readTaskProject, requireHeadRevision } from "./workkeel-project.mjs";
 import { readNativeTask, listTaskItems, mutateNativeTask, createNativeTask } from "./workkeel-tasks.mjs";
-import { durableAtomicCreate } from "./files.mjs";
+import { durableAtomicCreate, errorCode, errorMessage } from "./files.mjs";
 
 const GROUPS = ["task", "usage", "dispatch", "intake", "runtime", "instructions", "skills", "context",
   "learning", "model-policy", "skill-lifecycle", "autonomy", "retention", "goal", "policy"];
@@ -20,7 +20,7 @@ export function parseCommandLine(args) {
     ...MULTIPLE.map(name => [name, { type: "string", multiple: true }]), ...BOOLEAN.map(name => [name, { type: "boolean" }])]);
   let parsed;
   try { parsed = parseArgs({ args, options, allowPositionals: true, strict: true, tokens: true }); }
-  catch (error) { throw new Error(`Unknown, repeated or incomplete Workkeel option: ${error.message}`); }
+  catch (error) { throw new Error(`Unknown, repeated or incomplete Workkeel option: ${errorMessage(error)}`); }
   const seen = new Set();
   for (const token of parsed.tokens) if (token.kind === "option" && SINGLE.includes(token.name)) {
     if (seen.has(token.name)) throw new Error(`Unknown, repeated or incomplete Workkeel option: --${token.name} is repeated`);
@@ -69,13 +69,13 @@ async function savedRequestPath(target, ...parts) {
 }
 async function readSaved(file) {
   try { return JSON.parse(await fs.readFile(file, "utf8")); }
-  catch (error) { if (error.code === "ENOENT") return null; throw error; }
+  catch (error) { if (errorCode(error) === "ENOENT") return null; throw error; }
 }
 // Saved requests are immutable, one numbered attempt per command key. Creation is
 // exclusive: when identical commands race, the loser adopts the winner's request.
 async function attempts(dir) {
   try { return (await fs.readdir(dir)).filter(name => /^\d+\.json$/.test(name)).map(name => Number(name.slice(0, -5))).sort((a, b) => a - b); }
-  catch (error) { if (error.code === "ENOENT") return []; throw error; }
+  catch (error) { if (errorCode(error) === "ENOENT") return []; throw error; }
 }
 async function savedAttempts(dir, key) {
   const result = [];
@@ -89,7 +89,7 @@ async function savedAttempts(dir, key) {
 async function saveAttempt(dir, number, value) {
   await fs.mkdir(dir, { recursive: true });
   try { await durableAtomicCreate(path.join(dir, `${number}.json`), JSON.stringify(value)); return value; }
-  catch (error) { if (error.code !== "EEXIST") throw error; return readSaved(path.join(dir, `${number}.json`)); }
+  catch (error) { if (errorCode(error) !== "EEXIST") throw error; return readSaved(path.join(dir, `${number}.json`)); }
 }
 
 /**

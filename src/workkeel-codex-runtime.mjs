@@ -8,6 +8,7 @@ import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import { readTaskFile } from "./task-contract.mjs";
 import { validateRoleContract, assertTrustedRoleHost, runRolePreflight } from "./workkeel-role-preflight.mjs";
+import { errorCode } from "./files.mjs";
 
 // A point-in-time observation, never a replacement grant or task-store update.
 function authorizationSnapshot(contract, now = new Date()) {
@@ -45,7 +46,7 @@ export async function codexPermissionsForContract(target, contract, { productAcc
     if(ref==='.')return root;
     if(typeof ref!=='string'||path.isAbsolute(ref)||ref.includes('\\')||ref.split('/').some(part=>!part||part==='.'||part==='..'))throw Error('Codex scope requires a normalized project path');
     const parent=await safeDirectory(root,path.posix.dirname(ref)),resolved=path.join(parent,path.posix.basename(ref));
-    let stat;try{stat=await fs.lstat(resolved);}catch(error){if(error.code==='ENOENT'&&allowMissing)return resolved;throw error;}
+    let stat;try{stat=await fs.lstat(resolved);}catch(error){if(errorCode(error)==='ENOENT'&&allowMissing)return resolved;throw error;}
     if(stat.isSymbolicLink()||!stat.isDirectory()&&!stat.isFile())throw Error('Codex scope must be a regular file or directory without symlinks');
     return resolved;
   };

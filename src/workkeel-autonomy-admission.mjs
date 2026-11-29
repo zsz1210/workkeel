@@ -10,7 +10,7 @@ import {checkEvidencePin} from './workkeel-evidence-file.mjs';
 import {readNativeTask,createNativeTask,mutateNativeTask,assertTaskExecutionContext,evidenceStatus} from './workkeel-tasks.mjs';
 import {assertActor,assertApprover,readTaskProject,readNativeGit,safeDirectory} from './workkeel-project.mjs';
 import {withProjectMutationLock} from './workkeel-lock.mjs';
-import {durableAtomicCreate,durableAtomicWrite,formatJson,sha256} from './files.mjs';
+import {durableAtomicCreate,durableAtomicWrite,formatJson,sha256,errorCode,errorMessage} from './files.mjs';
 
 const ROOT='.ai-org/autonomy/admissions',STATE=ROOT+'/state.json';
 const fail=m=>{throw Error('Goal admission: '+m);};
@@ -50,16 +50,16 @@ function validateStore(s){
 }
 export async function readGoalAdmissions(target){
   try{const e=JSON.parse((await readTaskFile(target,STATE)).content);exactKeys(e,['state','sha256']);if(executionDigest(e.state)!==e.sha256)fail('journal integrity');return structuredClone(validateStore(e.state));}
-  catch(e){if(e.code==='ENOENT')return empty();throw e;}
+  catch(e){if(errorCode(e)==='ENOENT')return empty();throw e;}
 }
 async function save(target,s){
   s.version++;validateStore(s);const content=formatJson({state:s,sha256:executionDigest(s)});if(Buffer.byteLength(content)>1048576)fail('journal capacity');const directory=await safeDirectory(target,ROOT,{create:true});
-  try{if((await readTaskFile(target,ROOT+'/.gitignore')).content!=='*\n')fail('private ignore policy changed');}catch(e){if(e.code!=='ENOENT')throw e;await durableAtomicCreate(path.join(directory,'.gitignore'),'*\n');}
+  try{if((await readTaskFile(target,ROOT+'/.gitignore')).content!=='*\n')fail('private ignore policy changed');}catch(e){if(errorCode(e)!=='ENOENT')throw e;await durableAtomicCreate(path.join(directory,'.gitignore'),'*\n');}
   await durableAtomicWrite(path.join(directory,'state.json'),content);return s;
 }
 async function immutable(target,ref,content){
   relative(ref);const directory=await safeDirectory(target,path.posix.dirname(ref),{create:true});
-  try{await durableAtomicCreate(path.join(directory,path.posix.basename(ref)),content);}catch(e){if(e.code!=='EEXIST')throw e;if((await readTaskFile(target,ref,{preserveBom:true})).content!==content)fail('frozen intake artifact conflict');}
+  try{await durableAtomicCreate(path.join(directory,path.posix.basename(ref)),content);}catch(e){if(errorCode(e)!=='EEXIST')throw e;if((await readTaskFile(target,ref,{preserveBom:true})).content!==content)fail('frozen intake artifact conflict');}
 }
 /** Extra capacity is a separate pinned human authorization, never a rewritten
  * manifest or refunded reservation. Closed setup tasks retain their approval.
@@ -103,7 +103,7 @@ export async function extendGoalAdmission(target,input){
     return {version:s.version,...await readGoalAdmissionAuthority(target,goal,{journal:s}),replayed:false};
   });
 }
-function alive(owner){if(!owner)return false;if(owner.host!==os.hostname())return true;try{process.kill(owner.pid,0);return true;}catch(e){return e.code!=='ESRCH';}}
+function alive(owner){if(!owner)return false;if(owner.host!==os.hostname())return true;try{process.kill(owner.pid,0);return true;}catch(e){return errorCode(e)!=='ESRCH';}}
 
 async function source(target,request){
   const goals=await import('./workkeel-goals.mjs'),goal=await goals.readNativeGoal(target,request.goal_id);
@@ -219,19 +219,19 @@ export async function reconcileGoalAdmission(target,input,{owner=null}={}){
     const i=entry.intent,root=i.root;await immutable(target,ROOT+'/'+entry.id+'/receipt.json',i.receipt_content);
     await immutable(root,i.receipt_ref,i.receipt_content);await immutable(root,i.manifest_ref,formatJson(i.manifest));
     for(const contract of [i.control,i.product]){
-      let actual;try{actual=await readNativeTask(root,contract.id);}catch(e){if(e.code!=='ENOENT')throw e;}
+      let actual;try{actual=await readNativeTask(root,contract.id);}catch(e){if(errorCode(e)!=='ENOENT')throw e;}
       if(actual){if(actual.contract_sha256!==executionDigest(contract))fail('partial intake task conflicts with frozen intent');}
       else await createNativeTask(root,contract,{operation_id:'intake-'+entry.id+'-'+(contract.id===i.control.id?'control':'work'),expected_version:0,actor:contract.actor});
     }
     let task=await readNativeTask(root,i.control.id);
     if(task.state==='intake'&&!task.claim){const revision=(await readNativeGit(root,['rev-parse','HEAD'])).trim();await mutateNativeTask(root,task.id,'claim',{operation_id:'claim-'+entry.id,expected_version:task.version,actor:task.contract.actor,base_revision:revision});task=await readNativeTask(root,task.id);}
-    const goals=await import('./workkeel-goals.mjs');let existing;try{existing=await goals.readNativeGoal(root,i.manifest.id);}catch(e){if(e.code!=='ENOENT')throw e;}
+    const goals=await import('./workkeel-goals.mjs');let existing;try{existing=await goals.readNativeGoal(root,i.manifest.id);}catch(e){if(errorCode(e)!=='ENOENT')throw e;}
     if(existing){if(existing.manifest_sha256!==sha256(formatJson(i.manifest)))fail('derived goal registration differs');}
     else {if(task.state!=='build'||!task.claim)fail('derived control claim unavailable');await goals.createNativeGoal(root,{task_id:task.id,actor:task.claim.actor,claim_id:task.claim.id,contract_sha256:task.contract_sha256,operation_id:'register-'+entry.id,expected_version:0,manifest_ref:i.manifest_ref});}
     await withProjectMutationLock(target,async()=>{const s=await readGoalAdmissions(target),e=s.entries.find(e=>e.id===entry.id);if(e.owner?.token!==entry.owner.token)fail('admission ownership changed');e.status='created';e.owner=null;e.error=null;e.updated_at=current();await save(target,s);entry=structuredClone(e);});
     return {admission:entry,goal_id:i.manifest.id,goal_root:root,task_ids:[i.control.id,i.product.id],model_calls:0};
   }catch(error){
-    await withProjectMutationLock(target,async()=>{const s=await readGoalAdmissions(target),e=s.entries.find(e=>e.id===entry.id);if(e.owner?.token!==entry.owner.token)fail('admission ownership changed');e.status='recovery-required';e.owner=null;e.error=String(error.message).slice(0,2000);e.updated_at=current();await save(target,s);});throw error;
+    await withProjectMutationLock(target,async()=>{const s=await readGoalAdmissions(target),e=s.entries.find(e=>e.id===entry.id);if(e.owner?.token!==entry.owner.token)fail('admission ownership changed');e.status='recovery-required';e.owner=null;e.error=String(errorMessage(error)).slice(0,2000);e.updated_at=current();await save(target,s);});throw error;
   }
 }
 

@@ -60,6 +60,7 @@ async function fixture(t,{count=1,maxReworks=2,purpose='execution',release=false
 
 import {createCodexGoalAdapter} from '../src/workkeel-goal-runtime.mjs';
 import {createCodexProcessHost} from '../src/workkeel-codex-runtime.mjs';
+import { errorMessage } from '../src/files.mjs';
 // Actual child-process JSON-RPC; agents/model/permissions are offline fixtures.
 /**
  * The offline host deliberately implements only the process-host surface the adapter calls.
@@ -213,7 +214,7 @@ test('original policy authorizes separate review selection, while its data allow
 
 test('stock macOS sandbox runs actual bounded Git checkpoints and readonly Node checks', {skip:process.platform!=='darwin'},async t=>{
   const f=await fixture(t),adapter=await createCodexGoalAdapter({hostFactory:async()=>protocolHost()});let accepted;
-  try{accepted=await finish(f,adapter);}catch(e){const view=await readNativeGoal(f.target,f.manifest.id),last=view.operations.filter(o=>o.input.phase==='verification'&&o.result?.report_pin).at(-1);if(last)throw Error(e.message+' actual check log: '+(await readTaskFile(f.target,last.result.report_pin.path)).content);throw e;}
+  try{accepted=await finish(f,adapter);}catch(e){const view=await readNativeGoal(f.target,f.manifest.id),last=view.operations.filter(o=>o.input.phase==='verification'&&o.result?.report_pin).at(-1);if(last)throw Error(errorMessage(e)+' actual check log: '+(await readTaskFile(f.target,last.result.report_pin.path)).content);throw e;}
   assert.equal(accepted.accepted,true);assert.ok(accepted.operations.filter(o=>o.input.phase==='verification').every(o=>o.result.model_called===false));
 });
 

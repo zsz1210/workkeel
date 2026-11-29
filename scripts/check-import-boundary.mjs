@@ -12,6 +12,7 @@ import { parse } from "acorn";
 import validatePackageName from "validate-npm-package-name";
 import { PACKAGE_NAME } from "../src/workkeel-version.mjs";
 import { optionalFiles } from "./test-groups.mjs";
+import { errorMessage } from "../src/files.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -94,7 +95,7 @@ export function checkImportBoundary(target = root, entries = nativeEntries(targe
     try {
       imports = readImports(fs.readFileSync(path.join(target, file), "utf8"));
     } catch (error) {
-      errors.push(`${file}: cannot be parsed as a module (${error.message})`);
+      errors.push(`${file}: cannot be parsed as a module (${errorMessage(error)})`);
       continue;
     }
     for (const item of imports) {
@@ -223,7 +224,7 @@ export function checkOptionalBoundary(target = root, { allowlist = OPTIONAL_IMPO
     if (optional.has(file)) continue;
     let imports;
     try { imports = readImports(fs.readFileSync(path.join(target, file), "utf8")); }
-    catch (error) { errors.push(`${file}: cannot be parsed as a module (${error.message})`); continue; }
+    catch (error) { errors.push(`${file}: cannot be parsed as a module (${errorMessage(error)})`); continue; }
     for (const item of imports) {
       if (item.specifier === null) { errors.push(`${file}: computed import() in core code cannot be checked against optional modules`); continue; }
       if (!item.specifier.startsWith(".")) continue;

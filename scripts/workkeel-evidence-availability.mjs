@@ -4,6 +4,7 @@ import {constants} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
 import {safeDirectory} from '../src/workkeel-project.mjs';
+import { errorCode } from '../src/files.mjs';
 
 const fail=message=>{throw new Error('Evidence availability: '+message);};
 const digest=b=>createHash('sha256').update(b).digest('hex');
@@ -32,7 +33,7 @@ async function presence(root,p){
   try{
     const s=await fs.lstat(await location(root,p));
     return s.isFile()&&!s.isSymbolicLink()?{state:'present',bytes:s.size}:{state:'unsafe'};
-  }catch(e){return {state:e.code==='ENOENT'?'missing':'unavailable'};}
+  }catch(e){return {state:errorCode(e)==='ENOENT'?'missing':'unavailable'};}
 }
 
 // Opt-in adapter for Slime's existing append-only cleanup receipts. A receipt

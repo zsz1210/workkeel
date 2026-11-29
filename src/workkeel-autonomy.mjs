@@ -5,7 +5,7 @@ import {assertTaskExecutionContext,readNativeTask} from './workkeel-tasks.mjs';
 import {assertActor,assertApprover,readTaskProject,safeDirectory} from './workkeel-project.mjs';
 import {readTaskFile} from './task-contract.mjs';
 import {withProjectMutationLock} from './workkeel-lock.mjs';
-import {durableAtomicWrite,durableAtomicCreate,formatJson} from './files.mjs';
+import {durableAtomicWrite,durableAtomicCreate,formatJson,errorCode,errorMessage} from './files.mjs';
 
 const ROOT='.ai-org/autonomy',REF=ROOT+'/state.json';
 const common=['task_id','actor','claim_id','contract_sha256','operation_id','expected_version'];
@@ -66,11 +66,11 @@ export async function readAutonomy(target){
   // that specific observation, never malformed data or a failed integrity check.
   for(let attempt=0;attempt<3;attempt++){
     try{const envelope=JSON.parse((await readTaskFile(target,REF)).content);exactKeys(envelope,['state','sha256']);if(digest(envelope.state)!==envelope.sha256)throw Error('Autonomy state integrity');return structuredClone(validate(envelope.state));}
-    catch(e){if(e.code==='ENOENT')return empty();if(e.message==='Contract input changed while reading'&&attempt<2)continue;throw e;}
+    catch(e){if(errorCode(e)==='ENOENT')return empty();if(errorMessage(e)==='Contract input changed while reading'&&attempt<2)continue;throw e;}
   }
 }
 async function save(target,s){validate(s);const dir=await safeDirectory(target,ROOT,{create:true});
-  try{if((await readTaskFile(target,ROOT+'/.gitignore')).content!=='*\n')throw Error('Autonomy ignore policy changed');}catch(e){if(e.code!=='ENOENT')throw e;await durableAtomicCreate(path.join(dir,'.gitignore'),'*'+'\n');}
+  try{if((await readTaskFile(target,ROOT+'/.gitignore')).content!=='*\n')throw Error('Autonomy ignore policy changed');}catch(e){if(errorCode(e)!=='ENOENT')throw e;await durableAtomicCreate(path.join(dir,'.gitignore'),'*'+'\n');}
   s.version++;const content=formatJson({state:s,sha256:digest(s)});if(Buffer.byteLength(content)>1024*1024)throw Error('Autonomy state exceeds 1 MiB');await durableAtomicWrite(path.join(dir,'state.json'),content);return structuredClone(s);
 }
 async function authorize(target,r){const t=await assertTaskExecutionContext(target,r.task_id,r);if(!t.contract.authorization.operations.includes('write')||!t.contract.environment.write_paths.some(p=>under(ROOT,p)))throw Error('Autonomy outside write authority');return t;}
@@ -146,7 +146,7 @@ export async function serveAutonomy(target,{goalAdapter,signal,onError=()=>{},de
     let progressed=false;try{const result=await runAutonomyStep(target,{goalAdapter,signal});progressed=result.progressed===true;await onStep(result);}catch(e){onError(e);}finally{working=false;try{await schedule(progressed);}catch(e){onError(e);}if(pending){pending=false;trigger();}}};
   const changed=async()=>{try{const next=signature(await readAutonomy(target));if(next!==last){last=next;trigger();}}catch(e){onError(e);}};
   const watchers=[],watch=watchFactory??(await import('node:fs')).watch;
-  for(const ref of [ROOT,'.ai-org/work-items'])try{watchers.push(watch(path.join(target,ref),ref===ROOT?()=>void changed():trigger));}catch(e){if(e.code!=='ENOENT')throw e;}
+  for(const ref of [ROOT,'.ai-org/work-items'])try{watchers.push(watch(path.join(target,ref),ref===ROOT?()=>void changed():trigger));}catch(e){if(errorCode(e)!=='ENOENT')throw e;}
   const interval=setInterval(trigger,reconcile_ms);
   const close=()=>{if(closed)return;closed=true;if(timer)clearTimeout(timer);if(retryTimer)clearTimeout(retryTimer);clearInterval(interval);watchers.forEach(w=>w.close());signal?.removeEventListener('abort',close);};
   signal?.addEventListener('abort',close,{once:true});if(signal?.aborted)close();else trigger();return {close,trigger,observe:()=>({state:closed?'stopped':working?'checking':'listening',started_at:working?startedAt:null,reconcile_ms})};

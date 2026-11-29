@@ -6,7 +6,7 @@ import {assertTaskExecutionContext} from './workkeel-tasks.mjs';
 import {assertApprover, readTaskProject, safeDirectory} from './workkeel-project.mjs';
 import {readTaskFile} from './task-contract.mjs';
 import {withProjectMutationLock} from './workkeel-lock.mjs';
-import {durableAtomicCreate, formatJson, sha256} from './files.mjs';
+import {durableAtomicCreate, formatJson, sha256, errorCode} from './files.mjs';
 import {listNativeLearning} from './workkeel-learning.mjs';
 import {readLearningReceipts,replayLearningReceipt,appendLearningReceipt,learningEvidenceProblems} from './workkeel-learning-receipts.mjs';
 
@@ -209,7 +209,7 @@ async function activationFiles(target,item,env) {
   if(!env.write_paths.some(root=>under(destination,root)))fail('activation outside approved write scope');
   const expected=new Set([...item.candidate.request.files.map(f=>`${destination}/${f.slice(item.candidate.request.skill_dir.length+1)}`),`${destination}/manifest.json`]);
   async function inventory(relative) {
-    let dir;try {dir=await safeDirectory(target,relative);}catch(e){if(e.code==='ENOENT')return;throw e;}
+    let dir;try {dir=await safeDirectory(target,relative);}catch(e){if(errorCode(e)==='ENOENT')return;throw e;}
     const names=await fs.readdir(dir);if(names.length>64)fail('activation inventory exceeds bound');
     for(const name of names) {
       const ref=`${relative}/${name}`,stat=await fs.lstat(path.join(dir,name));
@@ -227,14 +227,14 @@ async function activationFiles(target,item,env) {
     // safeDirectory and readTaskFile enforce normalized paths and no symlinks.
     const dir=await safeDirectory(target,path.posix.dirname(ref),{create:true});
     try {await durableAtomicCreate(path.join(dir,path.posix.basename(ref)),source.content);}
-    catch(e) {if(e.code!=='EEXIST' || (await readTaskFile(target,ref)).bytes_digest!==source.bytes_digest)throw e;}
+    catch(e) {if(errorCode(e)!=='EEXIST' || (await readTaskFile(target,ref)).bytes_digest!==source.bytes_digest)throw e;}
     files.push({path:ref,sha256:source.bytes_digest});
   }
   const manifest={schema_version:'workkeel.local-skill-manifest/v1',project_scope:'project-only',skill_id:item.skill_id,version:item.version,candidate_sha256:item.candidate.event_sha256,entrypoint:`${destination}/SKILL.md`,files,host_discovery:'not-performed'};
   const manifestPath=`${destination}/manifest.json`, content=formatJson(manifest);
   const dir=await safeDirectory(target,destination,{create:true});
   try {await durableAtomicCreate(path.join(dir,'manifest.json'),content);}
-  catch(e) {if(e.code!=='EEXIST' || (await readTaskFile(target,manifestPath)).bytes_digest!==sha256(content))throw e;}
+  catch(e) {if(errorCode(e)!=='EEXIST' || (await readTaskFile(target,manifestPath)).bytes_digest!==sha256(content))throw e;}
   return {path:manifestPath,sha256:sha256(content)};
 }
 

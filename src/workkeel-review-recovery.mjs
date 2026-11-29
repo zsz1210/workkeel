@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
-import { DURABLE_TEMPORARY_NAME, durableAtomicCreate, formatJson } from "./files.mjs";
+import { DURABLE_TEMPORARY_NAME, durableAtomicCreate, formatJson, errorMessage } from "./files.mjs";
 import { withProjectMutationLock } from "./workkeel-lock.mjs";
 import { readTaskFile } from "./task-contract.mjs";
 import { safeDirectory, existsEntry, readTaskProject, assertApprover } from "./workkeel-project.mjs";
@@ -546,7 +546,7 @@ export async function recoverInterruptedReview(targetInput, input, { host } = {}
     try {
       await assertReviewRecoveryContext(target, item.id, { approver: request.actor, reviewer: request.reviewer,
         revision: request.revision, expected_version: item.version });
-    } catch (error) { blocked = { error: "authority-changed-before-launch", message: `task authority, candidate or evidence changed before launch (${error.message})` }; }
+    } catch (error) { blocked = { error: "authority-changed-before-launch", message: `task authority, candidate or evidence changed before launch (${errorMessage(error)})` }; }
     if (!blocked && !unexpired(item.contract.authorization.expires_at)) blocked = { error: "authorization-expired-before-launch", message: "task authorization expired before launch" };
     if (blocked) {
       await writeResult(target, item, created, { status: "not-launched", error: blocked.error,

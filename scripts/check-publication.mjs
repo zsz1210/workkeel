@@ -153,5 +153,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
   const mode=({'--working':'working','--staged':'staged','--history':'history'})[option];
   if(!mode||mode!=='history'&&args.length)throw Error('Usage: check-publication.mjs [--working|--staged|--history [full-commit-id...]]');
   const report=checkPublication(root,{mode,revisions:args});console.log(JSON.stringify(report,null,2));if(!report.passed)process.exitCode=1;
- }catch(error){console.error('Publication check failed: '+error.message);process.exitCode=1;}
+ }catch(error){console.error('Publication check failed: '+(error instanceof Error ? error.message : String(error)));process.exitCode=1;}
 }

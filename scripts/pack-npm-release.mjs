@@ -56,7 +56,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     }
     console.log(JSON.stringify(await packRelease({ outputDirectory: args[1] }), null, 2));
   } catch (error) {
-    console.error(`Release packing failed: ${error.message}`);
+    console.error(`Release packing failed: ${(error instanceof Error ? error.message : String(error))}`);
     process.exitCode = 1;
   }
 }

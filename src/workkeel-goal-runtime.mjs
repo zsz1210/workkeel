@@ -18,7 +18,7 @@ import {readTaskProject,assertActor,safeDirectory,readNativeGit} from './workkee
 import {readNativeTask,assertTaskExecutionContext} from './workkeel-tasks.mjs';
 import {readTaskFile} from './task-contract.mjs';
 import {checkEvidencePin} from './workkeel-evidence-file.mjs';
-import {durableAtomicCreate,durableAtomicWrite,formatJson} from './files.mjs';
+import {durableAtomicCreate,durableAtomicWrite,formatJson,errorCode,errorMessage,errorProperty} from './files.mjs';
 import {assertScreenshotPNG,withOwnedBrowser} from './workkeel-browser-check.mjs';
 import {reviewRule,taskRisk} from './workkeel-risk.mjs';
 
@@ -37,11 +37,11 @@ function reportRef(ctx,kind){return '.ai-org/artifacts/'+ctx.component.task_id+'
 async function report(ctx,kind,value){
   const ref=reportRef(ctx,kind),content=formatJson(value);if(Buffer.byteLength(content)>131072)fail('bounded report exceeded');
   const dir=await safeDirectory(ctx.component.root,path.posix.dirname(ref),{create:true});
-  try{await durableAtomicCreate(path.join(dir,path.posix.basename(ref)),content);}catch(e){if(e.code!=='EEXIST'||(await readTaskFile(ctx.component.root,ref)).content!==content)throw e;}
+  try{await durableAtomicCreate(path.join(dir,path.posix.basename(ref)),content);}catch(e){if(errorCode(e)!=='EEXIST'||(await readTaskFile(ctx.component.root,ref)).content!==content)throw e;}
   return {path:ref,sha256:(await readTaskFile(ctx.component.root,ref)).bytes_digest};
 }
 async function artifactRefs(ctx){
-  const root='.ai-org/artifacts/'+ctx.component.task_id;let dir;try{dir=await safeDirectory(ctx.component.root,root);}catch(e){if(e.code==='ENOENT')return [];throw e;}
+  const root='.ai-org/artifacts/'+ctx.component.task_id;let dir;try{dir=await safeDirectory(ctx.component.root,root);}catch(e){if(errorCode(e)==='ENOENT')return [];throw e;}
   const names=(await fs.readdir(dir)).filter(n=>/^goal-[A-Za-z0-9._-]+\.json$/.test(n)).sort();if(names.length>256)fail('artifact inventory exceeded');return names.map(name=>root+'/'+name);
 }
 async function visualEvidence(ctx){
@@ -125,7 +125,7 @@ async function stockCommand(ctx,{command,args,git_write=false,check_id='check'})
     // dyld checks the installed Homebrew opt alias before following the Cellar
     // symlink. Grant that exact verified library-directory alias as well.
     const match=/^(.*)\/Cellar\/([^/]+)\/[^/]+\/(.+)$/.exec(resolved);
-    if(match){const aliasRoot=match[1]+'/opt/'+match[2],alias=aliasRoot+'/'+match[3];try{if(await fs.realpath(alias)===resolved)readRoots.push(aliasRoot);}catch(e){if(e.code!=='ENOENT')throw e;}}
+    if(match){const aliasRoot=match[1]+'/opt/'+match[2],alias=aliasRoot+'/'+match[3];try{if(await fs.realpath(alias)===resolved)readRoots.push(aliasRoot);}catch(e){if(errorCode(e)!=='ENOENT')throw e;}}
   }
   for(const component of components){
     const task=component.id===ctx.component.id?ctx.task:await readNativeTask(component.root,component.task_id),contract=structuredClone(task.contract);
@@ -156,7 +156,7 @@ async function stockCommand(ctx,{command,args,git_write=false,check_id='check'})
     const visual_evidence=[];let bytes=0;
     for(const name of names){if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\.png$/.test(name))fail('browser evidence must be named PNG screenshots');const file=path.join(output,name),handle=await fs.open(file,constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);let data;try{const stat=await handle.stat();if(!stat.isFile()||stat.size>1048576||(bytes+=stat.size)>8388608)fail('bounded regular browser evidence required');data=Buffer.alloc(stat.size);let offset=0;while(offset<data.length){const r=await handle.read(data,offset,data.length-offset,null);if(!r.bytesRead)fail('incomplete browser evidence');offset+=r.bytesRead;}}finally{await handle.close();}const dimensions=assertScreenshotPNG(data);const dir=await safeDirectory(ctx.component.root,'.ai-org/artifacts/'+ctx.component.task_id,{create:true}),ref='goal-browser-'+ctx.operation_id+'-'+check_id+'-'+name;await durableAtomicCreate(path.join(dir,ref),data);visual_evidence.push({path:'.ai-org/artifacts/'+ctx.component.task_id+'/'+ref,sha256:createHash('sha256').update(data).digest('hex'),...dimensions});}
     return {...result,visual_evidence};
-    }catch(error){return {...result,exit_code:result.exit_code||1,stderr:result.stderr+'\nInvalid browser evidence: '+error.message,visual_evidence:[]};}
+    }catch(error){return {...result,exit_code:result.exit_code||1,stderr:result.stderr+'\nInvalid browser evidence: '+errorMessage(error),visual_evidence:[]};}
   }
   return result;
   }finally{if(browser)await fs.rm(scratch,{recursive:true,force:true});}
@@ -171,7 +171,7 @@ async function productChanges(ctx){
   const pins=[];
   for(const ref of files){
     if(!task.contract.environment.write_paths.some(root=>within(ref,root)))fail('candidate path exceeds component approval: '+ref);
-    try{const file=await readTaskFile(root,ref,{preserveBom:true});pins.push({path:ref,sha256:file.bytes_digest});}catch(e){if(e.code!=='ENOENT')throw e;pins.push({path:ref,sha256:null});}
+    try{const file=await readTaskFile(root,ref,{preserveBom:true});pins.push({path:ref,sha256:file.bytes_digest});}catch(e){if(errorCode(e)!=='ENOENT')throw e;pins.push({path:ref,sha256:null});}
   }
   return pins;
 }
@@ -180,7 +180,7 @@ async function commit(ctx,runCommand,snapshot){
   const previous=await runCommand(ctx,{command:'git',args:[...gitConfig,'log','-1','--format=%B']});
   if(previous.exit_code!==0)fail('cannot inspect checkpoint identity: '+previous.stderr.slice(0,600));
   if(previous.stdout.trim()===message){
-    for(const pin of snapshot){try{const file=await readTaskFile(ctx.component.root,pin.path,{preserveBom:true});if(file.bytes_digest!==pin.sha256)fail('checkpoint source changed');}catch(e){if(e.code!=='ENOENT'||pin.sha256!==null)throw e;}}
+    for(const pin of snapshot){try{const file=await readTaskFile(ctx.component.root,pin.path,{preserveBom:true});if(file.bytes_digest!==pin.sha256)fail('checkpoint source changed');}catch(e){if(errorCode(e)!=='ENOENT'||pin.sha256!==null)throw e;}}
     return (await readNativeGit(ctx.component.root,['rev-parse','HEAD'])).trim();
   }
   const current=await productChanges(ctx);if(executionDigest(current)!==executionDigest(snapshot))fail('implementation source changed before checkpoint');
@@ -324,7 +324,7 @@ export async function createCodexGoalAdapter({hostFactory=createLocalCodexSubscr
       }else{
         effectsMayExist=true;if(old.final)return old.final;if(old.runtime_result)return await finalize(ctx,old);return {status:'unknown',reason:'Existing runtime intent requires exact host reconciliation'};
       }
-    }catch(error){if(error.code!=='ENOENT')throw error;}
+    }catch(error){if(errorCode(error)!=='ENOENT')throw error;}
     await persist();
     const decorated={...host,connect:options=>{
       const rpc=host.connect({...options,onNotification:message=>{
@@ -369,7 +369,7 @@ export async function createCodexGoalAdapter({hostFactory=createLocalCodexSubscr
       const final=await finalize(ctx,slot);slot.final=final;slot.status='completed';await persist();return final;
     }finally{try{await writes;}finally{runtimes.delete(ctx.operation_id);}}
     }catch(error){
-      const reason=error.message.slice(0,1000),safe=!effectsMayExist&&!error.runtimeUnsettled&&!error.retentionBlocked;
+      const reason=errorMessage(error).slice(0,1000),safe=!effectsMayExist&&!errorProperty(error,'runtimeUnsettled')&&!errorProperty(error,'retentionBlocked');
       if(safe&&slot){
         slot.status='not-started';slot.model_requested=false;
         slot.pre_model_stops.push({reason,thread_id:slot.thread_id,at:new Date().toISOString(),quiescence:'no-model-request-and-owned-runtime-settled'});
@@ -379,7 +379,7 @@ export async function createCodexGoalAdapter({hostFactory=createLocalCodexSubscr
     }
   }
   async function reconcile(ctx){
-    let slot;try{slot=await readSlot(ctx);}catch(e){if(e.code==='ENOENT')return {status:'unknown',reason:'No runtime slot; no automatic inference replay'};throw e;}
+    let slot;try{slot=await readSlot(ctx);}catch(e){if(errorCode(e)==='ENOENT')return {status:'unknown',reason:'No runtime slot; no automatic inference replay'};throw e;}
     if(slot.input_sha256!==executionDigest(ctx.input))fail('reconciliation input differs');
     if(slot.final&&(slot.final.status!=='attention'||!authoredFailure(ctx,slot.runtime_result)))return slot.final;
     if(slot.runtime_result){await capabilities(ctx);const final=await finalize(ctx,slot);slot.final=final;slot.status='completed';await writeSlot(ctx,slot);return final;}

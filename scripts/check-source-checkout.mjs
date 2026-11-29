@@ -61,7 +61,7 @@ if (directInvocation) {
     console.log(JSON.stringify(report, null, 2));
     if (!report.passed) process.exitCode = 1;
   } catch (error) {
-    console.error('Source checkout check failed: ' + error.message);
+    console.error('Source checkout check failed: ' + (error instanceof Error ? error.message : String(error)));
     process.exitCode = 1;
   }
 }

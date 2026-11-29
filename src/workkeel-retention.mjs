@@ -4,7 +4,7 @@ import {constants} from 'node:fs';
 import path from 'node:path';
 import {gzip, gunzip} from 'node:zlib';
 import {promisify} from 'node:util';
-import {durableAtomicCreate, formatJson, sha256} from './files.mjs';
+import {durableAtomicCreate, formatJson, sha256, errorCode} from './files.mjs';
 import {withProjectMutationLock} from './workkeel-lock.mjs';
 import {safeDirectory} from './workkeel-project.mjs';
 import {assertTaskExecutionContext} from './workkeel-tasks.mjs';
@@ -224,7 +224,7 @@ function previewBody(preview) {
 async function ensureIgnore(target, archiveRoot) {
   const directory = await safeDirectory(target, archiveRoot, {create: true}), ref = `${archiveRoot}/.gitignore`;
   try { await durableAtomicCreate(path.join(directory, '.gitignore'), '*\n'); }
-  catch (error) { if (error.code !== 'EEXIST') throw error; if ((await readBytes(target, ref, 32)).bytes.toString() !== '*\n') throw Error('Retention private ignore policy changed'); }
+  catch (error) { if (errorCode(error) !== 'EEXIST') throw error; if ((await readBytes(target, ref, 32)).bytes.toString() !== '*\n') throw Error('Retention private ignore policy changed'); }
   return directory;
 }
 async function verifyArchive(targetInput, request, {requireReceipt = true} = {}) {
@@ -255,7 +255,7 @@ async function verifyArchive(targetInput, request, {requireReceipt = true} = {})
     keys(receipt, ['value', 'sha256']);
     if (digest(receipt.value) !== receipt.sha256 || receipt.value?.schema_version !== 'workkeel.retention-receipt/v1' || receipt.value.archive_id !== request.archive_id ||
         digest(receipt.value.verification) !== digest(result)) throw Error('Retention archive differs from its preserved receipt');
-  } catch (error) { if (error.code !== 'ENOENT' || requireReceipt) throw error; }
+  } catch (error) { if (errorCode(error) !== 'ENOENT' || requireReceipt) throw error; }
   return freeze(result);
 }
 export async function verifyRetentionArchive(target, request) { return verifyArchive(target, request); }
@@ -280,7 +280,7 @@ export async function applyRetentionArchive(targetInput, request) {
     if (digest((await collect(target, policy)).inventory) !== digest(inventory)) throw Error('Retention source changed while preparing archive');
     const directory = await ensureIgnore(target, policy.archive_root), ref = `${policy.archive_root}/${request.archive_id}.json.gz`;
     try { await durableAtomicCreate(path.join(directory, `${request.archive_id}.json.gz`), compressed); }
-    catch (error) { if (error.code !== 'EEXIST') throw error; if (sha256((await readBytes(target, ref, compressed.length)).bytes) !== sha256(compressed)) throw Error('Archive identity already used with different content'); }
+    catch (error) { if (errorCode(error) !== 'EEXIST') throw error; if (sha256((await readBytes(target, ref, compressed.length)).bytes) !== sha256(compressed)) throw Error('Archive identity already used with different content'); }
     const verified = await verifyArchive(target, {archive_root: policy.archive_root, archive_id: request.archive_id, limits: policy.limits}, {requireReceipt: false});
     if (verified.preview_sha256 !== request.preview.sha256 || digest(verified.files) !== digest(contents.map(({content_base64, ...entry}) => entry))) throw Error('Retention receipt does not match the exact preview files');
     const receipt = {schema_version: 'workkeel.retention-receipt/v1', archive_id: request.archive_id, preview_sha256: request.preview.sha256,
@@ -299,7 +299,7 @@ export async function applyRetentionArchive(targetInput, request) {
     }
     const receiptRef = `${policy.archive_root}/${request.archive_id}-receipt.json`;
     try { await durableAtomicCreate(path.join(directory, `${request.archive_id}-receipt.json`), envelope); }
-    catch (error) { if (error.code !== 'EEXIST') throw error; if ((await readBytes(target, receiptRef, policy.limits.max_files * 2048 + 16384)).bytes.toString() !== envelope) throw Error('Archive receipt identity already used with different authority'); }
+    catch (error) { if (errorCode(error) !== 'EEXIST') throw error; if ((await readBytes(target, receiptRef, policy.limits.max_files * 2048 + 16384)).bytes.toString() !== envelope) throw Error('Archive receipt identity already used with different authority'); }
     return freeze({...receipt, receipt_ref: receiptRef, execution_authorized: false});
   });
 }

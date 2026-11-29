@@ -1,6 +1,7 @@
 // @ts-check
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { errorCode } from "./files.mjs";
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 // A direct child's exit precedes the exit of helpers it has already shut down.
@@ -29,8 +30,8 @@ export async function runSupervisedCommand(command, { timeout_ms, output_limit_b
   let child, pid, bytes = 0, overflow = false, startError = null, commandResult = null, protocolError = null, exitCleanup;
   const commandDeadline = Date.now() + timeout_ms;
   const chunks = [], errors = [], signalErrors = [];
-  const alive = () => { if (!pid) return false; try { process.kill(-pid, 0); return true; } catch (e) { return e.code !== "ESRCH"; } };
-  const kill = () => { if (pid) try { process.kill(-pid, "SIGKILL"); } catch (e) { if (e.code !== "ESRCH") signalErrors.push(e.code); } };
+  const alive = () => { if (!pid) return false; try { process.kill(-pid, 0); return true; } catch (e) { return errorCode(e) !== "ESRCH"; } };
+  const kill = () => { if (pid) try { process.kill(-pid, "SIGKILL"); } catch (e) { if (errorCode(e) !== "ESRCH") signalErrors.push(errorCode(e)); } };
   const exit = await new Promise(resolve => {
     let settled = false;
     const finish = value => { if (settled) return; settled = true; clearTimeout(timer); clearTimeout(watchdog); resolve(value); };

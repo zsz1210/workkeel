@@ -5,7 +5,7 @@ import os from "node:os";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { Ajv } from "ajv";
-import { assertSafeTarget, durableAtomicCreate, durableAtomicWrite, formatJson, sha256 } from "./files.mjs";
+import { assertSafeTarget, durableAtomicCreate, durableAtomicWrite, formatJson, sha256, errorCode } from "./files.mjs";
 import { withProjectMutationLock } from "./workkeel-lock.mjs";
 import { readTaskContractInput, readTaskFile } from "./task-contract.mjs";
 import { PACKAGE_NAME, TEMPLATE_REPOSITORY, TEMPLATE_VERSION } from "./workkeel-version.mjs";
@@ -80,7 +80,7 @@ export const BASELINE_MESSAGE = `This repository has no commits. Make a baseline
 export async function requireHeadRevision(target) {
   try { return (await readNativeGit(target, ["rev-parse", "--verify", "--quiet", "HEAD^{commit}"])).trim(); }
   catch (error) {
-    if (error.code !== 1) throw error;
+    if (errorCode(error) !== 1) throw error;
     await assertGitRoot(target);
     throw new Error(BASELINE_MESSAGE);
   }
@@ -122,7 +122,7 @@ export function assertApprover(policy, actor) {
 }
 export async function existsEntry(target, relative) {
   try { await fs.lstat(path.join(target, relative)); return true; }
-  catch (e) { if (e.code === "ENOENT") return false; throw e; }
+  catch (e) { if (errorCode(e) === "ENOENT") return false; throw e; }
 }
 export async function safeDirectory(target, relative, { create = false } = {}) {
   let current = await fs.realpath(target);

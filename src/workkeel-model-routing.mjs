@@ -6,7 +6,7 @@ import {assertApprover, readTaskProject, safeDirectory} from './workkeel-project
 import {readNativeTask} from './workkeel-tasks.mjs';
 import {maxRisk, taskRisk} from './workkeel-risk.mjs';
 import {readTaskFile} from './task-contract.mjs';
-import {durableAtomicCreate, formatJson} from './files.mjs';
+import {durableAtomicCreate, formatJson, errorCode} from './files.mjs';
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
 const fail = message => { throw Error(`Model routing: ${message}`); };
@@ -157,13 +157,13 @@ export async function recordRoutingBinding(target, ticket, request) {
   const directory = await safeDirectory(target, '.ai-org/model-routing', {create: true});
   const ignoreRef = '.ai-org/model-routing/.gitignore';
   try { await durableAtomicCreate(path.join(directory, '.gitignore'), '*\n'); }
-  catch (error) { if (error.code !== 'EEXIST') throw error; if ((await readTaskFile(target, ignoreRef)).content !== '*\n') fail('private routing ignore policy changed'); }
+  catch (error) { if (errorCode(error) !== 'EEXIST') throw error; if ((await readTaskFile(target, ignoreRef)).content !== '*\n') fail('private routing ignore policy changed'); }
   const receipt = {schema_version: 'workkeel.model-routing-binding/v1', execution_id: ticket.execution_id,
     ticket_sha256: executionDigest(ticket), model_snapshot_sha256: executionDigest(ticket.model_snapshot), capability_sha256: ticket.capability_sha256,
     source_sha256: executionDigest(request.source), source: structuredClone(request.source), runtime_selection: structuredClone(request.runtime_selection),
     proof_kind: 'attributed-host-acknowledgement', provider_authenticated: false};
   const ref = `.ai-org/model-routing/${ticket.execution_id}.json`, content = formatJson({value: receipt, sha256: executionDigest(receipt)});
   try { await durableAtomicCreate(path.join(directory, `${ticket.execution_id}.json`), content); }
-  catch (error) { if (error.code !== 'EEXIST') throw error; if ((await readTaskFile(target, ref)).content !== content) fail('runtime binding acknowledgement cannot change'); }
+  catch (error) { if (errorCode(error) !== 'EEXIST') throw error; if ((await readTaskFile(target, ref)).content !== content) fail('runtime binding acknowledgement cannot change'); }
   return {ref, sha256: executionDigest(receipt), runtime_selection: receipt.runtime_selection, proof_kind: receipt.proof_kind};
 }

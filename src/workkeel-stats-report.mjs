@@ -10,6 +10,7 @@ import { executionDigest } from './workkeel-execution-policy.mjs';
 import { taskObservationRecord, projectReworkIterations, REWORK_CATEGORIES } from './workkeel-scoring.mjs';
 import { RISK_TIERS } from './workkeel-risk.mjs';
 import { LEGACY_CLI_VERSION, backupEntryRule, backupPathRule, isLegacyStatsProject, readLegacyStatsSource } from './workkeel-stats-legacy.mjs';
+import { errorCode, errorMessage } from './files.mjs';
 
 export const REPORT_RULES_VERSION = 'workkeel.stats-report-rules/3';
 export const DEFAULT_REPORT_DAYS = 7;
@@ -58,12 +59,12 @@ async function observeSource(target, { end, inPeriod }, budget) {
       const legacy = await readLegacyStatsSource(target, read), byId = new Map(legacy.items.map(item => [item.id, item]));
       errors.push(...legacy.errors); excluded = legacy.excluded;
       summaries = legacy.items.map(item => ({ id: item.id, mode: 'task-first' })); readTask = async id => byId.get(id);
-    } catch (error) { errors.push({ message: error.message }); }
+    } catch (error) { errors.push({ message: errorMessage(error) }); }
   } else {
   // Operations retain check attempts that never reached a native task handoff.
   let names = [];
   try { names = (await read(async () => fs.readdir(await safeDirectory(target, '.ai-org/goals')))).filter(n => n !== '.gitignore').sort(); }
-  catch (error) { if (error.code !== 'ENOENT') throw error; }
+  catch (error) { if (errorCode(error) !== 'ENOENT') throw error; }
   for (const name of names) {
     try {
       const file = await read(() => readTaskFile(target, `.ai-org/goals/${name}/state.json`)), envelope = JSON.parse(file.content), goal = envelope.value;
@@ -77,9 +78,9 @@ async function observeSource(target, { end, inPeriod }, budget) {
           candidate: op.input.candidate ?? op.result?.candidate_revision ?? null, cycle: op.input.cycle ?? null, at: time,
           status: pending ? 'pending-at-cutoff' : op.status, result: pending ? null : op.result, input: { phase: op.input.phase, cycle: op.input.cycle, actor: op.input.actor }, source: { path: `.ai-org/goals/${name}/state.json`, sha256: file.bytes_digest } });
       }
-    } catch (error) { errors.push({ source: `.ai-org/goals/${name}`, message: error.message }); if(budget.stop)break; }
+    } catch (error) { errors.push({ source: `.ai-org/goals/${name}`, message: errorMessage(error) }); if(budget.stop)break; }
   }
-  try{if(!budget.stop)summaries=await read(() => listTaskItems(target, { isolateErrors: true, excludeRule: backupEntryRule, excluded }));}catch(error){errors.push({message:error.message});}
+  try{if(!budget.stop)summaries=await read(() => listTaskItems(target, { isolateErrors: true, excludeRule: backupEntryRule, excluded }));}catch(error){errors.push({message:errorMessage(error)});}
   }
   for (const summary of summaries) {
     try {
@@ -110,7 +111,7 @@ async function observeSource(target, { end, inPeriod }, budget) {
       events: activity, goal_operations: ops.filter(o => inPeriod(o.at)), gaps };
     tasks.push(record);
     sources.push({ task_id: item.id, task_sha256: history.at(-1)?.hash ?? null, evidence_sha256: sha256(record) });
-    }catch(error){errors.push({task_id:summary.id,message:error.message});if(budget.stop)break;}
+    }catch(error){errors.push({task_id:summary.id,message:errorMessage(error)});if(budget.stop)break;}
   }
   return { format, tasks, errors, sources, excluded };
 }
@@ -189,7 +190,7 @@ export async function readMultiSourceStatsReport(roots, options = {}) {
       if (budget.stop) throw Error('L1 observation wall-clock-limit; source not read');
       if (!real || !(await fs.stat(real)).isDirectory()) throw Error('Source is not a readable directory');
       result = await observeSource(root, window, budget);
-    } catch (error) { result = { format: 'unknown', tasks: [], errors: [{ message: error.message }], sources: [], excluded: [] }; }
+    } catch (error) { result = { format: 'unknown', tasks: [], errors: [{ message: errorMessage(error) }], sources: [], excluded: [] }; }
     observed.push({ root, ...result });
   }
   const sourceLevel = e => !['task_id', 'path', 'source'].some(key => Object.hasOwn(e, key));

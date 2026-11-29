@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Ajv } from 'ajv';
 import addFormats from 'ajv-formats';
-import { formatJson, sha256 } from './files.mjs';
+import { formatJson, sha256, errorMessage } from './files.mjs';
 import { readTaskContractInput } from './task-contract.mjs';
 import { existsEntry, safeDirectory } from './workkeel-project.mjs';
 
@@ -167,7 +167,7 @@ export async function readLegacyStatsSource(target, read = fn => fn()) {
     if (!TASK_FILE.test(entry)) { result.errors.push({ path: `.ai-org/work-items/${entry}`, message: 'Unexpected file in legacy task store' }); continue; }
     const id = entry.slice(0, -5);
     try { result.items.push(legacyStatsTask((await read(() => readTaskContractInput(target, `.ai-org/work-items/${entry}`))).document, id)); }
-    catch (error) { result.errors.push({ task_id: id, message: error.message }); }
+    catch (error) { result.errors.push({ task_id: id, message: errorMessage(error) }); }
   }
   return result;
 }

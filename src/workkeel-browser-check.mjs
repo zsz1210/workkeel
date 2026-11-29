@@ -2,6 +2,7 @@
 import {spawn} from 'node:child_process';
 import {setTimeout as delay} from 'node:timers/promises';
 import {crc32, inflateSync} from 'node:zlib';
+import { errorCode } from './files.mjs';
 
 // Screenshots are evidence, so a filename or PNG signature alone is insufficient.
 // Chrome produces non-interlaced, eight-bit RGB/RGBA PNGs. Bound the decoded size
@@ -64,7 +65,7 @@ export async function withOwnedBrowser({chrome,profile,port,scratch,cwd,env,sign
   let finished=false, launchError, endpoint, diagnostics='';
   const settled=/** @type {Promise<void>} */ (new Promise(resolve=>{child.once('error',e=>{launchError=e;finished=true;resolve();});child.once('close',()=>{finished=true;resolve();});}));
   child.stderr.on('data',data=>{if(diagnostics.length<8192)diagnostics+=data.toString().slice(0,8192-diagnostics.length);});
-  const kill=()=>{if(child.pid)try{process.kill(-child.pid,'SIGKILL');}catch(e){if(e.code!=='ESRCH')throw e;}};
+  const kill=()=>{if(child.pid)try{process.kill(-child.pid,'SIGKILL');}catch(e){if(errorCode(e)!=='ESRCH')throw e;}};
   const abort=()=>{kill();};lifetime.addEventListener('abort',abort,{once:true});
   try {
     const deadline=Date.now()+Math.min(timeout_ms,15000);

@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import {constants} from 'node:fs';
 import path from 'node:path';
 import {collectHostUsage} from '../src/workkeel-host-usage.mjs';
+import { errorCode } from '../src/files.mjs';
 
 const LIMIT=16384;
 const same=(a,b)=>a.dev===b.dev&&a.ino===b.ino&&a.mode===b.mode&&a.uid===b.uid;
@@ -29,7 +30,7 @@ async function readBindings({filename,entries}) {
   await stableParents();
   let leaf;
   try {leaf=await fs.lstat(filename);} catch(error) {
-    if(error.code!=='ENOENT')throw error;
+    if(errorCode(error)!=='ENOENT')throw error;
     await stableParents();
     return [];
   }

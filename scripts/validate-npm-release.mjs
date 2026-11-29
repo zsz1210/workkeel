@@ -198,7 +198,7 @@ async function readJson(filename, label) {
   try {
     return JSON.parse(await fs.readFile(filename, "utf8"));
   } catch (error) {
-    fail(`${label} is not valid JSON: ${error.message}`);
+    fail(`${label} is not valid JSON: ${(error instanceof Error ? error.message : String(error))}`);
   }
 }
 

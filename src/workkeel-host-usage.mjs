@@ -4,7 +4,7 @@ import {constants} from 'node:fs';
 import path from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
 import {hostname} from 'node:os';
-import {DURABLE_TEMPORARY_NAME, durableAtomicCreate, durableAtomicWrite, formatJson} from './files.mjs';
+import {DURABLE_TEMPORARY_NAME, durableAtomicCreate, durableAtomicWrite, formatJson, errorCode} from './files.mjs';
 import {safeDirectory, existsEntry, readTaskProject, assertActor} from './workkeel-project.mjs';
 import {assertTaskExecutionContext, readNativeTask} from './workkeel-tasks.mjs';
 import {executionDigest} from './workkeel-execution-policy.mjs';
@@ -115,11 +115,11 @@ async function lock(target,fn) {
       if(++count>128)fail('host-lock-inventory-bound');
       if(DURABLE_TEMPORARY_NAME.test(entry.name))continue;
       if(!/^claim-[a-f0-9-]{36}\.json$/.test(entry.name)||!entry.isFile()||entry.isSymbolicLink())fail('host-writer-busy');
-      let bytes;try{bytes=await readFile(path.join(dir,entry.name),1024);}catch(e){if(e.code==='ENOENT')continue;throw e;}
+      let bytes;try{bytes=await readFile(path.join(dir,entry.name),1024);}catch(e){if(errorCode(e)==='ENOENT')continue;throw e;}
       const candidate=JSON.parse(bytes);object(candidate,['pid','host','token','choosing','ticket']);
       if(!number(candidate.pid)||candidate.pid<1||candidate.host!==hostname()||entry.name!==`claim-${candidate.token}.json`||
         typeof candidate.choosing!=='boolean'||!number(candidate.ticket)||!candidate.choosing&&candidate.ticket<1)fail('host-writer-busy');
-      let dead=false;try{process.kill(candidate.pid,0);}catch(e){if(e.code==='ESRCH')dead=true;else fail('host-writer-busy');}
+      let dead=false;try{process.kill(candidate.pid,0);}catch(e){if(errorCode(e)==='ESRCH')dead=true;else fail('host-writer-busy');}
       if(dead){await fs.unlink(path.join(dir,entry.name)).catch(e=>{if(e.code!=='ENOENT')throw e;});continue;}
       out.push(candidate);
     }
@@ -464,7 +464,7 @@ export async function checkHostBindingReadiness(targetInput,request) {
     await bindingInventory(target,request,context);
     return {...READINESS_OBSERVATION,ready:true,code:'host-binding-ready'};
   }catch(error){
-    const code=/^(?:host|invalid-host)-[a-z-]{1,90}$/.test(error.code??'')?error.code:'host-readiness-unavailable';
+    const caught=errorCode(error),code=typeof caught==='string'&&/^(?:host|invalid-host)-[a-z-]{1,90}$/.test(caught)?caught:'host-readiness-unavailable';
     return {...READINESS_OBSERVATION,ready:false,code,...Object.fromEntries(['binding_id','dependency_id'].filter(k=>typeof error[k]==='string'&&ID.test(error[k])).map(k=>[k,error[k]]))};
   }
 }
@@ -650,9 +650,9 @@ export async function readHostMeasurements(target) {
       // Re-project verified private state rather than trusting arbitrary display fields.
       const m=measurement(b);if(!byTask.has(taskId))byTask.set(taskId,[]);byTask.get(taskId).push(m);
       if(b.error_code)errors.push({run_id:entry,task_id:taskId,code:b.error_code});
-    }catch(error){errors.push({run_id:entry,task_id:taskId,code:
-      ['host-claim-proof-missing','host-claim-proof-invalid','host-record-integrity','host-projection-changed','host-task-binding-changed'].includes(error.code)
-        ?error.code:'host-measurement-unavailable'});}
+    }catch(error){const caught=errorCode(error);errors.push({run_id:entry,task_id:taskId,code:
+      typeof caught==='string'&&['host-claim-proof-missing','host-claim-proof-invalid','host-record-integrity','host-projection-changed','host-task-binding-changed'].includes(caught)
+        ?caught:'host-measurement-unavailable'});}
   }
   return {byTask,errors,index_reads:indexReads};
 }

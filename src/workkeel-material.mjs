@@ -4,6 +4,7 @@ import path from "node:path";
 import { readTaskFile, validateTaskContract } from "./task-contract.mjs";
 import { executionDigest, exactKeys } from "./workkeel-execution-policy.mjs";
 import { sourceRevision, assertCandidateSource } from "./workkeel-continuation-state.mjs";
+import { errorCode } from "./files.mjs";
 
 export const WORK_TYPES = ["initial", "repair", "takeover", "review", "rereview", "reconsideration"];
 const under = (file, root) => root === "." || file === root || file.startsWith(`${root}/`);
@@ -70,7 +71,7 @@ export async function prepareTaskMaterial(target, contract, request) {
   for (const dir of dirs) for (const name of ["AGENTS.md", "WORKKEEL.md"]) {
     const ref = dir === "." ? name : `${dir}/${name}`;
     try { await fs.lstat(path.join(target, ref)); add(ref, "required", "project-instructions"); }
-    catch (error) { if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error; }
+    catch (error) { if (errorCode(error) !== "ENOENT" && errorCode(error) !== "ENOTDIR") throw error; }
   }
   const manifest = [];
   let total = 0;

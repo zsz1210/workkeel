@@ -7,7 +7,7 @@ import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { createJsonRpcProcess } from "../../src/workkeel-json-rpc.mjs";
 import { codexPermissionsForContract, codexPermissionProfileArgs } from "../../src/workkeel-codex-runtime.mjs";
-import { durableAtomicCreate, formatJson, sha256 } from "../../src/files.mjs";
+import { durableAtomicCreate, formatJson, sha256, errorMessage, errorProperty } from "../../src/files.mjs";
 
 if (!process.argv[2]) throw new Error("A fresh report path is required");
 const reportPath = path.resolve(process.argv[2]);
@@ -48,7 +48,7 @@ try {
   }
   report.network_connections = connections;
   report.outcome = report.cases.every(entry => entry.pass) && connections === 0 ? "pass" : "fail";
-} catch (error) { report.failure = { message: error.message, protocol_reason: error.providerReason ?? null }; }
+} catch (error) { report.failure = { message: errorMessage(error), protocol_reason: errorProperty(error, "providerReason") ?? null }; }
 finally {
   await rpc.close(); await new Promise(resolve => server.close(resolve));
   await durableAtomicCreate(reportPath, formatJson(report)); console.log(JSON.stringify(report));

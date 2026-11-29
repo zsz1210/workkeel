@@ -80,7 +80,7 @@ async function main(args) {
   let selection;
   if (group === "changed") {
     try { parsed = selectionOptions(group, options); selection = selectChangedTests(changedPaths(root, parsed.base), inventory); }
-    catch (error) { selection = { mode: "full", reason: error.message, files: inventory }; }
+    catch (error) { selection = { mode: "full", reason: (error instanceof Error ? error.message : String(error)), files: inventory }; }
   } else if (["core", "optional", "fast", "daily", "full"].includes(group)) {
     parsed = selectionOptions(group, options);
     selection = { mode: group, files: group === "fast" ? fastFiles : group === "daily" ? dailyFiles : inventory.filter((file) => group === "full" || groupFor(file) === group) };

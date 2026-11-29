@@ -4,11 +4,11 @@ import path from 'node:path';
 import {exactKeys,executionDigest} from './workkeel-execution-policy.mjs';
 import {readTaskFile} from './task-contract.mjs';
 import {safeDirectory} from './workkeel-project.mjs';
-import {durableAtomicCreate,formatJson} from './files.mjs';
+import {durableAtomicCreate,formatJson,errorCode} from './files.mjs';
 
 /** Shared receipt storage; each caller still validates its own event semantics. */
 export async function readLearningReceipts(target,{root,schema,limit,extra=[],validate,fail}){
-  let dir;try{dir=await safeDirectory(target,root);}catch(e){if(e.code==='ENOENT')return [];throw e;}
+  let dir;try{dir=await safeDirectory(target,root);}catch(e){if(errorCode(e)==='ENOENT')return [];throw e;}
   const names=(await fs.readdir(dir)).sort(),result=[];
   if(names.length>limit)fail('event inventory limit');
   for(const [n,name] of names.entries()){

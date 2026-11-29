@@ -2,7 +2,7 @@
 import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { sha256 } from "./files.mjs";
+import { sha256, errorCode } from "./files.mjs";
 
 const STALE_MS = 300_000;
 
@@ -24,7 +24,7 @@ export async function withProjectMutationLock(target, operation) {
       await handle.writeFile(`${JSON.stringify({ pid: process.pid, created_at: new Date().toISOString() })}\n`);
       break;
     } catch (error) {
-      if (error.code !== "EEXIST") throw error;
+      if (errorCode(error) !== "EEXIST") throw error;
       const stat = await fs.stat(lockPath).catch(() => null);
       if (stat && Date.now() - stat.mtimeMs > STALE_MS) {
         await fs.unlink(lockPath).catch(() => {});

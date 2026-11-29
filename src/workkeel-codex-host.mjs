@@ -7,6 +7,7 @@ import { createJsonRpcProcess } from "./workkeel-json-rpc.mjs";
 import { createCodexRuntime, codexPermissionProfileArgs } from "./workkeel-codex-runtime.mjs";
 import { safeDirectory } from "./workkeel-project.mjs";
 import {listNativeSkillLifecycle} from './workkeel-learning-lifecycle.mjs';
+import { errorCode } from "./files.mjs";
 
 const exec = promisify(execFile);
 export const QUALIFIED_CODEX_VERSION = "codex-cli 0.155.0-alpha.9.2";
@@ -81,7 +82,7 @@ async function readableProjectSkill(target, file) {
     await fs.access(file, fs.constants.R_OK);
     return (await fs.realpath(file)) === file && (await fs.lstat(file)).isFile();
   } catch (error) {
-    if (["ENOENT", "ENOTDIR", "ELOOP", "EACCES", "EPERM"].includes(error.code)) return false;
+    if (["ENOENT", "ENOTDIR", "ELOOP", "EACCES", "EPERM"].includes(String(errorCode(error)))) return false;
     throw error;
   }
 }

@@ -3,6 +3,7 @@ import { readTaskFile } from "./task-contract.mjs";
 import { readNativeGit } from "./workkeel-project.mjs";
 import { listTaskItems, readNativeTask } from "./workkeel-tasks.mjs";
 import { RISK_TIERS, taskRisk } from "./workkeel-risk.mjs";
+import { errorMessage } from "./files.mjs";
 
 // Scores are statistics. Nothing here is read by the lifecycle: rework and
 // acceptance follow the risk-tier review rules, never a score.
@@ -72,7 +73,7 @@ async function reviewScore(target, item, review, errors) {
     }
     if (isObject(report.score)) delete report.score.self_eval;
     try { found.push(validateReviewScore(report.score)); }
-    catch (error) { errors.push({ task_id: item.id, path: ref.path, message: `Invalid score: ${error.message}` }); return null; }
+    catch (error) { errors.push({ task_id: item.id, path: ref.path, message: `Invalid score: ${errorMessage(error)}` }); return null; }
   }
   if (new Set(found.map(f => JSON.stringify(f))).size > 1) { errors.push({ task_id: item.id, message: "Conflicting reviewer scores; left unknown" }); return null; }
   return found[0] ?? null;

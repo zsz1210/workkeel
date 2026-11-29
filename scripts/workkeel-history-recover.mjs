@@ -8,7 +8,7 @@ import {executionDigest} from '../src/workkeel-execution-policy.mjs';
 import {safeDirectory,existsEntry} from '../src/workkeel-project.mjs';
 import {readTaskFile} from '../src/task-contract.mjs';
 import {withProjectMutationLock} from '../src/workkeel-lock.mjs';
-import {durableAtomicCreate} from '../src/files.mjs';
+import {durableAtomicCreate,errorMessage} from '../src/files.mjs';
 
 export async function recoverClaimProof(root,taskId,revision,{apply=false}={}) {
  root=await fs.realpath(root);
@@ -27,5 +27,5 @@ export async function recoverClaimProof(root,taskId,revision,{apply=false}={}) {
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  try{const [mode,root,id,revision]=process.argv.slice(2);if(!['plan','apply'].includes(mode))throw Error('Usage: workkeel-history-recover.mjs plan|apply PROJECT TASK_ID REVISION');console.log(JSON.stringify(await recoverClaimProof(root,id,revision,{apply:mode==='apply'}),null,2));}
- catch(error){console.error(JSON.stringify({message:error.message}));process.exitCode=1;}
+ catch(error){console.error(JSON.stringify({message:errorMessage(error)}));process.exitCode=1;}
 }

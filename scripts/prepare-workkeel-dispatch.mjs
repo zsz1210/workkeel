@@ -4,6 +4,7 @@ import path from 'node:path';
 import {constants} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {prepareClassifiedDispatch} from '../src/workkeel-dispatch-classifier.mjs';
+import { errorMessage } from '../src/files.mjs';
 
 // Explicit trusted local module and machine config; no discovery, installation,
 // model launch, account lookup, or modification of the original personal tool.
@@ -24,4 +25,4 @@ try{
   if(typeof preview!=='function')throw Error('Classifier must export preview');
   const ticket=await prepareClassifiedDispatch(target,request,(prompt,{profile})=>preview(prompt,{profile,config}));
   console.log(JSON.stringify(ticket,null,2));
-}catch(error){console.error(JSON.stringify({error:'dispatch-preparation-failed',message:error.message}));process.exitCode=1;}
+}catch(error){console.error(JSON.stringify({error:'dispatch-preparation-failed',message:errorMessage(error)}));process.exitCode=1;}

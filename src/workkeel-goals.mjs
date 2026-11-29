@@ -13,7 +13,7 @@ import {readTaskProject,assertActor,assertApprover,safeDirectory,readNativeGit} 
 import {assertTaskExecutionContext,readNativeTask,mutateNativeTask,evidenceStatus} from './workkeel-tasks.mjs';
 import {withProjectMutationLock} from './workkeel-lock.mjs';
 import {MAX_REWORKS,taskRisk} from './workkeel-risk.mjs';
-import {durableAtomicCreate,durableAtomicWrite,formatJson} from './files.mjs';
+import {durableAtomicCreate,durableAtomicWrite,formatJson,errorCode,errorMessage} from './files.mjs';
 
 const ROOT='.ai-org/goals',SCHEMA='workkeel.goal/v1',trustedAdapters=new WeakSet();
 const phases=['planning','implementation','verification','repair','review'];
@@ -61,8 +61,8 @@ export function goalAdmissionManifestDigest(manifest){const body=structuredClone
 function ref(idValue,file='state.json'){id(idValue);return ROOT+'/'+idValue+'/'+file;}
 // Atomic replacement can race a no-symlink reader's final inode check. Retry that
 // specific observation, never malformed data or a failed integrity check.
-async function readStable(target,file){for(let attempt=0;;attempt++){try{return await readTaskFile(target,file);}catch(e){if(e.message==='Contract input changed while reading'&&attempt<2)continue;throw e;}}}
-async function readNativeTaskStable(target,taskId){for(let attempt=0;;attempt++){try{return await readNativeTask(target,taskId);}catch(e){if(e.message==='Contract input changed while reading'&&attempt<2)continue;throw e;}}}
+async function readStable(target,file){for(let attempt=0;;attempt++){try{return await readTaskFile(target,file);}catch(e){if(errorMessage(e)==='Contract input changed while reading'&&attempt<2)continue;throw e;}}}
+async function readNativeTaskStable(target,taskId){for(let attempt=0;;attempt++){try{return await readNativeTask(target,taskId);}catch(e){if(errorMessage(e)==='Contract input changed while reading'&&attempt<2)continue;throw e;}}}
 async function envelopeAt(target,file){const input=await readStable(target,file);const e=JSON.parse(input.content);exactKeys(e,['value','sha256']);if(executionDigest(e.value)!==e.sha256)fail('state integrity');return {value:e.value,sha256:e.sha256,bytes_sha256:input.bytes_digest};}
 async function stateAt(target,goalId){
   const s=(await envelopeAt(target,ref(goalId))).value;
@@ -74,9 +74,9 @@ async function stateAt(target,goalId){
   array(s.receipts,r=>{id(r.operation_id);hex(r.sha256);},0,1000);return s;
 }
 async function save(target,s){s.version++;const content=formatJson({value:s,sha256:executionDigest(s)});if(Buffer.byteLength(content)>1024*1024)fail('goal state limit');const dir=await safeDirectory(target,ROOT+'/'+s.id,{create:true});await durableAtomicWrite(path.join(dir,'state.json'),content);return s;}
-async function ignore(target){const dir=await safeDirectory(target,ROOT,{create:true});try{if((await readTaskFile(target,ROOT+'/.gitignore')).content!=='*\n')fail('goal ignore policy changed');}catch(e){if(e.code!=='ENOENT')throw e;await durableAtomicCreate(path.join(dir,'.gitignore'),'*\n');}}
+async function ignore(target){const dir=await safeDirectory(target,ROOT,{create:true});try{if((await readTaskFile(target,ROOT+'/.gitignore')).content!=='*\n')fail('goal ignore policy changed');}catch(e){if(errorCode(e)!=='ENOENT')throw e;await durableAtomicCreate(path.join(dir,'.gitignore'),'*\n');}}
 async function rootIdentity(root){if(await fs.realpath(root)!==root)fail('repository root identity changed');await readTaskProject(root);const stat=await fs.stat(root);return {root,dev:stat.dev,ino:stat.ino};}
-async function freshPin(target,pin){try{return await checkEvidencePin(target,['.'],pin);}catch(error){if(error.message==='Evidence digest mismatch')return false;throw error;}}
+async function freshPin(target,pin){try{return await checkEvidencePin(target,['.'],pin);}catch(error){if(errorMessage(error)==='Evidence digest mismatch')return false;throw error;}}
 async function standing(target,s,m,{stop=false}={}){
   const project=await readTaskProject(target);assertApprover(project.policy,m.roles.approver);
   if(stop)return;
@@ -156,7 +156,7 @@ export async function createNativeGoal(target,r){
   exactKeys(r,['task_id','actor','claim_id','contract_sha256','operation_id','expected_version','manifest_ref']);id(r.operation_id);if(r.expected_version!==0)fail('new goal expects version zero');
   return withProjectMutationLock(target,async()=>{
     const replayFile=await readTaskFile(target,r.manifest_ref),replayManifest=validateGoalManifest(JSON.parse(replayFile.content));
-    try{const prior=await stateAt(target,replayManifest.id);if(prior.receipts[0]?.sha256!==executionDigest(r)||prior.manifest_sha256!==replayFile.bytes_digest)fail('goal registration conflict');await assertNativeGoalAuthority(target,prior.id,{actor:r.actor});return {goal:await readNativeGoal(target,prior.id),replayed:true};}catch(e){if(e.code!=='ENOENT')throw e;}
+    try{const prior=await stateAt(target,replayManifest.id);if(prior.receipts[0]?.sha256!==executionDigest(r)||prior.manifest_sha256!==replayFile.bytes_digest)fail('goal registration conflict');await assertNativeGoalAuthority(target,prior.id,{actor:r.actor});return {goal:await readNativeGoal(target,prior.id),replayed:true};}catch(e){if(errorCode(e)!=='ENOENT')throw e;}
     const task=await assertTaskExecutionContext(target,r.task_id,r),project=await readTaskProject(target);assertApprover(project.policy,r.actor);
     const file=await readTaskFile(target,r.manifest_ref),m=validateGoalManifest(JSON.parse(file.content));
     const loopRun=await readLoopRun(target);if(isLoopRunActive(loopRun)){await assertLoopAdmission(target,m.id);if(m.components.some(c=>c.root!==target)||m.admission||m.derived_from)fail('L2 is limited to one project and one goal, without new admission');}
@@ -172,7 +172,7 @@ export async function createNativeGoal(target,r){
       if(!['low','standard'].includes(sourceTask.contract.verification.risk_tier)||grant.read_paths.some(p=>!sourceTask.contract.environment.read_paths.some(root=>under(p,root)))||grant.write_paths.some(p=>!sourceTask.contract.environment.write_paths.some(root=>under(p,root))))fail('admission scope or risk exceeds approved source component');
     }
     const roots=[];for(const c of m.components){if(!roots.some(r=>r.root===c.root))roots.push(await rootIdentity(c.root));const cp=await readTaskProject(c.root);Object.values(m.roles).forEach(a=>assertActor(cp.policy,a));assertApprover(cp.policy,m.roles.approver);const t=await readNativeTask(c.root,c.task_id);if(t.contract_sha256!==c.contract_sha256||!sameActor(t.contract.actor,m.roles.implementer))fail('component task authority or implementer differs');if(c.id===m.integration.component_id&&m.integration.criteria.some(item=>!t.contract.acceptance.criteria.includes(item)))fail('whole integration criteria missing from canonical task');if(cp.policy.review_separation==='distinct-principal'&&m.roles.implementer.principal_id===m.roles.reviewer.principal_id)fail('reviewer violates component separation policy');}
-    const hash=executionDigest(r);try{const old=await stateAt(target,m.id);if(old.receipts[0]?.sha256!==hash||old.manifest_sha256!==file.bytes_digest)fail('goal registration conflict');return {goal:await readNativeGoal(target,m.id),replayed:true};}catch(e){if(e.code!=='ENOENT')throw e;}
+    const hash=executionDigest(r);try{const old=await stateAt(target,m.id);if(old.receipts[0]?.sha256!==hash||old.manifest_sha256!==file.bytes_digest)fail('goal registration conflict');return {goal:await readNativeGoal(target,m.id),replayed:true};}catch(e){if(errorCode(e)!=='ENOENT')throw e;}
     await ignore(target);
     const s={schema_version:'workkeel.goal-state/v1',id:m.id,version:0,manifest_ref:r.manifest_ref,manifest_sha256:file.bytes_digest,manifest_frozen:structuredClone(m),approval_pin:{path:m.approval_ref,sha256:approval.bytes_digest},controller:{task_id:task.id,actor:r.actor,claim_id:r.claim_id,contract_sha256:task.contract_sha256,policy_sha256:task.policy_sha256,authority_pins:task.authority_pins,initial_version:task.version},roots,status:'running',components:m.components.map(c=>({id:c.id,cycle:0,phase:'planning',candidate:null,verification:null,threads:[],failures:[],review_proof:null,last_error:null})),operations:[],receipts:[{operation_id:r.operation_id,sha256:hash}],reserved_ms:0,known_cost_usd:0,cost_complete:true,completion:null,last_error:null,created_at:new Date().toISOString()};
     await save(target,s);return {goal:await readNativeGoal(target,m.id),replayed:false};
@@ -180,15 +180,15 @@ export async function createNativeGoal(target,r){
 }
 export async function readNativeGoal(target,goalId){
   const s=await stateAt(target,goalId),m=await manifestAt(target,s,{frozen:true}),components=[];
-  let authority_status='current';try{await standing(target,s,m);}catch(e){authority_status='unavailable';s.last_error=e.message;}
-  for(const c of m.components){try{const task=await componentTask(s,c),fact=await acceptedFact(s,c);components.push({...c,key:c.project_id+':'+c.task_id,task_version:task.version,state:task.state,candidate_revision:task.delivery?.revision??null,review:task.review?{judgment:task.review.judgment,revision:task.review.revision,actor:task.review.actor}:null,reviews:task.history.filter(event=>event.action==='review').map(event=>({operation_id:event.operation_id,judgment:event.judgment,revision:event.revision,actor:event.actor,at:event.at})),accepted:!!fact,fact,read_status:'available',progress:s.components.find(p=>p.id===c.id)});}catch(e){components.push({...c,key:c.project_id+':'+c.task_id,accepted:false,read_status:'unavailable',reason:e.message,progress:s.components.find(p=>p.id===c.id)});}}
+  let authority_status='current';try{await standing(target,s,m);}catch(e){authority_status='unavailable';s.last_error=errorMessage(e);}
+  for(const c of m.components){try{const task=await componentTask(s,c),fact=await acceptedFact(s,c);components.push({...c,key:c.project_id+':'+c.task_id,task_version:task.version,state:task.state,candidate_revision:task.delivery?.revision??null,review:task.review?{judgment:task.review.judgment,revision:task.review.revision,actor:task.review.actor}:null,reviews:task.history.filter(event=>event.action==='review').map(event=>({operation_id:event.operation_id,judgment:event.judgment,revision:event.revision,actor:event.actor,at:event.at})),accepted:!!fact,fact,read_status:'available',progress:s.components.find(p=>p.id===c.id)});}catch(e){components.push({...c,key:c.project_id+':'+c.task_id,accepted:false,read_status:'unavailable',reason:errorMessage(e),progress:s.components.find(p=>p.id===c.id)});}}
   const facts=components.filter(c=>c.fact).map(c=>c.fact).sort((a,b)=>a.id.localeCompare(b.id)),complete=components.every(c=>c.accepted);
   const historical=s.completion!==null,current=historical&&complete&&executionDigest(facts)===s.completion.candidate_set_sha256&&await evidenceCurrent(target,s.completion.pins);
   const discoveryReports=[];
   for(const c of components)if(c.purpose==='discovery'&&c.accepted&&c.progress?.review_proof){const operation=s.operations.filter(o=>o.input.component_id===c.id&&o.input.phase==='implementation'&&o.status==='completed'&&o.result?.proposal_report).at(-1);if(operation&&operation.result.report_pin&&await freshPin(c.root,operation.result.report_pin)&&await evidenceCurrent(c.root,operation.result.source_pins??[]))discoveryReports.push({component_id:c.id,root:c.root,task_id:c.task_id,task_version:c.task_version,candidate_revision:c.candidate_revision,operation_id:operation.id,report:operation.result.proposal_report,proposal_report:operation.result.proposal_report,report_pin:operation.result.report_pin,source_pins:operation.result.source_pins??[],usage:operation.result.usage,actual_actor:operation.result.actor,thread_id:operation.result.thread_id});}
   return {...s,state:s.status,manifest:m,mandatory_components:components,completed_discovery_reports:discoveryReports,component_set_sha256:executionDigest(m.components),whole_acceptance:current&&authority_status==='current'?'accepted':historical?'stale':'not-accepted',status:s.status,authority_status,authority:'observation-only',mutation_status:'no-write',model_calls:0,all_components_accepted:complete,integration:s.completion,accepted:current&&authority_status==='current',published:'not-performed',deployed:'not-performed'};
 }
-export async function listNativeGoals(target){let dir;try{dir=await safeDirectory(target,ROOT);}catch(e){if(e.code==='ENOENT')return [];throw e;}const names=(await fs.readdir(dir)).filter(n=>n!=='.gitignore').sort();if(names.length>200)fail('goal inventory bound');const items=[];for(const name of names){try{items.push(await readNativeGoal(target,name));}catch(e){items.push({id:name,read_status:'unavailable',accepted:false,reason:e.message});}}return items;}
+export async function listNativeGoals(target){let dir;try{dir=await safeDirectory(target,ROOT);}catch(e){if(errorCode(e)==='ENOENT')return [];throw e;}const names=(await fs.readdir(dir)).filter(n=>n!=='.gitignore').sort();if(names.length>200)fail('goal inventory bound');const items=[];for(const name of names){try{items.push(await readNativeGoal(target,name));}catch(e){items.push({id:name,read_status:'unavailable',accepted:false,reason:errorMessage(e)});}}return items;}
 export async function controlNativeGoal(target,goalId,action,r){
   exactKeys(r,['actor','operation_id','expected_version']);actor(r.actor);id(r.operation_id);if(!['pause','resume','cancel','recover'].includes(action))fail('unknown control');
   r=structuredClone(r);
@@ -206,7 +206,7 @@ export async function controlNativeGoal(target,goalId,action,r){
   });
 }
 export function createTrustedGoalAdapter(adapter){exactKeys(adapter,['id','assertCapabilities','execute','reconcile','cancel'],['costPath']);id(adapter.id);for(const f of ['assertCapabilities','execute','reconcile','cancel'])if(typeof adapter[f]!=='function')fail('trusted adapter function required');const value=Object.freeze(adapter);trustedAdapters.add(value);return value;}
-function live(owner){if(!owner)return false;if(owner.host!==os.hostname())return true;try{process.kill(owner.pid,0);return true;}catch(e){return e.code!=='ESRCH';}}
+function live(owner){if(!owner)return false;if(owner.host!==os.hostname())return true;try{process.kill(owner.pid,0);return true;}catch(e){return errorCode(e)!=='ESRCH';}}
 function operationId(s,component,phase,version){return 'goal-'+executionDigest({goal:s.manifest_sha256,component,phase,version}).slice(0,40);}
 /** @returns {{ action: string, request: any }} */
 function nativeInput(s,m,c,t,phase,p){
@@ -228,7 +228,7 @@ async function reserve(target,goalId,adapter,signal){
       // their own approving Principal and native idempotent gates.
       for(const c of m.components){const identity=await rootIdentity(c.root),old=s.roots.find(r=>r.root===c.root);if(identity.ino!==old.ino||identity.dev!==old.dev)fail('stop root identity changed');const t=await readNativeTask(c.root,c.task_id);if(!['done','cancelled'].includes(t.state)){
         const operation_id=operationId(s,c.id,'cancel',t.version),evidenceRef='.ai-org/artifacts/'+c.task_id+'/goal-cancel-'+operation_id+'.json',content=formatJson({schema_version:'workkeel.goal-stop/v1',goal_id:s.id,manifest_sha256:s.manifest_sha256,operator:m.roles.approver,task_id:c.task_id,task_version:t.version,operation_id,reason:'Explicit frozen whole-goal cancellation; no new execution authority'}),dir=await safeDirectory(c.root,path.posix.dirname(evidenceRef),{create:true});
-        try{await durableAtomicCreate(path.join(dir,path.posix.basename(evidenceRef)),content);}catch(e){if(e.code!=='EEXIST'||(await readTaskFile(c.root,evidenceRef)).content!==content)throw e;}
+        try{await durableAtomicCreate(path.join(dir,path.posix.basename(evidenceRef)),content);}catch(e){if(errorCode(e)!=='EEXIST'||(await readTaskFile(c.root,evidenceRef)).content!==content)throw e;}
         const request={operation_id,expected_version:t.version,actor:m.roles.approver,summary:'Approved whole goal cancelled',evidence:[evidenceRef]};return add({kind:'native',phase:'cancel',component_id:c.id,root:c.root,task_id:c.task_id,action:'cancel',request});}}
       s.status='cancelled';await save(target,s);return {idle:'cancelled'};
     }
@@ -245,13 +245,13 @@ async function reserve(target,goalId,adapter,signal){
       const record=JSON.parse(file.content),others=exact.filter(f=>f.id!==m.integration.component_id);
       if(record.schema_version!=='workkeel.goal-integration/v1'||record.manifest_sha256!==s.manifest_sha256||record.candidate_set_sha256!==executionDigest(others)||record.integration_candidate!==facts.get(m.integration.component_id).revision)fail('integration candidate set differs from approved whole goal');
       const completionRef=ref(s.id,'acceptance.json');let completion={schema_version:'workkeel.goal-acceptance/v1',manifest_sha256:s.manifest_sha256,components:exact,candidate_set_sha256:executionDigest(exact),integration:{root:accepted.root,...integration.verification.integration_pin},accepted_at:new Date().toISOString()};
-      const dir=await safeDirectory(target,ROOT+'/'+s.id);try{await durableAtomicCreate(path.join(dir,'acceptance.json'),formatJson(completion));}catch(e){if(e.code!=='EEXIST')throw e;const old=JSON.parse((await readTaskFile(target,completionRef)).content);if(old.manifest_sha256!==s.manifest_sha256||old.candidate_set_sha256!==completion.candidate_set_sha256||executionDigest(old.components)!==executionDigest(exact))fail('whole acceptance conflict');completion=old;}
+      const dir=await safeDirectory(target,ROOT+'/'+s.id);try{await durableAtomicCreate(path.join(dir,'acceptance.json'),formatJson(completion));}catch(e){if(errorCode(e)!=='EEXIST')throw e;const old=JSON.parse((await readTaskFile(target,completionRef)).content);if(old.manifest_sha256!==s.manifest_sha256||old.candidate_set_sha256!==completion.candidate_set_sha256||executionDigest(old.components)!==executionDigest(exact))fail('whole acceptance conflict');completion=old;}
       s.completion={...completion,pins:[{path:completionRef,sha256:(await readTaskFile(target,completionRef)).bytes_digest}]};s.status='done';await save(target,s);return {idle:'whole-goal-accepted',accepted:true};
     }
     for(const c of m.components){
       const p=s.components.find(p=>p.id===c.id);if(p.last_error||active.some(o=>o.input.component_id===c.id))continue;
       if(c.depends_on.some(id=>!facts.has(id)))continue;
-      let t;try{t=await componentTask(s,c);}catch(e){p.last_error=e.message;continue;}if(t.state==='done'){p.phase='accepted';continue;}if(t.state==='cancelled'){p.last_error='Canonical component was cancelled';continue;}
+      let t;try{t=await componentTask(s,c);}catch(e){p.last_error=errorMessage(e);continue;}if(t.state==='done'){p.phase='accepted';continue;}if(t.state==='cancelled'){p.last_error='Canonical component was cancelled';continue;}
       if(t.state==='intake'){
         const input=nativeInput(s,m,c,t,'claim',p);input.request.base_revision=(await readNativeGit(c.root,['rev-parse','HEAD'])).trim();return add({kind:'native',phase:'claim',component_id:c.id,root:c.root,task_id:c.task_id,...input});
       }
@@ -273,7 +273,7 @@ async function reserve(target,goalId,adapter,signal){
       async function runtime(phase){
         const previous=s.operations.filter(o=>o.input.component_id===c.id&&o.input.phase!=='review'&&o.status==='completed'&&o.result?.runtime_selection).at(-1);
         const input={kind:'runtime',phase,component_id:c.id,root:c.root,task_id:c.task_id,cycle:p.cycle,task_version:t.version,task_sha256:executionDigest(t),task_snapshot:structuredClone(t),contract_sha256:t.contract_sha256,claim_id:t.claim?.id??t.delivery?.claim_id,actor:phase==='review'?m.roles.reviewer:m.roles.implementer,model:m.models[phase],candidate:p.candidate,verification:p.verification,previous_threads:p.threads,previous_model:previous?.result.runtime_selection??null,required_components:m.components.map(x=>x.id),accepted_components:[...facts.values()].filter(f=>f.id!==c.id).sort((a,b)=>a.id.localeCompare(b.id))};
-        try{await adapter.assertCapabilities({target,controller:s.controller,manifest:m,component:c,task:t,input});}catch(e){p.last_error='Host capability unavailable: '+e.message.slice(0,500);await save(target,s);return {idle:'host-capability-unavailable',component_id:c.id,model_called:false};}
+        try{await adapter.assertCapabilities({target,controller:s.controller,manifest:m,component:c,task:t,input});}catch(e){p.last_error='Host capability unavailable: '+errorMessage(e).slice(0,500);await save(target,s);return {idle:'host-capability-unavailable',component_id:c.id,model_called:false};}
         if(signal?.aborted)return {idle:'aborted',model_called:false};
         await standing(target,s,m);
         if(executionDigest(await componentTask(s,c))!==input.task_sha256)fail('component changed during capability qualification');
@@ -289,7 +289,7 @@ async function reserve(target,goalId,adapter,signal){
       const operation_id=operationId(s,input.component_id,input.phase,executionDigest(input)),duration=input.kind==='runtime'?(m.limits.operation_timeout_ms??Math.max(1,Math.floor(m.limits.timeout_ms/m.limits.max_operations))):0;
       if(s.reserved_ms+duration>m.limits.timeout_ms)fail('cumulative goal runtime budget exhausted');
       const op={id:operation_id,kind:input.kind,input,input_sha256:executionDigest(input),status:'running',owner:{pid:process.pid,host:os.hostname(),token:randomUUID()},reserved_ms:duration,result:null,at:new Date().toISOString()};
-      const dir=await safeDirectory(target,ROOT+'/'+s.id+'/intents',{create:true});try{await durableAtomicCreate(path.join(dir,operation_id+'.json'),formatJson({value:op,sha256:executionDigest(op)}));}catch(e){if(e.code!=='EEXIST')throw e;const old=(await envelopeAt(target,ROOT+'/'+s.id+'/intents/'+operation_id+'.json')).value;if(old.input_sha256!==op.input_sha256||executionDigest(old.input)!==executionDigest(op.input))fail('orphan intent differs');op.at=old.at;}
+      const dir=await safeDirectory(target,ROOT+'/'+s.id+'/intents',{create:true});try{await durableAtomicCreate(path.join(dir,operation_id+'.json'),formatJson({value:op,sha256:executionDigest(op)}));}catch(e){if(errorCode(e)!=='EEXIST')throw e;const old=(await envelopeAt(target,ROOT+'/'+s.id+'/intents/'+operation_id+'.json')).value;if(old.input_sha256!==op.input_sha256||executionDigest(old.input)!==executionDigest(op.input))fail('orphan intent differs');op.at=old.at;}
       s.operations.push(op);s.reserved_ms+=duration;await save(target,s);return {s,m,operation:op,mode:'execute'};
     }
   });
@@ -368,7 +368,7 @@ async function runGoalStep(target,goalId,{adapter,signal}={}){
     else if(reservation.mode==='reconcile'){await countLoopOperation('host-reconcile');result=await adapter.reconcile(context);}
     else if(op.kind==='native'){result={status:'completed',native:await mutateNativeTask(op.input.root,op.input.task_id,op.input.action,op.input.request)};}
     else {await countLoopOperation('host-'+op.input.phase);result=await adapter.execute(context);}
-  }catch(e){result={status:'unknown',reason:e.message.slice(0,1000)};}
+  }catch(e){result={status:'unknown',reason:errorMessage(e).slice(0,1000)};}
   finally{if(timer)clearTimeout(timer);signal?.removeEventListener('abort',abort);}
   if(!effects_started||reservation.mode==='execute'&&op.kind==='runtime'&&result?.dispatch_started===false&&result.model_called===false)return withProjectMutationLock(target,async()=>{
     const current=await stateAt(target,goalId),stored=current.operations.find(o=>o.id===op.id);
@@ -441,7 +441,7 @@ async function runGoalStep(target,goalId,{adapter,signal}={}){
       }
       const cost=result.usage?.cost_usd;if(Number.isFinite(cost)&&cost>=0)current.known_cost_usd+=cost;else current.cost_complete=false;
       if(m.limits.max_cost_usd!==null&&(!current.cost_complete||current.known_cost_usd>m.limits.max_cost_usd))fail('enforced goal cost evidence unavailable or exceeded');
-    }catch(e){stored.status='unknown';stored.result={status:'unknown',reason:e.message.slice(0,1000)};p.last_error=stored.result.reason;await save(target,current);return {operation:stored,status:'blocked',accepted:false};}
+    }catch(e){stored.status='unknown';stored.result={status:'unknown',reason:errorMessage(e).slice(0,1000)};p.last_error=stored.result.reason;await save(target,current);return {operation:stored,status:'blocked',accepted:false};}
     }
     current.last_error=current.components.filter(c=>c.last_error).map(c=>c.id+': '+c.last_error).join('; ')||null;
     await save(target,current);return {operation:stored,status:current.status,accepted:false,model_called:op.kind==='runtime'&&reservation.mode==='execute'&&result.model_called!==false};
@@ -459,7 +459,7 @@ export async function serveNativeGoal(target,goalId,{adapter,signal,onError=()=>
   const trigger=()=>{if(closed||signal?.aborted)return;if(running){pending=true;return;}if(timer)return;timer=setTimeout(()=>{timer=null;void tick();},20);};
   const tick=()=>{if(closed||running||signal?.aborted)return;if(observing){pending=true;return;}running=true;return runningPromise=(async()=>{try{const result=await runNativeGoalStep(target,goalId,{adapter,signal});await onStep(result);const loop=await readLoopRun(target);if(isLoopRunActive(loop)&&(result.accepted||loop.stop.requested))close();else if(result.operation?.status==='completed')pending=true;}catch(e){onError(e);if((await readLoopRun(target))?.stop.requested)close();}finally{try{lastObserved=observation(await readNativeGoal(target,goalId));}catch(e){onError(e);}running=false;if(pending){pending=false;trigger();}}})();};
   const observe=()=>{if(closed||running||observing)return;observing=true;return observingPromise=(async()=>{try{const next=observation(await readNativeGoal(target,goalId));if(next!==lastObserved){lastObserved=next;trigger();}}catch(e){onError(e);}finally{observing=false;if(pending){pending=false;trigger();}}})();};
-  const {watch}=await import('node:fs'),watchers=[];for(const dir of new Set([path.join(target,ROOT,goalId),...initial.manifest.components.map(c=>path.join(c.root,'.ai-org/work-items'))]))try{watchers.push(watch(dir,()=>{void observe();}));}catch(e){if(e.code!=='ENOENT')throw e;}
+  const {watch}=await import('node:fs'),watchers=[];for(const dir of new Set([path.join(target,ROOT,goalId),...initial.manifest.components.map(c=>path.join(c.root,'.ai-org/work-items'))]))try{watchers.push(watch(dir,()=>{void observe();}));}catch(e){if(errorCode(e)!=='ENOENT')throw e;}
   const interval=setInterval(trigger,reconcile_ms),close=()=>{
     if(closed)return closePromise;
     closed=true;if(timer)clearTimeout(timer);clearInterval(interval);watchers.forEach(w=>w.close());signal?.removeEventListener('abort',close);signal?.removeEventListener('abort',userStop);

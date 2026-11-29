@@ -2,6 +2,7 @@
 // Opt-in protocol preparation only. The caller owns authorization, process
 // isolation, timeout, raw capture and descendant cleanup; this module launches nothing.
 import { Ajv2020 as Ajv } from 'ajv/dist/2020.js';
+import { errorMessage } from './files.mjs';
 
 export const CLAUDE_REVIEW_VERSION = '2.1.287';
 const fields=['rule_id','file','line_start','line_end','scenario','actual','expected','recommendation'];
@@ -65,7 +66,7 @@ export function prepareClaudeSourceReview({files,version,model,expected_model,re
     try {
       if(typeof stdout!=='string'||Buffer.byteLength(stdout)>2*1024*1024)throw Error('Terminal output exceeds bound');
       raw=JSON.parse(stdout);if(!object(raw))throw Error('Terminal result must be an object');
-    } catch(error){return {...result,error:error.message};}
+    } catch(error){return {...result,error:errorMessage(error)};}
     const native=nativeUsage(raw);result.usage=native.usage;result.usage_warnings=native.warnings;
     result.usage_completeness=result.usage.total_tokens!==null?'complete':Object.values(result.usage).some(v=>v!==null)?'partial':'unknown';
     const models=object(raw.modelUsage)?Object.keys(raw.modelUsage):[];

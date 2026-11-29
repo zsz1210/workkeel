@@ -67,7 +67,7 @@ for (const file of (await walkFiles(root)).filter(
   try {
     JSON.parse(await fs.readFile(path.join(root, file), "utf8"));
   } catch (error) {
-    failures.push(`invalid JSON: ${file}: ${error.message}`);
+    failures.push(`invalid JSON: ${file}: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 

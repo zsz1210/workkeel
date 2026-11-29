@@ -6,6 +6,7 @@ import {readNativeTask,assertTaskExecutionContext} from '../src/workkeel-tasks.m
 import {readTaskSummary} from '../src/workkeel-task-summary.mjs';
 import {readTaskFile} from '../src/task-contract.mjs';
 import {repeatedRepair} from '../src/workkeel-iteration.mjs';
+import { errorMessage } from '../src/files.mjs';
 
 const finite=v=>Number.isSafeInteger(v)&&v>=0;
 const revision=/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/;
@@ -75,5 +76,5 @@ if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.ur
  try {const [mode,root,file]=process.argv.slice(2);if(!['check','run'].includes(mode)||!root||!file)throw Error('Usage: workkeel-iteration.mjs check|run PROJECT REQUEST');
  const request=JSON.parse(await fs.readFile(file,'utf8')),result=await (mode==='run'?runIteration:preflight)(root,request);
  console.log(JSON.stringify(result,null,2));if(!result.ready||mode==='run'&&!result.test_passed)process.exitCode=1;
- }catch(error){console.error(JSON.stringify({ready:false,message:error.message,long_test_executed:false}));process.exitCode=1;}
+ }catch(error){console.error(JSON.stringify({ready:false,message:errorMessage(error),long_test_executed:false}));process.exitCode=1;}
 }

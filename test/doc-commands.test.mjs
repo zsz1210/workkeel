@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { parseCommandLine } from "../src/workkeel-cli-flags.mjs";
 import { readTaskFile } from "../src/task-contract.mjs";
 import { COMMAND_FORMS, extractDocCommands, findInvalidDocCommands, helpForms, inputPathValid, placeholder, shellSegments, validateCommand, workkeelArgs } from "../scripts/check-doc-commands.mjs";
+import { errorCode, errorMessage } from "../src/files.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -201,7 +202,7 @@ test("the input path check gives the same answer as the CLI's own input reader, 
   for (const value of ["request.json", "a/b.json", "~/x.json", ".workkeel/r.json", "a b.json", "./r.json", "/tmp/c.json", "../p.json", "a/../b.json",
     "a//b.json", "a/", ".", "", " r.json", "docs/*.json", "a\\b.json", "C:/a.json", "a:b.json", "x[1].json", "{a}.json"]) {
     let rejected = false;
-    try { await readTaskFile(missingRoot, value); } catch (error) { rejected = error.message === pathError; if (!rejected) assert.equal(error.code, "ENOENT", value); }
+    try { await readTaskFile(missingRoot, value); } catch (error) { rejected = errorMessage(error) === pathError; if (!rejected) assert.equal(errorCode(error), "ENOENT", value); }
     assert.equal(inputPathValid(value), !rejected, JSON.stringify(value));
   }
 });

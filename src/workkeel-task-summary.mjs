@@ -6,7 +6,7 @@ import { readNativeTask, taskCandidateHead, evidenceStatus as taskEvidenceStatus
 import { readTaskProject, assertActor, safeDirectory, existsEntry, readNativeGit } from './workkeel-project.mjs';
 import { readTaskContractInput, readTaskFile } from './task-contract.mjs';
 import { withProjectMutationLock } from './workkeel-lock.mjs';
-import { durableAtomicCreate, sha256 } from './files.mjs';
+import { durableAtomicCreate, sha256, errorCode } from './files.mjs';
 import { executionDigest, exactKeys } from './workkeel-execution-policy.mjs';
 import { projectTaskTiming } from './workkeel-task-timing.mjs';
 import { observeFileRead, observeSource } from './workkeel-read-metrics.mjs';
@@ -70,7 +70,7 @@ export async function recordTaskObservation(target, id, value) {
     // Keep project-local observations out of product changes and ordinary Git staging.
     const ignoreRef='.ai-org/observations/.gitignore';
     try{await durableAtomicCreate(path.join(target,ignoreRef),'*\n');}
-    catch(error){if(error.code!=='EEXIST')throw error;if((await readTaskFile(target,ignoreRef)).content!=='*\n')throw Error('Observation ignore policy changed; inspect before recording');}
+    catch(error){if(errorCode(error)!=='EEXIST')throw error;if((await readTaskFile(target,ignoreRef)).content!=='*\n')throw Error('Observation ignore policy changed; inspect before recording');}
     const file=path.join(directory,sha256+'.json');
     if(await existsEntry(target,`${ref}/${sha256}.json`)) {
       const existing=(await readTaskContractInput(target,`${ref}/${sha256}.json`)).document;

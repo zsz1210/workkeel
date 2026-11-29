@@ -3,7 +3,7 @@ import {assertLoopAdmission, countLoopOperation} from './workkeel-loop-run.mjs';
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
-import { durableAtomicCreate, durableAtomicWrite, formatJson, sha256 } from "./files.mjs";
+import { durableAtomicCreate, durableAtomicWrite, formatJson, sha256, errorMessage } from "./files.mjs";
 import { withProjectMutationLock } from "./workkeel-lock.mjs";
 import { warnUnknownFields } from "./workkeel-compat.mjs";
 import { readTaskContractInput, readTaskFile, validateTaskContract } from "./task-contract.mjs";
@@ -38,7 +38,7 @@ function assertText(value) { if (typeof value !== "string" || !value.trim() || v
 
 async function git(target, args) {
   try { return await readNativeGit(target, args); }
-  catch (error) { throw new Error(`Git candidate check failed; use a local repository and exact commit: ${error.message}`); }
+  catch (error) { throw new Error(`Git candidate check failed; use a local repository and exact commit: ${errorMessage(error)}`); }
 }
 /** A full or abbreviated commit ID, resolved to the one full commit it names. */
 async function exactRevision(target, revision) {
@@ -722,7 +722,7 @@ export async function diagnoseTaskProject(target) {
     const project = await readTaskProject(target);
     try { await requireHeadRevision(target); }
     catch (error) {
-      if (error.message !== BASELINE_MESSAGE) throw error;
+      if (errorMessage(error) !== BASELINE_MESSAGE) throw error;
       errors.push({ message: BASELINE_MESSAGE, next_action: BASELINE_COMMAND });
     }
     items = await listTaskItems(target);
@@ -732,9 +732,9 @@ export async function diagnoseTaskProject(target) {
       // against current policy and scope; edited approval or evidence files and
       // closed tasks are never re-verified.
       if (TERMINAL.has(item.state)) continue;
-      try { await context(target, item, project); } catch (e) { errors.push({ id: item.id, message: e.message }); }
+      try { await context(target, item, project); } catch (e) { errors.push({ id: item.id, message: errorMessage(e) }); }
     }
-  } catch (e) { errors.push({ message: e.message }); }
+  } catch (e) { errors.push({ message: errorMessage(e) }); }
   return { schema_version: "workkeel.diagnostics/v1", valid: errors.length === 0, errors, tasks: items,
     authority: "observation-only", mutation_status: "no-write", execution_authorized: false, boundary_enforcement: "host-responsibility" };
 }

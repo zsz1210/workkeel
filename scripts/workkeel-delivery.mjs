@@ -12,6 +12,7 @@ import {collectHostUsage, reportHostUsage, reportHostActivity, readHostMeasureme
 import {exactKeys} from '../src/workkeel-execution-policy.mjs';
 import {prepareDeliveryRequest,recordDeliveryCheck,deliveryOperationGuide} from './workkeel-delivery-request.mjs';
 import {captureDeliveryCheck,assessDeliveryChecks} from './workkeel-check-evidence.mjs';
+import { errorCode } from '../src/files.mjs';
 
 const TOKEN_KEYS=['input_tokens','cached_input_tokens','cache_write_input_tokens','output_tokens','reasoning_output_tokens','total_tokens'];
 const REPORT_REQUIRED=['report_id','status','usage','tool','observed_at'];
@@ -241,7 +242,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1]
   if(command==='capture-check'&&result.status!=='pass')process.exitCode=1;
 } catch(error) {
   // Underlying filesystem exceptions can contain a private source path.
-  const safeCode=typeof error?.code==='string'&&/^host-[a-z-]+$/.test(error.code)?` (${error.code})`:'';
+  const code=errorCode(error),safeCode=typeof code==='string'&&/^host-[a-z-]+$/.test(code)?` (${code})`:'';
   process.stderr.write(`Delivery request failed${safeCode}; inspect command, bounded request, current authority and exact binding.\n`);
   process.exitCode=1;
 }

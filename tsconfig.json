@@ -12,7 +12,8 @@
     "alwaysStrict": true,
     "strictFunctionTypes": true,
     "strictBindCallApply": true,
-    "noImplicitThis": true
+    "noImplicitThis": true,
+    "useUnknownInCatchVariables": true
   },
   "include": ["bin/**/*.mjs", "src/**/*.mjs", "scripts/**/*.mjs", "test/**/*.mjs"]
 }
