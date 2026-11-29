@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
@@ -57,6 +58,7 @@ func scriptCmds() map[string]func(ts *testscript.TestScript, neg bool, args []st
 		"copy-entry": copyEntryCmd,
 		"contract":   contractCmd,
 		"now-env":    nowEnvCmd,
+		"stdout-env": stdoutEnvCmd,
 	}
 	for name, cmd := range platformCmds {
 		cmds[name] = cmd
@@ -100,6 +102,15 @@ func nowEnvCmd(ts *testscript.TestScript, neg bool, args []string) {
 		ts.Fatalf("now-env: %v", err)
 	}
 	ts.Setenv(args[0], time.Now().Add(d).UTC().Format("2006-01-02T15:04:05.000Z"))
+}
+
+// stdoutEnvCmd implements "stdout-env NAME": it sets NAME to the previous
+// command's stdout without surrounding white space, such as a commit ID.
+func stdoutEnvCmd(ts *testscript.TestScript, neg bool, args []string) {
+	if neg || len(args) != 1 {
+		ts.Fatalf("usage: stdout-env NAME")
+	}
+	ts.Setenv(args[0], strings.TrimSpace(ts.ReadFile("stdout")))
 }
 
 // exitCodeCmd implements "exitcode N program [args...]": it runs the program

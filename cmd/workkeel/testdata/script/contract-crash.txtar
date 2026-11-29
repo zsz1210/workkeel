@@ -1,0 +1,102 @@
+# Crash safety of the atomic writes. A writer that dies after writing its
+# temporary file and before the rename or link leaves that file behind
+# (.workkeel-tmp-* or .workkeel-durable-*), never a partly written target.
+# These steps plant such leftovers, with partial content, next to every file
+# the write commands replace or create, and check that Node and Go then agree:
+# the targets stay whole, the next write succeeds with the same result, and a
+# leftover in the task store is refused the same way. (The crash itself is
+# simulated in internal/native/atomic_test.go.)
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+
+# A crash during an earlier init left a temporary launcher and lock.
+exec node $WORK/leftover.mjs . workkeel.lock workkeelw.mjs
+contract -native -exit 0 init .
+exec node $WORK/whole.mjs workkeel.lock
+cp $WORK/gitignore .gitignore
+cp $WORK/policy-b.json policy-b.json
+exec git add workkeel.lock workkeelw.mjs WORKKEEL.md .gitignore policy-b.json
+exec git commit -q -m baseline
+
+# Leftovers next to the lock, in the saved-request directories and next to
+# the task record do not change the targets; the writes still agree.
+exec node $WORK/leftover.mjs . workkeel.lock
+contract -native -exit 0 policy update . --policy policy-b.json --actor builder
+exec node $WORK/whole.mjs workkeel.lock
+exec git add workkeel.lock
+exec git commit -q -m 'policy b'
+contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+exec node $WORK/leftover.mjs .git/workkeel/cli-operations/create attempt
+contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+stdout '"replayed": true'
+contract -native -exit 0 task claim . --id demo-task --actor builder
+exec node $WORK/leftover.mjs .git/workkeel/cli-operations/demo-task attempt
+exec node $WORK/leftover.mjs .ai-org crashed
+contract -native -exit 0 task claim . --id demo-task --actor builder
+stdout '"replayed": true'
+
+# A leftover inside .ai-org/work-items is not a task record: both refuse the
+# writes that list the task store, and the record itself is still whole.
+exec node $WORK/leftover.mjs .ai-org/work-items demo-task.json
+contract -native -exit 1 task new . --goal 'Another task' --acceptance 'Done' --actor builder
+stderr 'Unexpected file in task store'
+contract -native -exit 0 task show . --id demo-task
+exec node $WORK/whole.mjs .ai-org/work-items/demo-task.json
+
+# After the leftover is removed, the next write matches Node again.
+exec node $WORK/clean.mjs .ai-org/work-items
+cp $WORK/README.md README.md
+exec git add README.md
+exec git commit -q -m greeting
+contract -native -exit 0 task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence README.md
+contract -native -exit 0 task new . --goal 'Another task' --acceptance 'Done' --write docs --actor builder
+stdout '"id": "WK-0002"'
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- README.md --
+hello
+-- policy-b.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}, {"agent_id": "second", "principal_id": "owner", "model_family": "gemini"}], "approvers": ["owner"], "review_separation": "distinct-agent"}
+-- leftover.mjs --
+// Plants what a crash before the rename leaves: one .workkeel-tmp- and one
+// .workkeel-durable- file per name in argv[3..], each holding the first part
+// of a JSON document, in directory argv[2] and, unless it is ".", in every
+// directory below it.
+import fs from "node:fs";
+import path from "node:path";
+const [root, ...names] = process.argv.slice(2);
+const dirs = [root];
+for (let i = 0; root !== "." && i < dirs.length; i++)
+  for (const entry of fs.readdirSync(dirs[i], { withFileTypes: true }))
+    if (entry.isDirectory()) dirs.push(path.join(dirs[i], entry.name));
+let n = 0;
+for (const dir of dirs) for (const name of names) {
+  n += 1;
+  const part = JSON.stringify({ schema_version: "partial", name }, null, 2).slice(0, 20);
+  fs.writeFileSync(path.join(dir, ".workkeel-tmp-4242-" + String(n).padStart(10, "0")), part, { mode: 0o600 });
+  fs.writeFileSync(path.join(dir, ".workkeel-durable-4242-" + String(n).padStart(16, "0")), part, { mode: 0o600 });
+}
+-- whole.mjs --
+// Fails unless argv[2] is complete JSON (never a torn write).
+import fs from "node:fs";
+JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+-- clean.mjs --
+// Removes the planted leftovers from directory argv[2].
+import fs from "node:fs";
+import path from "node:path";
+for (const name of fs.readdirSync(process.argv[2]))
+  if (/^\.workkeel-(?:tmp|durable)-/.test(name)) fs.unlinkSync(path.join(process.argv[2], name));

@@ -176,6 +176,18 @@ func (w *warnings) incompatibleCli(c compatibility) {
 		"effect", "Read commands continue; mutations are blocked.", "next_action", c.nextAction))
 }
 
+// withdrawCli is withdrawCliWarnings: it drops the CLI compatibility
+// warnings once an upgrade has moved the pin.
+func (w *warnings) withdrawCli() {
+	kept := w.list[:0]
+	for _, warning := range w.list {
+		if code, _ := warning.Get("code").(string); !strings.HasPrefix(code, "cli-") {
+			kept = append(kept, warning)
+		}
+	}
+	w.list = kept
+}
+
 func contains(list []string, s string) bool {
 	for _, x := range list {
 		if x == s {

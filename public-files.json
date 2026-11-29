@@ -775,6 +775,11 @@
     "cmd/workkeel/testdata/script/contract-errors.txtar",
     "cmd/workkeel/testdata/script/native-reads.txtar",
     "cmd/workkeel/testdata/script/contract-score-keys.txtar",
+    "cmd/workkeel/testdata/script/contract-writes.txtar",
+    "cmd/workkeel/testdata/script/contract-lock.txtar",
+    "cmd/workkeel/testdata/script/contract-crash.txtar",
+    "cmd/workkeel/testdata/script/contract-write-fallback.txtar",
+    "cmd/workkeel/testdata/script/native-writes.txtar",
     "internal/jsv/json.go",
     "internal/jsv/json_test.go",
     "internal/jsv/strings.go",
@@ -808,7 +813,16 @@
     "internal/native/getwd_other.go",
     "internal/native/getwd_unix.go",
     "internal/native/realpath_darwin.go",
-    "internal/native/realpath_other.go"
+    "internal/native/realpath_other.go",
+    "internal/native/atomic.go",
+    "internal/native/atomic_test.go",
+    "internal/native/cliwrite.go",
+    "internal/native/lock.go",
+    "internal/native/lock_test.go",
+    "internal/native/runwrite.go",
+    "internal/native/setup.go",
+    "internal/native/setup_text.go",
+    "internal/native/taskwrite.go"
   ],
   "historical_files": [
     {

@@ -1,6 +1,7 @@
 package native
 
 import (
+	"bytes"
 	"regexp"
 	"strings"
 	"time"
@@ -19,6 +20,7 @@ var riskTiers = []string{"low", "standard", "high", "critical"}
 // session is the state one CLI command shares: the warnings it collects.
 type session struct {
 	warnings warnings
+	stderr   bytes.Buffer // lines Node prints at once, before the warnings
 }
 
 // nowMillis is new Date(): the current time at millisecond precision.

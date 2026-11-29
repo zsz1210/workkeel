@@ -105,8 +105,8 @@ cmp stderr $WORK/node/show-missing
 exitcode 1 workkeel status . --bogus
 cmp stderr $WORK/node/bogus
 
-# A write command still goes to Node, which is not there.
-! exec workkeel task claim . --id doc-task --actor builder
+# A command the Go entry does not answer still goes to Node, which is not there.
+! exec workkeel task release . --id doc-task --actor builder --summary 'Not now'
 stderr 'start node'
 
 -- gitconfig --

@@ -10,27 +10,37 @@ import (
 // removedCommands are the commands workkeelMain answers before parsing.
 var removedCommands = []string{"monitor", "workspace", "workflow", "headroom"}
 
-var taskReadActions = []string{"show", "summary", "metrics"}
+var (
+	taskReadActions  = []string{"show", "summary", "metrics"}
+	taskWriteActions = []string{"new", "claim", "handoff", "review", "rework", "close", "cancel"}
+	// taskLifecycleActions name the task commands whose failure envelope
+	// points at the operation history (bin/workkeel.mjs).
+	taskLifecycleActions = []string{"new", "create", "claim", "release", "handoff", "review", "rework", "close", "cancel"}
+)
 
 // nativeRoute reports whether a parsed command is one this package runs.
 func nativeRoute(command string, action jsv.Value) bool {
 	switch command {
-	case "start", "status", "doctor", "stats":
+	case "start", "status", "doctor", "stats", "init", "upgrade":
 		return true
 	case "policy":
-		return action == "show"
+		return action == "show" || action == "update"
 	case "task":
 		a, _ := action.(string)
-		return contains(taskReadActions, a)
+		return contains(taskReadActions, a) || contains(taskWriteActions, a)
 	}
 	return false
 }
 
-// Run runs args as the Node CLI would when they name a read-only command
-// this package implements: start, status, doctor, stats, policy show, or
-// task show|summary|metrics. It returns handled false, having written
-// nothing, for every other command and for inputs that need Node; the caller
-// then delegates to bin/workkeel.mjs.
+// Run runs args as the Node CLI would when they name a command this package
+// implements: the read-only start, status, doctor, stats, policy show and
+// task show|summary|metrics, and the writes init, upgrade, policy update and
+// task new|claim|handoff|review|rework|close|cancel in their flag forms. It
+// returns handled false, having written nothing to stdout or stderr, for
+// every other command and for inputs that need Node; the caller then
+// delegates to bin/workkeel.mjs. A write that needs Node is detected before
+// the task record or project files change; at most a deterministic saved
+// CLI request under .git/workkeel is written first, which Node then reuses.
 func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
 	if len(args) == 0 || contains(removedCommands, args[0]) {
 		return 0, false
@@ -52,7 +62,7 @@ func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
 			return 0, false
 		}
 		code = 1
-		writeFailure(&errOut, s, args, err)
+		writeFailure(&errOut, s, args[0], action, err)
 	case !nativeRoute(line.command, line.action):
 		return 0, false
 	default:
@@ -63,8 +73,9 @@ func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
 			}
 			out.Reset()
 			code = 1
-			writeFailure(&errOut, s, args, err)
+			writeFailure(&errOut, s, line.command, line.action, err)
 		} else {
+			errOut.Write(s.stderr.Bytes())
 			writeWarnings(&errOut, s)
 		}
 	}
@@ -86,13 +97,16 @@ func writeWarnings(w *bytes.Buffer, s *session) {
 }
 
 // writeFailure prints the warnings collected so far and then the operation
-// error envelope bin/workkeel.mjs prints for an uncaught error.
-func writeFailure(w *bytes.Buffer, s *session, args []string, err error) {
+// error envelope bin/workkeel.mjs prints for an uncaught error. command and
+// action are the parsed ones, or the raw words when the arguments do not parse.
+func writeFailure(w *bytes.Buffer, s *session, command string, action jsv.Value, err error) {
 	writeWarnings(w, s)
-	// None of the native commands is a task lifecycle operation, so the
-	// envelope always names the generic next action.
+	next := "Read the message, fix the cause, then rerun the command."
+	if a, ok := action.(string); command == "task" && ok && contains(taskLifecycleActions, a) {
+		next = "Inspect task state and operation history before retrying the same operation ID."
+	}
 	w.WriteString(jsv.Compact(jsv.O("schema_version", "workkeel.operation-error/v1", "message", errorMessage(err),
-		"mutation_status", "inspect-before-retry", "next_action", "Read the message, fix the cause, then rerun the command.")) + "\n")
+		"mutation_status", "inspect-before-retry", "next_action", next)) + "\n")
 }
 
 // allow is allow in src/workkeel-cli.mjs.
@@ -131,18 +145,14 @@ func (line *commandLine) truthy(key string) bool {
 func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) {
 	target := line.target
 	multiSource := line.command == "stats" && (line.truthy("--project") || line.truthy("--projects-file"))
-	if !multiSource {
+	if !multiSource && line.command != "init" && line.command != "upgrade" {
 		hasLock, err := existsEntry(target, "workkeel.lock")
 		if err != nil {
 			return 0, err
 		}
 		if hasLock {
-			c, err := readProjectCompatibility(target)
-			if err != nil {
+			if err := s.checkCompatibility(target, line.command, line.action); err != nil {
 				return 0, err
-			}
-			if c != nil {
-				s.warnings.incompatibleCli(*c)
 			}
 		}
 	}
@@ -162,6 +172,13 @@ func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) 
 		}
 		return printOutput(out, output), nil
 	}
+	if line.command == "init" {
+		output, err = s.runInit(line)
+		if err != nil {
+			return 0, err
+		}
+		return printOutput(out, output), nil
+	}
 	if multiSource && line.truthy("--report") {
 		return s.statsReport(line, out, true)
 	}
@@ -173,7 +190,13 @@ func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) 
 		return 0, plain("Initialize the project with workkeel init before using task commands")
 	}
 	switch line.command {
+	case "upgrade":
+		output, err = s.runUpgrade(line)
 	case "policy":
+		if line.action == "update" {
+			output, err = s.runPolicyUpdate(line)
+			break
+		}
 		if err := allow(line); err != nil {
 			return 0, err
 		}
@@ -221,6 +244,10 @@ func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) 
 		}
 		output, err = s.readScoreStats(target)
 	case "task":
+		if a, _ := line.action.(string); contains(taskWriteActions, a) {
+			output, err = s.runTaskWrite(line, a)
+			break
+		}
 		if err := allow(line, "--id"); err != nil {
 			return 0, err
 		}

@@ -29,12 +29,14 @@ import (
 //   - the files the command leaves in the current directory: every file outside
 //     .git plus everything under .git/workkeel (saved CLI requests), compared by
 //     path, permission bits and normalized content,
-//   - the project mutation lock: a run must not leave a workkeel-mutation-*.lock
-//     file in $TMPDIR that was not there before it.
+//   - the project mutation locks: a run must not leave a workkeel-mutation-*.lock
+//     file in $TMPDIR that was not there before it, and both runs must leave
+//     the same lock files (a stale lock one run removes, the other must too).
 //
 // Before the Node run it copies the current directory aside. After the Node run
-// it records the result, restores that copy (contents and permission bits),
-// and runs the Go entry. The Go run's files, stdout and stderr stay in place,
+// it records the result, restores that copy (contents and permission bits) and
+// the lock files Node created or removed in $TMPDIR (contents and times), and
+// runs the Go entry. The Go run's files, stdout and stderr stay in place,
 // so later script lines (stdout, cmp, the next contract step) see the Go result.
 //
 // Usage: [!] contract [-native] [-exit N] args...
@@ -81,6 +83,7 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 	before, err := readContractTree(dir)
 	ts.Check(err)
 	locksBefore := mutationLocks(ts, tmp)
+	savedLocks := saveLocks(ts, tmp, locksBefore)
 
 	nodeRun := runCaptured(ts, "node", append([]string{ts.Getenv("NODE_ENTRY")}, args...))
 	nodeRun.files, err = readContractTree(dir)
@@ -96,6 +99,7 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 			ts.Check(os.Remove(filepath.Join(tmp, lock)))
 		}
 	}
+	restoreLocks(ts, tmp, savedLocks)
 
 	if native {
 		entry, node := ts.Getenv("WORKKEEL_NODE_ENTRY"), ts.Getenv("WORKKEEL_NODE")
@@ -118,6 +122,9 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 	problems = append(problems, comparePair(before, nodeRun, goRun)...)
 	problems = append(problems, compareLocks("node", locksBefore, nodeLocks)...)
 	problems = append(problems, compareLocks("go", locksBefore, goLocks)...)
+	if !slices.Equal(nodeLocks, goLocks) {
+		problems = append(problems, fmt.Sprintf("mutation locks after the run: node %v, go %v", nodeLocks, goLocks))
+	}
 
 	label := "workkeel " + strings.Join(args, " ")
 	switch {
@@ -152,6 +159,36 @@ func mutationLocks(ts *testscript.TestScript, dir string) []string {
 	}
 	sort.Strings(names)
 	return names
+}
+
+type savedLock struct {
+	name  string
+	data  []byte
+	mtime time.Time
+}
+
+// saveLocks records the lock files present before the Node run.
+func saveLocks(ts *testscript.TestScript, dir string, names []string) []savedLock {
+	var out []savedLock
+	for _, name := range names {
+		path := filepath.Join(dir, name)
+		data, err := os.ReadFile(path)
+		ts.Check(err)
+		info, err := os.Stat(path)
+		ts.Check(err)
+		out = append(out, savedLock{name, data, info.ModTime()})
+	}
+	return out
+}
+
+// restoreLocks puts back the starting lock files, with their modification
+// times, so the Go run sees a stale lock exactly as the Node run did.
+func restoreLocks(ts *testscript.TestScript, dir string, locks []savedLock) {
+	for _, l := range locks {
+		path := filepath.Join(dir, l.name)
+		ts.Check(os.WriteFile(path, l.data, 0o644))
+		ts.Check(os.Chtimes(path, l.mtime, l.mtime))
+	}
 }
 
 func compareLocks(who string, before, after []string) []string {

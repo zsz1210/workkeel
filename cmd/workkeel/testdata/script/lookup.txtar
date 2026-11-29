@@ -3,16 +3,16 @@
 env WORKKEEL_NODE_ENTRY=
 
 copy-entry checkout/tools/go/workkeel$exe
-exec $WORK/checkout/tools/go/workkeel$exe init 'two words'
+exec $WORK/checkout/tools/go/workkeel$exe goal list 'two words'
 cmp stdout want.out
 ! stderr .
 
 # With no checkout above the executable, delegation fails with a clear error.
 copy-entry lonely/workkeel$exe
-! exec $WORK/lonely/workkeel$exe init
+! exec $WORK/lonely/workkeel$exe goal list
 stderr 'cannot find bin/workkeel.mjs'
 
 -- checkout/bin/workkeel.mjs --
 process.stdout.write("walk-up " + JSON.stringify(process.argv.slice(2)) + "\n");
 -- want.out --
-walk-up ["init","two words"]
+walk-up ["goal","list","two words"]

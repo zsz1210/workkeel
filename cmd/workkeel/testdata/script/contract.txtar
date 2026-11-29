@@ -2,9 +2,10 @@
 # command once with node bin/workkeel.mjs and once with the Go entry, from the
 # same starting files, and compares exit code, stdout, stderr and the written
 # files (outside .git, plus .git/workkeel). See contract_test.go for the
-# normalized fields. "contract -native" marks the read-only commands the Go
-# entry answers itself; their Go run has no Node to fall back on. Two goldens are checked in for reviewers: the lock file
-# init writes and the stats JSON for one scored review. Refresh them with
+# normalized fields. "contract -native" marks the commands the Go entry
+# answers itself, reads and writes; their Go run has no Node to fall back on.
+# Two goldens are checked in for reviewers: the lock file init writes and the
+# stats JSON for one scored review. Refresh them with
 # UPDATE_SCRIPTS=1 go test ./cmd/workkeel after an intended change.
 [!exec:git] skip 'needs git'
 
@@ -26,13 +27,13 @@ contract -native -exit 0 start .
 contract -native -exit 1 status .
 
 # init writes workkeel.lock, workkeelw.mjs and WORKKEEL.md.
-contract -exit 0 init .
+contract -native -exit 0 init .
 stdout '"initialized": true'
 exists workkeel.lock workkeelw.mjs WORKKEEL.md
 cmp workkeel.lock $WORK/golden/workkeel.lock
 
 # A second init must fail the same way.
-contract -exit 1 init .
+contract -native -exit 1 init .
 stderr 'workkeel.operation-error/v1'
 
 # Reads of the fresh project: status and policy succeed, doctor reports the
@@ -53,7 +54,7 @@ stdout '"valid": true'
 
 # Create a task: the work item under .ai-org and the saved request under
 # .git/workkeel are compared.
-contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --write .ai-org/artifacts --id demo-task --actor builder
+contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --write .ai-org/artifacts --id demo-task --actor builder
 exists .ai-org/work-items/demo-task.json .git/workkeel
 
 # Task reads on the new item.
@@ -68,20 +69,20 @@ contract -native -exit 0 status .
 stdout '"id": "demo-task"'
 
 # Wrong actor: the error envelope and the unchanged files must agree.
-contract -exit 1 task claim . --id demo-task --actor nobody
+contract -native -exit 1 task claim . --id demo-task --actor nobody
 
 # Full lifecycle with a scored review, so stats has a record.
-contract -exit 0 task claim . --id demo-task --actor builder
+contract -native -exit 0 task claim . --id demo-task --actor builder
 stdout '"state": "build"'
 cp $WORK/README.md README.md
 mkdir .ai-org/artifacts/demo-task
 cp $WORK/check.md .ai-org/artifacts/demo-task/check.md
 exec git add README.md .ai-org
 exec git commit -q -m greeting
-contract -exit 0 task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence .ai-org/artifacts/demo-task/check.md
+contract -native -exit 0 task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence .ai-org/artifacts/demo-task/check.md
 exec node $WORK/review-report.mjs .ai-org/artifacts/demo-task/review-r1.json
-contract -exit 0 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
-contract -exit 0 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
+contract -native -exit 0 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
+contract -native -exit 0 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
 stdout '"state": "done"'
 
 # Reads after close.
@@ -112,34 +113,34 @@ contract -native -exit 1 doctor . --stale-after 1
 # A second, low-risk task with two failed scored reviews and labeled rework,
 # so stats has rework reasons and the weekly report a repeated reason. Task
 # summaries are read while the lifecycle is ongoing.
-contract -exit 0 task new . --goal 'Document the greeting' --acceptance 'docs/greeting.md exists' --write docs --id doc-task --actor builder
-contract -exit 0 task claim . --id doc-task --actor builder
+contract -native -exit 0 task new . --goal 'Document the greeting' --acceptance 'docs/greeting.md exists' --write docs --id doc-task --actor builder
+contract -native -exit 0 task claim . --id doc-task --actor builder
 contract -native -exit 0 task summary . --id doc-task
 stdout '"task_state": "build"'
 mkdir docs .ai-org/artifacts/doc-task
 cp $WORK/doc1.md docs/greeting.md
 exec git add docs .ai-org
 exec git commit -q -m 'docs v1'
-contract -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v1'
+contract -native -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v1'
 contract -native -exit 0 task summary . --id doc-task
 stdout '"task_state": "test"'
 exec node $WORK/fail-report.mjs doc-task .ai-org/artifacts/doc-task/review-r1.json '[tests] The check is missing'
-contract -exit 0 task review . --id doc-task --actor reviewer --judgment fail --summary 'Missing check' --evidence .ai-org/artifacts/doc-task/review-r1.json
+contract -native -exit 0 task review . --id doc-task --actor reviewer --judgment fail --summary 'Missing check' --evidence .ai-org/artifacts/doc-task/review-r1.json
 contract -native -exit 0 task summary . --id doc-task
-contract -exit 0 task rework . --id doc-task --actor builder --summary '[tests] Add the missing check'
-contract -exit 0 task claim . --id doc-task --actor builder
+contract -native -exit 0 task rework . --id doc-task --actor builder --summary '[tests] Add the missing check'
+contract -native -exit 0 task claim . --id doc-task --actor builder
 cp $WORK/doc2.md docs/greeting.md
 exec git add docs .ai-org
 exec git commit -q -m 'docs v2'
-contract -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v2'
+contract -native -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v2'
 exec node $WORK/fail-report.mjs doc-task .ai-org/artifacts/doc-task/review-r2.json '[tests] Another check is missing'
-contract -exit 0 task review . --id doc-task --actor reviewer --judgment fail --summary 'Still missing' --evidence .ai-org/artifacts/doc-task/review-r2.json
-contract -exit 0 task rework . --id doc-task --actor builder --summary '[tests] Add another check'
-contract -exit 0 task claim . --id doc-task --actor builder
+contract -native -exit 0 task review . --id doc-task --actor reviewer --judgment fail --summary 'Still missing' --evidence .ai-org/artifacts/doc-task/review-r2.json
+contract -native -exit 0 task rework . --id doc-task --actor builder --summary '[tests] Add another check'
+contract -native -exit 0 task claim . --id doc-task --actor builder
 cp $WORK/doc3.md docs/greeting.md
 exec git add docs .ai-org
 exec git commit -q -m 'docs v3'
-contract -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v3'
+contract -native -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v3'
 contract -native -exit 0 task show . --id doc-task
 contract -native -exit 0 task summary . --id doc-task
 stdout '"rework_count": 2'

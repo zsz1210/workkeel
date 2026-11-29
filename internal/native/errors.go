@@ -1,11 +1,15 @@
-// Package native implements the read-only Workkeel commands in Go: start,
-// status, doctor, policy show, task show|summary|metrics and stats. The Node
-// modules under src/ are the specification; each function names the Node
-// function it follows. Output, error messages and exit codes must match Node.
+// Package native implements Workkeel commands in Go: the read-only start,
+// status, doctor, policy show, task show|summary|metrics and stats, and the
+// writes init, upgrade, policy update and task
+// new|claim|handoff|review|rework|close|cancel with the project mutation lock
+// and atomic writes they use. The Node modules under src/ are the
+// specification; each function names the Node function it follows. Output,
+// error messages, exit codes and written files must match Node.
 //
 // A few rarely used inputs need Node-only behavior that this package does not
 // reproduce (see needNode). The command then returns ErrNeedNode before it
-// prints anything, and the caller runs the Node CLI instead.
+// prints anything, and the caller runs the Node CLI instead. A write returns
+// it before the task record or project files change.
 package native
 
 import (

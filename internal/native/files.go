@@ -220,14 +220,9 @@ func safeDirectory(target, relative string) (string, error) {
 	if relative == "." {
 		return current, nil
 	}
-	if !internalDirectory.MatchString(relative) {
-		return "", plain("Unsafe internal directory")
-	}
-	parts := strings.Split(relative, "/")
-	for _, part := range parts {
-		if part == "" || part == "." || part == ".." {
-			return "", plain("Unsafe internal directory")
-		}
+	parts, err := internalDirectoryParts(relative)
+	if err != nil {
+		return "", err
 	}
 	for _, part := range parts {
 		current = filepath.Join(current, part)
@@ -240,6 +235,21 @@ func safeDirectory(target, relative string) (string, error) {
 		}
 	}
 	return current, nil
+}
+
+// internalDirectoryParts checks an internal directory path as safeDirectory
+// does and returns its components.
+func internalDirectoryParts(relative string) ([]string, error) {
+	if !internalDirectory.MatchString(relative) {
+		return nil, plain("Unsafe internal directory")
+	}
+	parts := strings.Split(relative, "/")
+	for _, part := range parts {
+		if part == "" || part == "." || part == ".." {
+			return nil, plain("Unsafe internal directory")
+		}
+	}
+	return parts, nil
 }
 
 // readdirSorted is (await fs.readdir(dir)).sort(): names in UTF-16 order.

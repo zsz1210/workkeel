@@ -1,14 +1,14 @@
 # Commands without a Go implementation are delegated to bin/workkeel.mjs
-# unchanged. The read-only commands that are native have their own scripts
-# (native.txtar, contract.txtar).
+# unchanged. The native commands have their own scripts (native.txtar,
+# native-reads.txtar, native-writes.txtar, contract*.txtar).
 
-# A failing command keeps Node's exit code and error envelope: init outside a
-# Git repository stops before it writes anything.
+# A failing command keeps Node's exit code and error envelope: goal list in a
+# directory that is not a Workkeel project stops before it reads anything.
 mkdir project
-exitcode 1 node $NODE_ENTRY init project
+exitcode 1 node $NODE_ENTRY goal list project
 cp stdout node-init.out
 cp stderr node-init.err
-exitcode 1 workkeel init project
+exitcode 1 workkeel goal list project
 cmp stdout node-init.out
 cmp stderr node-init.err
 stderr 'workkeel.operation-error/v1'

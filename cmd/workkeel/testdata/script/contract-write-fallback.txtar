@@ -1,0 +1,135 @@
+# Write inputs the Go port leaves to Node: risk_paths globs, decision source
+# bundles (requirement outcome reports), a loop-run ledger, a review recovery
+# chain and the --request integration form. The Go entry stops before it
+# changes the task record or project files and runs Node instead; at most it
+# has saved the same CLI request Node saves, which Node then reuses. Each
+# "contract" step (without -native) must still end in Node's state, and the
+# "! contract -native" steps show that these inputs do start Node.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+# risk_paths: the risk floor needs picomatch, so task new goes to Node after
+# saving its request.
+mkdir globs
+cd globs
+exec git init -q -b main
+cp $WORK/policy-globs.json policy.json
+contract -native -exit 0 init . --policy policy.json
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+contract -exit 0 task new . --goal 'Deploy change' --acceptance 'Deployed' --write deploy --risk high --id deploy-task --actor builder
+exists .git/workkeel/cli-operations/create
+! contract -native task new . --goal 'Deploy again' --acceptance 'Deployed' --write deploy --risk high --id deploy-2 --actor builder
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+contract -exit 1 task new . --goal 'Too low' --acceptance 'x' --write deploy --risk standard --id low-deploy --actor builder
+contract -exit 0 task claim . --id deploy-task --actor builder
+
+# A decision source bundle: handoff, review and close go to Node, which checks
+# the requirement outcome reports.
+cd $WORK
+mkdir decisions
+cd decisions
+exec git init -q -b main
+contract -native -exit 0 init .
+cp $WORK/gitignore .gitignore
+mkdir notes
+cp $WORK/decision.md notes/decision.md
+exec node $WORK/bundle.mjs notes/decision.md notes/bundle.json
+cp $WORK/policy-requirements.json policy.json
+exec git add -A
+exec git commit -q -m baseline
+contract -native -exit 0 policy update . --policy policy.json --actor builder
+exec git add -A
+exec git commit -q -m policy
+contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id req-task --actor builder
+contract -native -exit 0 task claim . --id req-task --actor builder
+cp $WORK/README.md README.md
+exec git add README.md
+exec git commit -q -m greeting
+contract -exit 0 task handoff . --id req-task --actor builder --summary 'Greeting added' --evidence README.md
+contract -exit 0 task review . --id req-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
+contract -exit 0 task close . --id req-task --actor builder --summary 'Accepted' --rollback 'Revert'
+
+# A loop-run ledger: every task write goes to Node, which checks it.
+cd $WORK
+mkdir loop
+cd loop
+exec git init -q -b main
+contract -native -exit 0 init .
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+mkdir .ai-org/loop
+cp $WORK/run.json .ai-org/loop/run.json
+contract -exit 1 task new . --goal 'Loop task' --acceptance 'x' --id loop-task --actor builder
+stderr 'Loop run'
+
+# A review recovery chain directory: review goes to Node. The --request form
+# also goes to Node after its options are checked.
+cd $WORK
+mkdir recovery
+cd recovery
+exec git init -q -b main
+contract -native -exit 0 init .
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id rec-task --actor builder
+exec node $WORK/claim-request.mjs rec-task claim.json
+contract -exit 0 task claim . --id rec-task --request claim.json
+contract -exit 0 task claim . --id rec-task --request claim.json
+stdout '"replayed": true'
+rm claim.json
+cp $WORK/README.md README.md
+exec git add README.md
+exec git commit -q -m greeting
+contract -native -exit 0 task handoff . --id rec-task --actor builder --summary 'Greeting added' --evidence README.md
+exec node $WORK/recovery-dir.mjs rec-task
+contract -exit 0 task review . --id rec-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
+! contract -native task close . --id rec-task --actor builder --summary 'Accepted' --rollback 'Revert'
+contract -exit 0 task close . --id rec-task --actor builder --summary 'Accepted' --rollback 'Revert'
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- README.md --
+hello
+-- policy-globs.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}], "approvers": ["owner"], "review_separation": "distinct-agent", "risk_paths": {"high": ["deploy/**"]}}
+-- policy-requirements.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}], "approvers": ["owner"], "review_separation": "distinct-agent", "requirements_refs": ["notes/bundle.json"]}
+-- decision.md --
+The settings page keeps its current layout.
+-- bundle.mjs --
+// Writes a decision source bundle quoting argv[2]; its one requirement is
+// about a path outside the tasks' write roots.
+import crypto from "node:crypto";
+import fs from "node:fs";
+const source = process.argv[2];
+const sha256 = crypto.createHash("sha256").update(fs.readFileSync(source)).digest("hex");
+fs.writeFileSync(process.argv[3], JSON.stringify({ schema_version: "workkeel.requirements/v1", id: "decisions",
+  requirements: [{ id: "settings-layout", criterion: "The settings page keeps its layout", paths: ["settings"],
+    sources: [{ path: source, sha256, quote: "keeps its current layout" }], superseded_by: null, visual: false }] }, null, 2) + "\n");
+-- run.json --
+{"value": {"schema_version": "workkeel.loop-run/v1"}, "sha256": "0000"}
+-- claim-request.mjs --
+// Writes a claim request for task argv[2] at HEAD to argv[3].
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+const base_revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+fs.writeFileSync(process.argv[3], JSON.stringify({ operation_id: "op-claim-1", expected_version: 1,
+  actor: { agent_id: "builder", principal_id: "owner" }, base_revision }) + "\n");
+-- recovery-dir.mjs --
+// Creates the (empty) review recovery chain directory for task argv[2]'s delivery.
+import fs from "node:fs";
+const item = JSON.parse(fs.readFileSync(`.ai-org/work-items/${process.argv[2]}.json`, "utf8"));
+fs.mkdirSync(`.ai-org/review-recovery/${item.id}/${item.delivery.claim_id}`, { recursive: true });
