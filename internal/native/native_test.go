@@ -223,3 +223,41 @@ process.stdout.write(JSON.stringify(input.zones.map(z => input.instants.map(ms =
 		t.Errorf("a zone outside the table must go to Node, got %v", err)
 	}
 }
+
+func TestGatewayHostMatchesNode(t *testing.T) {
+	urls := []string{"http://127.1:4000", "http://127.0.0.1:4000", "https://api.example.com/v1", "http://localhost:8080",
+		"http://[::1]:4000", "http://0x7f.0.0.1", "http://127.000.0.1", "http://2130706433", "https://example.com.",
+		"https://a..b", "https://1.2.3.4", "http://10.0.0.1/x", "https://host.123", "https://123.example.com", "https://my-host.example"}
+	out := node(t, `process.stdout.write(JSON.stringify(input.map(value => {
+  try {
+    const url = new URL(value);
+    const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    return { host: url.hostname, valid: !url.username && !url.password && !url.search && !url.hash &&
+      (url.protocol === "https:" || url.protocol === "http:" && loopback) };
+  } catch { return { host: null, valid: false }; }
+})));`, urls)
+	var want []struct {
+		Host  *string `json:"host"`
+		Valid bool    `json:"valid"`
+	}
+	if err := json.Unmarshal(out, &want); err != nil {
+		t.Fatal(err)
+	}
+	for i, u := range urls {
+		host, valid, err := gatewayHost(u)
+		if isNeedNode(err) {
+			continue // Node answers for hosts WHATWG may rewrite.
+		}
+		if err != nil {
+			t.Fatalf("gatewayHost(%q): %v", u, err)
+		}
+		if want[i].Host == nil || host != *want[i].Host || valid != want[i].Valid {
+			t.Errorf("gatewayHost(%q) = %q %v, Node %v %v", u, host, valid, want[i].Host, want[i].Valid)
+		}
+	}
+	for _, u := range []string{"http://127.1:4000", "http://0x7f.0.0.1", "http://127.000.0.1", "http://2130706433"} {
+		if _, _, err := gatewayHost(u); !isNeedNode(err) {
+			t.Errorf("gatewayHost(%q) must go to Node, got %v", u, err)
+		}
+	}
+}

@@ -94,6 +94,58 @@ contract -native -exit 0 task show . --id demo-task
 cp $WORK/workkeel.lock workkeel.lock
 contract -native -exit 0 status .
 
+# Gateway tasks. A dotted-quad loopback host is read natively. WHATWG URL
+# parsing rewrites the short form 127.1 to 127.0.0.1, so the Go entry leaves
+# that task to Node, which accepts it; reads that include it are delegated
+# and must still agree. Last, since later native steps would include it.
+mkdir .workkeel
+cp $WORK/gateway-plain.json .workkeel/gateway-plain.json
+cp $WORK/gateway-short.json .workkeel/gateway-short.json
+cp $WORK/gateway-request.json .workkeel/gateway-request.json
+exec node $NODE_ENTRY task create . --source .workkeel/gateway-plain.json --request .workkeel/gateway-request.json
+contract -native -exit 0 task show . --id gw-plain
+contract -native -exit 0 status .
+exec node $NODE_ENTRY task create . --source .workkeel/gateway-short.json --request .workkeel/gateway-request.json
+contract -exit 0 task show . --id gw-short
+stdout '"base_url": "http://127.1:4000"'
+contract -exit 0 status .
+contract -exit 0 doctor .
+! contract -native task show . --id gw-short
+
+-- gateway-plain.json --
+{
+  "schema_version": "workkeel.task-contract/v2", "id": "gw-plain", "goal": "Call the local gateway",
+  "scope": { "include": ["Call the local gateway"], "exclude": [] },
+  "actor": { "agent_id": "builder", "principal_id": "owner" }, "state": "intake", "dependencies": [],
+  "acceptance": { "criteria": ["The gateway answers"], "evidence": [] },
+  "verification": { "risk_tier": "standard", "separation": "distinct-agent", "implementer": null, "reviewer": null, "candidate_revision": null },
+  "handoff": null,
+  "environment": { "cwd": ".", "read_paths": ["."], "write_paths": ["gateway"], "tools": [], "resources": [],
+    "network": { "mode": "allowlist", "hosts": ["127.0.0.1"] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "approved-connection", "policy_refs": [] } },
+  "authorization": { "approved_by": "owner", "approval_ref": null, "operations": ["read", "write", "network"], "expires_at": null },
+  "skills": [],
+  "execution": { "runtime": { "kind": "adapter", "adapter_id": "litellm", "required_features": [] },
+    "model_connection": { "kind": "gateway", "provider": "litellm", "base_url": "http://127.0.0.1:4000", "model": "local-model", "selection": "fixed", "credential_env": "GATEWAY_KEY" } }
+}
+-- gateway-short.json --
+{
+  "schema_version": "workkeel.task-contract/v2", "id": "gw-short", "goal": "Call the local gateway",
+  "scope": { "include": ["Call the local gateway"], "exclude": [] },
+  "actor": { "agent_id": "builder", "principal_id": "owner" }, "state": "intake", "dependencies": [],
+  "acceptance": { "criteria": ["The gateway answers"], "evidence": [] },
+  "verification": { "risk_tier": "standard", "separation": "distinct-agent", "implementer": null, "reviewer": null, "candidate_revision": null },
+  "handoff": null,
+  "environment": { "cwd": ".", "read_paths": ["."], "write_paths": ["gateway"], "tools": [], "resources": [],
+    "network": { "mode": "allowlist", "hosts": ["127.0.0.1"] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "approved-connection", "policy_refs": [] } },
+  "authorization": { "approved_by": "owner", "approval_ref": null, "operations": ["read", "write", "network"], "expires_at": null },
+  "skills": [],
+  "execution": { "runtime": { "kind": "adapter", "adapter_id": "litellm", "required_features": [] },
+    "model_connection": { "kind": "gateway", "provider": "litellm", "base_url": "http://127.1:4000", "model": "local-model", "selection": "fixed", "credential_env": "GATEWAY_KEY" } }
+}
+-- gateway-request.json --
+{ "operation_id": "create-gateway-task", "expected_version": 0, "actor": { "agent_id": "builder", "principal_id": "owner" } }
 -- gitconfig --
 -- gitignore --
 .workkeel/
