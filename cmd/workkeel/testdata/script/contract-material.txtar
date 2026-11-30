@@ -364,6 +364,19 @@ exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_p
 contract -native -exit 1 context prepare . --id t-plain --request r.json
 stderr 'Requirements: alignment must cover each active decision'
 
+# Quotes are matched on UTF-16 code units, as String.prototype.includes
+# does: a lone surrogate matches half of an emoji in the decision source.
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[],"requirements_alignment":[{"id":"R1","status":"aligned","observation":"The guide is planned"}]}'
+exec node $WORK/quote-requirements.mjs 'Ship the 😀 guide.' '"\ud83d"'
+contract -native -exit 0 context prepare . --id req-task --request r.json
+stdout 'Original decision.md: \\"\\\\ud83d\\"'
+exec node $WORK/quote-requirements.mjs 'Ship the 😀 guide.' '"\ude00 guide"'
+contract -native -exit 0 context prepare . --id req-task --request r.json
+exec node $WORK/quote-requirements.mjs 'Ship the guide.' '"\ud83d"'
+contract -native -exit 1 context prepare . --id req-task --request r.json
+stderr 'Requirements: original decision source changed or quote is missing'
+exec git checkout -q -- decision.md requirements.json
+
 # Text that JSON escapes in the prompt and the request: a lone surrogate,
 # control characters and non-ASCII text.
 cp $WORK/surrogate.json r.json
@@ -509,6 +522,16 @@ const request = { kind: "initial", instruction: "x", write_paths: [], materials:
 if (process.argv[3] === "instruction") request.instruction = process.argv[4].repeat(Number(process.argv[5]));
 else request.materials = Array.from({ length: Number(process.argv[4]) }, () => ({ path: "docs/guide.md", use: "reference", purpose: "x" }));
 fs.writeFileSync(process.argv[2], JSON.stringify(request));
+-- quote-requirements.mjs --
+// Writes decision text argv[2] to decision.md and a requirements bundle to
+// requirements.json whose single requirement quotes the JSON string argv[3].
+import fs from "node:fs";
+import crypto from "node:crypto";
+fs.writeFileSync("decision.md", process.argv[2] + "\n");
+const sha256 = crypto.createHash("sha256").update(fs.readFileSync("decision.md")).digest("hex");
+fs.writeFileSync("requirements.json", JSON.stringify({ schema_version: "workkeel.requirements/v1", id: "guide-doc", requirements: [
+  { id: "R1", criterion: "The guide exists", paths: ["docs"], sources: [{ path: "decision.md", sha256, quote: JSON.parse(process.argv[3]) }], superseded_by: null, visual: false }
+] }, null, 2) + "\n");
 -- write.mjs --
 // Writes argv[3] to argv[2] with no final newline, \n and \t unescaped.
 import fs from "node:fs";

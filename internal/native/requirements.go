@@ -2,7 +2,9 @@ package native
 
 import (
 	"regexp"
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
@@ -17,6 +19,23 @@ func exactKeys(v jsv.Value, required, optional []string) error {
 }
 
 func requirementsFail(message string) error { return plain("Requirements: " + message) }
+
+// utf16Contains is String.prototype.includes: a search over UTF-16 code
+// units. A needle with a lone surrogate (WTF-8, not valid UTF-8) can match
+// half of a surrogate pair, which a byte search misses; for well-formed
+// strings the byte search gives the same answer.
+func utf16Contains(haystack, needle string) bool {
+	if utf8.ValidString(needle) && utf8.ValidString(haystack) {
+		return strings.Contains(haystack, needle)
+	}
+	h, n := jsv.UTF16(haystack), jsv.UTF16(needle)
+	for i := 0; i+len(n) <= len(h); i++ {
+		if slices.Equal(h[i:i+len(n)], n) {
+			return true
+		}
+	}
+	return false
+}
 
 // boundedText is text() in src/workkeel-requirements.mjs.
 func boundedText(v jsv.Value, max int) bool {
@@ -182,7 +201,7 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 				if sourceBytes > 1024*1024 {
 					return nil, requirementsFail("original decision sources exceed 1 MiB; split the approved scope")
 				}
-				if actual.bytesDigest != hash || !strings.Contains(actual.content, src.Get("quote").(string)) {
+				if actual.bytesDigest != hash || !utf16Contains(actual.content, src.Get("quote").(string)) {
 					return nil, requirementsFail("original decision source changed or quote is missing")
 				}
 				if existing, ok := sources[path]; ok && existing != hash {

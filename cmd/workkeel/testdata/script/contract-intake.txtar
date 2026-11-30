@@ -186,6 +186,18 @@ exec node $WORK/write.mjs requirements.json '{"schema_version":["workkeel.requir
 contract -native -exit 0 intake preview . --request b.json
 exec git checkout -q -- requirements.json
 
+# Quotes are matched on UTF-16 code units, as String.prototype.includes
+# does: a lone surrogate matches half of an emoji in the decision source.
+cp $WORK/briefs/requirements.json b.json
+exec node $WORK/quote-requirements.mjs 'Ship the 😀 guide.' '"\ud83d"'
+contract -native -exit 0 intake preview . --request b.json
+exec node $WORK/quote-requirements.mjs 'Ship the 😀 guide.' '"\ude00 guide"'
+contract -native -exit 0 intake preview . --request b.json
+exec node $WORK/quote-requirements.mjs 'Ship the guide.' '"\ud83d"'
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Requirements: original decision source changed or quote is missing'
+exec git checkout -q -- decision.md requirements.json
+
 # A project policy with a non-approving Principal and a required decision
 # source.
 cp $WORK/policy-guest.json policy-guest.json
@@ -268,6 +280,16 @@ import fs from "node:fs";
 const doc = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
 doc[process.argv[3]] = JSON.parse(process.argv[4]);
 fs.writeFileSync(process.argv[2], JSON.stringify(doc, null, 2) + "\n");
+-- quote-requirements.mjs --
+// Writes decision text argv[2] to decision.md and a requirements bundle to
+// requirements.json whose single requirement quotes the JSON string argv[3].
+import fs from "node:fs";
+import crypto from "node:crypto";
+fs.writeFileSync("decision.md", process.argv[2] + "\n");
+const sha256 = crypto.createHash("sha256").update(fs.readFileSync("decision.md")).digest("hex");
+fs.writeFileSync("requirements.json", JSON.stringify({ schema_version: "workkeel.requirements/v1", id: "guide-doc", requirements: [
+  { id: "R1", criterion: "The guide exists", paths: ["docs"], sources: [{ path: "decision.md", sha256, quote: JSON.parse(process.argv[3]) }], superseded_by: null, visual: false }
+] }, null, 2) + "\n");
 -- write.mjs --
 // Writes argv[3] to argv[2] with no final newline.
 import fs from "node:fs";

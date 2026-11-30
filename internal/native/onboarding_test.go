@@ -306,3 +306,19 @@ func TestJSToString(t *testing.T) {
 		}
 	}
 }
+
+// utf16Contains matches String.prototype.includes, also for a lone
+// surrogate that is half of a pair in the text.
+func TestUTF16Contains(t *testing.T) {
+	high, _ := jsv.Parse(`"\ud83d"`)
+	low, _ := jsv.Parse(`"\ude00 b"`)
+	for _, c := range []struct {
+		text, quote string
+		want        bool
+	}{{"a 😀 b", high.(string), true}, {"a 😀 b", low.(string), true}, {"a b", high.(string), false},
+		{"a 😀 b", "😀", true}, {"a 😀 b", "c", false}, {"guide", "guide", true}} {
+		if got := utf16Contains(c.text, c.quote); got != c.want {
+			t.Errorf("utf16Contains(%q, %q) = %v, want %v", c.text, c.quote, got, c.want)
+		}
+	}
+}
