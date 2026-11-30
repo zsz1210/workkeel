@@ -942,12 +942,13 @@ func (s *session) createNativeTask(targetInput string, draft jsv.Value, input js
 	if err != nil {
 		return nil, err
 	}
-	ref, err := fileRef(jsv.Get(draft, "id"))
-	if err != nil {
-		return nil, err
-	}
 	return withProjectMutationLock(target, func() (*jsv.Object, error) {
+		// The ledger stop comes where Node checks it, before the task ID check.
 		if err := assertNoLoopLedger(target); err != nil {
+			return nil, err
+		}
+		ref, err := fileRef(jsv.Get(draft, "id"))
+		if err != nil {
 			return nil, err
 		}
 		project, err := s.readTaskProject(target)

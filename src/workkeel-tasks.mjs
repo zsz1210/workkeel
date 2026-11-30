@@ -271,9 +271,10 @@ export async function createNativeTask(targetInput, draft, request, { expectedPo
   request = assertRequest(request, []);
   if (request.expected_version !== 0) throw new Error("Task creation expects version zero");
   const target = await fs.realpath(targetInput);
-  const ref = fileRef(draft?.id);
   return withProjectMutationLock(target, async () => {
+    // The ledger stop comes where 2.x charged the ledger, before the task ID check.
     await assertNoLoopLedger(target);
+    const ref = fileRef(draft?.id);
     const project = await readTaskProject(target);
     assertApprover(project.policy, request.actor);
     // Short drafts get their recorded defaults; a full contract is kept as written.

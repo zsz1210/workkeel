@@ -11,6 +11,9 @@ import {createNativeTask, mutateNativeTask, readNativeTask, assertTaskExecutionC
 
 const actor = {agent_id: 'builder', principal_id: 'owner'}, reviewer = {agent_id: 'reviewer', principal_id: 'owner'};
 const ledger = '.ai-org/loop/run.json';
+// Ledgers Workkeel 2.1.0's readLoopRun accepts: an ended run and a running one.
+const ENDED = '{"value":{"schema_version":"workkeel.loop-run/v1","id":"synthetic-trial","goal_id":"synthetic-goal","proposal_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","baseline_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","cost_path":{"path":"synthetic-local-host","billing":"local"},"started_at":"2026-01-01T00:00:00.000Z","deadline":"2026-01-01T02:00:00.000Z","operations":1,"attempts":[{"number":1,"operation":"native-task-claim","at":"2026-01-01T00:00:01.000Z"}],"status":"completed","stop":{"requested":false,"confirmed":false,"unknown":[],"reason":null},"user_clearances":0,"completion_reason":"success"},"sha256":"7de21a5d5d34e4fe9d31e42975383d4bac1e783bdf9e2ba574784081bcabd740"}';
+const RUNNING = '{"value":{"schema_version":"workkeel.loop-run/v1","id":"synthetic-trial","goal_id":"synthetic-goal","proposal_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","baseline_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","cost_path":{"path":"synthetic-local-host","billing":"local"},"started_at":"2026-01-01T00:00:00.000Z","deadline":"2026-01-01T02:00:00.000Z","operations":1,"attempts":[{"number":1,"operation":"native-task-claim","at":"2026-01-01T00:00:01.000Z"}],"status":"running","stop":{"requested":false,"confirmed":false,"unknown":[],"reason":null},"user_clearances":0},"sha256":"8a2702c61658e8779e4c9ac741ef43637f15c4ef088b5892ecd7d0f0dc18fd46"}';
 
 async function setup(t) {
   const root = await fs.realpath(await createTaskFixture({extended: true}));
@@ -38,6 +41,8 @@ async function writes(root) {
   const working = await readNativeTask(root, 'WK-working'), review = await readNativeTask(root, 'WK-review');
   return {
     create: () => createNativeTask(root, draft('WK-ledger'), {operation_id: 'create', expected_version: 0, actor}),
+    // 2.x charged the ledger before it checked the task ID.
+    createInvalidId: () => createNativeTask(root, draft('../bad'), {operation_id: 'create', expected_version: 0, actor}),
     replayedCreate: () => createNativeTask(root, draft('WK-ledger'), {operation_id: 'create', expected_version: 0, actor}),
     claim: () => mutateNativeTask(root, 'WK-unobserved', 'claim', {operation_id: 'claim', expected_version: 1, actor, base_revision: head}),
     release: () => mutateNativeTask(root, 'WK-working', 'release', {operation_id: 'release', expected_version: 2, actor, claim_id: working.claim.id, summary: 'Stop here'}),
@@ -49,7 +54,8 @@ async function writes(root) {
 }
 
 const shapes = {
-  'a valid 2.x ledger': async root => { await fs.mkdir(path.join(root, '.ai-org/loop')); await fs.writeFile(path.join(root, ledger), '{"value":{"schema_version":"workkeel.loop-run/v1","status":"completed"},"sha256":"0"}\n'); },
+  'a valid ended 2.x run': async root => { await fs.mkdir(path.join(root, '.ai-org/loop')); await fs.writeFile(path.join(root, ledger), ENDED); },
+  'a valid running 2.x run': async root => { await fs.mkdir(path.join(root, '.ai-org/loop')); await fs.writeFile(path.join(root, ledger), RUNNING); },
   'malformed JSON': async root => { await fs.mkdir(path.join(root, '.ai-org/loop')); await fs.writeFile(path.join(root, ledger), '{not json'); },
   'an empty file': async root => { await fs.mkdir(path.join(root, '.ai-org/loop')); await fs.writeFile(path.join(root, ledger), ''); },
   'a symlink to a file': async root => { await fs.mkdir(path.join(root, '.ai-org/loop')); await fs.writeFile(path.join(root, 'docs/target.json'), '{}'); await fs.symlink('../../docs/target.json', path.join(root, ledger)); },
@@ -91,6 +97,7 @@ test('without a ledger the writes go through, also with an empty loop directory'
   await fs.mkdir(path.join(root, '.ai-org/loop'));
   await fs.writeFile(path.join(root, '.ai-org/loop/run.json.tmp'), 'not the ledger');
   const ops = await writes(root);
+  await assert.rejects(ops.createInvalidId(), /Invalid task ID/);
   assert.equal((await ops.create()).mutation_status, 'applied');
   assert.equal((await ops.replayedCreate()).replayed, true);
   assert.equal((await ops.review()).state, 'test');

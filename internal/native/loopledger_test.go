@@ -8,6 +8,12 @@ import (
 	"testing"
 )
 
+// Ledgers Workkeel 2.1.0's readLoopRun accepts: an ended run and a running one.
+const (
+	endedLedger   = `{"value":{"schema_version":"workkeel.loop-run/v1","id":"synthetic-trial","goal_id":"synthetic-goal","proposal_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","baseline_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","cost_path":{"path":"synthetic-local-host","billing":"local"},"started_at":"2026-01-01T00:00:00.000Z","deadline":"2026-01-01T02:00:00.000Z","operations":1,"attempts":[{"number":1,"operation":"native-task-claim","at":"2026-01-01T00:00:01.000Z"}],"status":"completed","stop":{"requested":false,"confirmed":false,"unknown":[],"reason":null},"user_clearances":0,"completion_reason":"success"},"sha256":"7de21a5d5d34e4fe9d31e42975383d4bac1e783bdf9e2ba574784081bcabd740"}`
+	runningLedger = `{"value":{"schema_version":"workkeel.loop-run/v1","id":"synthetic-trial","goal_id":"synthetic-goal","proposal_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","baseline_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","cost_path":{"path":"synthetic-local-host","billing":"local"},"started_at":"2026-01-01T00:00:00.000Z","deadline":"2026-01-01T02:00:00.000Z","operations":1,"attempts":[{"number":1,"operation":"native-task-claim","at":"2026-01-01T00:00:01.000Z"}],"status":"running","stop":{"requested":false,"confirmed":false,"unknown":[],"reason":null},"user_clearances":0},"sha256":"8a2702c61658e8779e4c9ac741ef43637f15c4ef088b5892ecd7d0f0dc18fd46"}`
+)
+
 // The loop ledger stop: ENOENT anywhere on .ai-org/loop/run.json means no
 // ledger; every other shape stops, with the message Node prints.
 func TestAssertNoLoopLedger(t *testing.T) {
@@ -32,8 +38,11 @@ func TestAssertNoLoopLedger(t *testing.T) {
 		{"an empty loop directory", func(t *testing.T, root string) {
 			write(t, filepath.Join(root, ".ai-org/loop/run.json.tmp"), "x", 0o644)
 		}, false},
-		{"a valid ledger", func(t *testing.T, root string) {
-			write(t, filepath.Join(root, ".ai-org/loop/run.json"), `{"value":{"schema_version":"workkeel.loop-run/v1"},"sha256":"0"}`, 0o644)
+		{"a valid ended 2.x run", func(t *testing.T, root string) {
+			write(t, filepath.Join(root, ".ai-org/loop/run.json"), endedLedger, 0o644)
+		}, true},
+		{"a valid running 2.x run", func(t *testing.T, root string) {
+			write(t, filepath.Join(root, ".ai-org/loop/run.json"), runningLedger, 0o644)
 		}, true},
 		{"malformed JSON", func(t *testing.T, root string) { write(t, filepath.Join(root, ".ai-org/loop/run.json"), "{", 0o644) }, true},
 		{"not UTF-8", func(t *testing.T, root string) { write(t, filepath.Join(root, ".ai-org/loop/run.json"), "\xff", 0o644) }, true},
