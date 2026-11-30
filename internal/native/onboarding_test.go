@@ -283,3 +283,26 @@ func TestMaterialHelpers(t *testing.T) {
 		t.Errorf("2667 lone surrogates (8001 bytes) passed")
 	}
 }
+
+// jsToString throws where String() meets an object with its own toString
+// key, directly or inside an array; other values convert as jsString does.
+func TestJSToString(t *testing.T) {
+	for _, c := range []struct {
+		json, want string
+		fails      bool
+	}{{`"a"`, "a", false}, {`12.5`, "12.5", false}, {`["a",["b"],null]`, "a,b,", false},
+		{`{"valueOf":1}`, "[object Object]", false}, {`{"toString":null}`, "", true},
+		{`[1,{"toString":"x"}]`, "", true}, {`[[{"toString":1}]]`, "", true}} {
+		v, err := jsv.Parse(c.json)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := jsToString(v)
+		switch {
+		case c.fails && (err == nil || err.Error() != "Cannot convert object to primitive value"):
+			t.Errorf("jsToString(%s) = %q, %v; want the TypeError", c.json, got, err)
+		case !c.fails && (err != nil || got != c.want):
+			t.Errorf("jsToString(%s) = %q, %v; want %q", c.json, got, err, c.want)
+		}
+	}
+}

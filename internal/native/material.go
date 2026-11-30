@@ -206,7 +206,10 @@ func prepareTaskMaterial(target string, contract *jsv.Object, request jsv.Value)
 		// The pattern test coerces candidate_revision ?? "" to a string.
 		coerced := ""
 		if !jsv.IsNullish(candidate) {
-			coerced = jsString(candidate)
+			var err error
+			if coerced, err = jsToString(candidate); err != nil {
+				return nil, err
+			}
 		}
 		if len(writes) > 0 || !exactRevisionPattern.MatchString(coerced) {
 			return nil, plain("Review material requires a pinned candidate and read-only scope")

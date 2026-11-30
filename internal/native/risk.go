@@ -121,6 +121,32 @@ func assertCriticalApprovalRecord(tier jsv.Value, contract *jsv.Object) error {
 	return nil
 }
 
+// jsToString is String(value) where value may be any parsed JSON value. An
+// object with its own toString key has no callable toString or valueOf that
+// returns a primitive (JSON cannot hold functions, and Object.prototype.valueOf
+// returns the object), so ToPrimitive throws a TypeError, also from inside an
+// array that Array.prototype.join converts.
+func jsToString(v jsv.Value) (string, error) {
+	var check func(jsv.Value) bool
+	check = func(v jsv.Value) bool {
+		switch x := v.(type) {
+		case *jsv.Object:
+			return !x.Has("toString")
+		case []jsv.Value:
+			for _, e := range x {
+				if !check(e) {
+					return false
+				}
+			}
+		}
+		return true
+	}
+	if !check(v) {
+		return "", plain("Cannot convert object to primitive value")
+	}
+	return jsString(v), nil
+}
+
 // jsString is String(value) for template literals over JSON values.
 func jsString(v jsv.Value) string {
 	switch x := v.(type) {

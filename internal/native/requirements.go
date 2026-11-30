@@ -88,6 +88,12 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 		if err != nil {
 			continue
 		}
+		// document?.schema_version?.startsWith?.(...): only a string has a
+		// callable startsWith; an object's own non-null startsWith key is
+		// not callable, and the call throws a TypeError.
+		if o := jsv.Obj(jsv.Get(doc, "schema_version")); o != nil && !jsv.IsNullish(o.Get("startsWith")) {
+			return nil, plain("document?.schema_version?.startsWith is not a function")
+		}
 		version, ok := jsv.Get(doc, "schema_version").(string)
 		if !ok || !strings.HasPrefix(version, "workkeel.requirements/") {
 			continue

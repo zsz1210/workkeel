@@ -303,7 +303,11 @@ func (s *session) previewTaskIntake(target string, brief jsv.Value) (*jsv.Object
 		operationID = "intake-" + digest(contract)[:24]
 	}
 	request := jsv.O("operation_id", operationID, "expected_version", 0, "actor", b.Get("actor"))
-	if !identifier96.MatchString(jsString(operationID)) {
+	operationText, err := jsToString(operationID)
+	if err != nil {
+		return nil, err
+	}
+	if !identifier96.MatchString(operationText) {
 		return nil, plain("Invalid intake operation ID")
 	}
 	return jsv.O("schema_version", "workkeel.task-intake/v1", "contract", contract, "request", request, "pins", pins,

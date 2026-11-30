@@ -157,6 +157,17 @@ stderr 'Review candidate differs from current HEAD'
 exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":["@HEAD@","x"]}'
 contract -native -exit 1 context prepare . --id t-plain --request r.json
 stderr 'Review material requires a pinned candidate'
+# candidate_revision objects: an own toString key throws Node's TypeError,
+# also inside an array; valueOf alone leaves "[object Object]".
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":{"toString":null}}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Cannot convert object to primitive value'
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":[[{"toString":"@HEAD@"}]]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Cannot convert object to primitive value'
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":{"valueOf":"@HEAD@"}}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Review material requires a pinned candidate'
 exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":"@HEAD@"}'
 contract -native -exit 1 context prepare . --id t-plain --request r.json
 stderr 'Work type requires source material'
@@ -325,6 +336,15 @@ cp $WORK/decision-changed.md decision.md
 contract -native -exit 1 context prepare . --id req-task --request r.json
 stderr 'Requirements: original decision source changed or quote is missing'
 exec git checkout -q -- decision.md
+exec node $WORK/write.mjs requirements.json '{"schema_version":{"startsWith":1}}'
+contract -native -exit 1 context prepare . --id req-task --request r.json
+stderr 'document\?\.schema_version\?\.startsWith is not a function'
+# With a null startsWith the file is no decision source, so the aligned row
+# no longer matches an active decision.
+exec node $WORK/write.mjs requirements.json '{"schema_version":{"startsWith":null}}'
+contract -native -exit 1 context prepare . --id req-task --request r.json
+stderr 'Requirements: alignment must cover each active decision'
+exec git checkout -q -- requirements.json
 exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[],"requirements_alignment":[]}'
 contract -native -exit 0 context prepare . --id t-plain --request r.json
 exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[],"requirements_alignment":null}'

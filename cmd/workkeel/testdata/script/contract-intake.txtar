@@ -137,6 +137,19 @@ stderr 'Invalid intake operation ID'
 exec node $WORK/set-field.mjs b.json operation_id '["op-1"]'
 contract -native -exit 0 intake preview . --request b.json
 
+# Operation IDs that String() cannot convert: an object with its own
+# toString key throws Node's TypeError, also inside an array; valueOf alone
+# leaves "[object Object]".
+exec node $WORK/set-field.mjs b.json operation_id '{"toString":null}'
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Cannot convert object to primitive value'
+exec node $WORK/set-field.mjs b.json operation_id '["op",{"toString":1}]'
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Cannot convert object to primitive value'
+exec node $WORK/set-field.mjs b.json operation_id '{"valueOf":1}'
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Invalid intake operation ID'
+
 # A contract that fails the JSON schema: Node words the schema errors, so
 # the Go entry hands the brief to Node.
 cp $WORK/briefs/schema-invalid.json b.json
@@ -160,6 +173,18 @@ cp $WORK/briefs/requirements.json b.json
 contract -native -exit 1 intake preview . --request b.json
 stderr 'Requirements: original decision source changed or quote is missing'
 exec git checkout -q -- decision.md
+
+# A policy reference whose schema_version is an object with a startsWith
+# key: Node's optional call throws; a null startsWith is skipped.
+cp $WORK/briefs/requirements.json b.json
+exec node $WORK/write.mjs requirements.json '{"schema_version":{"startsWith":true}}'
+contract -native -exit 1 intake preview . --request b.json
+stderr 'document\?\.schema_version\?\.startsWith is not a function'
+exec node $WORK/write.mjs requirements.json '{"schema_version":{"startsWith":null}}'
+contract -native -exit 0 intake preview . --request b.json
+exec node $WORK/write.mjs requirements.json '{"schema_version":["workkeel.requirements/v1"]}'
+contract -native -exit 0 intake preview . --request b.json
+exec git checkout -q -- requirements.json
 
 # A project policy with a non-approving Principal and a required decision
 # source.
