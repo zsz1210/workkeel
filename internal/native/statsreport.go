@@ -67,11 +67,20 @@ func newReportWindow(o reportSettings) (reportWindow, error) {
 	if !cutoffSuffix.MatchString(o.cutoff) {
 		return reportWindow{}, plain("--cutoff needs an explicit UTC offset")
 	}
-	if err := knownTimeZone(o.timezone); err != nil {
-		return reportWindow{}, err
+	unsupportedZone, invalidZone := timeZoneSupport(o.timezone)
+	if invalidZone != nil {
+		return reportWindow{}, invalidZone
 	}
 	if p, ok := o.previous.(string); ok && !sha256Pattern.MatchString(p) {
 		return reportWindow{}, plain("Invalid --previous fingerprint")
+	}
+	// Node accepts these and goes on; Workkeel 3 stops here (user decision
+	// D6), after every check Node makes and before anything is read.
+	if unsupportedZone != nil {
+		return reportWindow{}, unsupportedZone
+	}
+	if err := cutoffYearSupport(end); err != nil {
+		return reportWindow{}, err
 	}
 	return reportWindow{until: end, start: end - 7*86400000, end: end, timezone: o.timezone, previous: o.previous}, nil
 }

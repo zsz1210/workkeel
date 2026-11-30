@@ -80,6 +80,8 @@ All fields are explicit; unknown fields are rejected. `environment` and
 its descendants); `.` represents the repository root. No absolute paths, parent
 traversal, Windows drive paths, control characters or globs are accepted. All
 paths remain relative to the repository, **not** the requested `cwd`.
+`authorization.expires_at` is null or an ISO 8601 date and time with an offset,
+such as `2026-12-31T23:59:59Z`; other date forms are rejected.
 
 Tools, resources, actor IDs and adapter IDs are identifiers, not executable shell
 commands. Nothing in this command runs a tool or grants resource access. Network
@@ -136,7 +138,10 @@ gateway descriptor has this shape:
 This requires `runtime.kind: adapter` with an explicit adapter ID, the gateway
 hostname in the network allowlist, network operation approval and data policy
 `model_access: approved-connection`. URLs require HTTPS except loopback HTTP;
-embedded credentials, query strings and fragments are rejected. Only the name of
+embedded credentials, query strings and fragments are rejected. The URL is
+normalized as a browser does (for example `HTTPS://API.EXAMPLE.COM/v1` becomes
+`https://api.example.com/v1`, and `127.1` becomes `127.0.0.1`); the allowlist
+names the normalized hostname. Write a non-ASCII hostname in its `xn--` form. Only the name of
 a credential environment variable is stored. It is never read by this command.
 Do not place credentials in URL paths, model aliases, free text or policy files.
 

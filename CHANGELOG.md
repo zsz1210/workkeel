@@ -121,9 +121,53 @@ repository migration does not republish old tags, archives or npm versions.
   the flag form of `task new` saves its retry request under
   `.git/workkeel/cli-operations/` before any check, so that request stays
   after such an error; no project file is written.
+- Dates are read as ISO 8601 only. Workkeel 3 reads a date
+  (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`, or an expanded year `±YYYYYY`), optionally
+  followed by `T` and `HH:MM`, `HH:MM:SS` or `HH:MM:SS.fraction` and then `Z`,
+  `±HH:MM`, `±HHMM` or nothing, with the same value as 2.x: a date alone is
+  UTC, a date and time without an offset is local time, `24:00` is the end of
+  the day, a lower-case `t` or `z` is accepted, and a fraction of any length is
+  read to milliseconds as 2.x did. Any other date is an error, `Unsupported
+  date "<value>": Workkeel 3 reads ISO 8601 dates only, such as 2026-11-30 or
+  2026-11-30T09:00:00.000Z`, also where 2.x read it through `Date.parse` (for
+  example `2026-06-01 00:00:00Z` with a space, or `2026-02-30`, which 2.x
+  rolled over to March 2) or treated it as invalid without an error. This
+  applies to `stats --report --cutoff` (which still needs `Z` or `±HH:MM`),
+  the `observed_at` of `task observe` and of stored observations read by
+  `task summary`, a contract's `expires_at` (task creation, intake, `task
+  summary`, `doctor`, `runtime plan`), and stored record times (`status
+  --stale-after`, `task summary`, `task metrics`, `stats`). The error comes
+  before any write. Workkeel itself writes every time in this form.
+- `stats --report --timezone` accepts every time zone ID that 2.x accepted
+  (the IANA names, their links and ICU's own IDs such as `IST`, in any ASCII
+  letter case) and prints `cutoff_local` exactly as 2.x did, for cutoffs from
+  2020 through 2050 (UTC). A UTC offset as the time zone (`+09:00`) and a
+  cutoff outside those years are errors (`Unsupported --timezone ...`,
+  `Unsupported --cutoff ...`); 2.x accepted both. An unknown name is still
+  `Invalid --timezone`.
+- A gateway `base_url` whose host has a non-ASCII character, which 2.x
+  converted with IDNA, is an error (`Unsupported gateway base_url host ...`)
+  wherever the contract is checked; write the host in its `xn--` form. Every
+  other base URL is read and normalized as 2.x did.
+- `task assess` compares dimension lists (tests, oracles, inputs,
+  configuration, runtime, tools, packages) listed in another order only when
+  every path or name is printable ASCII and no two are equal ignoring letter
+  case and punctuation (for example `a-b` and `ab`); otherwise it stops with
+  `Unsupported review assessment dimension <name>: ...`. 2.x ordered such
+  lists with locale collation. Lists in the same order, or with different
+  entries, compare as before.
 
 ### Changes
 
+- The Go entry now reads every time zone, ISO 8601 date and gateway base URL
+  that it accepts itself, with the same output as the Node implementation:
+  `stats --report` for every time zone ID and for cutoffs from 2020 through
+  2050, `--cutoff`, `observed_at`, `expires_at` and record times in every ISO
+  8601 form listed under the breaking changes, and gateway base URLs that
+  WHATWG URL parsing normalizes (scheme and host letter case, IPv4 short and
+  hexadecimal forms, IPv6 hosts, default ports, `.` and `..` segments,
+  percent-encoding of the path, an empty query or fragment). It no longer
+  hands these to Node.
 - Execution policies no longer need the `headroom` key. Old policy files that
   contain `headroom: { "mode": "off" | "lossless" }` stay valid. A missing key
   means `off`. `lossless` has no effect, and the Codex runtime no longer

@@ -174,15 +174,34 @@ stderr 'Invalid observation timestamp'
 exec node $WORK/obs.mjs obs.json '{"observed_at":7}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid observation timestamp'
-# Dates outside the strict ISO subset, or out of range, stay with Node
-# (Date.parse decides them).
+# ISO 8601 variants that Date.parse reads are read the same way (WOR-12
+# 9a-5a, user decision D6).
+exec node $WORK/obs.mjs obs.json '{"observed_at":"2026-01-01T00:00:00.1Z"}'
+contract -native -exit 0 task observe . --id t-obs --request obs.json
+exec node $WORK/obs.mjs obs.json '{"observed_at":"2026-01-01T09:00:00.12345+0900"}'
+contract -native -exit 0 task observe . --id t-obs --request obs.json
+# Go-only (user decision D6): any other date, and an ISO-shaped one with a
+# field out of range, is an explicit error before any write ("! contract
+# -native": the runs differ in stderr only; both exit 1 and write nothing).
 exec node $WORK/obs.mjs obs.json '{"observed_at":"2026-01-01Tjunk"}'
-contract -exit 1 task observe . --id t-obs --request obs.json
 ! contract -native task observe . --id t-obs --request obs.json
+grep '^stderr \(normalized\):' $WORK/contract-diff.txt
+! grep '^exit code' $WORK/contract-diff.txt
+! grep '^file' $WORK/contract-diff.txt
+stderr '"message":"Unsupported date \\"2026-01-01Tjunk\\": Workkeel 3 reads ISO 8601 dates only, such as 2026-11-30 or 2026-11-30T09:00:00.000Z"'
 exec node $WORK/obs.mjs obs.json '{"observed_at":"2026-13-01T00:00:00Z"}'
-contract -exit 1 task observe . --id t-obs --request obs.json
-stderr 'Invalid observation timestamp'
 ! contract -native task observe . --id t-obs --request obs.json
+! grep '^file' $WORK/contract-diff.txt
+stderr 'Unsupported date \\"2026-13-01T00:00:00Z\\"'
+# Date.parse rolls February 30 over to March 2 and Node records it; Go
+# stops before writing (only Node's run wrote the record).
+exec node $WORK/obs.mjs obs.json '{"observed_at":"2026-02-30T00:00:00Z"}'
+! contract -native task observe . --id t-obs --request obs.json
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+grep '^file only written by node: \.ai-org/observations/t-obs/' $WORK/contract-diff.txt
+! grep '^file only written by go' $WORK/contract-diff.txt
+! grep '^file .*normalized' $WORK/contract-diff.txt
+stderr 'Unsupported date \\"2026-02-30T00:00:00Z\\"'
 exec node $WORK/obs.mjs obs.json '{"sample_kind":"guess"}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid measurement grouping'

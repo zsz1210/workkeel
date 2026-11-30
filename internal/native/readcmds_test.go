@@ -13,32 +13,6 @@ import (
 // evidence-check, runtime plan and skills audit. The contract scripts compare
 // whole commands with Node; these compare the helpers.
 
-func TestGatewayHrefMatchesNode(t *testing.T) {
-	urls := []string{"http://localhost:4000", "http://localhost:4000/", "http://localhost:0080/v1", "https://api.example.com:443/v1/",
-		"https://api.example.com:0443", "http://127.0.0.1:80/a/./b/../c", "http://localhost/a/..", "http://localhost/a/.",
-		"http://localhost/..", "http://localhost/./", "http://localhost/a//b/", "http://localhost/a/b/..//", "https://h.example:65535/x~y_z-1.2",
-		"http://localhost:00000", "https://h.example/a/../../b", "https://h.example/.../x"}
-	out := node(t, `process.stdout.write(JSON.stringify(input.map(value => new URL(value).href)));`, urls)
-	var want []string
-	if err := json.Unmarshal(out, &want); err != nil {
-		t.Fatal(err)
-	}
-	for i, u := range urls {
-		got, err := gatewayHref(u)
-		if err != nil {
-			t.Fatalf("gatewayHref(%q): %v", u, err)
-		}
-		if got != want[i] {
-			t.Errorf("gatewayHref(%q) = %q, Node %q", u, got, want[i])
-		}
-	}
-	for _, u := range []string{"http://localhost:99999", "http://Localhost", "http://localhost/a%2e"} {
-		if _, err := gatewayHref(u); !isNeedNode(err) {
-			t.Errorf("gatewayHref(%q) must go to Node, got %v", u, err)
-		}
-	}
-}
-
 func TestCodexModelConnectionParamsMatchesNode(t *testing.T) {
 	inputs := []string{
 		`{"kind":"native"}`,
@@ -189,9 +163,9 @@ func TestSameDimension(t *testing.T) {
 		return v
 	}
 	cases := []struct {
-		a, b     string
-		same     bool
-		needNode bool
+		a, b        string
+		same        bool
+		unsupported bool
 	}{
 		{`[{"name":"a","version":"1"},{"name":"b","version":"1"}]`, `[{"name":"b","version":"1"},{"name":"a","version":"1"}]`, true, false},
 		{`[{"name":"a","version":"1"}]`, `[{"name":"a","version":"2"}]`, false, false},
@@ -205,10 +179,10 @@ func TestSameDimension(t *testing.T) {
 		{`"npm test"`, `"npm run"`, false, false},
 	}
 	for _, c := range cases {
-		same, err := sameDimension(parse(c.a), parse(c.b))
-		if c.needNode {
-			if !isNeedNode(err) {
-				t.Errorf("sameDimension(%s, %s) must go to Node, got %v %v", c.a, c.b, same, err)
+		same, err := sameDimension("runtime", parse(c.a), parse(c.b))
+		if c.unsupported {
+			if !isUnsupported(err) {
+				t.Errorf("sameDimension(%s, %s) must be unsupported, got %v %v", c.a, c.b, same, err)
 			}
 			continue
 		}

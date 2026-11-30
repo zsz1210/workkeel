@@ -222,7 +222,9 @@ for one review are left unknown.
 
 `workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>
 [--previous sha256] [--json]` observes the preceding seven days once, then stops.
-The fixed cutoff must have an offset and the timezone must be an IANA zone.
+The fixed cutoff must be an ISO 8601 date and time with `Z` or `±HH:MM`, from
+2020 through 2050 (UTC), and the timezone must be a time zone ID such as
+`Asia/Tokyo` or `UTC` (letter case does not matter), not a UTC offset.
 The interval includes its start and excludes its cutoff. Selection uses task
 history and goal-operation events, including check failures before handoff;
 a task's last update is never the period filter. Run this command weekly with

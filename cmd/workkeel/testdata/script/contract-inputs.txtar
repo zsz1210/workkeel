@@ -1,0 +1,234 @@
+# Input ranges in Go (WOR-12 9a-5a, user decision D6): time zones and cutoff
+# years of the stats report, ISO 8601 dates, and gateway base URLs.
+#
+# Part 1 is Node = Go: every step is "contract -native", so the Go run has no
+# Node to fall back on, and both runs must agree on exit code, output, files
+# and locks. It covers time zone IDs in any ASCII case, links and ICU's own
+# IDs, the first and last covered years, ISO variants of --cutoff and
+# expires_at that Date.parse reads, the checks Node makes before Go's own
+# errors (an invalid zone, an invalid --previous), and gateway base URLs that
+# WHATWG URL parsing normalizes (scheme and host case, a percent-encoded
+# path, IPv4 short forms, slashes, dot segments, default ports, an empty query
+# or fragment, credentials) through task create, task show, doctor and
+# runtime plan.
+#
+# Part 2 is Go-only: inputs Node accepts and Workkeel 3 rejects on purpose.
+# Each step is "! contract -native": Node succeeds, Go exits 1 with an
+# explicit error (pinned by a golden) and writes nothing; the contract diff
+# lists only Node's files.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+exec node $NODE_ENTRY init .
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+exec node $NODE_ENTRY task new . --goal 'Write the guide' --acceptance 'The guide exists' --write docs --id t-base --actor builder
+
+# Part 1: Node = Go.
+
+# Time zones: IDs in any ASCII case, links, ICU's own IDs, the first and last
+# covered instants, and changes of offset and of name.
+contract -native -exit 0 stats . --report --cutoff 2026-11-30T00:00:00Z --timezone asia/tokyo --json
+stdout '"timezone": "asia/tokyo"'
+stdout '"cutoff_local": "Monday, November 30, 2026 at 9:00:00 a.m. GMT\+9"'
+contract -native -exit 0 stats . --report --cutoff 2026-11-30T00:00:00Z --timezone US/EASTERN --json
+stdout 'p.m. EST"'
+contract -native -exit 0 stats . --report --cutoff 2020-01-01T00:00:00Z --timezone IST --json
+contract -native -exit 0 stats . --report --cutoff 2050-12-31T23:59:59.999Z --timezone SystemV/AST4 --json
+contract -native -exit 0 stats . --report --cutoff 2023-03-25T00:59:59Z --timezone America/Nuuk --json
+contract -native -exit 0 stats . --report --cutoff 2023-10-29T01:00:00Z --timezone america/godthab --json
+contract -native -exit 0 stats . --report --cutoff 2020-03-08T07:00:00Z --timezone EST5EDT --json
+contract -native -exit 0 stats . --report --cutoff 2045-10-01T02:00:00+10:30 --timezone Australia/Lord_Howe --json
+contract -native -exit 0 stats . --report --cutoff 2031-04-01T00:00:00Z --timezone Antarctica/Troll
+contract -native -exit 0 stats . --report --cutoff 2031-04-01T00:00:00Z --timezone etc/gmt+12 --json
+contract -native -exit 0 stats . --report --cutoff 2031-04-01T00:00:00Z --timezone Europe/Kyiv --json
+# A name ICU does not know is Node's error, also for names only offsets or
+# other spellings would make valid.
+contract -native -exit 1 stats . --report --cutoff 2026-11-30T00:00:00Z --timezone Mars/Phobos
+stderr '"message":"Invalid --timezone"'
+contract -native -exit 1 stats . --report --cutoff 2026-11-30T00:00:00Z --timezone 'Asia/Tokyo '
+contract -native -exit 1 stats . --report --cutoff 2026-11-30T00:00:00Z --timezone UTC+9
+contract -native -exit 1 stats . --report --cutoff 2026-11-30T00:00:00Z --timezone +24:00
+# Node checks --previous after the time zone; a UTC offset or a year outside
+# the table does not hide that error.
+contract -native -exit 1 stats . --report --cutoff 2026-11-30T00:00:00Z --timezone +09:00 --previous abc
+stderr 'Invalid --previous fingerprint'
+contract -native -exit 1 stats . --report --cutoff 2060-01-01T00:00:00Z --timezone UTC --previous abc
+stderr 'Invalid --previous fingerprint'
+contract -native -exit 1 stats . --report --cutoff 2060-01-01T00:00:00Z --timezone Mars/Phobos
+stderr 'Invalid --timezone'
+
+# ISO 8601 variants of --cutoff that Date.parse reads, and forms Node rejects
+# for their suffix.
+contract -native -exit 0 stats . --report --cutoff 2026-06-01T00:00:00.5Z --timezone UTC --json
+stdout '"until": "2026-06-01T00:00:00.500Z"'
+contract -native -exit 0 stats . --report --cutoff 2026-06-01T00:00:00.0123456789+09:00 --timezone UTC --json
+stdout '"until": "2026-05-31T15:00:00.123Z"'
+contract -native -exit 0 stats . --report --cutoff 2026-06-01T00:00Z --timezone UTC --json
+contract -native -exit 0 stats . --report --cutoff 2026-05-31T24:00:00.000Z --timezone UTC --json
+stdout '"until": "2026-06-01T00:00:00.000Z"'
+contract -native -exit 0 stats . --report --cutoff +002026-06-01T00:00:00Z --timezone UTC --json
+contract -native -exit 1 stats . --report --cutoff 2026-06-01t00:00:00z --timezone UTC
+stderr '--cutoff needs an explicit UTC offset'
+contract -native -exit 1 stats . --report --cutoff 2026-06-01T00:00:00+0900 --timezone UTC
+stderr '--cutoff needs an explicit UTC offset'
+contract -native -exit 1 stats . --report --cutoff 2026-06-01 --timezone UTC
+stderr '--cutoff needs an explicit UTC offset'
+contract -native -exit 1 stats . --report --cutoff 'June 1, 2026' --timezone UTC
+stderr '--cutoff needs an explicit UTC offset'
+
+# expires_at in ISO 8601 variants the contract schema and Date.parse accept:
+# future ones keep the contract complete, a past one leaves it incomplete.
+exec node $WORK/draft.mjs t-exp-frac '{"authorization":{"expires_at":"2999-01-01T00:00:00.1+09:00"}}'
+contract -native -exit 0 task create . --source .workkeel/t-exp-frac.json --request .workkeel/t-exp-frac-request.json
+exec node $WORK/draft.mjs t-exp-lower '{"authorization":{"expires_at":"2999-01-01t00:00:00z"}}'
+contract -native -exit 0 task create . --source .workkeel/t-exp-lower.json --request .workkeel/t-exp-lower-request.json
+exec node $WORK/draft.mjs t-exp-long '{"authorization":{"expires_at":"2999-01-01T00:00:00.0999999999+0900"}}'
+contract -native -exit 0 task create . --source .workkeel/t-exp-long.json --request .workkeel/t-exp-long-request.json
+exec node $WORK/draft.mjs t-exp-past '{"authorization":{"expires_at":"2020-01-01T00:00:00.5Z"}}'
+contract -native -exit 1 task create . --source .workkeel/t-exp-past.json --request .workkeel/t-exp-past-request.json
+stderr 'authorization.expired'
+contract -native -exit 0 task summary . --id t-exp-long
+stdout '"approval_status": "current"'
+contract -native -exit 0 doctor .
+contract -native -exit 0 status .
+
+# Gateway base URLs that WHATWG URL parsing normalizes, created, shown and
+# planned. The host in the network allowlist is the parsed hostname.
+exec node $WORK/draft.mjs t-gw-case '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"HTTPS://API.EXAMPLE.COM/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+contract -native -exit 0 task create . --source .workkeel/t-gw-case.json --request .workkeel/t-gw-case-request.json
+exec node $WORK/draft.mjs t-gw-pct '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"openai-compatible","base_url":"https://api.example.com/tenant%2Fone/v1/a b/%2e%2E/é/{x}","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+contract -native -exit 0 task create . --source .workkeel/t-gw-pct.json --request .workkeel/t-gw-pct-request.json
+exec node $WORK/draft.mjs t-gw-hex '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://0x7f.1:04000\\v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["127.0.0.1"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+contract -native -exit 0 task create . --source .workkeel/t-gw-hex.json --request .workkeel/t-gw-hex-request.json
+exec node $WORK/draft.mjs t-gw-empty '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":" https:@API.example.com:0443/v1?#","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+contract -native -exit 0 task create . --source .workkeel/t-gw-empty.json --request .workkeel/t-gw-empty-request.json
+contract -native -exit 0 task show . --id t-gw-pct
+contract -native -exit 0 doctor .
+contract -native -exit 0 runtime plan . --id t-gw-case
+stdout '"base_url": "https://api.example.com/v1"'
+contract -native -exit 0 runtime plan . --id t-gw-pct
+stdout '"base_url": "https://api.example.com/tenant%2Fone/v1/%C3%A9/%7Bx%7D"'
+contract -native -exit 0 runtime plan . --id t-gw-hex
+stdout '"base_url": "http://127.0.0.1:4000/v1"'
+contract -native -exit 0 runtime plan . --id t-gw-empty
+stdout '"base_url": "https://api.example.com/v1\?#"'
+# Rejected the same way: credentials, a query, a host outside the
+# allowlist once normalized, an IPv6 loopback (not an allowed network host),
+# a port out of range and an unparsable host.
+exec node $WORK/draft.mjs t-gw-user '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://a@b@api.example.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+contract -native -exit 1 task create . --source .workkeel/t-gw-user.json --request .workkeel/t-gw-user-request.json
+stderr 'base_url requires HTTPS or loopback HTTP'
+exec node $WORK/draft.mjs t-gw-query '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com/v1?a","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+contract -native -exit 1 task create . --source .workkeel/t-gw-query.json --request .workkeel/t-gw-query-request.json
+exec node $WORK/draft.mjs t-gw-dot '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://API.example.com./v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+contract -native -exit 1 task create . --source .workkeel/t-gw-dot.json --request .workkeel/t-gw-dot-request.json
+stderr 'gateway must match the data and network boundaries'
+exec node $WORK/draft.mjs t-gw-v6 '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://[0:0::1]:4000/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["localhost"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+contract -native -exit 1 task create . --source .workkeel/t-gw-v6.json --request .workkeel/t-gw-v6-request.json
+exec node $WORK/draft.mjs t-gw-port '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com:65536/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+contract -native -exit 1 task create . --source .workkeel/t-gw-port.json --request .workkeel/t-gw-port-request.json
+exec node $WORK/draft.mjs t-gw-bad '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api%example.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+contract -native -exit 1 task create . --source .workkeel/t-gw-bad.json --request .workkeel/t-gw-bad-request.json
+
+# Part 2: Go-only.
+
+# A UTC offset as the time zone, and a cutoff outside 2020-2050 (UTC).
+! contract -native stats . --report --cutoff 2026-11-30T00:00:00Z --timezone +09:00
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! grep '^file' $WORK/contract-diff.txt
+! stdout .
+cmp stderr $WORK/golden/offset-zone.txt
+! contract -native stats . --report --cutoff 2026-11-30T00:00:00Z --timezone −0530
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stderr 'Unsupported --timezone \\"−0530\\"'
+! contract -native stats . --report --cutoff 2019-12-31T23:59:59.999Z --timezone UTC
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+cmp stderr $WORK/golden/early-cutoff.txt
+! contract -native stats . --report --cutoff 2051-01-01T09:00:00+09:00 --timezone Asia/Tokyo --json
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! stdout .
+stderr 'Unsupported --cutoff 2051-01-01T00:00:00.000Z: Workkeel 3 formats the report cutoff for 2020 through 2050 \(UTC\) only'
+
+# Dates that are not ISO 8601 but that Date.parse reads: a space for the T,
+# a rolled-over day.
+! contract -native stats . --report --cutoff '2026-06-01 00:00:00Z' --timezone UTC
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+cmp stderr $WORK/golden/space-cutoff.txt
+! contract -native stats . --report --cutoff 2026-02-30T00:00:00Z --timezone UTC
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stderr 'Unsupported date \\"2026-02-30T00:00:00Z\\"'
+# An expires_at the contract schema accepts (RFC 3339 allows a space) is
+# rejected before anything is written; Node creates the task.
+exec node $WORK/draft.mjs t-exp-space '{"authorization":{"expires_at":"2999-01-01 00:00:00Z"}}'
+! contract -native task create . --source .workkeel/t-exp-space.json --request .workkeel/t-exp-space-request.json
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+grep '^file only written by node: \.ai-org/work-items/t-exp-space\.json$' $WORK/contract-diff.txt
+! grep '^file only written by go' $WORK/contract-diff.txt
+! grep '^file .*normalized' $WORK/contract-diff.txt
+! stdout .
+cmp stderr $WORK/golden/space-expiry.txt
+
+# A gateway host that needs IDNA (non-ASCII): Node creates the task with the
+# punycode host; Go stops before writing.
+exec node $WORK/draft.mjs t-gw-idna '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://exämple.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["xn--exmple-cua.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+! contract -native task create . --source .workkeel/t-gw-idna.json --request .workkeel/t-gw-idna-request.json
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+grep '^file only written by node: \.ai-org/work-items/t-gw-idna\.json$' $WORK/contract-diff.txt
+! grep '^file only written by go' $WORK/contract-diff.txt
+! grep '^file .*normalized' $WORK/contract-diff.txt
+cmp stderr $WORK/golden/idna-host.txt
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- draft.mjs --
+// Writes .workkeel/<argv[2]>.json, a complete task contract deeply merged
+// with the JSON argv[3], and its create request, for task create.
+import fs from "node:fs";
+const id = process.argv[2];
+const merge = (base, over) => {
+  if (!over || typeof over !== "object" || Array.isArray(over)) return over;
+  const out = { ...base };
+  for (const [k, v] of Object.entries(over)) out[k] = merge(base?.[k], v);
+  return out;
+};
+const contract = merge({
+  schema_version: "workkeel.task-contract/v2", id, goal: "Check an input",
+  scope: { include: ["Check an input"], exclude: [] },
+  actor: { agent_id: "builder", principal_id: "owner" }, state: "intake", dependencies: [],
+  acceptance: { criteria: ["The input is read"], evidence: [] },
+  verification: { risk_tier: "standard", separation: "distinct-agent", implementer: null, reviewer: null, candidate_revision: null },
+  handoff: null,
+  environment: { cwd: ".", read_paths: ["."], write_paths: ["docs"], tools: [], resources: [],
+    network: { mode: "none", hosts: [] }, external_actions: [],
+    data: { classification: "internal", model_access: "none", policy_refs: [] } },
+  authorization: { approved_by: "owner", approval_ref: null, operations: ["read", "write"], expires_at: null },
+  skills: [],
+  execution: { runtime: { kind: "host-owned", adapter_id: null, required_features: [] }, model_connection: { kind: "native" } }
+}, JSON.parse(process.argv[3]));
+fs.mkdirSync(".workkeel", { recursive: true });
+fs.writeFileSync(`.workkeel/${id}.json`, JSON.stringify(contract, null, 2));
+fs.writeFileSync(`.workkeel/${id}-request.json`, JSON.stringify({ operation_id: `create-${id}`, expected_version: 0, actor: { agent_id: "builder", principal_id: "owner" } }));
+-- golden/offset-zone.txt --
+{"schema_version":"workkeel.operation-error/v1","message":"Unsupported --timezone \"+09:00\": Workkeel 3 formats the report in IANA time zones only; use a zone ID such as Etc/GMT-9 or Asia/Tokyo instead of a UTC offset","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/early-cutoff.txt --
+{"schema_version":"workkeel.operation-error/v1","message":"Unsupported --cutoff 2019-12-31T23:59:59.999Z: Workkeel 3 formats the report cutoff for 2020 through 2050 (UTC) only","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/space-cutoff.txt --
+{"schema_version":"workkeel.operation-error/v1","message":"Unsupported date \"2026-06-01 00:00:00Z\": Workkeel 3 reads ISO 8601 dates only, such as 2026-11-30 or 2026-11-30T09:00:00.000Z","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/space-expiry.txt --
+{"schema_version":"workkeel.operation-error/v1","message":"Unsupported date \"2999-01-01 00:00:00Z\": Workkeel 3 reads ISO 8601 dates only, such as 2026-11-30 or 2026-11-30T09:00:00.000Z","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
+-- golden/idna-host.txt --
+{"schema_version":"workkeel.operation-error/v1","message":"Unsupported gateway base_url host \"exämple.com\": Workkeel 3 reads ASCII host names only; write an internationalized name in its xn-- form","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}

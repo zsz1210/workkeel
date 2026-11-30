@@ -2,7 +2,6 @@ package native
 
 import (
 	"regexp"
-	"strconv"
 	"strings"
 
 	"github.com/zsz1210/workkeel/internal/jsv"
@@ -16,50 +15,6 @@ var (
 	subscriptionModel = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
 	credentialEnv     = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*$`)
 )
-
-// gatewayHref is new URL(value).href for a base URL gatewayHost accepted:
-// the default port is dropped, a port loses its leading zeros and "." and
-// ".." path segments are resolved, as WHATWG URL serialization does. The
-// path holds only unreserved characters and "/", so nothing is escaped.
-func gatewayHref(value string) (string, error) {
-	m := simpleGatewayURL.FindStringSubmatch(value)
-	if m == nil {
-		return "", needNode("gateway base_url needs WHATWG URL parsing")
-	}
-	scheme, host, port, path := m[1], m[2], m[3], m[4]
-	href := scheme + "://" + host
-	if port != "" {
-		n, err := strconv.Atoi(port)
-		if err != nil || n > 65535 {
-			return "", needNode("gateway base_url port")
-		}
-		defaultPort := scheme == "http" && n == 80 || scheme == "https" && n == 443
-		if !defaultPort {
-			href += ":" + strconv.Itoa(n)
-		}
-	}
-	var segments []string
-	parts := strings.Split(strings.TrimPrefix(path, "/"), "/")
-	for i, part := range parts {
-		last := i == len(parts)-1
-		switch part {
-		case "..":
-			if len(segments) > 0 {
-				segments = segments[:len(segments)-1]
-			}
-			if last {
-				segments = append(segments, "")
-			}
-		case ".":
-			if last {
-				segments = append(segments, "")
-			}
-		default:
-			segments = append(segments, part)
-		}
-	}
-	return href + "/" + strings.Join(segments, "/"), nil
-}
 
 // codexModelConnectionParams is codexModelConnectionParams in
 // src/workkeel-runtime.mjs.
@@ -100,17 +55,25 @@ func codexModelConnectionParams(connection jsv.Value) (*jsv.Object, error) {
 		c.Get("selection") != "fixed" || !isText || jsv.Trim(model) == "" || !credentialEnv.MatchString(env) {
 		return nil, fail
 	}
-	_, valid, err := gatewayHost(base)
+	// try { url = new URL(base_url) } catch { throw "Invalid gateway endpoint" }
+	u, err := parseGatewayURL(base)
 	if err != nil {
 		return nil, err
 	}
-	if !valid {
+	if u.failure {
+		return nil, plain("Invalid gateway endpoint")
+	}
+	if u.otherScheme {
+		// Not reached: planTaskRuntime runs this only for a complete
+		// contract, whose base_url passed validGatewayUrl. Whether new URL
+		// throws for another scheme is not ported.
+		return nil, unsupported("Unsupported gateway base_url %s: Workkeel 3 reads http and https base URLs only", jsv.Compact(unknownName(base)))
+	}
+	loopback := u.hostname == "localhost" || u.hostname == "127.0.0.1" || u.hostname == "[::1]"
+	if allowed := u.scheme == "https" || loopback; u.credentials || u.search || u.hash || !allowed {
 		return nil, plain("Gateway endpoint must be HTTPS or loopback HTTP and contain no credentials")
 	}
-	href, err := gatewayHref(base)
-	if err != nil {
-		return nil, err
-	}
+	href := u.href
 	name := "workkeel_" + digest(connection)[:16]
 	return jsv.O("model", model, "modelProvider", name, "config", jsv.O("model_providers."+name,
 		jsv.O("name", "Workkeel fixed gateway", "base_url", strings.TrimSuffix(href, "/"), "env_key", env,

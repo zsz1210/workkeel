@@ -41,7 +41,31 @@ func afterWriteFailure(err error) error {
 	return plain(err.Error())
 }
 
-// isNeedNode reports whether err asks for the Node implementation.
+// unsupportedError is an input that Workkeel 3 rejects on purpose although
+// Node (Workkeel 2.x) accepts it: a time zone or cutoff year outside the
+// generated ICU table, a date that is not ISO 8601, an assess dimension name
+// that is not an ASCII identifier. It matches ErrNeedNode, so it passes every
+// JavaScript catch the port reproduces exactly as a hand-off does and never
+// turns into a different result; Run then prints it as the command's error
+// instead of running Node. Like a hand-off it is raised before any write.
+type unsupportedError struct{ msg string }
+
+func (e *unsupportedError) Error() string { return e.msg }
+func (e *unsupportedError) Unwrap() error { return ErrNeedNode }
+
+// unsupported is an unsupportedError with a formatted message.
+func unsupported(format string, args ...any) error {
+	return &unsupportedError{msg: fmt.Sprintf(format, args...)}
+}
+
+// isUnsupported reports whether err is an unsupportedError.
+func isUnsupported(err error) bool {
+	var u *unsupportedError
+	return errors.As(err, &u)
+}
+
+// isNeedNode reports whether err asks for the Node implementation, or is an
+// unsupportedError, which travels the same way (see Run).
 func isNeedNode(err error) bool { return errors.Is(err, ErrNeedNode) }
 
 // swallow is a JavaScript catch block that ignores the error: it returns nil,

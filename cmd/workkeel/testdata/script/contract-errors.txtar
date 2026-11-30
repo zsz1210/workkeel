@@ -94,10 +94,9 @@ contract -native -exit 0 task show . --id demo-task
 cp $WORK/workkeel.lock workkeel.lock
 contract -native -exit 0 status .
 
-# Gateway tasks. A dotted-quad loopback host is read natively. WHATWG URL
-# parsing rewrites the short form 127.1 to 127.0.0.1, so the Go entry leaves
-# that task to Node, which accepts it; reads that include it are delegated
-# and must still agree. Last, since later native steps would include it.
+# Gateway tasks. A dotted-quad loopback host is read natively, and so is the
+# short form 127.1, which WHATWG URL parsing rewrites to 127.0.0.1 (WOR-12
+# 9a-5a, user decision D6).
 mkdir .workkeel
 cp $WORK/gateway-plain.json .workkeel/gateway-plain.json
 cp $WORK/gateway-short.json .workkeel/gateway-short.json
@@ -106,11 +105,10 @@ exec node $NODE_ENTRY task create . --source .workkeel/gateway-plain.json --requ
 contract -native -exit 0 task show . --id gw-plain
 contract -native -exit 0 status .
 exec node $NODE_ENTRY task create . --source .workkeel/gateway-short.json --request .workkeel/gateway-request.json
-contract -exit 0 task show . --id gw-short
+contract -native -exit 0 task show . --id gw-short
 stdout '"base_url": "http://127.1:4000"'
-contract -exit 0 status .
-contract -exit 0 doctor .
-! contract -native task show . --id gw-short
+contract -native -exit 0 status .
+contract -native -exit 0 doctor .
 
 -- gateway-plain.json --
 {

@@ -3,7 +3,6 @@ package native
 import (
 	"regexp"
 	"strconv"
-	"strings"
 
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
@@ -101,49 +100,17 @@ func (v contractValidation) complete() bool { return v.valid() && len(v.incomple
 
 var networkHost = regexp.MustCompile(`^(?:localhost|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)$`)
 
-// simpleGatewayURL is a base URL whose WHATWG parse is plain: scheme, a
-// lowercase host or [::1], an optional port and a simple path.
-var simpleGatewayURL = regexp.MustCompile(`^(https?)://([a-z0-9.-]+|\[::1\])(?::(\d{1,5}))?(/[A-Za-z0-9._~/-]*)?$`)
-
-var (
-	dottedQuad   = regexp.MustCompile(`^(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)$`)
-	numericLabel = regexp.MustCompile(`^(?:\d+|0x[0-9a-f]*)$`)
-)
-
-// canonicalHost reports whether WHATWG URL parsing leaves host unchanged:
-// [::1], a dotted-quad IPv4 address without leading zeros, or a domain with
-// no empty or numeric labels. Other forms, such as 127.1, 0x7f.0.0.1 or
-// 127.000.0.1, are IPv4 addresses WHATWG rewrites, so Node must read them.
-func canonicalHost(host string) bool {
-	if host == "[::1]" || dottedQuad.MatchString(host) {
-		return true
-	}
-	for _, label := range strings.Split(host, ".") {
-		if label == "" || numericLabel.MatchString(label) {
-			return false
-		}
-	}
-	return true
-}
-
-// gatewayHost is new URL(value) for validGatewayUrl: ok reports a valid URL
-// for the gateway rules. Other URLs need WHATWG parsing and go to Node.
+// gatewayHost is new URL(value) for validGatewayUrl in src/task-contract.mjs:
+// valid reports a URL that parses, has no credentials, query or fragment and
+// is https or loopback http; host is its url.hostname.
 func gatewayHost(value string) (host string, valid bool, err error) {
-	m := simpleGatewayURL.FindStringSubmatch(value)
-	if m == nil {
-		return "", false, needNode("gateway base_url needs WHATWG URL parsing")
+	u, err := parseGatewayURL(value)
+	if err != nil || u.failure || u.otherScheme {
+		return "", false, err
 	}
-	host = m[2]
-	if !canonicalHost(host) {
-		return "", false, needNode("gateway host needs WHATWG host parsing: " + host)
-	}
-	if m[3] != "" {
-		if port, _ := strconv.Atoi(m[3]); port > 65535 {
-			return "", false, needNode("gateway base_url port")
-		}
-	}
-	loopback := host == "localhost" || host == "127.0.0.1" || host == "[::1]"
-	return host, m[1] == "https" || loopback, nil
+	loopback := u.hostname == "localhost" || u.hostname == "127.0.0.1" || u.hostname == "[::1]"
+	valid = !u.credentials && !u.search && !u.hash && (u.scheme == "https" || loopback)
+	return u.hostname, valid, nil
 }
 
 // validateTaskContract is validateTaskContract in src/task-contract.mjs. With

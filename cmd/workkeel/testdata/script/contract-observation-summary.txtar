@@ -8,8 +8,8 @@
 # observation status before and after delivery and for an array candidate;
 # done and cancelled tasks; and every way the history can be unavailable.
 # Every step is "contract -native" (byte-identical, no hand-off), except the
-# last section: a stored observed_at outside the strict ISO form still goes
-# to Node (date parsing is row P10, phase 9a-5).
+# last section: a stored observed_at that is not ISO 8601 is an explicit
+# error in Go (user decision D6, WOR-12 9a-5a), where Node reads it.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -287,12 +287,26 @@ exec node $WORK/rec.mjs t-dup clear
 contract -native -exit 0 task summary . --id t-dup
 stdout '"status": "unobserved"'
 
-# Remaining hand-off: a stored observed_at that Date.parse accepts outside
-# the strict ISO form (row P10, phase 9a-5) still goes to Node.
+# Stored observed_at values in ISO 8601 variants that Date.parse reads (a
+# short or long fraction, an offset without a colon) are read
+# and ordered as Node does (row P10, user decision D6).
 exec node $WORK/rec.mjs t-dup '{"task_version":2,"observed_at":"2026-01-02T00:00:00.1Z"}'
-contract -exit 0 task summary . --id t-dup
+exec node $WORK/rec.mjs t-dup '{"task_version":2,"observed_at":"2026-01-02T09:00:00.05+0900","note":"Earlier."}'
+exec node $WORK/rec.mjs t-dup '{"task_version":2,"observed_at":"2026-01-02T00:00:00.0999999999Z","note":"Later."}'
+contract -native -exit 0 task summary . --id t-dup
 stdout '"status": "unbound"'
+stdout '"note": "Later."'
+exec node $WORK/rec.mjs t-dup clear
+
+# Go-only: a stored observed_at that is not a valid ISO 8601 date but that
+# Date.parse reads (February 30 rolls over to March 2) is an explicit error,
+# never "unavailable" (Node shows it).
+exec node $WORK/rec.mjs t-dup '{"task_version":2,"observed_at":"2026-02-30T00:00:00Z"}'
 ! contract -native task summary . --id t-dup
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! grep '^file' $WORK/contract-diff.txt
+! stdout .
+stderr '"message":"Unsupported date \\"2026-02-30T00:00:00Z\\": Workkeel 3 reads ISO 8601 dates only'
 exec node $WORK/rec.mjs t-dup clear
 
 -- gitconfig --

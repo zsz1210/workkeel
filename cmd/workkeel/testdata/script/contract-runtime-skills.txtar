@@ -64,10 +64,11 @@ stdout '"next_action": "Run the task in your enforcing runtime host'
 contract -native -exit 1 runtime plan . --id t-policy-other
 stderr 'Unsupported runtime adapter'
 contract -native -exit 0 runtime plan . --id t-native-adapter
-# WHATWG URL parsing rewrites the host 127.1, so this plan stays with Node.
-contract -exit 0 runtime plan . --id t-gw-short
-stdout '"base_url": "http://127.1:4000"'
-! contract -native runtime plan . --id t-gw-short
+# WHATWG URL parsing rewrites the host 127.1 to 127.0.0.1; the Go entry
+# does the same (WOR-12 9a-5a, user decision D6).
+contract -native -exit 0 runtime plan . --id t-gw-short
+stdout '"base_url": "http://127.0.0.1:4000"'
+
 
 # An expired authorization leaves the contract incomplete (task create
 # accepts only complete contracts).

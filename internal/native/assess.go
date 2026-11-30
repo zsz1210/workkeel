@@ -344,8 +344,13 @@ func sortedDimension(entries []jsv.Value) (sorted []jsv.Value, ok bool) {
 }
 
 // sameDimension is hash(normalizedEnvironment({[key]: a})) ===
-// hash(normalizedEnvironment({[key]: b})).
-func sameDimension(a, b jsv.Value) (bool, error) {
+// hash(normalizedEnvironment({[key]: b})). Node sorts both arrays with
+// localeCompare; Workkeel 3 does not port the locale collation (user decision
+// D6). When the order would depend on it, that is when the arrays hold the
+// same entries in another order and a path or name is not printable ASCII or
+// two of them are equal ignoring case and punctuation, the comparison is an
+// unsupported input.
+func sameDimension(key string, a, b jsv.Value) (bool, error) {
 	x, okX := jsv.Arr(a)
 	y, okY := jsv.Arr(b)
 	if !okX || !okY {
@@ -375,7 +380,7 @@ func sameDimension(a, b jsv.Value) (bool, error) {
 	sx, okX := sortedDimension(x)
 	sy, okY := sortedDimension(y)
 	if !okX || !okY {
-		return false, needNode("dimension names need locale collation")
+		return false, unsupported("Unsupported review assessment dimension %s: Workkeel 3 compares entries listed in another order only when every path or name is printable ASCII and no two are equal ignoring case and punctuation (such as \"a-b\" and \"ab\"); list the %s entries in the same order as the measurement, or rename them", key, key)
 	}
 	return jsv.FormatJSON(sx) == jsv.FormatJSON(sy), nil
 }
@@ -671,7 +676,7 @@ func (s *session) assessNativeTask(targetInput, id string, input jsv.Value) (*js
 		}
 		if current != nil {
 			for _, f := range environmentFields {
-				same, err := sameDimension(jsv.Get(current, f.name), dimensions.Get(f.name))
+				same, err := sameDimension(f.name, jsv.Get(current, f.name), dimensions.Get(f.name))
 				if err != nil {
 					return nil, err
 				}

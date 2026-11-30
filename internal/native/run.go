@@ -87,7 +87,7 @@ func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
 	default:
 		written := projectWrites.Load()
 		code, err = s.runCommand(line, &out)
-		if err != nil && isNeedNode(err) && projectWrites.Load() == written {
+		if err != nil && isNeedNode(err) && !isUnsupported(err) && projectWrites.Load() == written {
 			// Node would match risk_paths with picomatch; an unsupported
 			// pattern is an error in Go even when another input needs Node.
 			if stop := s.unsupportedRiskHandOff(line); stop != nil {
@@ -101,9 +101,11 @@ func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
 			err = afterWriteFailure(err)
 		}
 		if err != nil {
-			if isNeedNode(err) {
+			if isNeedNode(err) && !isUnsupported(err) {
 				return 0, false
 			}
+			// An unsupported input is the command's error (see
+			// unsupportedError); Node is not run.
 			out.Reset()
 			code = 1
 			writeFailure(&errOut, s, line.command, line.action, err)
