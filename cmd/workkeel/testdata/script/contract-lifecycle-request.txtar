@@ -342,6 +342,25 @@ exec node $WORK/clean.mjs .ai-org/work-items
 contract -native -exit 0 task create . --source draft-e.json --actor builder
 stdout '"replayed": true'
 
+# A hash-consistent record whose attempts are not an array (review 1): Node
+# fails on it when the operation reads them and writes nothing; Go hands
+# such a record to Node before any write.
+contract -native -exit 0 task claim . --id t-e --actor builder
+cp .ai-org/work-items/t-e.json $WORK/t-e.json
+exec node $WORK/rehash.mjs t-e '{"attempts":{}}'
+contract -exit 1 task release . --id t-e --actor builder --summary 'Malformed attempts'
+stderr 'item.attempts.push is not a function'
+! contract -native task release . --id t-e --actor builder --summary 'Malformed attempts'
+exec node $WORK/req.mjs r.json '{"operation_id":"release-e1","expected_version":"@VERSION:t-e@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-e@","summary":"Malformed attempts"}'
+contract -exit 1 task release . --id t-e --request r.json
+stderr 'item.attempts.push is not a function'
+# A null attempt does not stop release in Node; Go still hands it over.
+exec node $WORK/rehash.mjs t-e '{"attempts":[null]}'
+contract -exit 0 task release . --id t-e --request r.json
+! contract -native task release . --id t-e --request r.json
+cp $WORK/t-e.json .ai-org/work-items/t-e.json
+contract -native -exit 0 task release . --id t-e --request r.json
+
 # A 2.x loop ledger stops every write form before it changes anything.
 mkdir .ai-org/loop
 exec node $WORK/write.mjs .ai-org/loop/run.json '{}'
@@ -415,6 +434,19 @@ const text = process.argv[3]
   .replace(/"@VERSION:([^@]+)@"/g, (_, id) => String(record(id).version))
   .replace(/@CLAIM:([^@]+)@/g, (_, id) => record(id).claim.id);
 fs.writeFileSync(process.argv[2], text);
+-- rehash.mjs --
+// Merges the JSON argv[3] into task argv[2]'s record and recomputes the last
+// event's record digest and hash, so the record stays hash-consistent.
+import fs from "node:fs";
+import crypto from "node:crypto";
+const file = `.ai-org/work-items/${process.argv[2]}.json`;
+const item = { ...JSON.parse(fs.readFileSync(file, "utf8")), ...JSON.parse(process.argv[3]) };
+const digest = v => crypto.createHash("sha256").update(JSON.stringify(v, null, 2) + "\n").digest("hex");
+const { history, ...body } = item;
+const { hash, ...last } = history.at(-1);
+last.record_sha256 = digest(body);
+history[history.length - 1] = { ...last, hash: digest(last) };
+fs.writeFileSync(file, JSON.stringify(item, null, 2) + "\n");
 -- field-of.mjs --
 // Prints field argv[3] of task argv[2]'s record.
 import fs from "node:fs";

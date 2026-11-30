@@ -234,6 +234,7 @@ func TestAssessRecordShape(t *testing.T) {
 		"pins not a list":   func(o *jsv.Object) { o.Set("authority_pins", "a.md") },
 		"numeric base":      func(o *jsv.Object) { o.Set("base_revision", 1.0) },
 		"attempts missing":  func(o *jsv.Object) { o.Delete("attempts") },
+		"attempts object":   func(o *jsv.Object) { o.Set("attempts", jsv.NewObject()) },
 		"null attempt":      func(o *jsv.Object) { o.Set("attempts", []jsv.Value{nil}) },
 		"null evidence":     func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Set("evidence", []jsv.Value{nil}) },
 		"string delivery":   func(o *jsv.Object) { o.Set("delivery", "x") },

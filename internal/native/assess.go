@@ -39,11 +39,13 @@ func asciiLower(s string) string {
 	return b.String()
 }
 
-// assessRecordShape hands off a task record whose fields the assessment
-// reads are not shaped as the Workkeel writers produce them. Node would meet
-// a TypeError, or print a coerced value, at these places.
+// assessRecordShape hands off a task record whose fields the assessment and
+// the lifecycle writes read are not shaped as the Workkeel writers produce
+// them (a record can be hash-consistent and still hold, say, attempts: {}).
+// Node would meet a TypeError, or print a coerced value, at these places;
+// Go would read the field as empty.
 func assessRecordShape(item *jsv.Object) error {
-	bad := needNode("task record field shape for task assess")
+	bad := needNode("task record field shape")
 	contract := jsv.Obj(item.Get("contract"))
 	if jsv.Obj(contract.Get("environment")) == nil || jsv.Obj(contract.Get("authorization")) == nil {
 		return bad

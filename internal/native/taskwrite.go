@@ -1115,6 +1115,11 @@ func (s *session) mutateNativeTask(targetInput, id, action string, input jsv.Val
 		if err != nil {
 			return nil, err
 		}
+		// Before any write: a record not shaped as the writers produce it
+		// goes to Node, which fails on it its own way (review 1).
+		if err := assessRecordShape(item); err != nil {
+			return nil, err
+		}
 		actor := request.Get("actor")
 		if err := assertActor(project.policy, actor); err != nil {
 			return nil, err
