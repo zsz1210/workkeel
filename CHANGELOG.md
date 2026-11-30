@@ -129,6 +129,11 @@ repository migration does not republish old tags, archives or npm versions.
 - The Go entry no longer treats a write as a saved CLI request just because the
   project path contains `/workkeel/cli-operations/`. Such a project could hand
   a command to Node after Go had already changed a project file.
+- The Go entry now answers `workkeel help advanced`, every removed command
+  and the errors for an unknown command, an unknown action and arguments that
+  do not parse itself, byte for byte as the Node implementation does. A task
+  command with an unknown action still goes to Node once it passes its option
+  checks.
 - The Go entry now matches the Node implementation in four more cases. JSON
   nested more than 256 levels deep, in any file the Go entry reads, runs in
   Node before anything uses it; Node itself can fail on such input. A path

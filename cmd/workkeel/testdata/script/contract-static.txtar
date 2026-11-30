@@ -1,0 +1,236 @@
+# Node-vs-Go contract for the answers that need no command implementation:
+# help advanced, the command-removed error of every removed command, and the
+# errors for an unknown command, an unknown action and arguments that do not
+# parse. Every step is "contract -native": the Go entry answers it itself and
+# has no Node to fall back on. The few unknown task actions that get past
+# their option checks still go to Node; they run without -native, and
+# "! contract -native" shows that the Go entry does not answer them.
+# See contract.txtar for the harness.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+
+# help advanced: Node looks at the first two words only.
+contract -native -exit 0 help advanced
+cmp stdout $WORK/advanced.out
+! stderr .
+contract -native -exit 0 --help advanced
+cmp stdout $WORK/advanced.out
+contract -native -exit 0 -h advanced
+cmp stdout $WORK/advanced.out
+contract -native -exit 0 help advanced extra --bogus
+cmp stdout $WORK/advanced.out
+contract -native -exit 0 help Advanced
+! stdout 'Core lifecycle'
+contract -native -exit 0 help --bogus advanced
+! stdout 'Core lifecycle'
+
+# Every removed command, before init: the error comes before parsing and
+# before any project read, whatever follows the command word.
+contract -native -exit 1 monitor
+! stdout .
+cmp stderr $WORK/monitor.err
+contract -native -exit 1 workspace list .
+cmp stderr $WORK/workspace.err
+contract -native -exit 1 workflow run . --request workflow.json
+cmp stderr $WORK/workflow.err
+contract -native -exit 1 headroom
+cmp stderr $WORK/headroom.err
+contract -native -exit 1 learning list .
+contract -native -exit 1 skill-lifecycle list .
+contract -native -exit 1 model-policy show . --id p
+contract -native -exit 1 retention inventory .
+contract -native -exit 1 dispatch show .
+contract -native -exit 1 usage report .
+contract -native -exit 1 goal serve .
+contract -native -exit 1 autonomy serve .
+contract -native -exit 1 monitor --bogus -x
+cmp stderr $WORK/monitor.err
+contract -native -exit 1 goal a b c d --id x --id y
+contract -native -exit 1 workspace $WORK/missing
+! exists workkeel.lock
+
+# Unknown commands before init: Node checks for the project first.
+contract -native -exit 1 foo
+stderr '"message":"Initialize the project with workkeel init before using task commands"'
+contract -native -exit 1 foo $WORK/missing
+contract -native -exit 1 --json
+contract -native -exit 1 --json version
+contract -native -exit 1 context bogus .
+contract -native -exit 1 task bogus .
+
+# Arguments that do not parse fail the same way for every command, unknown
+# ones included, before any project read.
+contract -native -exit 1 foo --bogus
+stderr 'Unknown, repeated or incomplete Workkeel option'
+contract -native -exit 1 foo a b c
+stderr '"message":"Unexpected argument: b"'
+contract -native -exit 1 -x
+contract -native -exit 1 --json --bogus
+contract -native -exit 1 context bogus --id
+contract -native -exit 1 runtime --id a --id b
+contract -native -exit 1 skills bogus . extra
+contract -native -exit 1 intake bogus . extra
+contract -native -exit 1 instructions bogus --bogus
+contract -native -exit 1 task bogus --bogus
+stderr 'Read the message, fix the cause'
+contract -native -exit 1 task claim --bogus
+stderr 'Inspect task state and operation history'
+contract -native -exit 1 task --id x claim extra extra
+contract -native -exit 1 foo task claim --bogus
+
+# A Workkeel project.
+contract -native -exit 0 init .
+cp $WORK/README.md README.md
+cp $WORK/brief.json brief.json
+cp $WORK/not-json.txt not-json.json
+exec git add -A
+exec git commit -q -m baseline
+contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+
+contract -native -exit 0 help advanced
+cmp stdout $WORK/advanced.out
+contract -native -exit 1 monitor .
+cmp stderr $WORK/monitor.err
+contract -native -exit 1 headroom
+cmp stderr $WORK/headroom.err
+
+# Unknown commands and actions in a project.
+contract -native -exit 1 foo
+stderr '"message":"Unsupported Workkeel command"'
+contract -native -exit 1 foo . --id demo-task
+contract -native -exit 1 --json
+contract -native -exit 1 --json version
+contract -native -exit 1 context bogus . --id demo-task
+stderr 'Unsupported Workkeel command'
+contract -native -exit 1 context
+contract -native -exit 1 runtime bogus . --id demo-task
+contract -native -exit 1 runtime
+contract -native -exit 1 skills bogus . --request brief.json
+contract -native -exit 1 skills
+contract -native -exit 1 instructions bogus
+stderr 'Instructions requires preview or apply'
+contract -native -exit 1 instructions
+contract -native -exit 1 instructions bogus --fingerprint abc
+contract -native -exit 1 instructions bogus --id demo-task
+stderr 'Option is not supported by this command'
+contract -native -exit 1 intake bogus
+stderr 'Missing --request'
+contract -native -exit 1 intake bogus . --request brief.json
+stderr 'Intake requires preview or apply'
+contract -native -exit 1 intake . --request brief.json --fingerprint abc
+contract -native -exit 1 intake bogus . --request missing.json
+contract -native -exit 1 intake bogus . --request not-json.json
+contract -native -exit 1 intake bogus . --request brief.json --id demo-task
+contract -native -exit 1 task bogus .
+stderr 'Missing --id'
+contract -native -exit 1 task
+contract -native -exit 1 task bogus . --goal 'Not here'
+stderr 'Option is not supported by this command'
+contract -native -exit 1 task bogus . --request brief.json --actor builder
+contract -native -exit 1 task bogus . --id '' --summary 'Empty id'
+cmp README.md $WORK/README.md
+
+# Past the option checks an unknown task action goes to Node: the outcome
+# depends on the task and the request.
+contract -exit 1 task bogus . --id demo-task --actor builder
+! contract -native task bogus . --id demo-task --actor builder
+contract -exit 1 task bogus . --id demo-task --request brief.json
+! contract -native task bogus . --id demo-task --request brief.json
+
+# A project pinned to another major version: an unknown command or action
+# counts as a mutation, so it stops on the pin before its own error.
+exec node $WORK/pin-lock.mjs 3.0.0
+contract -native -exit 1 foo
+stderr 'cannot change a project pinned to'
+contract -native -exit 1 context bogus .
+contract -native -exit 1 intake bogus . --request brief.json
+contract -native -exit 1 task bogus . --id demo-task
+contract -native -exit 1 goal list .
+cmp stderr $WORK/goal.err
+
+# A lock that is not JSON.
+cp $WORK/not-json.txt workkeel.lock
+contract -native -exit 1 foo
+contract -native -exit 1 instructions bogus
+contract -native -exit 0 help advanced
+
+-- gitconfig --
+[init]
+	defaultBranch = main
+-- README.md --
+hello
+-- not-json.txt --
+not json
+-- brief.json --
+{"schema_version":"workkeel.task-brief/v1","goal":"Add a greeting","acceptance":["README says hello"]}
+-- pin-lock.mjs --
+// Pins workkeel.lock to another CLI version.
+import fs from "node:fs";
+const lock = JSON.parse(fs.readFileSync("workkeel.lock", "utf8"));
+lock.cli.version = process.argv[2];
+fs.writeFileSync("workkeel.lock", JSON.stringify(lock, null, 2) + "\n");
+-- monitor.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel monitor` command was removed in Workkeel 2.0.0.","mutation_status":"no-write","next_action":"Read task state with `workkeel status` and `workkeel task show|summary|metrics`."}
+-- workspace.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel workspace` command was removed in Workkeel 2.0.0.","mutation_status":"no-write","next_action":"Run `workkeel status` in each project. Workkeel does not read or change existing workspace state directories."}
+-- workflow.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel workflow` command was removed in Workkeel 2.0.0.","mutation_status":"no-write","next_action":"Run each step in your agent host and record it with the task lifecycle (`workkeel task claim|handoff|review|close`). Workkeel does not read or change existing workflow records."}
+-- headroom.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel headroom` command was removed in Workkeel 2.0.0.","mutation_status":"no-write","next_action":"Read tool output directly. Workkeel no longer compresses tool output. Execution policies do not need the `headroom` key; an old `headroom` key with mode `off` or `lossless` is still accepted and has no effect."}
+-- goal.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel goal` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it."}
+-- advanced.out --
+Workkeel — repository-native task coordination for coding agents
+
+Core lifecycle, every form:
+workkeel start [target] [--request brief.json]
+workkeel init [target] [--principal id] [--builder family] [--reviewer family] | [--policy repository-policy.json]  defaults: claude builder, codex reviewer
+workkeel policy show [target] | policy update [target] --policy repository-policy.json [--actor id]
+workkeel status [target] [--stale-after hours] | doctor [target]
+workkeel upgrade [target] [--actor id]
+workkeel task new [target] --goal text --acceptance text [--acceptance text] [--write path] [--read path] [--risk tier] [--approval path] [--skill path] [--id id] [--actor id]
+workkeel task create [target] --source contract.json --request request.json
+workkeel task show [target] --id task-id
+workkeel task claim|release|handoff|review|rework|close|cancel [target] --id task-id [--actor id] [--summary text] [--evidence path] [--judgment pass|fail] [--revision sha] [--rollback text] [--expect version]
+workkeel task claim [target] --id task-id --base sha --pre-claim   (adopt earlier commits made for this task; see docs)
+workkeel task <operation> [target] --id task-id --request request.json   (integration form)
+workkeel task observe [target] --id task-id --request observation.json   (writes an observation record; task state unchanged)
+workkeel intake preview [target] --request brief.json
+workkeel intake apply [target] --request brief.json --fingerprint sha256
+workkeel instructions preview|apply [target] [--fingerprint sha256]
+
+Read-only checks and reports:
+workkeel task assess [target] --id task-id [--request assessment.json]
+workkeel task evidence-check [target] --id task-id --request completion-evidence.json
+workkeel task metrics|summary [target] --id task-id
+workkeel stats [target]                     review scores and rework by risk tier
+workkeel stats [target] --report --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]
+                                            one-pass improvement suggestions (Markdown)
+workkeel stats --report --project path [--project path] [--projects-file list] --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]
+                                            one merged report over several projects
+workkeel runtime plan [target] --id task-id
+workkeel context prepare [target] --id task-id --request material-request.json
+workkeel skills audit [target] --request skill-use.json
+
+All task commands return JSON. Lifecycle mutation requests contain operation_id,
+expected_version and actor.
+A CLI with the pinned major version and not older than the pin is compatible.
+Otherwise reads warn on stderr and mutations stop until workkeel upgrade.
+See docs/getting-started/workkeel.md and docs/README.md.
+Native host execution is the default. Runtime plans do not launch models or grant
+permissions. Workkeel 2.0.0 removed monitor, workspace, workflow and headroom.
+Workkeel 3.0.0 removes learning, skill-lifecycle, model-policy, retention, dispatch,
+usage, goal and autonomy.
+

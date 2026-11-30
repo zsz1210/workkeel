@@ -1,11 +1,19 @@
 # SIGINT sent to the Go entry alone, outside a terminal, reaches the delegated
 # Node command exactly once and stops it. The probe exits with 40 plus the
 # number of SIGINTs it received.
+# A task command with an unknown action goes to Node once its options check
+# out, which needs a Workkeel project.
 [windows] skip 'Unix signals only'
+[!exec:git] skip 'needs git'
 
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+exec git init -q project
+exec node $NODE_ENTRY init project
 env WORKKEEL_NODE_ENTRY=$WORK/serve-probe.mjs
-interrupt 41 workkeel serve-probe
+interrupt 41 workkeel task serve-probe project --id x
 
+-- gitconfig --
 -- serve-probe.mjs --
 let count = 0;
 process.on("SIGINT", () => {

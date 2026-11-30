@@ -14,16 +14,17 @@ cmp stderr node-init.err
 stderr 'workkeel.operation-error/v1'
 ! exists project/workkeel.lock
 
-# help advanced stays with Node.
-exec node $NODE_ENTRY help advanced
-cp stdout node-advanced.out
-exec workkeel help advanced
-cmp stdout node-advanced.out
-
-# Arguments, streams and exit codes pass through exactly.
+# Arguments, streams and exit codes pass through exactly. A task command with
+# an unknown action goes to Node once its options check out, which needs a
+# Workkeel project.
+[!exec:git] skip 'needs git'
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+exec git init -q project
+exec node $NODE_ENTRY init project
 env WORKKEEL_NODE_ENTRY=$WORK/probe.mjs
 stdin input.txt
-exitcode 7 workkeel probe 'two words' --flag=1 '' help
+exitcode 7 workkeel task probe project --id 'two words' --summary= --evidence '' --evidence=help
 cmp stdout probe.out
 cmp stderr probe.err
 
@@ -34,7 +35,8 @@ process.stderr.write("stdin:" + fs.readFileSync(0, "utf8"));
 process.exit(7);
 -- input.txt --
 piped
+-- gitconfig --
 -- probe.out --
-["probe","two words","--flag=1","","help"]
+["task","probe","project","--id","two words","--summary=","--evidence","","--evidence=help"]
 -- probe.err --
 stdin:piped

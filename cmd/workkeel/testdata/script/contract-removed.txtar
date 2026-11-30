@@ -1,7 +1,7 @@
 # Node-vs-Go contract for the subsystems Workkeel 3.0.0 removes: learning,
-# skill-lifecycle, model-policy, retention, dispatch, usage, goal and autonomy. The Go entry does not answer them itself;
-# it hands them to Node (removedCommands in internal/native/run.go), so these
-# steps run without -native. Both runs must print the same command-removed
+# skill-lifecycle, model-policy, retention, dispatch, usage, goal and autonomy.
+# The Go entry answers them itself (removedCommands in internal/native/run.go),
+# so these steps run with -native. Both runs must print the same command-removed
 # error, exit 1 and leave every project file, including leftover
 # .ai-org/learning, .ai-org/model-policies, .ai-org/retention,
 # .ai-org/dispatch, .ai-org/host-usage, .ai-org/goals, .ai-org/autonomy and
@@ -25,28 +25,28 @@ cd project
 exec git init -q -b main
 
 # Removed before init: the error comes before any project read.
-contract -exit 1 learning list .
+contract -native -exit 1 learning list .
 ! stdout .
 cmp stderr $WORK/learning.err
-contract -exit 1 skill-lifecycle list .
+contract -native -exit 1 skill-lifecycle list .
 ! stdout .
 cmp stderr $WORK/skill-lifecycle.err
-contract -exit 1 model-policy show . --id leftover-policy
+contract -native -exit 1 model-policy show . --id leftover-policy
 ! stdout .
 cmp stderr $WORK/model-policy.err
-contract -exit 1 retention inventory . --request retention-request.json
+contract -native -exit 1 retention inventory . --request retention-request.json
 ! stdout .
 cmp stderr $WORK/retention.err
-contract -exit 1 dispatch show . --id 00000000-0000-4000-8000-000000000000
+contract -native -exit 1 dispatch show . --id 00000000-0000-4000-8000-000000000000
 ! stdout .
 cmp stderr $WORK/dispatch.err
-contract -exit 1 usage collect . --id leftover-binding
+contract -native -exit 1 usage collect . --id leftover-binding
 ! stdout .
 cmp stderr $WORK/usage.err
-contract -exit 1 goal serve . --id leftover-goal
+contract -native -exit 1 goal serve . --id leftover-goal
 ! stdout .
 cmp stderr $WORK/goal.err
-contract -exit 1 autonomy serve .
+contract -native -exit 1 autonomy serve .
 ! stdout .
 cmp stderr $WORK/autonomy.err
 ! exists workkeel.lock
@@ -75,30 +75,30 @@ exec git add -A
 exec git commit -q -m baseline
 contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
 
-contract -exit 1 learning list .
+contract -native -exit 1 learning list .
 ! stdout .
 cmp stderr $WORK/learning.err
-contract -exit 1 learning capture . --request learning-request.json
+contract -native -exit 1 learning capture . --request learning-request.json
 cmp stderr $WORK/learning.err
-contract -exit 1 skill-lifecycle list .
+contract -native -exit 1 skill-lifecycle list .
 ! stdout .
 cmp stderr $WORK/skill-lifecycle.err
-contract -exit 1 skill-lifecycle activate . --request request.json
+contract -native -exit 1 skill-lifecycle activate . --request request.json
 cmp stderr $WORK/skill-lifecycle.err
 cmp .ai-org/learning/native/lesson.json $WORK/lesson.json
 cmp .ai-org/learning/skill-lifecycle/skill.json $WORK/skill.json
 
 # model-policy show reads nothing and draft, approve and preview write nothing:
 # the leftover approved policy stays byte-identical and no draft appears.
-contract -exit 1 model-policy show . --id leftover-policy
+contract -native -exit 1 model-policy show . --id leftover-policy
 ! stdout .
 cmp stderr $WORK/model-policy.err
-contract -exit 1 model-policy draft . --request model-policy-request.json
+contract -native -exit 1 model-policy draft . --request model-policy-request.json
 ! stdout .
 cmp stderr $WORK/model-policy.err
-contract -exit 1 model-policy approve . --request model-policy-request.json
+contract -native -exit 1 model-policy approve . --request model-policy-request.json
 cmp stderr $WORK/model-policy.err
-contract -exit 1 model-policy preview . --request model-policy-request.json
+contract -native -exit 1 model-policy preview . --request model-policy-request.json
 cmp stderr $WORK/model-policy.err
 cmp .ai-org/model-policies/leftover-policy.json $WORK/model-policy.json
 ! exists .ai-org/model-policies/.gitignore
@@ -106,20 +106,20 @@ cmp .ai-org/model-policies/leftover-policy.json $WORK/model-policy.json
 
 # Every retention action reads and writes nothing: the leftover archive stays
 # byte-identical and no new archive appears.
-contract -exit 1 retention inventory . --request retention-request.json
+contract -native -exit 1 retention inventory . --request retention-request.json
 ! stdout .
 cmp stderr $WORK/retention.err
-contract -exit 1 retention preview . --request retention-request.json
+contract -native -exit 1 retention preview . --request retention-request.json
 ! stdout .
 cmp stderr $WORK/retention.err
-contract -exit 1 retention archive . --request retention-request.json
+contract -native -exit 1 retention archive . --request retention-request.json
 ! stdout .
 cmp stderr $WORK/retention.err
-contract -exit 1 retention verify . --request retention-request.json
+contract -native -exit 1 retention verify . --request retention-request.json
 cmp stderr $WORK/retention.err
-contract -exit 1 retention usage . --request retention-request.json
+contract -native -exit 1 retention usage . --request retention-request.json
 cmp stderr $WORK/retention.err
-contract -exit 1 retention
+contract -native -exit 1 retention
 cmp stderr $WORK/retention.err
 cmp .ai-org/retention/leftover-archive/manifest.json $WORK/retention-manifest.json
 ! exists .ai-org/retention/new-archive
@@ -128,31 +128,31 @@ cmp README.md $WORK/README.md
 
 # Every dispatch and usage action reads and writes nothing: the leftover
 # ticket and binding stay byte-identical and no new record appears.
-contract -exit 1 dispatch show . --id 00000000-0000-4000-8000-000000000000
+contract -native -exit 1 dispatch show . --id 00000000-0000-4000-8000-000000000000
 ! stdout .
 cmp stderr $WORK/dispatch.err
-contract -exit 1 dispatch prepare . --request dispatch-request.json
+contract -native -exit 1 dispatch prepare . --request dispatch-request.json
 ! stdout .
 cmp stderr $WORK/dispatch.err
-contract -exit 1 dispatch plan . --request dispatch-request.json
+contract -native -exit 1 dispatch plan . --request dispatch-request.json
 cmp stderr $WORK/dispatch.err
-contract -exit 1 dispatch bind . --request dispatch-request.json
+contract -native -exit 1 dispatch bind . --request dispatch-request.json
 cmp stderr $WORK/dispatch.err
-contract -exit 1 dispatch
+contract -native -exit 1 dispatch
 cmp stderr $WORK/dispatch.err
-contract -exit 1 usage bind . --request usage-request.json
+contract -native -exit 1 usage bind . --request usage-request.json
 ! stdout .
 cmp stderr $WORK/usage.err
-contract -exit 1 usage report . --request usage-request.json
+contract -native -exit 1 usage report . --request usage-request.json
 cmp stderr $WORK/usage.err
-contract -exit 1 usage activity . --request usage-request.json
+contract -native -exit 1 usage activity . --request usage-request.json
 cmp stderr $WORK/usage.err
-contract -exit 1 usage collect . --id leftover-binding
+contract -native -exit 1 usage collect . --id leftover-binding
 ! stdout .
 cmp stderr $WORK/usage.err
-contract -exit 1 usage close . --request usage-request.json
+contract -native -exit 1 usage close . --request usage-request.json
 cmp stderr $WORK/usage.err
-contract -exit 1 usage
+contract -native -exit 1 usage
 cmp stderr $WORK/usage.err
 cmp .ai-org/dispatch/leftover-ticket.json $WORK/dispatch-ticket.json
 cmp .ai-org/host-usage/.gitignore $WORK/host-ignore
@@ -167,51 +167,51 @@ cmp README.md $WORK/README.md
 # stay byte-identical and no service state appears.
 mkdir .ai-org/loop
 cp $WORK/loop-run.json .ai-org/loop/run.json
-contract -exit 1 goal list .
+contract -native -exit 1 goal list .
 ! stdout .
 cmp stderr $WORK/goal.err
-contract -exit 1 goal show . --id leftover-goal
+contract -native -exit 1 goal show . --id leftover-goal
 ! stdout .
 cmp stderr $WORK/goal.err
-contract -exit 1 goal serve . --id leftover-goal
+contract -native -exit 1 goal serve . --id leftover-goal
 ! stdout .
 cmp stderr $WORK/goal.err
-contract -exit 1 goal tick . --id leftover-goal
+contract -native -exit 1 goal tick . --id leftover-goal
 cmp stderr $WORK/goal.err
-contract -exit 1 goal create . --request goal-request.json
+contract -native -exit 1 goal create . --request goal-request.json
 cmp stderr $WORK/goal.err
-contract -exit 1 goal pause . --request goal-request.json
+contract -native -exit 1 goal pause . --request goal-request.json
 cmp stderr $WORK/goal.err
-contract -exit 1 goal resume . --request goal-request.json
+contract -native -exit 1 goal resume . --request goal-request.json
 cmp stderr $WORK/goal.err
-contract -exit 1 goal cancel . --request goal-request.json
+contract -native -exit 1 goal cancel . --request goal-request.json
 cmp stderr $WORK/goal.err
-contract -exit 1 goal recover . --request goal-request.json
+contract -native -exit 1 goal recover . --request goal-request.json
 cmp stderr $WORK/goal.err
-contract -exit 1 goal extend-admission . --request goal-request.json
+contract -native -exit 1 goal extend-admission . --request goal-request.json
 cmp stderr $WORK/goal.err
-contract -exit 1 goal dispose-proposal . --request goal-request.json
+contract -native -exit 1 goal dispose-proposal . --request goal-request.json
 cmp stderr $WORK/goal.err
-contract -exit 1 goal
+contract -native -exit 1 goal
 cmp stderr $WORK/goal.err
-contract -exit 1 autonomy show .
+contract -native -exit 1 autonomy show .
 ! stdout .
 cmp stderr $WORK/autonomy.err
-contract -exit 1 autonomy serve .
+contract -native -exit 1 autonomy serve .
 ! stdout .
 cmp stderr $WORK/autonomy.err
-contract -exit 1 autonomy tick .
+contract -native -exit 1 autonomy tick .
 ! stdout .
 cmp stderr $WORK/autonomy.err
-contract -exit 1 autonomy policy . --request goal-request.json
+contract -native -exit 1 autonomy policy . --request goal-request.json
 cmp stderr $WORK/autonomy.err
-contract -exit 1 autonomy pause . --request goal-request.json
+contract -native -exit 1 autonomy pause . --request goal-request.json
 cmp stderr $WORK/autonomy.err
-contract -exit 1 autonomy resume . --request goal-request.json
+contract -native -exit 1 autonomy resume . --request goal-request.json
 cmp stderr $WORK/autonomy.err
-contract -exit 1 autonomy event . --request goal-request.json
+contract -native -exit 1 autonomy event . --request goal-request.json
 cmp stderr $WORK/autonomy.err
-contract -exit 1 autonomy
+contract -native -exit 1 autonomy
 cmp stderr $WORK/autonomy.err
 cmp .ai-org/goals/leftover-goal/state.json $WORK/goal-state.json
 cmp .ai-org/autonomy/state.json $WORK/autonomy-state.json

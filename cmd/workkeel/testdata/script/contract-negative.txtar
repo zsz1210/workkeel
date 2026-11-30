@@ -2,8 +2,9 @@
 # The Go entry runs a wrapper (WORKKEEL_NODE_ENTRY) that runs the real Node CLI
 # and then changes one thing on exit; the Node run uses bin/workkeel.mjs
 # directly. Each "! contract" must report the difference. The steps use
-# commands the Go entry still delegates (help advanced, and task summary of a
-# task with observation records), so the wrapper is in the Go run's path.
+# commands the Go entry still delegates (a task command with an unknown action
+# past its option checks, and task summary of a task with observation
+# records), so the wrapper is in the Go run's path.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -25,29 +26,29 @@ exec git commit -q -m baseline
 # Without a change the wrapper is transparent.
 env WORKKEEL_NODE_ENTRY=$WORK/wrap.mjs
 env WRAP_MODE=none
-contract -exit 0 help advanced
+contract -exit 1 task probe . --id demo-task
 
 # -native fails a step whose Go run needs Node, as a delegated command does.
-! contract -native help advanced
-grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! contract -native task probe . --id demo-task
+grep '^\+workkeel: start node: ' $WORK/contract-diff.txt
 
 env WRAP_MODE=extra-file
-! contract help advanced
+! contract task probe . --id demo-task
 grep '^file only written by go: stray.json$' $WORK/contract-diff.txt
 rm stray.json
 
 env WRAP_MODE=edit-file
-! contract help advanced
+! contract task probe . --id demo-task
 grep '^file WORKKEEL.md \(normalized\):' $WORK/contract-diff.txt
 exec git checkout -q -- WORKKEEL.md
 
 env WRAP_MODE=chmod
-! contract help advanced
+! contract task probe . --id demo-task
 grep '^file mode workkeelw.mjs: node -rw-------, go -rwxr-xr-x$' $WORK/contract-diff.txt
 chmod 0600 workkeelw.mjs
 
 env WRAP_MODE=stderr
-! contract help advanced
+! contract task probe . --id demo-task
 grep '^stderr \(normalized\):' $WORK/contract-diff.txt
 
 # A stored timestamp printed differently is not hidden by normalization. The
@@ -71,7 +72,7 @@ grep '^\+\s+"at": "<timestamp>",?$' $WORK/contract-diff.txt
 # A mutation whose lock under $TMPDIR is left behind fails the contract,
 # although its output and files agree. Last, since the lock then stays.
 env WRAP_MODE=leak-lock
-! contract help advanced
+! contract task probe . --id demo-task
 grep -count=1 '^mutation lock left behind by go: \$TMPDIR/workkeel-mutation-[0-9a-f]{20}\.lock$' $WORK/contract-diff.txt
 grep -count=1 '^mutation locks after the run: node \[\], go \[workkeel-mutation-[0-9a-f]{20}\.lock\]$' $WORK/contract-diff.txt
 grep -count=2 '^.' $WORK/contract-diff.txt

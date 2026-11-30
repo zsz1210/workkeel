@@ -7,59 +7,61 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// removedCommands are the commands workkeelMain answers before parsing.
-// Run hands them to Node, which prints the command-removed error.
-var removedCommands = []string{"monitor", "workspace", "workflow", "headroom", "learning", "skill-lifecycle", "model-policy", "retention", "dispatch", "usage", "goal", "autonomy"}
+// removedCommands is REMOVED_COMMANDS in src/workkeel-cli.mjs: each removed
+// command with the version that removed it and the next action its error
+// names. workkeelMain answers them before parsing, so before any project read.
+var removedCommands = map[string][2]string{
+	"monitor":         {"2.0.0", "Read task state with `workkeel status` and `workkeel task show|summary|metrics`."},
+	"workspace":       {"2.0.0", "Run `workkeel status` in each project. Workkeel does not read or change existing workspace state directories."},
+	"workflow":        {"2.0.0", "Run each step in your agent host and record it with the task lifecycle (`workkeel task claim|handoff|review|close`). Workkeel does not read or change existing workflow records."},
+	"headroom":        {"2.0.0", "Read tool output directly. Workkeel no longer compresses tool output. Execution policies do not need the `headroom` key; an old `headroom` key with mode `off` or `lossless` is still accepted and has no effect."},
+	"learning":        {"3.0.0", "Use Workkeel 2.1.0 to read or change learning records. Workkeel does not read, change or delete existing .ai-org/learning records."},
+	"skill-lifecycle": {"3.0.0", "Use Workkeel 2.1.0 to read or change Skill lifecycle records. Workkeel does not read, change or delete existing .ai-org/learning/skill-lifecycle records."},
+	"model-policy":    {"3.0.0", "Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records."},
+	"retention":       {"3.0.0", "Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives."},
+	"dispatch":        {"3.0.0", "Use Workkeel 2.1.0 to prepare, plan, bind or show dispatch tickets. Workkeel does not read, change or delete existing .ai-org/dispatch records."},
+	"usage":           {"3.0.0", "Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them."},
+	"goal":            {"3.0.0", "Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it."},
+	"autonomy":        {"3.0.0", "Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service."},
+}
+
+// removedCommand is removedCommand in src/workkeel-cli.mjs.
+func removedCommand(w io.Writer, command string) int {
+	removed := removedCommands[command]
+	_, _ = io.WriteString(w, jsv.Compact(jsv.O("schema_version", "workkeel.operation-error/v1", "code", "command-removed",
+		"message", "The `workkeel "+command+"` command was removed in Workkeel "+removed[0]+".", "mutation_status", "no-write",
+		"next_action", removed[1]))+"\n")
+	return 1
+}
 
 var (
-	taskReadActions  = []string{"show", "summary", "metrics", "assess", "evidence-check"}
 	taskWriteActions = []string{"new", "create", "claim", "release", "handoff", "review", "rework", "close", "cancel", "observe"}
 	// taskLifecycleActions name the task commands whose failure envelope
 	// points at the operation history (bin/workkeel.mjs).
 	taskLifecycleActions = []string{"new", "create", "claim", "release", "handoff", "review", "rework", "close", "cancel"}
 )
 
-// nativeRoute reports whether a parsed command is one this package runs.
-func nativeRoute(command string, action jsv.Value) bool {
-	switch command {
-	case "start", "status", "doctor", "stats", "init", "upgrade":
-		return true
-	case "policy":
-		// Every action: Node answers one other than show or update with an
-		// error.
-		return true
-	case "task":
-		a, _ := action.(string)
-		return contains(taskReadActions, a) || contains(taskWriteActions, a)
-	case "intake":
-		return action == "preview" || action == "apply"
-	case "instructions":
-		return action == "preview" || action == "apply"
-	case "context":
-		return action == "prepare"
-	case "runtime":
-		return action == "plan"
-	case "skills":
-		return action == "audit"
-	}
-	return false
-}
-
-// Run runs args as the Node CLI would when they name a command this package
-// implements: the read-only start, status, doctor, stats, policy show,
+// Run runs args as the Node CLI would for every command workkeelMain parses:
+// the read-only start, status, doctor, stats, policy show,
 // task show|summary|metrics|assess|evidence-check, intake preview,
-// instructions preview, context prepare, runtime plan and skills audit, and
-// the writes init, upgrade, policy update, instructions apply, intake apply
-// and task new|create|claim|release|handoff|review|rework|close|cancel|observe
-// in their flag and request-file forms. It returns handled false, having written nothing to stdout or stderr, for
-// every other command and for inputs that need Node; the caller then
-// delegates to bin/workkeel.mjs. A write that needs Node is detected before
-// the task record or project files change; at most a deterministic saved
-// CLI request under .git/workkeel is written first, which Node then reuses.
+// instructions preview, context prepare, runtime plan and skills audit; the
+// writes init, upgrade, policy update, instructions apply, intake apply and
+// task new|create|claim|release|handoff|review|rework|close|cancel|observe in
+// their flag and request-file forms; the removed commands; and the errors
+// for an unknown command or action and for arguments that do not parse. It
+// returns handled false, having written nothing to stdout or stderr, for
+// inputs that need Node, among them a task command with any other action
+// that gets past its option checks; the caller then delegates to
+// bin/workkeel.mjs. A write that needs Node is detected before the task
+// record or project files change; at most a deterministic saved CLI request
+// under .git/workkeel is written first, which Node then reuses.
 func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
 	args = decodeArgs(args)
-	if len(args) == 0 || contains(removedCommands, args[0]) {
+	if len(args) == 0 {
 		return 0, false
+	}
+	if _, ok := removedCommands[args[0]]; ok {
+		return removedCommand(stderr, args[0]), true
 	}
 	var out, errOut bytes.Buffer
 	s := &session{}
@@ -68,19 +70,14 @@ func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
 	case err != nil && isNeedNode(err):
 		return 0, false
 	case err != nil:
-		// Arguments that do not parse fail the same way for every command;
-		// answer here only for the native commands, named by the raw words.
+		// Arguments that do not parse fail the same way for every command,
+		// named by the raw words.
 		action := jsv.Value(nil)
 		if len(args) > 1 {
 			action = args[1]
 		}
-		if !nativeRoute(args[0], action) {
-			return 0, false
-		}
 		code = 1
 		writeFailure(&errOut, s, args[0], action, err)
-	case !nativeRoute(line.command, line.action):
-		return 0, false
 	case pathMissing():
 		// Node finds Git without a PATH and Go does not. Nothing has run
 		// yet, so the hand-off is exact whether or not the command uses Git.
@@ -274,18 +271,30 @@ func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) 
 		}
 		output, err = s.readScoreStats(target)
 	case "intake":
-		if line.action == "apply" {
+		switch line.action {
+		case "apply":
 			output, err = s.runIntakeApply(line)
-			break
+		case "preview":
+			output, err = s.runIntakePreview(line)
+		default:
+			return 0, s.unknownIntakeAction(line)
 		}
-		output, err = s.runIntakePreview(line)
 	case "instructions":
 		output, err = s.runInstructions(line)
 	case "context":
+		if line.action != "prepare" {
+			return 0, errUnsupportedCommand
+		}
 		output, err = s.runContextPrepare(line)
 	case "runtime":
+		if line.action != "plan" {
+			return 0, errUnsupportedCommand
+		}
 		output, err = s.runRuntimePlan(line)
 	case "skills":
+		if line.action != "audit" {
+			return 0, errUnsupportedCommand
+		}
 		output, err = s.runSkillsAudit(line)
 	case "task":
 		if line.action == "observe" {
@@ -303,6 +312,9 @@ func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) 
 		if line.action == "assess" {
 			output, err = s.runTaskAssess(line)
 			break
+		}
+		if a, _ := line.action.(string); !contains([]string{"show", "summary", "metrics"}, a) {
+			return 0, unknownTaskAction(line)
 		}
 		if err := allow(line, "--id"); err != nil {
 			return 0, err
@@ -322,11 +334,57 @@ func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) 
 		if err != nil {
 			return 0, err
 		}
+	default:
+		return 0, errUnsupportedCommand
 	}
 	if err != nil {
 		return 0, err
 	}
 	return printOutput(out, output), nil
+}
+
+// errUnsupportedCommand is the error the last branch of runCommand in
+// src/workkeel-cli.mjs throws: for an unknown command, and for context,
+// runtime or skills with an action other than prepare, plan or audit.
+var errUnsupportedCommand = plain("Unsupported Workkeel command")
+
+// unknownIntakeAction is the intake branch of runCommand in
+// src/workkeel-cli.mjs for an action other than preview or apply: the brief
+// is read before the action is refused.
+func (s *session) unknownIntakeAction(line *commandLine) error {
+	if err := allow(line, "--request", "--fingerprint"); err != nil {
+		return err
+	}
+	ref, err := required(line, "--request")
+	if err != nil {
+		return err
+	}
+	if _, err := readTaskContractInput(line.target, ref); err != nil {
+		return err
+	}
+	return plain("Intake requires preview or apply")
+}
+
+// unknownTaskAction is the task branch of runCommand in src/workkeel-cli.mjs
+// for an action it does not name. Its option checks are answered here. Past
+// them Node reads the task and fails in mutateNativeTask or
+// runLifecycleFromFlags, in ways that depend on the task and the request, so
+// those inputs go to Node; nothing has been written yet.
+func unknownTaskAction(line *commandLine) error {
+	if line.truthy("--request") {
+		if err := allow(line, "--id", "--request"); err != nil {
+			return err
+		}
+		return needNode("task request form with an unknown action")
+	}
+	if err := allow(line, "--id", "--actor", "--revision", "--base", "--claim", "--summary", "--evidence", "--judgment", "--rollback",
+		"--unresolved", "--mode", "--expect", "--attempt", "--pre-claim"); err != nil {
+		return err
+	}
+	if _, err := required(line, "--id"); err != nil {
+		return err
+	}
+	return needNode("task lifecycle flags with an unknown action")
 }
 
 // printOutput is console.log(JSON.stringify(output, null, 2)) and the exit
@@ -442,7 +500,7 @@ func (s *session) runIntakePreview(line *commandLine) (*jsv.Object, error) {
 }
 
 // runInstructions is the instructions branch of runCommand in
-// src/workkeel-cli.mjs for preview and apply.
+// src/workkeel-cli.mjs.
 func (s *session) runInstructions(line *commandLine) (*jsv.Object, error) {
 	if line.action == "preview" {
 		if err := allow(line); err != nil {
@@ -452,6 +510,9 @@ func (s *session) runInstructions(line *commandLine) (*jsv.Object, error) {
 	}
 	if err := allow(line, "--fingerprint"); err != nil {
 		return nil, err
+	}
+	if line.action != "apply" {
+		return nil, plain("Instructions requires preview or apply")
 	}
 	fingerprint, err := required(line, "--fingerprint")
 	if err != nil {

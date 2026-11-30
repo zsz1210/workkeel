@@ -1,18 +1,25 @@
 # Without WORKKEEL_NODE_ENTRY, the entry finds bin/workkeel.mjs by walking up
-# from its own executable.
+# from its own executable. A task command with an unknown action goes to Node
+# once its options check out, which needs a Workkeel project.
+[!exec:git] skip 'needs git'
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+exec git init -q project
+exec node $NODE_ENTRY init project
 env WORKKEEL_NODE_ENTRY=
 
 copy-entry checkout/tools/go/workkeel$exe
-exec $WORK/checkout/tools/go/workkeel$exe goal list 'two words'
+exec $WORK/checkout/tools/go/workkeel$exe task list project --id 'two words'
 cmp stdout want.out
 ! stderr .
 
 # With no checkout above the executable, delegation fails with a clear error.
 copy-entry lonely/workkeel$exe
-! exec $WORK/lonely/workkeel$exe goal list
+! exec $WORK/lonely/workkeel$exe task list project --id x
 stderr 'cannot find bin/workkeel.mjs'
 
+-- gitconfig --
 -- checkout/bin/workkeel.mjs --
 process.stdout.write("walk-up " + JSON.stringify(process.argv.slice(2)) + "\n");
 -- want.out --
-walk-up ["goal","list","two words"]
+walk-up ["task","list","project","--id","two words"]

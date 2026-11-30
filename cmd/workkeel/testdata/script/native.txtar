@@ -1,7 +1,10 @@
-# help and version are answered by the Go entry itself and match Node.
+# help, help advanced and version are answered by the Go entry itself and
+# match Node.
 
 exec node $NODE_ENTRY help
 cp stdout node-help.txt
+exec node $NODE_ENTRY help advanced
+cp stdout node-advanced.txt
 exec node $NODE_ENTRY version
 cp stdout node-version.txt
 
@@ -26,6 +29,13 @@ cmp stdout node-help.txt
 # Node routes on the first argument only, so this is help, not version.
 exec workkeel -h version
 cmp stdout node-help.txt
+
+exec workkeel help advanced
+cmp stdout node-advanced.txt
+! stderr .
+
+exec workkeel -h advanced
+cmp stdout node-advanced.txt
 
 exec workkeel version
 cmp stdout node-version.txt
