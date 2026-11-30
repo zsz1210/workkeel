@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync/atomic"
 )
 
@@ -60,16 +59,11 @@ var osFileOps = fileOps{
 // ops is the set in use; tests replace parts of it.
 var ops = osFileOps
 
-// projectWrites counts the files published into place outside the saved CLI
-// requests under .git/workkeel. Run never hands a command to Node once it
-// has changed: Node must not replay an already changed tree.
+// projectWrites counts the files published into place, except the saved CLI
+// requests under .git/workkeel, which saveAttempt publishes with
+// durableSavedRequestCreate. Run never hands a command to Node once it has
+// changed: Node must not replay an already changed tree.
 var projectWrites atomic.Int64
-
-func notePublished(target string) {
-	if !strings.Contains(filepath.ToSlash(target), "/workkeel/cli-operations/") {
-		projectWrites.Add(1)
-	}
-}
 
 func randomHex(n int) string {
 	b := make([]byte, n)
@@ -132,15 +126,24 @@ func renameFile(from, to string) error {
 	if err := ops.rename(from, to); err != nil {
 		return linkError(err, "rename", from, to)
 	}
-	notePublished(to)
+	projectWrites.Add(1)
 	return nil
 }
 
 func linkFile(from, to string) error {
+	if err := linkSavedRequest(from, to); err != nil {
+		return err
+	}
+	projectWrites.Add(1)
+	return nil
+}
+
+// linkSavedRequest is linkFile for a saved CLI request: the link is not a
+// project write.
+func linkSavedRequest(from, to string) error {
 	if err := ops.link(from, to); err != nil {
 		return linkError(err, "link", from, to)
 	}
-	notePublished(to)
 	return nil
 }
 
@@ -232,4 +235,10 @@ func durableAtomicWrite(target, content string) error {
 // durableAtomicCreate is durableAtomicCreate in src/files.mjs.
 func durableAtomicCreate(target, content string) error {
 	return durableWrite(target, content, linkFile)
+}
+
+// durableSavedRequestCreate is durableAtomicCreate for a saved CLI request
+// (saveAttempt): the same writes, but not counted in projectWrites.
+func durableSavedRequestCreate(target, content string) error {
+	return durableWrite(target, content, linkSavedRequest)
 }

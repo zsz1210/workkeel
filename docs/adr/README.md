@@ -40,7 +40,7 @@ Workkeel 2.0.0 removed that script with the monitor.
 - [ADR-0082: Read-only review assessment](0082-advisory-review-assessment.md)
 - [ADR-0084: Role preflight and interrupted review recovery](0084-role-preflight-and-review-recovery.md) (superseded in 3.0.0)
 - [ADR-0087: Coordinator-owned browser verification](0087-coordinator-owned-browser-verification.md) (stock browser checks superseded in 3.0.0)
-- [ADR-0088: Explicit structured source-review protocol](0088-structured-source-review-protocol.md)
+- [ADR-0088: Explicit structured source-review protocol](0088-structured-source-review-protocol.md) (superseded in 3.0.0)
 
 ## Execution, dispatch and observation
 

@@ -132,7 +132,7 @@ func saveAttempt(dir string, number int, value *jsv.Object) (*jsv.Object, error)
 		return nil, err
 	}
 	file := filepath.Join(dir, strconv.Itoa(number)+".json")
-	err := durableAtomicCreate(file, jsv.Compact(value))
+	err := durableSavedRequestCreate(file, jsv.Compact(value))
 	if err == nil {
 		return value, nil
 	}

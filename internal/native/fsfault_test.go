@@ -271,6 +271,13 @@ func TestMutationLockFileSystemFailures(t *testing.T) {
 // its path. Delegation is pointed at nothing, so a handover to Node fails.
 func runProject(t *testing.T) string {
 	t.Helper()
+	return runProjectIn(t, "")
+}
+
+// runProjectIn is runProject with the project at sub inside the temporary
+// directory.
+func runProjectIn(t *testing.T, sub string) string {
+	t.Helper()
 	lockTarget(t)
 	for k, v := range map[string]string{"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.DevNull,
 		"GIT_AUTHOR_NAME": "F", "GIT_AUTHOR_EMAIL": "f@example.invalid", "GIT_COMMITTER_NAME": "F", "GIT_COMMITTER_EMAIL": "f@example.invalid"} {
@@ -280,6 +287,7 @@ func runProject(t *testing.T) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	dir = filepath.Join(dir, sub)
 	if out, err := exec.Command("git", "init", "-q", "-b", "main", dir).CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v %s", err, out)
 	}
@@ -359,9 +367,16 @@ func TestRunFailsNativelyOnLockBodyWrite(t *testing.T) {
 
 // A request for Node that comes after a project file was written is a
 // failure, never a handover: here upgrade has written the launcher when its
-// lock write asks for Node.
+// lock write asks for Node. A project whose path contains the saved-request
+// directory name counts its writes too.
 func TestRunNeverHandsOverAfterAWrite(t *testing.T) {
-	dir := runProject(t)
+	for _, sub := range []string{"", "workkeel/cli-operations/project"} {
+		t.Run("project="+sub, func(t *testing.T) { neverHandsOverAfterAWrite(t, sub) })
+	}
+}
+
+func neverHandsOverAfterAWrite(t *testing.T, sub string) {
+	dir := runProjectIn(t, sub)
 	lock := filepath.Join(dir, "workkeel.lock")
 	text := strings.Replace(readText(t, lock), `"version": "`+TemplateVersion+`"`, `"version": "2.0.0"`, 1)
 	if err := os.WriteFile(lock, []byte(text), 0o600); err != nil {

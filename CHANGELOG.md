@@ -106,6 +106,9 @@ repository migration does not republish old tags, archives or npm versions.
   longer shows the removed graph runner. It now steps through the native task
   lifecycle: claim, handoff, review, rework, acceptance and cancellation. This
   resolves the 2.0.0 known issue about the explorer.
+- The Go entry no longer treats a write as a saved CLI request just because the
+  project path contains `/workkeel/cli-operations/`. Such a project could hand
+  a command to Node after Go had already changed a project file.
 
 ## 2.1.0
 

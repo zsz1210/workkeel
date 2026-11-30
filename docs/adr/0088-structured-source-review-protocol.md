@@ -1,5 +1,10 @@
 # ADR 0088: Explicit structured source-review protocol
 
+Superseded in 3.0.0: Workkeel 3.0.0 removes the `prepareClaudeSourceReview`
+helper (`src/workkeel-claude-review.mjs`), which no command used. The command
+supervisor left the core with the source-checkout delivery helpers; use a
+Workkeel 2.1.0 source checkout for both. The text is kept as history.
+
 ## Context
 
 A JSON transport envelope does not make the model's prose a structured review.
