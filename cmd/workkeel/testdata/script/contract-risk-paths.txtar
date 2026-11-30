@@ -298,6 +298,25 @@ grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported risk_paths pattern'
 exec node $WORK/snap.mjs $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
+# An input that the Go entry otherwise leaves to Node (here a lowercase ISO
+# timestamp in authorization.expires_at) does not let the command reach Node
+# either: the unsupported pattern stops it first, with nothing written.
+cp $WORK/draft-late.json draft-late.json
+cp $WORK/brief-late.json brief-late.json
+exec node $WORK/snap.mjs $WORK/before.txt
+! contract -native task create . --source draft-late.json --actor builder
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stderr 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier'
+exec node $WORK/snap.mjs $WORK/after.txt
+cmp $WORK/before.txt $WORK/after.txt
+! contract -native intake preview . --request brief-late.json
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stderr 'Unsupported risk_paths pattern'
+# start stops at its instructions stage before it previews the brief, so
+# it matches no risk_paths here and both entries agree.
+contract -native -exit 0 start . --request brief-late.json
+exec node $WORK/snap.mjs $WORK/after.txt
+cmp $WORK/before.txt $WORK/after.txt
 exec node $NODE_ENTRY task new . --goal 'Lib' --acceptance 'Done' --write lib --risk standard --id u-lib --actor builder
 exec node $WORK/snap.mjs $WORK/before.txt
 ! contract -native task claim . --id u-lib --actor builder
@@ -337,6 +356,8 @@ stdout '"state": "cancelled"'
 policy-u.json
 handoff.json
 draft.json
+draft-late.json
+brief-late.json
 -- approval.md --
 Approved by the owner on 2026-01-01.
 -- code.txt --
@@ -362,6 +383,10 @@ two
 }
 -- draft.json --
 {"id":"f-create","goal":"Create","scope":{"include":["Create"]},"acceptance":{"criteria":["Created"]},"environment":{"write_paths":["deploy/app"]}}
+-- draft-late.json --
+{"id":"u-late","goal":"Late","scope":{"include":["Late"]},"acceptance":{"criteria":["Done"]},"environment":{"write_paths":["tools"]},"verification":{"risk_tier":"standard"},"authorization":{"approved_by":"owner","approval_ref":null,"operations":["read","write"],"expires_at":"2099-01-01t00:00:00z"}}
+-- brief-late.json --
+{"schema_version":"workkeel.task-brief/v1","id":"u-late-intake","goal":"Write the late note","actor":{"agent_id":"builder","principal_id":"owner"},"acceptance":["The note exists"],"environment":{"cwd":".","read_paths":["."],"write_paths":["notes"],"tools":[],"resources":[],"network":{"mode":"none","hosts":[]},"external_actions":[],"data":{"classification":"internal","model_access":"none","policy_refs":[]}},"authorization":{"approved_by":"owner","approval_ref":"approval.md","operations":["read","write"],"expires_at":"2099-01-01t00:00:00z"}}
 -- brief.json --
 {"schema_version":"workkeel.task-brief/v1","id":"u-intake","goal":"Write the note","actor":{"agent_id":"builder","principal_id":"owner"},"acceptance":["The note exists"],"environment":{"cwd":".","read_paths":["."],"write_paths":["notes"],"tools":[],"resources":[],"network":{"mode":"none","hosts":[]},"external_actions":[],"data":{"classification":"internal","model_access":"none","policy_refs":[]}},"authorization":{"approved_by":"owner","approval_ref":"approval.md","operations":["read","write"],"expires_at":null}}
 -- set-policy.mjs --

@@ -95,7 +95,8 @@ repository migration does not republish old tags, archives or npm versions.
   glob syntax, such as character classes (`[ab]`), extglobs (`@(a|b)`,
   `!(a)`, `+(a)`), `|` or `(...)` groups, ranges (`{1..3}`), nested braces or
   `**` inside a segment, is an error: task creation, intake and every
-  lifecycle action except cancel stop before any write, with a message that
+  lifecycle action except cancel stop before any write, also when another
+  input would otherwise send the command to Node, with a message that
   names the tier and the pattern, and `workkeel doctor` reports it for each
   active task. Before 3.0, picomatch matched these patterns. `init --policy`
   and `policy update` still accept them. Known limitation: with `PATH` unset

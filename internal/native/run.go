@@ -85,6 +85,13 @@ func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
 	default:
 		written := projectWrites.Load()
 		code, err = s.runCommand(line, &out)
+		if err != nil && isNeedNode(err) && projectWrites.Load() == written {
+			// Node would match risk_paths with picomatch; an unsupported
+			// pattern is an error in Go even when another input needs Node.
+			if stop := s.unsupportedRiskHandOff(line); stop != nil {
+				err = stop
+			}
+		}
 		if err != nil && isNeedNode(err) && projectWrites.Load() != written {
 			// Never hand a changed tree to Node: it would replay a command
 			// that already wrote. Fail here, as Node fails on an error it
@@ -544,4 +551,32 @@ func (s *session) runContextPrepare(line *commandLine) (*jsv.Object, error) {
 		return nil, err
 	}
 	return prepareTaskMaterial(line.target, jsv.Obj(item.Get("contract")), input.document)
+}
+
+// unsupportedRiskHandOff is the unsupported risk_paths error when the command
+// would evaluate risk_paths in Node (task creation, every lifecycle operation
+// but cancel, intake, start with a brief, doctor) and the project policy holds
+// a pattern outside the grammar riskglob.go matches; otherwise nil, and the
+// hand-off proceeds. A policy Go cannot read stays with Node.
+func (s *session) unsupportedRiskHandOff(line *commandLine) error {
+	evaluates := false
+	switch line.command {
+	case "doctor":
+		evaluates = true
+	case "start":
+		evaluates = line.truthy("--request")
+	case "intake":
+		evaluates = line.action == "preview" || line.action == "apply"
+	case "task":
+		evaluates = contains([]string{"new", "create", "claim", "release", "handoff", "review", "rework", "close"}, jsString(line.action))
+	}
+	if !evaluates {
+		return nil
+	}
+	project, err := s.readTaskProject(line.target)
+	if err != nil {
+		return nil
+	}
+	_, err = riskRules(project.policy)
+	return err
 }

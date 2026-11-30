@@ -95,8 +95,11 @@ literal      = any character except * ? { } , [ ] ( ) ! + | " \ /
 | `?` | Exactly one character within a segment, never `/`. |
 | `{a,b}` | One of two or more alternatives in a segment, such as `*.{yml,yaml}` or `{src,lib}/**`. An alternative may hold `*` and `?`, but not `/`, `**`, `..` or another `{`. |
 
-Dotfiles count: `*` and `**` match names that start with `.`, but never the
-segments `.` and `..`. A write path inside the base of a `base/**` pattern takes
+Dotfiles count: `*` and `**` match names that start with `.`. A segment that
+starts with `*` or is `**` never matches the segments `.` and `..`; `?`, and a
+wildcard after `?` or `{`, can (`?*` and `{*,x}` match `..`), exactly as in
+picomatch. Git never reports such a path, so this matters only for a write
+path written as `.`. A write path inside the base of a `base/**` pattern takes
 that pattern's tier, so `deploy/**` sets the floor of a task that writes
 `deploy/app`. These rules give the same tiers as Workkeel 2.x, which used
 picomatch 4 with `dot: true`.
@@ -107,7 +110,8 @@ character classes such as `[ab]`, extglobs such as `@(a|b)`, `!(a)`, `+(a)`,
 nested braces, a brace with one or empty alternatives, `**` inside a segment
 (`src**`), a comma or `}` outside braces, quotes and `+`. Escapes with `\`, a
 leading `!` and absolute paths were already invalid. When the policy holds such
-a pattern, every command that reads the tiers stops before it writes anything:
+a pattern, every command that reads the tiers stops before it writes anything,
+even when another input of the command would otherwise run it in Node:
 `task new`, `task create`, `intake preview` and `intake apply`, and claim,
 release, handoff, review, rework and close of an active task. The error names
 the tier and the pattern:
