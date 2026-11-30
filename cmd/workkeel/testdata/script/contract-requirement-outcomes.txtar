@@ -1,0 +1,538 @@
+# Requirement outcome reports in Go (WOR-12 9a-3). A task whose contract
+# pins decision sources (environment.data.policy_refs) with applicable
+# requirements needs one workkeel.requirement-outcomes/v1 report per phase:
+# the delivery report at handoff, and at a passing review and at close both
+# the delivery and the review report (assertRequirementOutcomes in
+# src/workkeel-requirements.mjs). Each report's evidence pins are checked as
+# literal files (checkEvidenceFile in src/workkeel-evidence-file.mjs), and a
+# visual requirement needs a screenshot that is a complete PNG
+# (assertScreenshotPNG in src/workkeel-browser-check.mjs).
+#
+# Every step is "contract -native": the Go run has no Node to fall back on,
+# and both runs must agree on exit code, stdout, stderr, files and locks.
+# Every failing step is also a no-write step: the contract compares the files
+# each run leaves, and Node writes nothing before it fails.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir req
+cd req
+exec git init -q -b main
+exec node $WORK/tree.mjs $WORK/files .
+contract -native -exit 0 init . --policy policy.json
+exec node $WORK/make-requirements.mjs
+exec node $WORK/png.mjs shots
+exec git add -A
+exec git commit -q -m baseline
+exec git rev-parse HEAD
+stdout-env BASE
+
+# Tasks: t-doc and t-ui each have one applicable requirement (R1, V1, the
+# visual one); t-notes writes outside every requirement path, so it needs no
+# report; t-narrow reads only docs and the decision.
+contract -native -exit 0 task new . --goal 'Guide' --acceptance 'The guide exists' --write docs --id t-doc --actor builder
+contract -native -exit 0 task new . --goal 'Screen' --acceptance 'The screen shows the guide' --write ui --id t-ui --actor builder
+contract -native -exit 0 task new . --goal 'Notes' --acceptance 'Notes exist' --write notes --id t-notes --actor builder
+contract -native -exit 0 task new . --goal 'Narrow' --acceptance 'The guide exists' --write docs --read docs --read decision.md --id t-narrow --actor builder
+contract -native -exit 0 task show . --id t-doc
+stdout '"policy_refs": \['
+exec git add -A
+exec git commit -q -m tasks
+
+# A task without applicable requirements hands off without a report.
+contract -native -exit 0 task claim . --id t-notes --actor builder
+exec node $WORK/write.mjs notes/a.md 'Notes'
+exec git add -A
+exec git commit -q -m notes
+contract -native -exit 0 task handoff . --id t-notes --actor builder --summary 'Notes' --evidence notes/a.md
+
+# t-doc: the delivery report at handoff.
+contract -native -exit 0 task claim . --id t-doc --actor builder
+exec node $WORK/write.mjs docs/guide.md '# Guide\n\nDone.'
+exec git add -A
+exec git commit -q -m guide
+mkdir .ai-org/reports
+mkdir .ai-org/artifacts/t-doc
+exec node $WORK/write.mjs .ai-org/artifacts/t-doc/obs.txt 'Observed.'
+
+# No report, an unparsable file, a report for another phase or candidate,
+# and two matching reports: exactly one is required.
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence docs/guide.md
+stderr '"message":"Requirements: one delivery requirement outcome report is required"'
+exec node $WORK/write.mjs .ai-org/reports/bad.json '{"schema_version":'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/bad.json
+stderr 'one delivery requirement outcome report is required'
+exec node $WORK/outcome.mjs t-doc review .ai-org/reports/d.json builder
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'one delivery requirement outcome report is required'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"candidate_revision":"@BASE@"}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'one delivery requirement outcome report is required'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d2.json builder
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json --evidence .ai-org/reports/d2.json
+stderr 'one delivery requirement outcome report is required'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json --evidence .ai-org/reports/d.json
+stderr 'one delivery requirement outcome report is required'
+exec node $WORK/write.mjs .ai-org/reports/list.json '[1]'
+exec node $WORK/write.mjs .ai-org/reports/text.json '"text"'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/list.json --evidence .ai-org/reports/text.json --evidence missing.json --evidence /abs.json
+stderr 'one delivery requirement outcome report is required'
+
+# Authority, actor and candidate: task, contract, decision pins (stale
+# requirements_sha256) and actor.
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"task_id":"t-ui"}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Requirements: requirement report authority, actor or candidate mismatch"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"contract_sha256":"0000000000000000000000000000000000000000000000000000000000000000"}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'authority, actor or candidate mismatch'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"stale":true}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'authority, actor or candidate mismatch'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json reviewer
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'authority, actor or candidate mismatch'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"actor":{"agent_id":"builder","principal_id":"other"}}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'authority, actor or candidate mismatch'
+
+# Malformed reports: unknown and missing keys, a bad actor, coverage and
+# findings.
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"note":"x"}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Missing or unknown execution fields"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"delete":["open_findings"]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Missing or unknown execution fields"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"actor":null}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Missing or unknown execution fields"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"actor":{"agent_id":"builder","principal_id":"owner","x":1}}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Missing or unknown execution fields"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"requirements":[]}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Requirements: invalid requirement outcome coverage"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"requirements":{}}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid requirement outcome coverage'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"open_findings":[" "]}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid requirement outcome coverage'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"open_findings":"none"}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid requirement outcome coverage'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"open_findings":["The footer is missing"]}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Requirements: unresolved requirement findings"'
+
+# Rows: unknown ID, bad status, no evidence, not passing, unknown sources.
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"row":{"id":"V1"}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Requirements: invalid or missing requirement observation"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"row":{"id":"R0"}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid or missing requirement observation'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"row":{"status":"done"}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid or missing requirement observation'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"row":{"observation":""}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid or missing requirement observation'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"row":{"evidence":[]}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid or missing requirement observation'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"row":{"extra":1}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Missing or unknown execution fields"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"row":{"status":"partial"}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Requirements: requirement is not passing: R1"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"row":{"sources":[]}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Requirements: original decision sources were not identified"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"row":{"sources":[{"sha256":"@DECISION@","path":"decision.md"}]}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'original decision sources were not identified'
+
+# Evidence pins: shape, read authority, literal regular files, size,
+# digest. Each pin is [path, kind] (the digest computed) or a raw pin.
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"xyz","kind":"observation"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[["docs/guide.md","photo"]]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":["docs/guide.md"]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[null]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[["docs/../docs/guide.md","observation"]]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[["/etc/hosts","observation"]]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/a:b.md","sha256":"@DECISION@","kind":"observation"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[["docs//guide.md","observation"]]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+# A digest in an array passes the pattern test (String coercion) but not the
+# strict comparison.
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[["docs/guide.md","observation","array"]]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence digest mismatch"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"0000000000000000000000000000000000000000000000000000000000000000","kind":"check"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence digest mismatch"'
+# Missing files, directories, symlinks (file and component), case and a lone
+# surrogate.
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/none.md","sha256":"@DECISION@","kind":"observation"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"ENOENT: no such file or directory, realpath '
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs","sha256":"@DECISION@","kind":"observation"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence must be regular"'
+exec node $WORK/link.mjs ../docs/guide.md notes/link.md
+exec node $WORK/link.mjs docs linked
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[["notes/link.md","observation"]]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence must be a literal file"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[["linked/guide.md","observation"]]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence must be a literal file"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"linked/none.md","sha256":"@DECISION@","kind":"observation"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"ENOENT: no such file or directory, realpath '
+rm notes/link.md
+rm linked
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"DOCS/guide.md","sha256":"@DECISION@","kind":"observation"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/\ud800.md","sha256":"@DECISION@","kind":"observation"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'ENOENT'
+# Empty and too large files. (An unreadable file cannot be snapshotted by
+# the contract command.)
+exec node $WORK/write.mjs .ai-org/artifacts/t-doc/empty.txt ''
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[[".ai-org/artifacts/t-doc/empty.txt","observation"]]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence is empty, changed or invalid while opening"'
+rm .ai-org/artifacts/t-doc/empty.txt
+exec node $WORK/big.mjs .ai-org/artifacts/t-doc/big.txt 10485761
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[[".ai-org/artifacts/t-doc/big.txt","observation"]]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence is empty, changed or invalid while opening"'
+rm .ai-org/artifacts/t-doc/big.txt
+exec node $WORK/big.mjs .ai-org/artifacts/t-doc/max.txt 10485760
+# Another task's artifacts are outside this task's read authority only when
+# the read paths do not cover them (t-narrow below); here "." covers them.
+
+# The request form: evidence that is not iterable, and a string, whose
+# characters are read as paths.
+exec node $WORK/handoff-request.mjs t-doc r.json 5
+contract -native -exit 1 task handoff . --id t-doc --request r.json
+stderr '"message":"request.evidence is not iterable"'
+exec node $WORK/handoff-request.mjs t-doc r.json '{"a":1}'
+contract -native -exit 1 task handoff . --id t-doc --request r.json
+stderr '"message":"request.evidence is not iterable"'
+exec node $WORK/handoff-request.mjs t-doc r.json null
+contract -native -exit 1 task handoff . --id t-doc --request r.json
+stderr '"message":"request.evidence is not iterable"'
+exec node $WORK/outcome.mjs t-doc delivery x builder
+exec node $WORK/handoff-request.mjs t-doc r.json '"x"'
+contract -native -exit 1 task handoff . --id t-doc --request r.json
+stderr 'Distinct repository evidence paths are required'
+exec node $WORK/handoff-request.mjs t-doc r.json '"xy"'
+contract -native -exit 1 task handoff . --id t-doc --request r.json
+stderr 'Distinct repository evidence paths are required'
+rm x
+exec node $WORK/handoff-request.mjs t-doc r.json '[1,null,{"path":"x"}]'
+contract -native -exit 1 task handoff . --id t-doc --request r.json
+stderr 'one delivery requirement outcome report is required'
+rm r.json
+
+# A valid delivery report with several pins, one of them the 10 MiB
+# maximum, one in the task's artifacts, then the handoff.
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[["docs/guide.md","observation"],[".ai-org/artifacts/t-doc/obs.txt","check"],[".ai-org/artifacts/t-doc/max.txt","observation"]]}'
+contract -native -exit 0 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json --evidence docs/guide.md
+stdout '"state": "test"'
+
+# Review: a passing review needs its own report as well as the delivery
+# report; the delivery report is checked again.
+contract -native -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence docs/guide.md
+stderr '"message":"Requirements: one review requirement outcome report is required"'
+exec node $WORK/outcome.mjs t-doc review .ai-org/reports/r.json reviewer '{"top":{"open_findings":["Typo"]}}'
+contract -native -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence .ai-org/reports/r.json
+stderr '"message":"Requirements: unresolved requirement findings"'
+exec node $WORK/outcome.mjs t-doc review .ai-org/reports/r.json builder
+contract -native -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence .ai-org/reports/r.json
+stderr 'authority, actor or candidate mismatch'
+exec node $WORK/outcome.mjs t-doc review .ai-org/reports/r.json reviewer '{"row":{"status":"fail"}}'
+contract -native -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence .ai-org/reports/r.json
+stderr '"message":"Requirements: requirement is not passing: R1"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/r.json reviewer
+contract -native -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence .ai-org/reports/r.json
+stderr 'one review requirement outcome report is required'
+# The delivery pin in the task's artifacts changed after the handoff.
+exec node $WORK/write.mjs .ai-org/artifacts/t-doc/obs.txt 'Observed again.'
+exec node $WORK/outcome.mjs t-doc review .ai-org/reports/r.json reviewer
+contract -native -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence .ai-org/reports/r.json
+stderr '"message":"Evidence digest mismatch"'
+exec node $WORK/write.mjs .ai-org/artifacts/t-doc/obs.txt 'Observed.'
+contract -native -exit 0 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence .ai-org/reports/r.json
+stdout '"state": "release_gate"'
+
+# Close checks both reports again from the record.
+exec node $WORK/write.mjs .ai-org/artifacts/t-doc/obs.txt 'Observed later.'
+contract -native -exit 1 task close . --id t-doc --actor builder --summary 'Accepted' --rollback 'Revert the guide' --evidence docs/guide.md
+stderr '"message":"Evidence digest mismatch"'
+exec node $WORK/write.mjs .ai-org/artifacts/t-doc/obs.txt 'Observed.'
+exec node $WORK/write.mjs .ai-org/reports/r.json '{}'
+contract -native -exit 1 task close . --id t-doc --actor builder --summary 'Accepted' --rollback 'Revert the guide' --evidence docs/guide.md
+exec node $WORK/outcome.mjs t-doc review .ai-org/reports/r.json reviewer
+contract -native -exit 0 task close . --id t-doc --actor builder --summary 'Accepted' --rollback 'Revert the guide' --evidence docs/guide.md
+stdout '"state": "done"'
+
+# t-narrow reads docs and the decision only: a pin elsewhere is outside its
+# read authority, its own artifacts are inside.
+contract -native -exit 0 task claim . --id t-narrow --actor builder
+exec node $WORK/write.mjs docs/narrow.md 'Narrow'
+exec git add -A
+exec git commit -q -m narrow
+exec node $WORK/outcome.mjs t-narrow delivery .ai-org/reports/n.json builder '{"pins":[["notes/a.md","observation"]]}'
+contract -native -exit 1 task handoff . --id t-narrow --actor builder --summary 'Narrow' --evidence .ai-org/reports/n.json
+stderr '"message":"Evidence is outside task read authority"'
+exec node $WORK/outcome.mjs t-narrow delivery .ai-org/reports/n.json builder '{"pins":[[".ai-org/artifacts/t-doc/obs.txt","observation"]]}'
+contract -native -exit 1 task handoff . --id t-narrow --actor builder --summary 'Narrow' --evidence .ai-org/reports/n.json
+stderr '"message":"Evidence is outside task read authority"'
+exec node $WORK/outcome.mjs t-narrow delivery .ai-org/reports/n.json builder '{"pins":[{"path":"docsx/a.md","sha256":"@DECISION@","kind":"observation"}]}'
+contract -native -exit 1 task handoff . --id t-narrow --actor builder --summary 'Narrow' --evidence .ai-org/reports/n.json
+stderr '"message":"Evidence is outside task read authority"'
+mkdir .ai-org/artifacts/t-narrow
+exec node $WORK/write.mjs .ai-org/artifacts/t-narrow/obs.txt 'Narrow observed.'
+exec node $WORK/outcome.mjs t-narrow delivery .ai-org/reports/n.json builder '{"pins":[[".ai-org/artifacts/t-narrow/obs.txt","observation"],["docs/narrow.md","observation"]]}'
+contract -native -exit 0 task handoff . --id t-narrow --actor builder --summary 'Narrow' --evidence .ai-org/reports/n.json
+
+# t-ui: the visual requirement needs a screenshot pin that is a complete
+# PNG. Each file of the corpus (png.mjs) is pinned on its own.
+contract -native -exit 0 task claim . --id t-ui --actor builder
+exec node $WORK/write.mjs ui/index.html '<p>Guide</p>'
+exec git add -A
+exec git commit -q -m ui
+exec node $WORK/outcome.mjs t-ui delivery .ai-org/reports/u.json builder '{"row":{"id":"V1"},"pins":[["ui/index.html","observation"]]}'
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr '"message":"Requirements: visual evidence missing: V1"'
+exec node $WORK/outcome.mjs t-ui delivery .ai-org/reports/u.json builder '{"row":{"id":"V1"},"pins":[["ui/index.html","screenshot"]]}'
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr '"message":"Browser evidence is not a complete supported PNG screenshot"'
+exec node $WORK/shot.mjs bad-signature
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr '"message":"Browser evidence is not a complete supported PNG screenshot"'
+exec node $WORK/shot.mjs truncated-chunk
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs bad-crc
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs missing-ihdr
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs missing-iend
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs zero-width
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs zero-height
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs huge-width
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs huge-area
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs bad-zlib
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs zlib-trailing-data
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs decoded-too-long
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs data-after-iend
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs interlaced
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs bad-filter
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs split-idat
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs preset-dictionary
+contract -native -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec node $WORK/shot.mjs valid-rgba
+contract -native -exit 0 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stdout '"state": "test"'
+
+# A failing review needs no report; a passing one checks the screenshot
+# again.
+contract -native -exit 0 task review . --id t-ui --actor reviewer --judgment fail --summary 'Needs a larger shot' --evidence ui/index.html
+stdout '"state": "test"'
+
+-- gitconfig --
+-- files/.gitignore --
+.workkeel/
+/r.json
+/x
+-- files/policy.json --
+{
+  "schema_version": "workkeel.task-policy/v1",
+  "principals": ["owner"],
+  "agents": [
+    {"agent_id": "builder", "principal_id": "owner", "model_family": "claude"},
+    {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}
+  ],
+  "approvers": ["owner"],
+  "review_separation": "distinct-agent",
+  "requirements_refs": ["requirements.json"]
+}
+-- files/decision.md --
+The guide must exist under docs. The screen must show the guide.
+-- files/docs/guide.md --
+# Guide
+-- files/ui/index.html --
+<p></p>
+-- files/notes/.keep --
+keep
+-- tree.mjs --
+// Copies the directory tree argv[2] into argv[3].
+import fs from "node:fs";
+fs.cpSync(process.argv[2], process.argv[3], { recursive: true });
+-- make-requirements.mjs --
+// Writes requirements.json: R1 (docs), V1 (ui, visual) and R0 (superseded
+// by R1), each quoting decision.md.
+import fs from "node:fs";
+import crypto from "node:crypto";
+const sha256 = crypto.createHash("sha256").update(fs.readFileSync("decision.md")).digest("hex");
+const source = quote => [{ path: "decision.md", sha256, quote }];
+fs.writeFileSync("requirements.json", JSON.stringify({ schema_version: "workkeel.requirements/v1", id: "guide-doc", requirements: [
+  { id: "R1", criterion: "The guide exists", paths: ["docs"], sources: source("The guide must exist"), superseded_by: null, visual: false },
+  { id: "V1", criterion: "The screen shows the guide", paths: ["ui"], sources: source("The screen must show the guide"), superseded_by: null, visual: true },
+  { id: "R0", criterion: "An old guide rule", paths: ["docs"], sources: source("guide"), superseded_by: "R1", visual: false }
+] }, null, 2) + "\n");
+-- outcome.mjs --
+// Writes a workkeel.requirement-outcomes/v1 report for task argv[2], phase
+// argv[3], to argv[4], by agent argv[5], for the candidate at HEAD, with one
+// passing row for R1. argv[6] is optional JSON: "top" sets report fields,
+// "delete" removes them, "row" sets row fields, "pins" replaces the row's
+// evidence ([path, kind] pins get the file's digest, [path, kind, "array"]
+// the digest in an array; other values are kept), "stale" pins an older
+// requirements.json. @NAME@ is $NAME, and @DECISION@ the digest of
+// decision.md.
+import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+const [task, phase, out, agent, modsText = "{}"] = process.argv.slice(2);
+const sha = data => crypto.createHash("sha256").update(data).digest("hex");
+const decision = sha(fs.readFileSync("decision.md"));
+const mods = JSON.parse(modsText.replace(/@([A-Z]+)@/g, (_, name) => name === "DECISION" ? decision : process.env[name]));
+const record = JSON.parse(fs.readFileSync(`.ai-org/work-items/${task}.json`, "utf8"));
+const format = value => JSON.stringify(value, null, 2) + "\n";
+const requirements = mods.stale ? sha(fs.readFileSync("requirements.json", "utf8").replace("guide-doc", "guide-old")) : sha(fs.readFileSync("requirements.json"));
+const pin = p => Array.isArray(p) ? { path: p[0], sha256: p[2] === "array" ? [sha(fs.readFileSync(p[0]))] : sha(fs.readFileSync(p[0])), kind: p[1] } : p;
+const row = { id: "R1", status: "pass", observation: "Observed in the candidate.", sources: [{ path: "decision.md", sha256: decision }],
+  evidence: (mods.pins ?? [["docs/guide.md", "observation"]]).map(pin), ...mods.row };
+const report = { schema_version: "workkeel.requirement-outcomes/v1", task_id: task, contract_sha256: record.contract_sha256,
+  candidate_revision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+  requirements_sha256: sha(format({ documents: [{ path: "requirements.json", sha256: requirements }], sources: [{ path: "decision.md", sha256: decision }] })),
+  phase, actor: { agent_id: agent, principal_id: "owner" }, requirements: [row], open_findings: [], ...mods.top };
+for (const key of mods.delete ?? []) delete report[key];
+fs.writeFileSync(out, format(report));
+-- shot.mjs --
+// Writes .ai-org/reports/u.json for t-ui: V1 passing with the screenshot pin
+// shots/argv[2].png.
+import { execFileSync } from "node:child_process";
+execFileSync("node", [`${process.env.WORK}/outcome.mjs`, "t-ui", "delivery", ".ai-org/reports/u.json", "builder",
+  JSON.stringify({ row: { id: "V1" }, pins: [["ui/index.html", "observation"], [`shots/${process.argv[2]}.png`, "screenshot"]] })], { stdio: "inherit" });
+-- png.mjs --
+// Writes the PNG corpus into the directory argv[2].
+import fs from "node:fs";
+import zlib from "node:zlib";
+const dir = process.argv[2];
+fs.mkdirSync(dir, { recursive: true });
+const u32 = n => { const b = Buffer.alloc(4); b.writeUInt32BE(n >>> 0); return b; };
+const chunk = (type, body = Buffer.alloc(0)) => Buffer.concat([u32(body.length), Buffer.from(type, "latin1"), body,
+  u32(zlib.crc32(Buffer.concat([Buffer.from(type, "latin1"), body])))]);
+const ihdr = (w, h, depth = 8, color = 2, interlace = 0) => chunk("IHDR", Buffer.concat([u32(w), u32(h), Buffer.from([depth, color, 0, 0, interlace])]));
+const rows = (w, h, channels, filter = 0) => Buffer.concat(Array.from({ length: h }, (_, y) =>
+  Buffer.from([filter, ...Array.from({ length: w * channels }, (_, x) => (x * 7 + y) & 255)])));
+const sig = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
+const png = (...chunks) => Buffer.concat([sig, ...chunks]);
+const idat = zlib.deflateSync(rows(3, 2, 3)), iend = chunk("IEND"), head = ihdr(3, 2);
+const valid = png(head, chunk("IDAT", idat), iend);
+const badCrc = Buffer.from(valid); badCrc[badCrc.length - 1] ^= 1;
+// FDICT set, dictionary ID 1 (the Adler-32 of no bytes); the trailer is never reached.
+const dict = Buffer.concat([Buffer.from([0x78, 0xbb, 0, 0, 0, 1]), zlib.deflateRawSync(rows(3, 2, 3)), u32(0)]);
+const corpus = {
+  "valid-rgba": png(ihdr(2, 2, 8, 6), chunk("tEXt", Buffer.from("a\0b")), chunk("IDAT", zlib.deflateSync(rows(2, 2, 4, 1))), iend),
+  "bad-signature": Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 11]), valid.subarray(8)]),
+  "truncated-chunk": valid.subarray(0, 40),
+  "bad-crc": badCrc,
+  "missing-ihdr": png(chunk("IDAT", idat), iend),
+  "missing-iend": png(head, chunk("IDAT", idat)),
+  "zero-width": png(ihdr(0, 2), chunk("IDAT", idat), iend),
+  "zero-height": png(ihdr(3, 0), chunk("IDAT", idat), iend),
+  "huge-width": png(ihdr(10001, 1), chunk("IDAT", idat), iend),
+  "huge-area": png(ihdr(10000, 1601), chunk("IDAT", idat), iend),
+  "bad-zlib": png(head, chunk("IDAT", Buffer.from([1, 2, 3, 4, 5])), iend),
+  "zlib-trailing-data": png(head, chunk("IDAT", Buffer.concat([idat, Buffer.from([0])])), iend),
+  "decoded-too-long": png(head, chunk("IDAT", zlib.deflateSync(Buffer.concat([rows(3, 2, 3), Buffer.from([0])]))), iend),
+  "data-after-iend": Buffer.concat([valid, Buffer.from([0])]),
+  "interlaced": png(ihdr(3, 2, 8, 2, 1), chunk("IDAT", idat), iend),
+  "bad-filter": png(head, chunk("IDAT", zlib.deflateSync(rows(3, 2, 3, 5))), iend),
+  "split-idat": png(head, chunk("IDAT", idat.subarray(0, 5)), chunk("tEXt"), chunk("IDAT", idat.subarray(5)), iend),
+  "preset-dictionary": png(head, chunk("IDAT", dict), iend),
+};
+for (const [name, data] of Object.entries(corpus)) fs.writeFileSync(`${dir}/${name}.png`, data);
+-- write.mjs --
+// Writes argv[3] to argv[2] with no final newline, \n unescaped.
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], process.argv[3].replace(/\\n/g, "\n"));
+-- big.mjs --
+// Writes argv[3] bytes of text to argv[2].
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], "a".repeat(Number(process.argv[3])));
+-- link.mjs --
+// Creates the symlink argv[3] pointing at argv[2].
+import fs from "node:fs";
+fs.symlinkSync(process.argv[2], process.argv[3]);
+-- handoff-request.mjs --
+// Writes the request form of a handoff of task argv[2] to argv[3] with the
+// JSON argv[4] as its evidence.
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+const record = JSON.parse(fs.readFileSync(`.ai-org/work-items/${process.argv[2]}.json`, "utf8"));
+fs.writeFileSync(process.argv[3], JSON.stringify({
+  operation_id: "handoff-req", expected_version: record.version, actor: { agent_id: "builder", principal_id: "owner" },
+  claim_id: record.claim.id, revision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+  summary: "Guide", evidence: JSON.parse(process.argv[4]), unresolved: []
+}) + "\n");

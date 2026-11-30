@@ -12,11 +12,10 @@ import (
 )
 
 // The task store writes of src/workkeel-tasks.mjs: createNativeTask and
-// mutateNativeTask for claim, handoff, review, rework, close and cancel.
-// Inputs whose checks need modules this package does not reproduce
-// (requirement outcome reports) return ErrNeedNode before anything is
-// written. A risk_paths pattern outside the grammar riskglob.go matches is an
-// error, also before anything is written.
+// mutateNativeTask for claim, handoff, review, rework, close and cancel,
+// including the requirement outcome reports of tasks with decision sources
+// (requirementoutcomes.go). A risk_paths pattern outside the grammar
+// riskglob.go matches is an error, raised before anything is written.
 
 const maxRecordBytes = 1024 * 1024
 
@@ -962,15 +961,6 @@ func assertNoRecoveryChainBeforeCharge(target, id, action string, request *jsv.O
 	return assertNoRecoveryChain(target, item)
 }
 
-// requirementOutcomesNeeded leaves tasks with decision sources to Node, which
-// checks their workkeel.requirement-outcomes/v1 reports.
-func requirementOutcomesNeeded(item *jsv.Object) error {
-	if refs, _ := jsv.Arr(jsv.Get(jsv.Get(jsv.Get(item.Get("contract"), "environment"), "data"), "policy_refs")); len(refs) > 0 {
-		return needNode("requirement outcome reports")
-	}
-	return nil
-}
-
 // loopLedgerStop is LOOP_LEDGER_STOP in src/workkeel-tasks.mjs.
 const loopLedgerStop = "This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project."
 
@@ -1421,7 +1411,8 @@ func handoff(target string, item *jsv.Object, request *jsv.Object, project taskP
 	if tier == "critical" && len(unresolved) > 0 {
 		return plain("Critical work cannot be delivered with unresolved issues")
 	}
-	if err := requirementOutcomesNeeded(item); err != nil {
+	if err := assertRequirementOutcomes(target, item, outcomeRequest{revision: revision, actor: request.Get("actor"),
+		judgment: request.Get("judgment"), evidence: request.Get("evidence")}, "delivery"); err != nil {
 		return err
 	}
 	files, err := readEvidence(target, request.Get("evidence"), revision, tier != "low")
@@ -1507,7 +1498,11 @@ func review(target string, item *jsv.Object, request *jsv.Object, project taskPr
 		if elevatedRisk(taskRisk(item)) && len(unresolved) > 0 {
 			return plain("High-risk review cannot pass while the delivery lists unresolved issues")
 		}
-		if err := requirementOutcomesNeeded(item); err != nil {
+		if err := assertRequirementOutcomes(target, item, deliveryOutcomeRequest(item), "delivery"); err != nil {
+			return err
+		}
+		if err := assertRequirementOutcomes(target, item, outcomeRequest{revision: revision, actor: request.Get("actor"),
+			judgment: judgment, evidence: request.Get("evidence")}, "review"); err != nil {
 			return err
 		}
 	}
@@ -1617,7 +1612,12 @@ func closeTask(target string, item *jsv.Object, request *jsv.Object, project tas
 	if err := assertElevatedClose(target, item, request.Get("actor")); err != nil {
 		return err
 	}
-	if err := requirementOutcomesNeeded(item); err != nil {
+	if err := assertRequirementOutcomes(target, item, deliveryOutcomeRequest(item), "delivery"); err != nil {
+		return err
+	}
+	if err := assertRequirementOutcomes(target, item, outcomeRequest{revision: jsv.Get(reviewValue, "revision"),
+		actor: jsv.Get(reviewValue, "actor"), judgment: jsv.Get(reviewValue, "judgment"),
+		evidence: evidencePaths(jsv.Get(reviewValue, "evidence"))}, "review"); err != nil {
 		return err
 	}
 	if err := assertText(request.Get("summary")); err != nil {

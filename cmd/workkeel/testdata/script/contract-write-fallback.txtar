@@ -1,13 +1,10 @@
-# Write inputs the Go port leaves to Node: decision source bundles
-# (requirement outcome reports). The --request integration form is native
-# since batch 5b-2, risk_paths globs since WOR-12 9a-2
-# (contract-risk-paths.txtar).
+# Write inputs the Go port used to leave to Node. The --request integration
+# form is native since batch 5b-2, risk_paths globs since WOR-12 9a-2
+# (contract-risk-paths.txtar), decision source bundles (requirement outcome
+# reports) since WOR-12 9a-3 (contract-requirement-outcomes.txtar).
 # (A 2.x Workkeel Loop ledger is no longer a hand-off: both entries stop on it,
-# see contract-loop-ledger.txtar.) The Go entry stops before it
-# changes the task record or project files and runs Node instead; at most it
-# has saved the same CLI request Node saves, which Node then reuses. Each
-# "contract" step (without -native) must still end in Node's state, and the
-# "! contract -native" steps show that these inputs do start Node.
+# see contract-loop-ledger.txtar.) Every step is now "contract -native": the
+# Go run has no Node to fall back on and must end in Node's state.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -35,8 +32,9 @@ contract -native -exit 0 task new . --goal 'Deploy again' --acceptance 'Deployed
 contract -native -exit 1 task new . --goal 'Too low' --acceptance 'x' --write deploy --risk standard --id low-deploy --actor builder
 contract -native -exit 0 task claim . --id deploy-task --actor builder
 
-# A decision source bundle: handoff, review and close go to Node, which checks
-# the requirement outcome reports.
+# A decision source bundle: handoff, review and close are native since WOR-12
+# 9a-3; the bundle's one requirement is outside the write roots, so no report
+# is needed.
 cd $WORK
 mkdir decisions
 cd decisions
@@ -57,9 +55,9 @@ contract -native -exit 0 task claim . --id req-task --actor builder
 cp $WORK/README.md README.md
 exec git add README.md
 exec git commit -q -m greeting
-contract -exit 0 task handoff . --id req-task --actor builder --summary 'Greeting added' --evidence README.md
-contract -exit 0 task review . --id req-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
-contract -exit 0 task close . --id req-task --actor builder --summary 'Accepted' --rollback 'Revert'
+contract -native -exit 0 task handoff . --id req-task --actor builder --summary 'Greeting added' --evidence README.md
+contract -native -exit 0 task review . --id req-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
+contract -native -exit 0 task close . --id req-task --actor builder --summary 'Accepted' --rollback 'Revert'
 
 # The --request form runs natively. An empty review recovery chain
 # directory is no chain (Workkeel 3.0.0 checks it

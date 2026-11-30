@@ -146,6 +146,11 @@ repository migration does not republish old tags, archives or npm versions.
   handoff, with the same tiers, output, errors, exit codes and files as the
   Node implementation. Before, a policy with any `risk_paths` pattern sent these
   commands to Node.
+- The Go entry now checks the requirement outcome reports of tasks with
+  decision sources (`policy_refs`) itself at `task handoff`, `task review` and
+  `task close`, including the evidence pins and the full PNG check of visual
+  evidence, with the same output, errors, exit codes and files as the Node
+  implementation; these commands no longer hand such tasks to Node.
 - The Go entry no longer treats a write as a saved CLI request just because the
   project path contains `/workkeel/cli-operations/`. Such a project could hand
   a command to Node after Go had already changed a project file.

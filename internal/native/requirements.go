@@ -79,11 +79,14 @@ func stringValues(v jsv.Value) []string {
 
 // requirementSet is the part of the loadTaskRequirements result the native
 // commands read: the decision documents, the original sources in first-seen
-// order and the active (not superseded) requirements in document order.
+// order, the active (not superseded) and the applicable requirements in
+// document order, and sha256, the digest of the document and source pins.
 type requirementSet struct {
-	documents []string
-	sources   []string
-	active    []*jsv.Object
+	documents  []string
+	sources    []string
+	active     []*jsv.Object
+	applicable []*jsv.Object
+	sha256     string
 }
 
 // loadTaskRequirements is loadTaskRequirements in src/workkeel-requirements.mjs
@@ -95,6 +98,7 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 	writePaths := stringValues(jsv.Get(env, "write_paths"))
 	criteria, _ := jsv.Arr(jsv.Get(contract.Get("acceptance"), "criteria"))
 	var documents []string
+	var documentPins, sourcePins []jsv.Value
 	ids := map[string]bool{}
 	sources := map[string]string{}
 	sourceBytes := 0
@@ -212,6 +216,7 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 				}
 				if _, ok := sources[path]; !ok {
 					set.sources = append(set.sources, path)
+					sourcePins = append(sourcePins, jsv.O("path", path, "sha256", hash))
 				}
 				sources[path] = hash
 			}
@@ -231,6 +236,9 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 			if req.Get("superseded_by") == nil {
 				set.active = append(set.active, req)
 			}
+			if applicable {
+				set.applicable = append(set.applicable, req)
+			}
 		}
 		for _, id := range order {
 			seen := map[string]bool{id: true}
@@ -246,6 +254,7 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 			}
 		}
 		documents = append(documents, ref)
+		documentPins = append(documentPins, jsv.O("path", ref, "sha256", file.bytesDigest))
 	}
 	for _, ref := range requiredRefs {
 		if !contains(documents, ref) {
@@ -253,5 +262,12 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 		}
 	}
 	set.documents = documents
+	if documentPins == nil {
+		documentPins = []jsv.Value{}
+	}
+	if sourcePins == nil {
+		sourcePins = []jsv.Value{}
+	}
+	set.sha256 = digest(jsv.O("documents", documentPins, "sources", sourcePins))
 	return set, nil
 }
