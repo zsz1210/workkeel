@@ -1,6 +1,7 @@
 package native
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -24,50 +25,47 @@ var (
 // coerceString is String(value ?? ”) for a parsed JSON value, in the order
 // JavaScript converts it: an object with its own toString key has no
 // primitive (a TypeError, as in jsToString), and Array.prototype.join
-// converts the items in order, recursing into nested arrays. A part nested
-// deeper than 256 levels is expanded when it stays within nodeRecursionSafe
-// levels; a deeper one goes to Node, whose stack decides, unless an earlier
-// item already throws.
+// converts the items in order, nested arrays joined, null as "". A part
+// nested deeper than 256 levels is converted from its text without
+// recursion (jsv.Deep.String), at any depth.
+//
+// Known exception (user decision B, 2026-11-30 22:44 JST): Node's join
+// recurses, and past its stack limit (near 2,800 nested arrays in Node 24)
+// Node throws RangeError: Maximum call stack size exceeded. Go has no such
+// limit and converts the value; the pin then fails the pattern or the
+// digest comparison. Both exit 1 before any write.
 func coerceString(v jsv.Value) (string, error) {
-	if jsv.IsNullish(v) {
-		return "", nil
-	}
-	var walk func(jsv.Value) error
-	walk = func(v jsv.Value) error {
+	var convert func(jsv.Value) (string, error)
+	convert = func(v jsv.Value) (string, error) {
 		switch x := v.(type) {
 		case *jsv.Deep:
-			if x.Depth > nodeRecursionSafe {
-				return needNode("evidence pin value nested deeper than Node's recursion bound")
+			s, err := x.String()
+			if errors.Is(err, jsv.ErrNoPrimitive) {
+				return "", plain("Cannot convert object to primitive value")
 			}
-			full, err := x.Expand()
-			if err != nil {
-				return err
-			}
-			return walk(full)
+			return s, err
 		case *jsv.Object:
 			if x.Has("toString") {
-				return plain("Cannot convert object to primitive value")
+				return "", plain("Cannot convert object to primitive value")
 			}
+			return "[object Object]", nil
 		case []jsv.Value:
-			for _, e := range x {
-				if err := walk(e); err != nil {
-					return err
+			parts := make([]string, len(x))
+			for i, e := range x {
+				s, err := convert(e)
+				if err != nil {
+					return "", err
 				}
+				parts[i] = s
 			}
+			return strings.Join(parts, ","), nil
 		}
-		return nil
-	}
-	if err := walk(v); err != nil {
-		return "", err
-	}
-	if d := jsv.DeepestNesting(v); d > 0 {
-		full, err := jsv.Expand(v)
-		if err != nil {
-			return "", err
+		if jsv.IsNullish(v) {
+			return "", nil
 		}
-		v = full
+		return jsString(v), nil
 	}
-	return jsString(v), nil
+	return convert(v)
 }
 
 // spreadObject is {...value} for a JSON value: an object's own keys in order;

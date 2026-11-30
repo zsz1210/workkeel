@@ -40,68 +40,117 @@ func Parse(text string) (Value, error) {
 }
 
 // Deep stands for an array or object nested deeper than MaxDepth in text
-// read by ParseNested: Text is its JSON text and Depth the deepest nesting
-// it reaches, counted from the top of the parsed document. It is truthy and
-// never strictly equal to anything; a caller that would read into it,
-// stringify or compare it structurally must not use it as a value (see
-// ContainsDeep and Expand).
+// read by ParseNested; Text is its JSON text. It is truthy and never
+// strictly equal to anything. A caller must not read into it, stringify it
+// or compare it structurally as a value (see ContainsDeep); String reads its
+// text without recursion.
 type Deep struct {
-	Text  string
-	Depth int
+	Text string
 }
 
-// Expand parses d.Text without a depth limit. Callers bound d.Depth first.
-func (d *Deep) Expand() (Value, error) {
-	p := &parser{s: d.Text, unlimited: true}
-	return p.value()
-}
+// ErrNoPrimitive stands for the TypeError String() throws for an object with
+// its own toString key ("Cannot convert object to primitive value"): JSON
+// holds no function, so ToPrimitive finds none.
+var ErrNoPrimitive = errors.New("object without a primitive value")
 
-// Expand returns v with every *Deep part parsed without a depth limit.
-// Callers bound DeepestNesting(v) first.
-func Expand(v Value) (Value, error) {
-	switch x := v.(type) {
-	case *Deep:
-		return x.Expand()
-	case *Object:
-		c := NewObject()
-		for _, k := range x.keys {
-			e, err := Expand(x.m[k])
+// String is String(value) for the deep value, computed over its text with an
+// explicit stack: Array.prototype.join converts the items in order (null as
+// "", nested arrays joined, an object as "[object Object]"), and an object
+// with its own toString key is ErrNoPrimitive. Node recurses here and its
+// stack overflows at a few thousand levels; this has no depth limit.
+func (d *Deep) String() (string, error) {
+	p := &parser{s: d.Text}
+	var b strings.Builder
+	var stack []byte
+	for {
+		p.space()
+		if p.i >= len(p.s) {
+			return b.String(), nil
+		}
+		switch p.s[p.i] {
+		case '[':
+			p.i++
+			stack = append(stack, '[')
+		case ']':
+			p.i++
+			stack = stack[:len(stack)-1]
+		case ',':
+			p.i++
+			b.WriteByte(',')
+		case '{':
+			own, err := p.objectHasKey("toString")
 			if err != nil {
-				return nil, err
+				return "", err
 			}
-			c.Set(k, e)
-		}
-		return c, nil
-	case []Value:
-		c := make([]Value, len(x))
-		for i, e := range x {
-			f, err := Expand(e)
+			if own {
+				return "", ErrNoPrimitive
+			}
+			b.WriteString("[object Object]")
+		case '"':
+			v, err := p.str()
 			if err != nil {
-				return nil, err
+				return "", err
 			}
-			c[i] = f
+			b.WriteString(v)
+		case 'n':
+			if _, err := p.word("null", nil); err != nil {
+				return "", err
+			}
+		case 't':
+			if _, err := p.word("true", true); err != nil {
+				return "", err
+			}
+			b.WriteString("true")
+		case 'f':
+			if _, err := p.word("false", false); err != nil {
+				return "", err
+			}
+			b.WriteString("false")
+		default:
+			v, err := p.number()
+			if err != nil {
+				return "", err
+			}
+			b.WriteString(NumberString(v.(float64)))
 		}
-		return c, nil
+		if len(stack) == 0 && p.i >= len(p.s) {
+			return b.String(), nil
+		}
 	}
-	return v, nil
 }
 
-// DeepestNesting is the largest Depth of the *Deep parts of v, or 0.
-func DeepestNesting(v Value) int {
-	deepest := 0
-	switch x := v.(type) {
-	case *Deep:
-		return x.Depth
-	case *Object:
-		for _, k := range x.keys {
-			deepest = max(deepest, DeepestNesting(x.m[k]))
+// objectHasKey reads the object at p.i, which is valid JSON, and reports
+// whether one of its own keys is key; its values are skipped without
+// recursion.
+func (p *parser) objectHasKey(key string) (bool, error) {
+	p.i++
+	found := false
+	for {
+		p.space()
+		if p.i < len(p.s) && p.s[p.i] == '}' {
+			p.i++
+			return found, nil
 		}
-	case []Value:
-		for _, e := range x {
-			deepest = max(deepest, DeepestNesting(e))
+		if p.i < len(p.s) && p.s[p.i] == ',' {
+			p.i++
+			continue
+		}
+		k, err := p.str()
+		if err != nil {
+			return false, err
+		}
+		found = found || k == key
+		p.space()
+		p.i++ // ':'
+		p.space()
+		if p.i < len(p.s) && (p.s[p.i] == '[' || p.s[p.i] == '{') {
+			if _, err := p.skipNested(); err != nil {
+				return false, err
+			}
+		} else if _, err := p.value(); err != nil {
+			return false, err
 		}
 	}
-	return deepest
 }
 
 // ParseNested is JSON.parse like Parse, except that a well-formed array or
@@ -144,17 +193,16 @@ func ContainsDeep(v Value) bool {
 }
 
 type parser struct {
-	s         string
-	i         int
-	depth     int
-	nested    bool
-	unlimited bool
+	s      string
+	i      int
+	depth  int
+	nested bool
 }
 
 // skipNested validates the array or object at p.i, nested below p.depth,
 // with an explicit stack, moves past it and returns it as a *Deep.
 func (p *parser) skipNested() (*Deep, error) {
-	start, deepest := p.i, 0
+	start := p.i
 	var stack []byte
 	const (
 		needValue = iota
@@ -163,10 +211,9 @@ func (p *parser) skipNested() (*Deep, error) {
 	)
 	state, allowClose := needValue, false
 	for {
-		deepest = max(deepest, len(stack))
 		p.space()
 		if state == afterValue && len(stack) == 0 {
-			return &Deep{Text: p.s[start:p.i], Depth: p.depth + deepest}, nil
+			return &Deep{Text: p.s[start:p.i]}, nil
 		}
 		if p.i >= len(p.s) {
 			return nil, ErrSyntax
@@ -261,7 +308,7 @@ func (p *parser) value() (Value, error) {
 	}
 	switch c := p.s[p.i]; {
 	case c == '{':
-		if p.depth++; p.depth > MaxDepth && !p.unlimited {
+		if p.depth++; p.depth > MaxDepth {
 			p.depth--
 			if p.nested {
 				return p.skipNested()
@@ -311,7 +358,7 @@ func (p *parser) value() (Value, error) {
 			return nil, ErrSyntax
 		}
 	case c == '[':
-		if p.depth++; p.depth > MaxDepth && !p.unlimited {
+		if p.depth++; p.depth > MaxDepth {
 			p.depth--
 			if p.nested {
 				return p.skipNested()

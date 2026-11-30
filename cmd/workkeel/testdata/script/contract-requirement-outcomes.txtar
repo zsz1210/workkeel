@@ -163,6 +163,26 @@ stderr '"message":"Evidence digest mismatch"'
 exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"#DEEP#","kind":"check"}]}'
 contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
 stderr '"message":"Invalid evidence pin"'
+# 2,000 levels, below Node's stack limit, are still answered alike.
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"row":{"sources":["#DEEP:2000#"]}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'original decision sources were not identified'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"#DEEPSHA:2000#","kind":"check"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence digest mismatch"'
+# Known exception (user decision B, 2026-11-30 22:44 JST): past Node's stack
+# limit Node throws RangeError and Go reports the mismatch, both with exit 1
+# and no write. "! contract" shows the difference is only stderr.
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"row":{"sources":["#DEEP:100000#"]}}'
+! contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'original decision sources were not identified'
+grep 'Maximum call stack size exceeded' $WORK/contract-diff.txt
+! grep 'exit code|files|lock' $WORK/contract-diff.txt
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"#DEEPSHA:100000#","kind":"check"}]}'
+! contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence digest mismatch"'
+grep 'Maximum call stack size exceeded' $WORK/contract-diff.txt
+! grep 'exit code|files|lock' $WORK/contract-diff.txt
 exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"open_findings":["The footer is missing"]}}'
 contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
 stderr '"message":"Requirements: unresolved requirement findings"'
@@ -539,13 +559,16 @@ const report = { schema_version: "workkeel.requirement-outcomes/v1", task_id: ta
   requirements_sha256: sha(format({ documents: [{ path: "requirements.json", sha256: requirements }], sources: [{ path: "decision.md", sha256: decision }] })),
   phase, actor: { agent_id: agent, principal_id: "owner" }, requirements: [row], open_findings: [], ...mods.top };
 for (const key of mods.delete ?? []) delete report[key];
-// "deep" sets that field to 300 nested arrays; any "#DEEP#" string value is
+// "deep" sets that field to 300 nested arrays; a "#DEEP#" string value is
 // written as 300 nested arrays, "#DEEPSHA#" as the digest of docs/guide.md
-// inside 300 nested arrays.
-const nested = inner => "[".repeat(300) + inner + "]".repeat(300);
+// inside 300 nested arrays; "#DEEP:N#" and "#DEEPSHA:N#" nest N levels.
+const nested = (inner, n = 300) => "[".repeat(n) + inner + "]".repeat(n);
+const guide = JSON.stringify(sha(fs.readFileSync("docs/guide.md")));
 if (mods.deep) report[mods.deep] = "#DEEP#";
 fs.writeFileSync(out, format(report).replaceAll('"#DEEP#"', nested(""))
-  .replaceAll('"#DEEPSHA#"', nested(JSON.stringify(sha(fs.readFileSync("docs/guide.md"))))));
+  .replaceAll('"#DEEPSHA#"', nested(guide))
+  .replace(/"#DEEP:(\d+)#"/g, (_, n) => nested("", Number(n)))
+  .replace(/"#DEEPSHA:(\d+)#"/g, (_, n) => nested(guide, Number(n))));
 -- shot.mjs --
 // Writes .ai-org/reports/u.json for t-ui: V1 passing with the screenshot pin
 // shots/argv[2].png.

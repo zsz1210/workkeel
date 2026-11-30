@@ -150,7 +150,12 @@ repository migration does not republish old tags, archives or npm versions.
   decision sources (`policy_refs`) itself at `task handoff`, `task review` and
   `task close`, including the evidence pins and the full PNG check of visual
   evidence, with the same output, errors, exit codes and files as the Node
-  implementation; these commands no longer hand such tasks to Node.
+  implementation; these commands no longer hand such tasks to Node. One known
+  exception: when a report's `requirements[].sources` or an evidence pin's
+  `sha256` nests arrays past Node's own stack limit (about 7,700 and 2,800
+  levels in Node 24), Node fails with `RangeError: Maximum call stack size
+  exceeded`, while the Go entry reports the mismatch it gives at smaller
+  depths. Both exit 1 and write nothing.
 - The Go entry no longer treats a write as a saved CLI request just because the
   project path contains `/workkeel/cli-operations/`. Such a project could hand
   a command to Node after Go had already changed a project file.

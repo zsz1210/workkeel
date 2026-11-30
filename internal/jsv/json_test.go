@@ -234,19 +234,48 @@ func TestParseNested(t *testing.T) {
 	if o.Get("top") != "v" || !DeepEqual(o.Get("after"), A(1.0, 2.0)) || !ContainsDeep(o.Get("deep")) {
 		t.Errorf("shallow fields around a deep one: %v", Stringify(o.Get("after")))
 	}
-	text := `{"a":` + deep("[", `"x",{"b":[]}`, "]", 600) + `}`
-	v, err = ParseNested(text)
-	if err != nil {
+	if d, ok := Get(o, "deep").([]Value); !ok || len(d) != 1 {
+		t.Errorf("deep field shape")
+	}
+}
+
+// TestDeepStringMatchesNode compares Deep.String with String(JSON.parse(text))
+// in Node, below Node's stack limit.
+func TestDeepStringMatchesNode(t *testing.T) {
+	nest := func(n int, inner string) string { return strings.Repeat("[", n) + inner + strings.Repeat("]", n) }
+	texts := []string{
+		nest(300, `"abc"`), nest(2000, `"a,b"`), nest(1000, `1,-0,1e21,0.5,true,false,null`),
+		`[` + nest(400, `"x"`) + `,` + nest(10, ``) + `,null,"y"]`, nest(500, `{"a":[1,{"toString":2}]}`),
+		nest(500, `{"x":1,"toString":null}`), nest(500, `"a",{"toString":"f"},"b"`), `{"toString":1}`, `{}`,
+		nest(500, `{"b":`+nest(600, `{"toString":1}`)+`,"c":"\u0041"}`), nest(300, `"\u00e9\ud83d\ude00"`),
+		nest(300, `[],[[]],[null,[null]]`), nest(300, `{"toString":1,"toString":2}`),
+	}
+	type result struct {
+		Value string `json:"value"`
+		Error string `json:"error"`
+	}
+	out := node(t, `const r = input.map(text => { try { return { value: String(JSON.parse(text)), error: "" }; } catch (e) { return { value: "", error: e.message }; } });
+process.stdout.write(JSON.stringify(r));`, texts)
+	var want []result
+	if err := json.Unmarshal([]byte(out), &want); err != nil {
 		t.Fatal(err)
 	}
-	if got := DeepestNesting(v); got != 603 {
-		t.Errorf("DeepestNesting %d, want 603", got)
+	for i, text := range texts {
+		var got result
+		s, err := (&Deep{Text: text}).String()
+		if err == ErrNoPrimitive {
+			got.Error = "Cannot convert object to primitive value"
+		} else if err != nil {
+			got.Error = err.Error()
+		} else {
+			got.Value = s
+		}
+		if got != want[i] {
+			t.Errorf("text %d: Go %+v, Node %+v", i, got, want[i])
+		}
 	}
-	full, err := Expand(v)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if ContainsDeep(full) || Compact(full) != strings.ReplaceAll(text, " ", "") {
-		t.Errorf("Expand does not restore the text")
+	// Past Node's stack limit Go still converts (user decision B).
+	if s, err := (&Deep{Text: nest(500000, `"z"`)}).String(); err != nil || s != "z" {
+		t.Errorf("500,000 levels: %q, %v", s, err)
 	}
 }

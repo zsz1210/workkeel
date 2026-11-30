@@ -81,9 +81,6 @@ func assertRequirementOutcomes(target string, item *jsv.Object, request outcomeR
 		}
 		file, err := readTaskFile(target, ref, false)
 		if err != nil {
-			if isNeedNode(err) {
-				return err
-			}
 			continue
 		}
 		report, err := parseNestedJSON(file.content)
@@ -158,15 +155,16 @@ func assertRequirementOutcomes(target string, item *jsv.Object, request outcomeR
 		if passing && status != "pass" {
 			return requirementsFail("requirement is not passing: " + id)
 		}
-		// executionDigest(row.sources) stringifies the value recursively. A
-		// value nested deeper than 256 levels never equals the shallow source
-		// pins; up to nodeRecursionSafe levels Node stringifies it and finds
-		// them different, deeper its stack may overflow, which only Node can
-		// say.
-		rowSources := jsv.Get(row, "sources")
-		if deepest := jsv.DeepestNesting(rowSources); deepest > nodeRecursionSafe {
-			return needNode("requirement report sources nested deeper than Node's recursion bound")
-		} else if deepest > 0 {
+		// executionDigest(row.sources) stringifies the value. A value nested
+		// deeper than 256 levels never equals the shallow source pins, so its
+		// digest differs at any depth.
+		//
+		// Known exception (user decision B, 2026-11-30 22:44 JST):
+		// JSON.stringify recurses, and past its stack limit (near 7,700
+		// nested arrays in Node 24) Node throws RangeError: Maximum call
+		// stack size exceeded instead. Go reports the mismatch. Both exit 1
+		// before any write.
+		if jsv.ContainsDeep(jsv.Get(row, "sources")) {
 			return requirementsFail("original decision sources were not identified")
 		}
 		sources, _ := jsv.Arr(requirement.Get("sources"))

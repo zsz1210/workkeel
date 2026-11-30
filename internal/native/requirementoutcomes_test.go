@@ -55,11 +55,13 @@ process.stdout.write(JSON.stringify(results));`, texts)
 	}
 }
 
-// TestDeepValuesGoToNode: the two places where Node recurses into a value
-// nested deeper than 256 levels hand the command to Node before any write;
-// a value that fails earlier fails in Go.
-func TestDeepValuesGoToNode(t *testing.T) {
+// TestDeepValuesNative: the two places where Node recurses into a value
+// nested deeper than 256 levels are answered in Go at any depth, with no
+// hand-off to Node. Past Node's stack limit Node would throw a RangeError;
+// Go gives the answer below that limit (user decision B, 2026-11-30).
+func TestDeepValuesNative(t *testing.T) {
 	deep := nest(1100, "")
+	extreme := nest(400000, "")
 	parse := func(text string) jsv.Value {
 		v, err := jsv.ParseNested(text)
 		if err != nil {
@@ -67,11 +69,15 @@ func TestDeepValuesGoToNode(t *testing.T) {
 		}
 		return v
 	}
-	if _, err := coerceString(parse(`["a",` + deep + `]`)); !isNeedNode(err) {
-		t.Errorf("deep array in a digest: %v, want a hand-off", err)
+	if s, err := coerceString(parse(`["a",` + deep + `]`)); err != nil || s != "a," {
+		t.Errorf("deep array in a digest: %q, %v", s, err)
 	}
-	if s, err := coerceString(parse(nest(1024, `"x"`))); err != nil || s != "x" {
-		t.Errorf("array at the recursion bound: %q, %v", s, err)
+	if s, err := coerceString(parse(nest(400000, `"x"`))); err != nil || s != "x" {
+		t.Errorf("array past Node's stack limit: %q, %v", s, err)
+	}
+	if _, err := coerceString(parse(`["a",` + nest(400000, `{"toString":1}`) + `]`)); err == nil ||
+		err.Error() != "Cannot convert object to primitive value" {
+		t.Errorf("deep toString: %v", err)
 	}
 	if _, err := coerceString(parse(`[{"toString":1},` + deep + `]`)); err == nil || isNeedNode(err) ||
 		err.Error() != "Cannot convert object to primitive value" {
@@ -111,14 +117,12 @@ func TestDeepValuesGoToNode(t *testing.T) {
 	if err := assertRequirementOutcomes(dir, item, request, "delivery"); err != nil {
 		t.Fatalf("valid report: %v", err)
 	}
-	report(`[` + deep + `]`)
-	if err := assertRequirementOutcomes(dir, item, request, "delivery"); !isNeedNode(err) {
-		t.Errorf("deep row sources: %v, want a hand-off", err)
-	}
-	report(`[` + nest(1000, "") + `]`)
-	if err := assertRequirementOutcomes(dir, item, request, "delivery"); err == nil ||
-		err.Error() != "Requirements: original decision sources were not identified" {
-		t.Errorf("row sources within the recursion bound: %v", err)
+	for _, sources := range []string{`[` + deep + `]`, `[` + extreme + `]`, `[` + nest(1000, "") + `]`} {
+		report(sources)
+		if err := assertRequirementOutcomes(dir, item, request, "delivery"); err == nil ||
+			err.Error() != "Requirements: original decision sources were not identified" {
+			t.Errorf("deep row sources (%d bytes): %v", len(sources), err)
+		}
 	}
 	report(`[[]]`)
 	if err := assertRequirementOutcomes(dir, item, request, "delivery"); err == nil ||

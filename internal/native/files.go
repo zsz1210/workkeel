@@ -60,15 +60,10 @@ func parseJSON(text string) (jsv.Value, error) {
 // parseNestedJSON is JSON.parse for a document whose deep parts Node only
 // skips or compares by identity: text nested deeper than jsv.MaxDepth is
 // parsed, and each such part is a *jsv.Deep (see jsv.ParseNested). A caller
-// that would stringify or walk a value holding one hands it to Node. Any
-// error is jsv.ErrSyntax, a JSON.parse SyntaxError.
+// must not stringify or walk a value holding one; it converts or compares
+// the deep part itself. Any error is jsv.ErrSyntax, a JSON.parse
+// SyntaxError.
 func parseNestedJSON(text string) (jsv.Value, error) { return jsv.ParseNested(text) }
-
-// nodeRecursionSafe is a nesting depth that Node's recursive JSON.stringify
-// and Array.prototype.join reach without overflowing the stack (Node 24
-// overflows near 7,700 and 2,800 levels from the top of a fresh stack). A
-// deeper value goes to Node, whose stack decides.
-const nodeRecursionSafe = 1024
 
 // digest is sha256(formatJson(value)), the record digest used throughout.
 func digest(v jsv.Value) string { return sha256String(jsv.FormatJSON(v)) }
