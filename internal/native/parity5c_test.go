@@ -244,3 +244,13 @@ func TestStateShaped(t *testing.T) {
 		}
 	}
 }
+
+func TestGitArgumentsWellFormed(t *testing.T) {
+	cmd, err := gitCommand(t.Context(), []string{"ls-tree", "HEAD", "--", ":(literal)docs/\xed\xa0\x80.md"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cmd.Args[len(cmd.Args)-1]; got != ":(literal)docs/�.md" {
+		t.Fatalf("Git argument %q, want U+FFFD for the lone surrogate", got)
+	}
+}

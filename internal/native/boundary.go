@@ -189,7 +189,10 @@ func pathMissing() bool {
 // PATH it gives the child; when PATH is not UTF-8 those can name different
 // directories, so such a PATH goes to Node before Git is looked up, as does
 // a missing one (see pathMissing). Every command that runs Git looks it up
-// before it writes anything.
+// before it writes anything. An argument can hold a path from JSON with a
+// lone surrogate (WTF-8 here); execFile encodes each argument to UTF-8 with
+// U+FFFD in its place, so Git gets wellFormed(arg). Error messages keep the
+// argument as given, as Node's do.
 func gitCommand(ctx context.Context, args []string) (*exec.Cmd, error) {
 	if pathMissing() {
 		return nil, needNode("PATH is unset or empty")
@@ -197,5 +200,9 @@ func gitCommand(ctx context.Context, args []string) (*exec.Cmd, error) {
 	if path, ok := os.LookupEnv("PATH"); ok && !utf8.ValidString(path) {
 		return nil, needNode("PATH is not UTF-8")
 	}
-	return exec.CommandContext(ctx, "git", args...), nil
+	encoded := make([]string, len(args))
+	for i, arg := range args {
+		encoded[i] = wellFormed(arg)
+	}
+	return exec.CommandContext(ctx, "git", encoded...), nil
 }

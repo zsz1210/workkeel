@@ -118,6 +118,24 @@ contract -native -exit 1 context prepare . --id t-mat --request m.json
 stderr 'docs/\x{FFFD}\.md'
 cp $WORK/t-mat.json .ai-org/work-items/t-mat.json
 contract -native -exit 0 context prepare . --id t-mat --request m.json
+# Evidence named with a lone surrogate and committed as U+FFFD: Node passes
+# the path to Git as U+FFFD (execFile encodes its arguments), finds the blob
+# and records the delivery; Go encodes Git's arguments the same way (review 1).
+contract -native -exit 0 task new . --goal 'Evidence' --acceptance 'Done' --write evd --id t-ev --actor builder
+contract -native -exit 0 task claim . --id t-ev --actor builder
+mkdir evd
+exec node $WORK/write.mjs 'evd/�.md' 'Evidence'
+exec git add evd
+exec git commit -q -m evidence
+exec node $WORK/req.mjs r.json '{"operation_id":"handoff-ev","expected_version":"@VERSION:t-ev@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-ev@","revision":"@HEAD@","summary":"Evidence","evidence":["evd/\ud800.md"],"unresolved":[]}'
+contract -native -exit 0 task handoff . --id t-ev --request r.json
+stdout '"mutation_status": "applied"'
+contract -native -exit 0 task show . --id t-ev
+stdout 'evd/\\ud800\.md'
+contract -native -exit 0 task summary . --id t-ev
+exec node $WORK/req.mjs r.json '{"operation_id":"review-ev","expected_version":"@VERSION:t-ev@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":["evd/\ud800.md"]}'
+contract -native -exit 0 task review . --id t-ev --request r.json
+contract -native -exit 0 task metrics . --id t-ev
 
 # 3. PATH unset or empty: Node runs Git from its default directories; Go
 # hands the command over before it starts, with WORKKEEL_NODE to find node.

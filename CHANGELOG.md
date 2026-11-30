@@ -132,8 +132,8 @@ repository migration does not republish old tags, archives or npm versions.
 - The Go entry now matches the Node implementation in four more cases. JSON
   nested more than 256 levels deep, in any file the Go entry reads, runs in
   Node before anything uses it; Node itself can fail on such input. A path
-  from JSON with a lone surrogate is looked up, and named in errors, with
-  U+FFFD in its place, as in Node. With `PATH` unset or empty, every command
+  from JSON with a lone surrogate is looked up, named in errors and passed
+  to Git with U+FFFD in its place, as in Node. With `PATH` unset or empty, every command
   runs in Node, which still finds Git in its default directories; the Go
   entry then needs `WORKKEEL_NODE` to find Node. A task write hands any task
   record no Workkeel writer produces (a field of another shape, or fields
