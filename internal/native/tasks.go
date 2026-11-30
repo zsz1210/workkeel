@@ -223,9 +223,6 @@ func assertContractPolicy(contract *jsv.Object, policy jsv.Value) error {
 	if err != nil {
 		return err
 	}
-	if !valid.schemaValid {
-		return needNode("schema error messages")
-	}
 	if !valid.complete() {
 		return plain("Incomplete task contract: " + strings.Join(append(append([]string{}, valid.errors...), valid.incomplete...), "; "))
 	}

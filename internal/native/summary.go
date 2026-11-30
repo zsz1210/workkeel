@@ -2,6 +2,7 @@ package native
 
 import (
 	"math"
+	"sort"
 
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
@@ -143,24 +144,195 @@ func taskTimeline(task *jsv.Object) ([]jsv.Value, error) {
 
 var iterationMetrics = []string{"ai_active_ms", "input_tokens", "output_tokens", "generated_bytes", "retained_bytes"}
 
-// unobservedQuality is preDeliverySummary and summarizeIterations in
-// src/workkeel-task-summary.mjs and src/workkeel-iteration.mjs for a task with
-// no observation records.
-func unobservedQuality(status string) (*jsv.Object, *jsv.Object) {
-	reviewStatus := "unobserved"
-	if status == "unavailable" {
-		reviewStatus = "unavailable"
+// taskObservation is the observed value of readTaskSummary: observation()
+// in src/workkeel-task-summary.mjs, with every error it throws read as
+// "unavailable" (the summary's try/catch). Records are newest first.
+type taskObservation struct {
+	status  string
+	value   jsv.Value
+	records []*jsv.Object
+	pins    []jsv.Value
+}
+
+// readTaskObservation is the try { observation(target, task) } of
+// readTaskSummary. A hand-off to Node is returned as an error, since Go
+// cannot tell what Node would have thrown there.
+func (s *session) readTaskObservation(target string, task *jsv.Object, now float64) (taskObservation, error) {
+	history, err := s.readObservations(target, task, now)
+	if err != nil {
+		if isNeedNode(err) {
+			return taskObservation{}, err
+		}
+		return taskObservation{status: "unavailable"}, nil
 	}
-	review := jsv.O("status", reviewStatus, "metric_scope", "pre-delivery-source-review", "coverage", "recorded-only",
-		"independence", "not-asserted", "recorded_count", nil, "failures_count", nil, "findings_count", nil, "events", []jsv.Value{})
+	records := history.records
+	// records.sort((a, b) => Date.parse(b.observed_at) - Date.parse(a.observed_at)):
+	// every time was validated, and Array.prototype.sort is stable.
+	times := make(map[*jsv.Object]float64, len(records))
+	for _, r := range records {
+		at, err := parseDate(jsString(r.Get("observed_at")))
+		if err != nil {
+			return taskObservation{}, err
+		}
+		times[r] = at
+	}
+	sorted := append([]*jsv.Object{}, records...)
+	sort.SliceStable(sorted, func(i, j int) bool { return times[sorted[i]] > times[sorted[j]] })
+	out := taskObservation{status: "unobserved", records: sorted, pins: history.pins}
+	if len(sorted) == 0 {
+		return out, nil
+	}
+	value := sorted[0]
+	out.value = value
+	switch candidate := value.Get("candidate_revision"); {
+	case candidate == nil:
+		out.status = "unbound"
+	case jsv.StrictEqual(candidate, jsv.Get(task.Get("delivery"), "revision")):
+		out.status = "candidate-matched"
+	default:
+		out.status = "stale"
+	}
+	return out, nil
+}
+
+// preDeliverySummary is preDeliverySummary in src/workkeel-task-summary.mjs.
+func preDeliverySummary(observed taskObservation) *jsv.Object {
+	events := []jsv.Value{}
+	failures := 0
+	var findings int64 // at most 64 safe integers, so no overflow
+	for _, r := range observed.records {
+		review := jsv.Obj(r.Get("pre_delivery_review"))
+		if review == nil {
+			continue
+		}
+		event := review.Clone()
+		event.Set("actor", r.Get("actor"))
+		event.Set("candidate_revision", r.Get("candidate_revision"))
+		event.Set("task_version", r.Get("task_version"))
+		event.Set("observed_at", r.Get("observed_at"))
+		event.Set("source", r.Get("source"))
+		events = append(events, event)
+		if review.Get("judgment") == "fail" {
+			failures++
+		}
+		count, _ := review.Get("findings_count").(float64)
+		findings += int64(count)
+	}
+	recorded := len(events) > 0
+	status := "unobserved"
+	switch {
+	case observed.status == "unavailable":
+		status = "unavailable"
+	case recorded:
+		status = "recorded"
+	}
+	var recordedCount, failuresCount, findingsCount jsv.Value
+	if recorded {
+		recordedCount, failuresCount = len(events), failures
+		if findings <= 9007199254740991 {
+			findingsCount = float64(findings)
+		}
+	}
+	return jsv.O("status", status, "metric_scope", "pre-delivery-source-review", "coverage", "recorded-only",
+		"independence", "not-asserted", "recorded_count", recordedCount, "failures_count", failuresCount,
+		"findings_count", findingsCount, "events", events)
+}
+
+// summarizeIterations is summarizeIterations in src/workkeel-iteration.mjs.
+func summarizeIterations(observed taskObservation, candidate jsv.Value) *jsv.Object {
+	records := observed.records
+	var progressRecord *jsv.Object
+	var group jsv.Value
+	groupFound := false
+	events := []jsv.Value{}
+	for _, r := range records {
+		if progressRecord == nil && jsv.Truthy(r.Get("delivery_progress")) {
+			progressRecord = r
+		}
+		if !groupFound && r.Get("sample_kind") == "real-task" && jsv.Truthy(r.Get("comparison_group")) &&
+			(jsv.Truthy(r.Get("iteration")) || jsv.Truthy(r.Get("delivery_progress"))) {
+			group, groupFound = nullish(r.Get("comparison_group"), nil), true
+		}
+		if it := jsv.Obj(r.Get("iteration")); it != nil {
+			event := it.Clone()
+			for _, k := range []string{"candidate_revision", "observed_at", "actor", "sample_kind", "comparison_group"} {
+				event.Set(k, r.Get(k))
+			}
+			events = append(events, event)
+		}
+	}
+	// events.filter(...).toReversed().slice(0, 3)
+	var actual []*jsv.Object
+	for i := len(events) - 1; i >= 0 && len(actual) < 3; i-- {
+		e := events[i].(*jsv.Object)
+		if e.Get("sample_kind") == "real-task" && group != nil && jsv.StrictEqual(e.Get("comparison_group"), group) {
+			actual = append(actual, e)
+		}
+	}
+	status := "unobserved"
+	switch {
+	case observed.status == "unavailable":
+		status = "unavailable"
+	case progressRecord != nil || len(events) > 0:
+		status = "recorded"
+	}
+	var progress jsv.Value
+	if progressRecord != nil {
+		recorded := jsv.Obj(progressRecord.Get("delivery_progress"))
+		p := recorded.Clone()
+		for _, k := range progressStages {
+			stage := jsv.Obj(recorded.Get(k))
+			ref := stage.Get("evidence_ref")
+			var sha jsv.Value
+			for _, pin := range observed.pins {
+				if jsv.StrictEqual(jsv.Get(pin, "path"), ref) {
+					sha = nullish(jsv.Get(pin, "sha256"), nil)
+					break
+				}
+			}
+			entry := stage.Clone()
+			entry.Set("evidence_sha256", sha)
+			entry.Set("evidence_status", map[bool]string{true: "verified", false: "unreported"}[jsv.Truthy(ref)])
+			p.Set(k, entry)
+		}
+		p.Set("candidate_revision", progressRecord.Get("candidate_revision"))
+		p.Set("observed_at", progressRecord.Get("observed_at"))
+		p.Set("actor", progressRecord.Get("actor"))
+		switch {
+		case candidate == nil:
+			p.Set("revision_status", "not-delivered")
+		case jsv.StrictEqual(candidate, progressRecord.Get("candidate_revision")):
+			p.Set("revision_status", "candidate-matched")
+		default:
+			p.Set("revision_status", "stale")
+		}
+		progress = p
+	}
+	var rounds, reruns jsv.Value
+	if len(events) > 0 {
+		rounds = len(events)
+		n := 0
+		for _, e := range events {
+			if jsv.Get(e, "failure_kind") == "environment" {
+				n++
+			}
+		}
+		reruns = n
+	}
 	coverage := jsv.NewObject()
 	for _, k := range iterationMetrics {
-		coverage.Set(k, jsv.O("known", 0, "total", 0))
+		known := 0
+		for _, e := range actual {
+			if jsv.Get(e.Get("metrics"), k) != nil {
+				known++
+			}
+		}
+		coverage.Set(k, jsv.O("known", known, "total", len(actual)))
 	}
-	progress := jsv.O("status", reviewStatus, "authority", "attributed-observation-only", "acceptance_granted", false,
-		"progress", nil, "iterations", []jsv.Value{}, "recorded_rounds", nil, "environment_reruns", nil,
-		"three_iteration_window", jsv.O("comparison_group", nil, "target", 3, "recorded", 0, "pending", 3, "complete", false, "metric_coverage", coverage))
-	return review, progress
+	return jsv.O("status", status, "authority", "attributed-observation-only", "acceptance_granted", false,
+		"progress", progress, "iterations", events, "recorded_rounds", rounds, "environment_reruns", reruns,
+		"three_iteration_window", jsv.O("comparison_group", group, "target", 3, "recorded", len(actual), "pending", 3-len(actual),
+			"complete", len(actual) >= 3, "metric_coverage", coverage))
 }
 
 // readTaskSummary is readTaskSummary in src/workkeel-task-summary.mjs.
@@ -267,15 +439,11 @@ func (s *session) readTaskSummary(target string, id jsv.Value) (*jsv.Object, err
 		authorityExpired = ms <= now
 	}
 	activeAuthorityExpired := authorityExpired && !terminal
-	observationStatus := "unobserved"
-	if exists, err := existsEntry(target, ".ai-org/observations/"+jsString(id)); err != nil {
-		if isNeedNode(err) {
-			return nil, err
-		}
-		observationStatus = "unavailable"
-	} else if exists {
-		return nil, needNode("task observation records")
+	observed, err := s.readTaskObservation(target, task, now)
+	if err != nil {
+		return nil, err
 	}
+	observationStatus := observed.status
 	history, _ := jsv.Arr(task.Get("history"))
 	last := jsv.Obj(history[len(history)-1])
 	runStates := map[string]string{"intake": "ready", "build": "working", "test": "review", "release_gate": "acceptance", "done": "done", "cancelled": "cancelled"}
@@ -401,7 +569,7 @@ func (s *session) readTaskSummary(target string, id jsv.Value) (*jsv.Object, err
 	if terminal {
 		lifecycleElapsed = lifecycle.Get("elapsed_ms")
 	}
-	preDelivery, progress := unobservedQuality(observationStatus)
+	preDelivery, progress := preDeliverySummary(observed), summarizeIterations(observed, deliveredRevision)
 	actor := nullish(jsv.Get(task.Get("claim"), "actor"), contract.Get("actor"))
 	return jsv.O("schema_version", "workkeel.task-summary/v1", "authority", "observation-only", "mutation_status", "no-write",
 		"task_id", id, "title", contract.Get("goal"), "goal", contract.Get("goal"), "scope", contract.Get("scope"),
@@ -411,7 +579,7 @@ func (s *session) readTaskSummary(target string, id jsv.Value) (*jsv.Object, err
 		"next_action", next, "attention_reasons", reasons, "lifecycle", lifecycle, "updated_at", last.Get("at"), "created_at", jsv.Get(history[0], "at"),
 		"actor", actor, "acceptance_criteria", jsv.Get(contract.Get("acceptance"), "criteria"),
 		"candidate_revision", deliveredRevision, "candidate_head", candidateHead, "delivery", delivery, "review", review, "closeout", task.Get("closeout"),
-		"evidence", evidenceRows, "observation", jsv.O("status", observationStatus, "value", nil),
+		"evidence", evidenceRows, "observation", jsv.O("status", observationStatus, "value", observed.value),
 		"quality", jsv.O("rework_count", rejected, "review_judgment", nullish(jsv.Get(review, "judgment"), nil),
 			"first_review_pass", firstPass, "formal_rework_count", rejected, "formal_first_review_pass", firstPass,
 			"metric_scope", "formal-task-review", "pre_delivery_review", preDelivery, "delivery_progress", progress,

@@ -250,9 +250,6 @@ func (s *session) previewTaskIntake(target string, brief jsv.Value) (*jsv.Object
 	if err != nil {
 		return nil, err
 	}
-	if !validation.schemaValid {
-		return nil, needNode("intake schema error messages")
-	}
 	if !validation.complete() {
 		return nil, plain("Incomplete brief: " + strings.Join(append(append([]string{}, validation.errors...), validation.incomplete...), "; "))
 	}

@@ -2,8 +2,9 @@
 # (missing, malformed, not UTF-8, symlinked, escaping the project), every
 # validation error class, approval and policy pins, decision sources and the
 # generated operation ID. preview never writes. A brief whose generated
-# contract fails the JSON schema needs Node's schema error messages, so the
-# Go entry hands it to Node (plain "contract"). intake apply stays with Node.
+# contract fails the JSON schema is decided in Go with its own wording
+# ("contract -native -verdict"; contract-schema-errors.txtar covers every
+# schema rule).
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -150,11 +151,10 @@ exec node $WORK/set-field.mjs b.json operation_id '{"valueOf":1}'
 contract -native -exit 1 intake preview . --request b.json
 stderr 'Invalid intake operation ID'
 
-# A contract that fails the JSON schema: Node words the schema errors, so
-# the Go entry hands the brief to Node.
+# A contract that fails the JSON schema: Go words the schema errors itself.
 cp $WORK/briefs/schema-invalid.json b.json
-contract -exit 1 intake preview . --request b.json
-stderr 'Incomplete brief: /goal must be string'
+contract -native -verdict -exit 1 intake preview . --request b.json
+stderr 'Incomplete brief: /goal must be a non-blank string'
 
 # Decision sources: a valid requirements bundle is pinned; an invalid one,
 # a changed original and an omitted approved requirement are refused.

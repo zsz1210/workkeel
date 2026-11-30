@@ -10,124 +10,6 @@ import (
 
 const taskContractSchema = "workkeel.task-contract/v2"
 
-type check func(jsv.Value) bool
-
-func text(v jsv.Value) bool {
-	s, ok := v.(string)
-	return ok && jsv.CodePoints(s) >= 1 && jsv.HasNonSpace(s)
-}
-
-func arrayOf(item check, minItems int, unique bool) check {
-	return func(v jsv.Value) bool {
-		items, ok := jsv.Arr(v)
-		if !ok || len(items) < minItems || (unique && !uniqueItems(items)) {
-			return false
-		}
-		for _, x := range items {
-			if !item(x) {
-				return false
-			}
-		}
-		return true
-	}
-}
-
-func nullable(c check) check { return func(v jsv.Value) bool { return v == nil || c(v) } }
-
-func choice(values ...string) check {
-	return func(v jsv.Value) bool {
-		s, ok := v.(string)
-		return ok && contains(values, s)
-	}
-}
-
-func constant(value string) check { return func(v jsv.Value) bool { return v == value } }
-
-func pattern(re *regexp.Regexp) check {
-	return func(v jsv.Value) bool {
-		s, ok := v.(string)
-		return ok && re.MatchString(s)
-	}
-}
-
-type field struct {
-	name  string
-	check check
-}
-
-// object is object() in src/task-contract.mjs: every listed key required and
-// no others.
-func object(fields ...field) check {
-	return func(v jsv.Value) bool {
-		o := jsv.Obj(v)
-		if o == nil || o.Len() != len(fields) {
-			return false
-		}
-		for _, f := range fields {
-			if !o.Has(f.name) || !f.check(o.Get(f.name)) {
-				return false
-			}
-		}
-		return true
-	}
-}
-
-var (
-	contractIdentifier = pattern(regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`))
-	identifiers        = arrayOf(contractIdentifier, 0, true)
-	stringsCheck       = arrayOf(text, 0, true)
-	nonempty           = arrayOf(text, 1, true)
-	revisionCheck      = pattern(regexp.MustCompile(`^(?:[a-f0-9]{40}|[a-f0-9]{64})$`))
-	actorCheck         = object(field{"agent_id", contractIdentifier}, field{"principal_id", nullable(contractIdentifier)})
-	modelConnections   = []check{
-		object(field{"kind", constant("native")}),
-		object(field{"kind", constant("gateway")}, field{"provider", choice("litellm", "openai-compatible")},
-			field{"base_url", text}, field{"model", text}, field{"selection", constant("fixed")},
-			field{"credential_env", pattern(regexp.MustCompile(`^[A-Z_][A-Z0-9_]*$`))}),
-		object(field{"kind", constant("policy")}, field{"policy_ref", text}),
-		object(field{"kind", constant("codex-subscription")}, field{"model", contractIdentifier},
-			field{"effort", choice("low", "medium", "high", "xhigh", "max", "ultra")}),
-	}
-	contractSchemaCheck = object(
-		field{"schema_version", constant(taskContractSchema)}, field{"id", contractIdentifier}, field{"goal", text},
-		field{"scope", object(field{"include", nonempty}, field{"exclude", stringsCheck})},
-		field{"actor", nullable(actorCheck)},
-		field{"state", choice("intake", "spec", "design", "build", "test", "eval", "independent_qa", "release_gate", "done", "concluded", "blocked", "cancelled")},
-		field{"dependencies", identifiers},
-		field{"acceptance", object(field{"criteria", nonempty}, field{"evidence", stringsCheck})},
-		field{"verification", object(
-			field{"risk_tier", nullable(choice("low", "standard", "high", "critical"))},
-			field{"separation", choice("unresolved", "distinct-agent", "distinct-principal", "none")},
-			field{"implementer", nullable(actorCheck)}, field{"reviewer", nullable(actorCheck)},
-			field{"candidate_revision", nullable(revisionCheck)})},
-		field{"handoff", nullable(object(
-			field{"from_actor", nullable(actorCheck)}, field{"to_actor", nullable(actorCheck)}, field{"revision", revisionCheck},
-			field{"summary", nullable(text)}, field{"evidence", nonempty}, field{"unresolved", stringsCheck}, field{"next_action", nullable(text)}))},
-		field{"environment", nullable(object(
-			field{"cwd", text}, field{"read_paths", stringsCheck}, field{"write_paths", stringsCheck}, field{"tools", identifiers}, field{"resources", identifiers},
-			field{"network", object(field{"mode", choice("none", "allowlist")}, field{"hosts", stringsCheck})},
-			field{"external_actions", identifiers},
-			field{"data", object(field{"classification", choice("public", "internal", "sensitive")},
-				field{"model_access", choice("none", "approved-connection")}, field{"policy_refs", stringsCheck})}))},
-		field{"authorization", nullable(object(
-			field{"approved_by", contractIdentifier}, field{"approval_ref", nullable(text)},
-			field{"operations", arrayOf(choice("read", "write", "execute", "network", "external"), 1, true)},
-			field{"expires_at", nullable(dateTimeFormat)}))},
-		field{"skills", stringsCheck},
-		field{"execution", object(
-			field{"runtime", object(field{"kind", choice("host-owned", "adapter")}, field{"adapter_id", nullable(contractIdentifier)}, field{"required_features", identifiers})},
-			field{"model_connection", func(v jsv.Value) bool {
-				n := 0
-				for _, c := range modelConnections {
-					if c(v) {
-						n++
-					}
-				}
-				return n == 1
-			}})},
-	)
-)
-
 var (
 	fullDate = regexp.MustCompile(`^(\d\d\d\d)-(\d\d)-(\d\d)$`)
 	fullTime = regexp.MustCompile(`(?i)^(\d\d):(\d\d):(\d\d(?:\.\d+)?)(z|([+-])(\d\d)(?::?(\d\d))?)?$`)
@@ -205,6 +87,9 @@ func dateTimeFormat(v jsv.Value) bool {
 	return (utcHr == 23 || utcHr == -1) && (utcMin == 59 || utcMin == -1) && sec < 61
 }
 
+// contractValidation is the result of validateTaskContract. When the schema
+// check fails, errors holds the schema problems (see contractSchemaErrors)
+// and nothing else is checked, as in Node.
 type contractValidation struct {
 	schemaValid bool
 	errors      []string
@@ -265,7 +150,8 @@ func gatewayHost(value string) (host string, valid bool, err error) {
 // completeness false it skips the checks that only add incomplete fields and
 // need a clock, for callers that read only validity.
 func validateTaskContract(doc jsv.Value, now float64, completeness bool) (contractValidation, error) {
-	out := contractValidation{schemaValid: contractSchemaCheck(doc)}
+	schemaErrors := contractSchemaErrors(doc)
+	out := contractValidation{schemaValid: len(schemaErrors) == 0, errors: schemaErrors}
 	if !out.schemaValid {
 		return out, nil
 	}

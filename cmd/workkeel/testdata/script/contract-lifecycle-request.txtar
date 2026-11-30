@@ -67,11 +67,13 @@ stderr 'Option is not supported by this command'
 exec node $WORK/req.mjs draft-bad.json '{"id":"t-bad","goal":"Bad","scope":{"include":["Bad"]},"acceptance":{"criteria":["x"]},"state":"build"}'
 contract -native -exit 1 task create . --source draft-bad.json --request create-a.json
 stderr 'New task must start at intake without fabricated progress'
-# A contract that fails the JSON schema: Node words the Ajv errors.
+# A contract that fails the JSON schema: Go words the schema errors itself.
 exec node $WORK/req.mjs draft-bad.json '{"id":"t-bad","goal":"Bad","scope":{"include":["Bad"]},"acceptance":{"criteria":["x"]},"extra":1}'
 exec node $WORK/req.mjs create-bad.json '{"operation_id":"create-bad","expected_version":0,"actor":{"agent_id":"builder","principal_id":"owner"}}'
-contract -exit 1 task create . --source draft-bad.json --request create-bad.json
+contract -native -verdict -exit 1 task create . --source draft-bad.json --request create-bad.json
+stderr 'Incomplete task contract: /extra is not an allowed field'
 ! contract -native task create . --source draft-bad.json --request create-bad.json
+grep '^stderr \(normalized\):' $WORK/contract-diff.txt
 
 # task create --source without --request: the operation ID comes from the
 # draft, so the same draft replays.

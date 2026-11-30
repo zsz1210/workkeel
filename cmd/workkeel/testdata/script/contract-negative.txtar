@@ -3,8 +3,9 @@
 # and then changes one thing on exit; the Node run uses bin/workkeel.mjs
 # directly. Each "! contract" must report the difference. The steps use
 # commands the Go entry still delegates (a task command with an unknown action
-# past its option checks, and task summary of a task with observation
-# records), so the wrapper is in the Go run's path.
+# past its option checks, and task summary of a task with an observation
+# whose observed_at is outside the strict ISO form, row P10), so the wrapper
+# is in the Go run's path.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -52,15 +53,17 @@ env WRAP_MODE=stderr
 grep '^stderr \(normalized\):' $WORK/contract-diff.txt
 
 # A stored timestamp printed differently is not hidden by normalization. The
-# summary of a task with an observation record (which the Go entry leaves to
-# Node) prints the stored claim time.
+# summary of a task with an observation timed outside the strict ISO form
+# (which the Go entry leaves to Node until phase 9a-5) prints the stored
+# claim time.
 env WRAP_MODE=none
 contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
 exec node $WORK/claim-request.mjs claim.json
 contract -native -exit 0 task claim . --id demo-task --request claim.json
 exec node $WORK/observation.mjs observation.json
-contract -native -exit 0 task observe . --id demo-task --request observation.json
+contract -exit 0 task observe . --id demo-task --request observation.json
 contract -exit 0 task summary . --id demo-task
+! contract -native task summary . --id demo-task
 env WRAP_MODE=shift-stored-time
 ! contract task summary . --id demo-task
 grep '^stdout \(normalized\):' $WORK/contract-diff.txt
@@ -98,12 +101,13 @@ process.on("exit", () => {
 });
 await import(entry);
 -- observation.mjs --
-// Writes a minimal task observation for demo-task at its current version to argv[2].
+// Writes a minimal task observation for demo-task at its current version to
+// argv[2], timed with a one-digit fraction that only Node parses (row P10).
 import fs from "node:fs";
 const item = JSON.parse(fs.readFileSync(".ai-org/work-items/demo-task.json", "utf8"));
 fs.writeFileSync(process.argv[2], JSON.stringify({ schema_version: "workkeel.task-observation/v1", task_id: "demo-task",
   task_version: item.version, actor: { agent_id: "builder", principal_id: "owner" }, candidate_revision: null,
-  observed_at: "2026-01-01T00:00:00.000Z", source: "fixture", sample_kind: "fixture", comparison_group: null,
+  observed_at: "2026-01-01T00:00:00.1Z", source: "fixture", sample_kind: "fixture", comparison_group: null,
   checks: [], links: { conversation: null, pull_request: null }, note: "Observed." }));
 -- claim-request.mjs --
 // Writes a claim request for demo-task at HEAD, for the --request form.

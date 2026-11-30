@@ -108,6 +108,16 @@ repository migration does not republish old tags, archives or npm versions.
   host usage binding that names such a ticket now reads as unavailable, through
   the same failure as any other ticket check. Bindings with other tickets read
   as before.
+- A task contract or intake brief that fails the JSON schema is now rejected
+  with Workkeel's own wording instead of Ajv's. The same inputs are rejected,
+  with the same exit code (1), and nothing is written. Each problem names the
+  JSON Pointer of the value in the task contract, for example
+  `Incomplete brief: /environment/cwd is required; /goal must be a non-blank
+  string` or `Incomplete task contract: /scope/extra is not an allowed field`.
+  Problems are separated by `; `, in schema order. A wrong `schema_version`
+  keeps its existing message. This affects `task new`, `task create`,
+  `intake preview`, `intake apply` and the `start --request` guide. The Go
+  entry decides these itself and no longer hands them to Node.
 
 ### Changes
 
@@ -156,6 +166,12 @@ repository migration does not republish old tags, archives or npm versions.
   levels in Node 24), Node fails with `RangeError: Maximum call stack size
   exceeded`, while the Go entry reports the mismatch it gives at smaller
   depths. Both exit 1 and write nothing.
+- The Go entry now answers `task summary` for a task with observation records
+  (`.ai-org/observations/<id>`) itself: the latest observation, the
+  pre-delivery review totals, delivery progress and the iteration window, with
+  the same output, errors and exit codes as the Node implementation. Before,
+  every observed task's summary went to Node. A stored `observed_at` that only
+  Node parses (outside the strict ISO form) still goes to Node.
 - The Go entry no longer treats a write as a saved CLI request just because the
   project path contains `/workkeel/cli-operations/`. Such a project could hand
   a command to Node after Go had already changed a project file.

@@ -39,7 +39,16 @@ import (
 // runs the Go entry. The Go run's files, stdout and stderr stay in place,
 // so later script lines (stdout, cmp, the next contract step) see the Go result.
 //
-// Usage: [!] contract [-native] [-nopath|-emptypath] [-unquote] [-exit N] args...
+// Usage: [!] contract [-native] [-verdict] [-nopath|-emptypath] [-unquote] [-exit N] args...
+//
+// -verdict compares only the verdict of a schema-invalid task contract or
+// intake brief (WOR-12 9a-4, user decision D5 = B): Go words the schema
+// problems itself, so the text after "Incomplete task contract: " or
+// "Incomplete brief: " (up to the end of its JSON string) is replaced by
+// <schema errors> in both runs' stdout and stderr before the comparison.
+// Everything else (exit code, the rest of stdout and stderr, files, locks)
+// must still agree, and the Node run must contain such a message. A later
+// "cmp stderr" against a golden file pins Go's exact wording.
 //
 // -nopath runs both entries with PATH unset, -emptypath with PATH set to the
 // empty string, through /usr/bin/env and the absolute paths of node and the
@@ -58,6 +67,10 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 	native := false
 	if len(args) >= 1 && args[0] == "-native" {
 		native, args = true, args[1:]
+	}
+	verdict := false
+	if len(args) >= 1 && args[0] == "-verdict" {
+		verdict, args = true, args[1:]
 	}
 	var pathEnv []string // /usr/bin/env arguments that change PATH
 	if len(args) >= 1 && (args[0] == "-nopath" || args[0] == "-emptypath") {
@@ -84,7 +97,7 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 		want, args = n, args[2:]
 	}
 	if len(args) == 0 {
-		ts.Fatalf("usage: [!] contract [-native] [-nopath|-emptypath] [-unquote] [-exit N] args...")
+		ts.Fatalf("usage: [!] contract [-native] [-verdict] [-nopath|-emptypath] [-unquote] [-exit N] args...")
 	}
 
 	work := ts.Getenv("WORK")
@@ -149,6 +162,14 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 	if want >= 0 && nodeRun.code != want {
 		problems = append(problems, fmt.Sprintf("exit code: node %d, want %d", nodeRun.code, want))
 	}
+	if verdict {
+		var found bool
+		nodeRun, found = maskSchemaErrors(nodeRun)
+		if !found {
+			problems = append(problems, "-verdict: the Node run printed no schema error message")
+		}
+		goRun, _ = maskSchemaErrors(goRun)
+	}
 	problems = append(problems, comparePair(before, nodeRun, goRun)...)
 	problems = append(problems, compareLocks("node", locksBefore, nodeLocks)...)
 	problems = append(problems, compareLocks("go", locksBefore, goLocks)...)
@@ -169,6 +190,21 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 	default:
 		ts.Logf("contract %s: exit %d, %d files agree", label, goRun.code, len(goRun.files))
 	}
+}
+
+// schemaErrorText is the list of schema problems in a JSON string: the
+// text after an "Incomplete task contract: " or "Incomplete brief: " prefix
+// up to the closing quote.
+var schemaErrorText = regexp.MustCompile(`(Incomplete (?:task contract|brief): )(?:[^"\\\n]|\\.)*`)
+
+// maskSchemaErrors replaces the schema problems in stdout and stderr by
+// <schema errors> and reports whether there were any. Only the output is
+// copied; the files stay as they are.
+func maskSchemaErrors(run capturedRun) (capturedRun, bool) {
+	found := schemaErrorText.Match(run.stdout) || schemaErrorText.Match(run.stderr)
+	run.stdout = schemaErrorText.ReplaceAll(run.stdout, []byte("${1}<schema errors>"))
+	run.stderr = schemaErrorText.ReplaceAll(run.stderr, []byte("${1}<schema errors>"))
+	return run, found
 }
 
 // unquoteBytes replaces each \xHH in s with the byte HH.

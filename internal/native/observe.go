@@ -283,80 +283,111 @@ func observationEvidence(target string, value *jsv.Object) ([]jsv.Value, error) 
 	return pins, nil
 }
 
-// observationHistory is observation() in src/workkeel-task-summary.mjs: the
-// validated records, in directory order (callers look records up by unique
-// IDs, so the date sort does not matter here).
+// observationRecords is the validated history observation() in
+// src/workkeel-task-summary.mjs reads: the records in file-name order, and
+// the evidence pins of all of them by path (the Map pins: a path keeps the
+// position of its first pin and the value of its last).
+type observationRecords struct {
+	exists  bool
+	records []*jsv.Object
+	pins    []jsv.Value
+}
+
+// observationHistory is the reading part of observation() in
+// src/workkeel-task-summary.mjs: the validated records, in directory order
+// (writers look records up by unique IDs; the summary sorts them).
 func (s *session) observationHistory(target string, task *jsv.Object, now float64) ([]*jsv.Object, error) {
+	history, err := s.readObservations(target, task, now)
+	return history.records, err
+}
+
+func (s *session) readObservations(target string, task *jsv.Object, now float64) (observationRecords, error) {
 	ref := ".ai-org/observations/" + jsString(task.Get("id"))
+	var out observationRecords
+	pinIndex := map[string]int{}
 	exists, err := existsEntry(target, ref)
 	if err != nil || !exists {
-		return nil, err
+		return out, err
 	}
+	out.exists = true
 	directory, err := safeDirectory(target, ref)
 	if err != nil {
-		return nil, err
+		return out, err
 	}
 	names, err := readdirSorted(directory)
 	if err != nil {
-		return nil, err
+		return out, err
 	}
 	if len(names) > observationLimit {
-		return nil, plain("Observation history exceeds limit")
+		return out, plain("Observation history exceeds limit")
 	}
 	project, err := s.readTaskProject(target)
 	if err != nil {
-		return nil, err
+		return out, err
 	}
 	var records []*jsv.Object
 	reviewIDs, iterationIDs := map[string]bool{}, map[string]bool{}
 	for _, name := range names {
 		if !observationFileName.MatchString(name) {
-			return nil, plain("Invalid observation file")
+			return out, plain("Invalid observation file")
 		}
 		input, err := readTaskContractInput(target, ref+"/"+name)
 		if err != nil {
-			return nil, err
+			return out, err
 		}
 		doc := input.document
 		if err := exactKeys(doc, []string{"record", "sha256"}, nil); err != nil {
-			return nil, err
+			return out, err
 		}
 		record := jsv.Get(doc, "record")
 		if err := exactKeys(record, []string{"value", "evidence"}, nil); err != nil {
-			return nil, err
+			return out, err
 		}
 		if !jsv.StrictEqual(jsv.Get(doc, "sha256"), name[:len(name)-5]) || digest(record) != jsv.Get(doc, "sha256") {
-			return nil, plain("Observation integrity failure")
+			return out, plain("Observation integrity failure")
 		}
 		value, err := validateObservation(jsv.Get(record, "value"), task, now)
 		if err != nil {
-			return nil, err
+			return out, err
 		}
 		if err := assertActor(project.policy, value.Get("actor")); err != nil {
-			return nil, err
+			return out, err
 		}
 		pins, err := observationEvidence(target, value)
 		if err != nil {
-			return nil, err
+			return out, err
 		}
 		if digest(pins) != digest(jsv.Get(record, "evidence")) {
-			return nil, plain("Observation evidence changed")
+			return out, plain("Observation evidence changed")
+		}
+		stored, _ := jsv.Arr(jsv.Get(record, "evidence"))
+		for _, pin := range stored {
+			// The pins equal the recomputed ones, so each path is a string.
+			// A JavaScript Map keeps insertion order for every key.
+			path := jsString(jsv.Get(pin, "path"))
+			if i, ok := pinIndex[path]; ok {
+				out.pins[i] = pin
+			} else {
+				pinIndex[path] = len(out.pins)
+				out.pins = append(out.pins, pin)
+			}
 		}
 		if id, ok := jsv.Get(value.Get("pre_delivery_review"), "review_id").(string); ok && id != "" {
 			if reviewIDs[id] {
-				return nil, plain("Duplicate pre-delivery review ID in observation history")
+				return out, plain("Duplicate pre-delivery review ID in observation history")
 			}
 			reviewIDs[id] = true
 		}
 		if id, ok := jsv.Get(value.Get("iteration"), "id").(string); ok && id != "" {
 			if iterationIDs[id] {
-				return nil, plain("Duplicate iteration ID in observation history")
+				return out, plain("Duplicate iteration ID in observation history")
 			}
 			iterationIDs[id] = true
 		}
 		records = append(records, value)
 	}
-	return records, nil
+	out.records = records
+	return out, nil
 }
 
 // recordTaskObservation is recordTaskObservation in
