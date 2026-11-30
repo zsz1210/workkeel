@@ -168,6 +168,19 @@ stderr 'Cannot convert object to primitive value'
 exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":{"valueOf":"@HEAD@"}}'
 contract -native -exit 1 context prepare . --id t-plain --request r.json
 stderr 'Review material requires a pinned candidate'
+# A nonempty write scope is refused before the candidate is coerced.
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":["docs"],"materials":[],"candidate_revision":{"toString":null}}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Review material requires a pinned candidate and read-only scope'
+exec node $WORK/request.mjs r.json '{"kind":"rereview","instruction":"x","write_paths":["src"],"materials":[],"candidate_revision":[{"toString":1}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Review material requires a pinned candidate and read-only scope'
+exec node $WORK/request.mjs r.json '{"kind":"reconsideration","instruction":"x","write_paths":["docs"],"materials":[],"candidate_revision":{"toString":null},"prior_revision":{"toString":null}}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Review material requires a pinned candidate and read-only scope'
+exec node $WORK/request.mjs r.json '{"kind":"reconsideration","instruction":"x","write_paths":[],"materials":[],"candidate_revision":{"toString":null},"prior_revision":"@HEAD@"}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Cannot convert object to primitive value'
 exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":"@HEAD@"}'
 contract -native -exit 1 context prepare . --id t-plain --request r.json
 stderr 'Work type requires source material'

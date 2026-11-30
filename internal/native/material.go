@@ -203,7 +203,12 @@ func prepareTaskMaterial(target string, contract *jsv.Object, request jsv.Value)
 	}
 	candidate := req.Get("candidate_revision")
 	if review {
-		// The pattern test coerces candidate_revision ?? "" to a string.
+		// write_paths.length || !pattern.test(candidate_revision ?? ""): a
+		// nonempty write scope short-circuits before the pattern test
+		// coerces the candidate to a string, which can throw.
+		if len(writes) > 0 {
+			return nil, plain("Review material requires a pinned candidate and read-only scope")
+		}
 		coerced := ""
 		if !jsv.IsNullish(candidate) {
 			var err error
@@ -211,7 +216,7 @@ func prepareTaskMaterial(target string, contract *jsv.Object, request jsv.Value)
 				return nil, err
 			}
 		}
-		if len(writes) > 0 || !exactRevisionPattern.MatchString(coerced) {
+		if !exactRevisionPattern.MatchString(coerced) {
 			return nil, plain("Review material requires a pinned candidate and read-only scope")
 		}
 		pinned := jsv.Get(contract.Get("verification"), "candidate_revision")
