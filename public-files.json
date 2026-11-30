@@ -849,6 +849,7 @@
     "internal/native/runtime.go",
     "internal/native/skillaudit.go",
     "internal/native/observe.go",
+    "internal/native/recordshape.go",
     "internal/native/writes5b2_test.go",
     "internal/native/runwrite.go",
     "internal/native/setup.go",

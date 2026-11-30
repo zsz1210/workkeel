@@ -218,33 +218,60 @@ func TestSameDimension(t *testing.T) {
 	}
 }
 
-func TestAssessRecordShape(t *testing.T) {
+func TestWriterRecordShape(t *testing.T) {
+	actor := func() *jsv.Object { return jsv.O("agent_id", "builder", "principal_id", "owner") }
+	refs := func() []jsv.Value { return []jsv.Value{jsv.O("path", "e", "source", "candidate")} }
+	delivery := func() *jsv.Object {
+		return jsv.O("revision", "abc", "summary", "s", "implementer", actor(), "claim_id", "claim-1", "evidence", refs(), "unresolved", jsv.A("u"))
+	}
+	review := func() *jsv.Object {
+		return jsv.O("actor", jsv.O("agent_id", "reviewer", "principal_id", "owner"), "revision", "abc", "judgment", "fail", "summary", "s", "evidence", refs())
+	}
 	base := func() *jsv.Object {
 		return jsv.O("contract", jsv.O("environment", jsv.O("cwd", "."), "authorization", jsv.O("approved_by", "owner")),
-			"authority_pins", []jsv.Value{jsv.O("path", "a.md", "sha256", "x")}, "base_revision", nil, "attempts", []jsv.Value{},
-			"delivery", jsv.O("revision", "abc", "evidence", []jsv.Value{jsv.O("path", "e", "source", "candidate")}, "unresolved", jsv.A("u")),
-			"review", nil, "closeout", nil)
+			"authority_pins", []jsv.Value{jsv.O("path", "a.md", "sha256", "x")}, "claim", nil, "base_revision", "abc", "dependency_pins", nil,
+			"attempts", []jsv.Value{
+				jsv.O("kind", "rejected", "base_revision", "abc", "delivery", delivery(), "review", review(), "summary", "s", "rework_mode", "source"),
+				jsv.O("kind", "released", "claim", jsv.O("id", "claim-0", "actor", actor(), "at", "2026-01-01T00:00:00.000Z"), "base_revision", "abc",
+					"pre_claim", jsv.O("base_revision", "a", "head_revision", "b", "commits", []jsv.Value{jsv.O("revision", "b", "subject", "s")}), "summary", "s")},
+			"delivery", delivery(), "review", nil, "closeout", nil)
 	}
-	if err := assessRecordShape(base()); err != nil {
+	if err := writerRecordShape(base()); err != nil {
 		t.Fatalf("a well-formed record: %v", err)
 	}
 	for name, edit := range map[string]func(*jsv.Object){
-		"null environment":  func(o *jsv.Object) { jsv.Obj(o.Get("contract")).Set("environment", nil) },
-		"pin without path":  func(o *jsv.Object) { o.Set("authority_pins", []jsv.Value{jsv.O("sha256", "x")}) },
-		"pins not a list":   func(o *jsv.Object) { o.Set("authority_pins", "a.md") },
-		"numeric base":      func(o *jsv.Object) { o.Set("base_revision", 1.0) },
-		"attempts missing":  func(o *jsv.Object) { o.Delete("attempts") },
-		"attempts object":   func(o *jsv.Object) { o.Set("attempts", jsv.NewObject()) },
-		"null attempt":      func(o *jsv.Object) { o.Set("attempts", []jsv.Value{nil}) },
-		"null evidence":     func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Set("evidence", []jsv.Value{nil}) },
-		"string delivery":   func(o *jsv.Object) { o.Set("delivery", "x") },
-		"unresolved string": func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Set("unresolved", "open") },
-		"unresolved number": func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Set("unresolved", jsv.A(1.0)) },
-		"revision missing":  func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Delete("revision") },
+		"null environment": func(o *jsv.Object) { jsv.Obj(o.Get("contract")).Set("environment", nil) },
+		"pin without path": func(o *jsv.Object) { o.Set("authority_pins", []jsv.Value{jsv.O("sha256", "x")}) },
+		"pins not a list":  func(o *jsv.Object) { o.Set("authority_pins", "a.md") },
+		"numeric base":     func(o *jsv.Object) { o.Set("base_revision", 1.0) },
+		"attempts missing": func(o *jsv.Object) { o.Delete("attempts") },
+		"attempts object":  func(o *jsv.Object) { o.Set("attempts", jsv.NewObject()) },
+		"null attempt":     func(o *jsv.Object) { o.Set("attempts", []jsv.Value{nil}) },
+		"unknown attempt kind": func(o *jsv.Object) {
+			o.Set("attempts", []jsv.Value{jsv.O("kind", "other", "base_revision", nil, "summary", "s")})
+		},
+		"rejected null delivery": func(o *jsv.Object) { jsv.Obj(mustArr(o.Get("attempts"))[0]).Set("delivery", nil) },
+		"released bad claim":     func(o *jsv.Object) { jsv.Obj(mustArr(o.Get("attempts"))[1]).Set("claim", jsv.O("id", "c")) },
+		"bad pre-claim":          func(o *jsv.Object) { o.Set("pre_claim", jsv.O("base_revision", "a")) },
+		"null evidence":          func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Set("evidence", []jsv.Value{nil}) },
+		"evidence object":        func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Set("evidence", jsv.NewObject()) },
+		"evidence bad source":    func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Set("evidence", []jsv.Value{jsv.O("path", "e")}) },
+		"null implementer":       func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Set("implementer", nil) },
+		"string delivery":        func(o *jsv.Object) { o.Set("delivery", "x") },
+		"unresolved string":      func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Set("unresolved", "open") },
+		"unresolved number":      func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Set("unresolved", jsv.A(1.0)) },
+		"revision missing":       func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Delete("revision") },
+		"review bad judgment": func(o *jsv.Object) {
+			o.Set("review", jsv.O("actor", actor(), "revision", "abc", "judgment", "maybe", "summary", "s", "evidence", refs()))
+		},
+		"closeout no actor":      func(o *jsv.Object) { o.Set("closeout", jsv.O("summary", "s", "evidence", refs())) },
+		"claim missing key":      func(o *jsv.Object) { o.Delete("claim") },
+		"claim without actor":    func(o *jsv.Object) { o.Set("claim", jsv.O("id", "c", "at", "t")) },
+		"dependency pins string": func(o *jsv.Object) { o.Set("dependency_pins", "x") },
 	} {
 		item := base()
 		edit(item)
-		if err := assessRecordShape(item); !isNeedNode(err) {
+		if err := writerRecordShape(item); !isNeedNode(err) {
 			t.Errorf("%s: want a hand-off, got %v", name, err)
 		}
 	}

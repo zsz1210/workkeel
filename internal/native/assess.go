@@ -39,78 +39,6 @@ func asciiLower(s string) string {
 	return b.String()
 }
 
-// assessRecordShape hands off a task record whose fields the assessment and
-// the lifecycle writes read are not shaped as the Workkeel writers produce
-// them (a record can be hash-consistent and still hold, say, attempts: {}).
-// Node would meet a TypeError, or print a coerced value, at these places;
-// Go would read the field as empty.
-func assessRecordShape(item *jsv.Object) error {
-	bad := needNode("task record field shape")
-	contract := jsv.Obj(item.Get("contract"))
-	if jsv.Obj(contract.Get("environment")) == nil || jsv.Obj(contract.Get("authorization")) == nil {
-		return bad
-	}
-	pins, ok := jsv.Arr(item.Get("authority_pins"))
-	if !ok {
-		return bad
-	}
-	for _, p := range pins {
-		if _, ok := jsv.Get(p, "path").(string); !ok || jsv.Obj(p) == nil {
-			return bad
-		}
-	}
-	if b := item.Get("base_revision"); b != nil {
-		if _, ok := b.(string); !ok {
-			return bad
-		}
-	}
-	attempts, ok := jsv.Arr(item.Get("attempts"))
-	if !ok {
-		return bad
-	}
-	for _, a := range attempts {
-		if jsv.Obj(a) == nil {
-			return bad
-		}
-	}
-	for _, stage := range []string{"delivery", "review", "closeout"} {
-		v := item.Get(stage)
-		if !jsv.Truthy(v) {
-			continue
-		}
-		o := jsv.Obj(v)
-		if o == nil {
-			return bad
-		}
-		// The collection itself is checked as Node checks it; its entries
-		// must be objects with a string path.
-		if entries, ok := jsv.Arr(o.Get("evidence")); ok {
-			for _, e := range entries {
-				if _, ok := jsv.Get(e, "path").(string); !ok || jsv.Obj(e) == nil {
-					return bad
-				}
-			}
-		}
-	}
-	if d := jsv.Obj(item.Get("delivery")); d != nil {
-		if _, ok := d.Get("revision").(string); !ok {
-			return bad
-		}
-		if u := d.Get("unresolved"); !jsv.IsNullish(u) {
-			list, ok := jsv.Arr(u)
-			if !ok {
-				return bad
-			}
-			for _, v := range list {
-				if _, ok := v.(string); !ok {
-					return bad
-				}
-			}
-		}
-	}
-	return nil
-}
-
 type assessment struct {
 	s        *session
 	target   string
@@ -233,7 +161,7 @@ func (a *assessment) readTask(id string) (*jsv.Object, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := assessRecordShape(item); err != nil {
+	if err := writerRecordShape(item); err != nil {
 		return nil, err
 	}
 	return item, nil

@@ -1,0 +1,121 @@
+package native
+
+import "github.com/zsz1210/workkeel/internal/jsv"
+
+// writerRecordShape hands off a task record that is not shaped as the
+// Workkeel writers produce it. A record can pass assertRecord (schema of the
+// contract, hash chain, history) and still hold, say, attempts: {},
+// delivery.evidence: {} or an implementer of null. Node then fails with a
+// TypeError where an operation reads such a field, or prints a coerced
+// value; Go's null-safe reads would see an empty value instead. task assess
+// and every lifecycle write call this right after reading the record, before
+// any write, so such a record always reaches Node. Unknown extra keys are
+// allowed: neither implementation reads them.
+func writerRecordShape(item *jsv.Object) error {
+	if !recordShaped(item) {
+		return needNode("task record field shape")
+	}
+	return nil
+}
+
+func isText(v jsv.Value) bool { _, ok := v.(string); return ok }
+
+func nullOrString(v jsv.Value) bool { return v == nil || isText(v) }
+
+// actorShaped is the actor every writer records: a request actor that
+// passed assertActor, so an object with string agent_id and principal_id.
+func actorShaped(v jsv.Value) bool {
+	o := jsv.Obj(v)
+	return o != nil && isText(o.Get("agent_id")) && isText(o.Get("principal_id"))
+}
+
+// listOf reports an array whose every entry passes check.
+func listOf(v jsv.Value, check func(jsv.Value) bool) bool {
+	a, ok := jsv.Arr(v)
+	if !ok {
+		return false
+	}
+	for _, e := range a {
+		if !check(e) {
+			return false
+		}
+	}
+	return true
+}
+
+// evidenceRefShaped is refsOf: {path, source}.
+func evidenceRefShaped(v jsv.Value) bool {
+	o := jsv.Obj(v)
+	return o != nil && isText(o.Get("path")) && (o.Get("source") == "candidate" || o.Get("source") == "workspace")
+}
+
+func claimShaped(v jsv.Value) bool {
+	o := jsv.Obj(v)
+	return o != nil && isText(o.Get("id")) && actorShaped(o.Get("actor")) && isText(o.Get("at"))
+}
+
+func preClaimShaped(v jsv.Value) bool {
+	o := jsv.Obj(v)
+	return o != nil && isText(o.Get("base_revision")) && isText(o.Get("head_revision")) &&
+		listOf(o.Get("commits"), func(c jsv.Value) bool {
+			return jsv.Obj(c) != nil && isText(jsv.Get(c, "revision")) && isText(jsv.Get(c, "subject"))
+		})
+}
+
+// optional reports a key that is absent or passes check.
+func optional(o *jsv.Object, key string, check func(jsv.Value) bool) bool {
+	return !o.Has(key) || check(o.Get(key))
+}
+
+func deliveryShaped(v jsv.Value) bool {
+	o := jsv.Obj(v)
+	return o != nil && isText(o.Get("revision")) && isText(o.Get("summary")) && actorShaped(o.Get("implementer")) &&
+		isText(o.Get("claim_id")) && listOf(o.Get("evidence"), evidenceRefShaped) &&
+		optional(o, "unresolved", func(u jsv.Value) bool { return listOf(u, isText) }) &&
+		optional(o, "rollback", isText) &&
+		optional(o, "risk", func(r jsv.Value) bool { return jsv.Obj(r) != nil })
+}
+
+func reviewShaped(v jsv.Value) bool {
+	o := jsv.Obj(v)
+	return o != nil && actorShaped(o.Get("actor")) && isText(o.Get("revision")) &&
+		(o.Get("judgment") == "pass" || o.Get("judgment") == "fail") && isText(o.Get("summary")) &&
+		listOf(o.Get("evidence"), evidenceRefShaped)
+}
+
+// closeoutShaped covers both writers: close (with revision and rollback) and
+// cancel (without them).
+func closeoutShaped(v jsv.Value) bool {
+	o := jsv.Obj(v)
+	return o != nil && actorShaped(o.Get("actor")) && isText(o.Get("summary")) && listOf(o.Get("evidence"), evidenceRefShaped) &&
+		optional(o, "revision", isText) && optional(o, "rollback", isText)
+}
+
+func attemptShaped(v jsv.Value) bool {
+	o := jsv.Obj(v)
+	if o == nil || !nullOrString(o.Get("base_revision")) || !isText(o.Get("summary")) || !optional(o, "pre_claim", preClaimShaped) {
+		return false
+	}
+	switch o.Get("kind") {
+	case "rejected":
+		return deliveryShaped(o.Get("delivery")) && reviewShaped(o.Get("review")) && optional(o, "rework_mode", isText)
+	case "released":
+		return claimShaped(o.Get("claim"))
+	}
+	return false
+}
+
+func nullOr(v jsv.Value, check func(jsv.Value) bool) bool { return v == nil || check(v) }
+
+func recordShaped(item *jsv.Object) bool {
+	contract := jsv.Obj(item.Get("contract"))
+	return contract != nil && jsv.Obj(contract.Get("environment")) != nil && jsv.Obj(contract.Get("authorization")) != nil &&
+		listOf(item.Get("authority_pins"), func(p jsv.Value) bool {
+			return jsv.Obj(p) != nil && isText(jsv.Get(p, "path")) && isText(jsv.Get(p, "sha256"))
+		}) &&
+		nullOr(item.Get("claim"), claimShaped) && nullOrString(item.Get("base_revision")) &&
+		nullOr(item.Get("dependency_pins"), func(p jsv.Value) bool { return listOf(p, func(e jsv.Value) bool { return jsv.Obj(e) != nil }) }) &&
+		optional(item, "pre_claim", preClaimShaped) &&
+		nullOr(item.Get("delivery"), deliveryShaped) && nullOr(item.Get("review"), reviewShaped) &&
+		nullOr(item.Get("closeout"), closeoutShaped) && listOf(item.Get("attempts"), attemptShaped)
+}

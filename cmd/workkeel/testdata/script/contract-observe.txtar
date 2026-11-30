@@ -275,7 +275,7 @@ exec node $WORK/fill.mjs t-obs 0
 # The project mutation lock: a held lock makes both runs wait and fail.
 exec node $WORK/lock-path.mjs
 stdout-env LOCK
-exec node $WORK/hold.mjs $WORK/ready 8000 &
+exec node $WORK/hold.mjs $WORK/ready 15000 &
 exec node $WORK/wait-file.mjs $WORK/ready
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Another Workkeel mutation is still active'

@@ -1117,7 +1117,7 @@ func (s *session) mutateNativeTask(targetInput, id, action string, input jsv.Val
 		}
 		// Before any write: a record not shaped as the writers produce it
 		// goes to Node, which fails on it its own way (review 1).
-		if err := assessRecordShape(item); err != nil {
+		if err := writerRecordShape(item); err != nil {
 			return nil, err
 		}
 		actor := request.Get("actor")
@@ -1239,6 +1239,11 @@ func (s *session) claim(target, id string, item *jsv.Object, request *jsv.Object
 		other, err := readNativeTask(target, a.Get("id"))
 		if err != nil {
 			return err
+		}
+		// A record without an environment is not one a writer produced; Node
+		// would fail reading its write roots.
+		if jsv.Obj(jsv.Get(other.Get("contract"), "environment")) == nil {
+			return needNode("active task record without an environment")
 		}
 		otherRoots := stringValues(jsv.Get(jsv.Get(other.Get("contract"), "environment"), "write_paths"))
 		for _, x := range roots {

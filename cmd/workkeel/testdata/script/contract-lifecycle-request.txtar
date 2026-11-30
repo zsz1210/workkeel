@@ -317,7 +317,7 @@ stderr 'Missing or unknown execution fields'
 exec node $WORK/lock-path.mjs
 stdout-env LOCK
 exec node $WORK/req.mjs r.json '{"operation_id":"cancel-c1","expected_version":"@VERSION:t-c@","actor":{"agent_id":"builder","principal_id":"owner"},"summary":"Locked out","evidence":[]}'
-exec node $WORK/hold.mjs $WORK/ready 14000 &
+exec node $WORK/hold.mjs $WORK/ready 30000 &
 exec node $WORK/wait-file.mjs $WORK/ready
 contract -native -exit 1 task cancel . --id t-c --request r.json
 stderr 'Another Workkeel mutation is still active'
@@ -360,6 +360,41 @@ contract -exit 0 task release . --id t-e --request r.json
 ! contract -native task release . --id t-e --request r.json
 cp $WORK/t-e.json .ai-org/work-items/t-e.json
 contract -native -exit 0 task release . --id t-e --request r.json
+
+# Nested fields no writer produces (review 2): delivery evidence that is not
+# a list, a null implementer, a rejected attempt without its delivery. Node
+# fails where the operation reads them; Go hands the record over first.
+contract -native -exit 0 task create . --source draft-g.json --actor builder
+contract -native -exit 0 task claim . --id t-g --actor builder
+mkdir gdir
+exec node $WORK/write.mjs gdir/g.md 'g'
+exec git add gdir
+exec git commit -q -m g
+contract -native -exit 0 task handoff . --id t-g --actor builder --summary 'G done' --evidence gdir/g.md
+cp .ai-org/work-items/t-g.json $WORK/t-g.json
+exec node $WORK/set-field.mjs t-g delivery.evidence '{}'
+contract -exit 1 task review . --id t-g --actor reviewer --judgment pass --summary 'Good' --evidence gdir/g.md
+stderr 'item.delivery.evidence.map is not a function'
+! contract -native task review . --id t-g --actor reviewer --judgment pass --summary 'Good' --evidence gdir/g.md
+cp $WORK/t-g.json .ai-org/work-items/t-g.json
+exec node $WORK/set-field.mjs t-g delivery.implementer 'null'
+contract -exit 1 task review . --id t-g --actor reviewer --judgment pass --summary 'Good' --evidence gdir/g.md
+stderr 'Cannot read properties of null'
+! contract -native task review . --id t-g --actor reviewer --judgment pass --summary 'Good' --evidence gdir/g.md
+cp $WORK/t-g.json .ai-org/work-items/t-g.json
+contract -native -exit 0 task review . --id t-g --actor reviewer --judgment fail --summary 'Again'
+contract -native -exit 0 task rework . --id t-g --actor builder --summary '[code-error] Again'
+contract -native -exit 0 task claim . --id t-g --actor builder
+exec node $WORK/write.mjs gdir/g.md 'g2'
+exec git add gdir
+exec git commit -q -m g2
+cp .ai-org/work-items/t-g.json $WORK/t-g.json
+exec node $WORK/set-field.mjs t-g attempts.0.delivery 'null'
+contract -exit 1 task handoff . --id t-g --actor builder --summary 'G again' --evidence gdir/g.md
+stderr 'Cannot read properties of null'
+! contract -native task handoff . --id t-g --actor builder --summary 'G again' --evidence gdir/g.md
+cp $WORK/t-g.json .ai-org/work-items/t-g.json
+contract -native -exit 0 task handoff . --id t-g --actor builder --summary 'G again' --evidence gdir/g.md
 
 # A 2.x loop ledger stops every write form before it changes anything.
 mkdir .ai-org/loop
@@ -411,6 +446,8 @@ Approved by the owner.
 {"id":"t-d","goal":"Short d","scope":{"include":["Short d"]},"acceptance":{"criteria":["d exists"]},"environment":{"write_paths":["d"]}}
 -- files/draft-e.json --
 {"id":"t-e","goal":"Short e","scope":{"include":["Short e"]},"acceptance":{"criteria":["e exists"]},"environment":{"write_paths":["e"]}}
+-- files/draft-g.json --
+{"id":"t-g","goal":"Short g","scope":{"include":["Short g"]},"acceptance":{"criteria":["g exists"]},"environment":{"write_paths":["gdir"]}}
 -- files/contract-f.json --
 {"id":"t-f","goal":"Short f","scope":{"include":["Short f"]},"acceptance":{"criteria":["f exists"]},"environment":{"write_paths":["f"]}}
 -- files/create-f.json --
@@ -441,6 +478,23 @@ import fs from "node:fs";
 import crypto from "node:crypto";
 const file = `.ai-org/work-items/${process.argv[2]}.json`;
 const item = { ...JSON.parse(fs.readFileSync(file, "utf8")), ...JSON.parse(process.argv[3]) };
+const digest = v => crypto.createHash("sha256").update(JSON.stringify(v, null, 2) + "\n").digest("hex");
+const { history, ...body } = item;
+const { hash, ...last } = history.at(-1);
+last.record_sha256 = digest(body);
+history[history.length - 1] = { ...last, hash: digest(last) };
+fs.writeFileSync(file, JSON.stringify(item, null, 2) + "\n");
+-- set-field.mjs --
+// Sets the dotted path argv[3] of task argv[2]'s record to the JSON argv[4]
+// and recomputes the last event's record digest and hash.
+import fs from "node:fs";
+import crypto from "node:crypto";
+const file = `.ai-org/work-items/${process.argv[2]}.json`;
+const item = JSON.parse(fs.readFileSync(file, "utf8"));
+const keys = process.argv[3].split(".");
+let at = item;
+for (const key of keys.slice(0, -1)) at = at[key];
+at[keys.at(-1)] = JSON.parse(process.argv[4]);
 const digest = v => crypto.createHash("sha256").update(JSON.stringify(v, null, 2) + "\n").digest("hex");
 const { history, ...body } = item;
 const { hash, ...last } = history.at(-1);
