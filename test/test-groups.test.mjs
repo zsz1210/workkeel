@@ -18,8 +18,7 @@ test("every discovered test belongs to exactly one group; new tests default to c
   assert.ok(fastFiles.every((file) => inventory.includes(file)));
   assert.ok(dailyFiles.every((file) => inventory.includes(file)));
   assert.ok(fastFiles.every((file) => dailyFiles.includes(file)));
-  assert.ok(["test/workkeel-lifecycle.test.mjs", "test/workkeel-risk-tiers.test.mjs",
-    "test/json-rpc-process-cleanup.test.mjs"].every((file) => dailyFiles.includes(file)));
+  assert.ok(["test/workkeel-lifecycle.test.mjs", "test/workkeel-risk-tiers.test.mjs"].every((file) => dailyFiles.includes(file)));
 });
 
 test("prose uses fast checks; changed tests include their entire group", async () => {

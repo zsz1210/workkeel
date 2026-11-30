@@ -248,7 +248,7 @@ file neither shrinks Git history nor proves that its references are unused.
 ## Preserve approved requirements
 
 Use this guard when an approved product decision must survive planning,
-implementation and autonomous improvement. It extends native task gates without
+implementation and later improvement. It extends native task gates without
 adding another workflow or requiring a different Agent for every activity.
 
 ### Original decisions and scope
@@ -305,8 +305,7 @@ task; never overwrite sources pinned by running or accepted work.
 Prepared material includes one `requirements_alignment` row per active decision:
 `{id, status: "aligned", observation}`. Conflicts or uncertainty block preparation.
 Original source files are included automatically. Guarded graph runtime nodes
-require prepared material. The native goal host supplies original quotations and
-pins to roles and requests structured results.
+require prepared material.
 
 Discovery returns `requirement_assessments` beside `proposals`. Each active
 decision needs `id`, `status`, `observation`, `sources`, `evidence` and
@@ -315,22 +314,9 @@ decision needs `id`, `status`, `observation`, `sources`, `evidence` and
 requirements need a linked proposal. Non-applicability needs a concrete scope
 reason. Assessment does not establish product fulfillment.
 
-The controller attempts eligible known proposals before new exploration.
-Unresolved scope or risk leaves `known-findings-need-attention`; waiting calls no
-model. Resolve the finding through authorized work instead of downgrading risk.
-There is no automatic dismissal of manual proposals. The standing goal approver can
-settle a stale or equivalent proposal with `goal dispose-proposal . --request
-request.json` (`goal_id`, `proposal_id`, `disposition` of `superseded`,
-`dismissed` or `needs-reevaluation`, `superseded_by` for `superseded`, and a
-`reason`, plus `actor`, `operation_id` and admission journal `expected_version`).
-The proposal must exist in the local autonomy inventory and originate from a
-discovery admission of that standing goal. A replacement must also exist and
-belong to that source; self-replacement, unknown IDs and foreign sources fail
-without recording a decision. The proposal stops blocking exploration; its record, evidence and any
-reservation stay, and nothing is retried automatically. A separately approved repair
-and a newly accepted continuation goal can establish the next baseline; the prior
-proposal and its evidence remain historical. Changing source bytes alone is not
-proof that a finding was resolved.
+Workkeel 3.0.0 removes the goal controller and the autonomy inventory that
+attempted known proposals and settled them with `goal dispose-proposal`; use
+Workkeel 2.1.0 for them. The discovery report check above stays in the core.
 
 ### Native delivery gates
 

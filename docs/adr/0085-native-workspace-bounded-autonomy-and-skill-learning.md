@@ -1,9 +1,11 @@
 # ADR-0085: Native workspace, bounded autonomy and versioned Skill learning
 
 - Status: Implementation candidate; independent acceptance required
-- Partly superseded: Workkeel 3.0.0 removes native learning, the Skill lifecycle
-  and learning retrieval (the "Project Skill learning" and "Retrieval" paragraphs
-  below). The rest of this decision stands. The text is kept as history.
+- Superseded in 3.0.0: Workkeel 2.0.0 removed the native workspace. Workkeel
+  3.0.0 removes native learning, the Skill lifecycle and learning retrieval, and
+  then goals, bounded autonomy and the improvement cycle. Only the rule that a
+  finished execution is not accepted work still holds, through the task
+  lifecycle. The text is kept as history.
 
 ## Context
 

@@ -233,3 +233,27 @@ test("filtered requests keep the input key order, so hashes match records writte
   assert.equal(event.request_sha256, sha256(formatJson({ action: "claim", request })));
   assert.equal((await mutateNativeTask(root, "WK-one", "claim", { ...request, future_hint: "ignored" })).replayed, true);
 });
+
+test("goal and autonomy, their services included, are removed in 3.0.0 and return at once without reading the project", async t => {
+  const root = await fixture(t), missing = path.join(root, "missing-project");
+  const files = [[".ai-org/goals/leftover/state.json", '{"leftover":true}\n'], [".ai-org/autonomy/state.json", '{"leftover":true}\n'],
+    [".ai-org/loop/run.json", '{"leftover":true}\n']];
+  for (const [file, text] of files) { await fs.mkdir(path.dirname(path.join(root, file)), { recursive: true }); await fs.writeFile(path.join(root, file), text); }
+  const listing = async () => (await fs.readdir(path.join(root, ".ai-org"), { recursive: true })).sort();
+  const before = await listing();
+  for (const args of [["goal", "serve", root, "--id", "leftover"], ["goal", "tick", root, "--id", "leftover"], ["goal", "list", root],
+    ["goal", "show", missing, "--id", "leftover"], ["goal", "create", root, "--request", "goal.json"], ["autonomy", "serve", root],
+    ["autonomy", "tick", root], ["autonomy", "show", root], ["autonomy", "policy", missing, "--request", "policy.json"]]) {
+    // A service that started would keep running; the timeout would end it with a signal.
+    const run = spawnSync(process.execPath, [sourceCli, ...args], { encoding: "utf8", timeout: 10000 });
+    assert.equal(run.signal, null, args.join(" ")); assert.equal(run.status, 1, args.join(" ")); assert.equal(run.stdout, "");
+    const [line, ...rest] = run.stderr.trim().split("\n").map(text => JSON.parse(text));
+    assert.deepEqual(rest, []);
+    assert.equal(line.code, "command-removed"); assert.equal(line.mutation_status, "no-write");
+    assert.equal(line.message, `The \`workkeel ${args[0]}\` command was removed in Workkeel 3.0.0.`);
+    assert.match(line.next_action, /Workkeel 2\.1\.0/); assert.doesNotMatch(line.next_action, /workkeel-tools/);
+  }
+  assert.deepEqual(await listing(), before);
+  for (const [file, text] of files) assert.equal(await fs.readFile(path.join(root, file), "utf8"), text);
+  await assert.rejects(fs.access(missing));
+});

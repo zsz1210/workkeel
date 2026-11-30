@@ -1,6 +1,7 @@
 # Write inputs the Go port leaves to Node: risk_paths globs, decision source
-# bundles (requirement outcome reports), a loop-run ledger and the --request
-# integration form. The Go entry stops before it
+# bundles (requirement outcome reports) and the --request integration form.
+# (A 2.x Workkeel Loop ledger is no longer a hand-off: both entries stop on it,
+# see contract-loop-ledger.txtar.) The Go entry stops before it
 # changes the task record or project files and runs Node instead; at most it
 # has saved the same CLI request Node saves, which Node then reuses. Each
 # "contract" step (without -native) must still end in Node's state, and the
@@ -59,20 +60,6 @@ contract -exit 0 task handoff . --id req-task --actor builder --summary 'Greetin
 contract -exit 0 task review . --id req-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
 contract -exit 0 task close . --id req-task --actor builder --summary 'Accepted' --rollback 'Revert'
 
-# A loop-run ledger: every task write goes to Node, which checks it.
-cd $WORK
-mkdir loop
-cd loop
-exec git init -q -b main
-contract -native -exit 0 init .
-cp $WORK/gitignore .gitignore
-exec git add -A
-exec git commit -q -m baseline
-mkdir .ai-org/loop
-cp $WORK/run.json .ai-org/loop/run.json
-contract -exit 1 task new . --goal 'Loop task' --acceptance 'x' --id loop-task --actor builder
-stderr 'Loop run'
-
 # The --request form goes to Node after its options are checked. An empty
 # review recovery chain directory is no chain (Workkeel 3.0.0 checks it
 # natively; contract-usage.txtar covers a chain that stops review and close).
@@ -119,8 +106,6 @@ const sha256 = crypto.createHash("sha256").update(fs.readFileSync(source)).diges
 fs.writeFileSync(process.argv[3], JSON.stringify({ schema_version: "workkeel.requirements/v1", id: "decisions",
   requirements: [{ id: "settings-layout", criterion: "The settings page keeps its layout", paths: ["settings"],
     sources: [{ path: source, sha256, quote: "keeps its current layout" }], superseded_by: null, visual: false }] }, null, 2) + "\n");
--- run.json --
-{"value": {"schema_version": "workkeel.loop-run/v1"}, "sha256": "0000"}
 -- claim-request.mjs --
 // Writes a claim request for task argv[2] at HEAD to argv[3].
 import { execFileSync } from "node:child_process";

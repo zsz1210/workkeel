@@ -3,7 +3,10 @@
 # - task metrics read leftover 2.x .ai-org/host-usage records through the core
 #   usage reader. The Go entry answers them itself, except for a binding with a
 #   dispatch ticket and a project that also has a workflow execution journal,
-#   which it hands to Node. Nothing writes the host usage store.
+#   which it hands to Node. Nothing writes the host usage store. A 2.x dispatch
+#   ticket without a layered model selection still binds; a layered one
+#   (model_policy set) cannot be re-resolved since model routing left in batch
+#   5, so its binding reads as unavailable, like any other failed ticket check.
 # - task review and task close stop before any write when a 2.x review
 #   recovery chain exists for the current delivery; cancel stays available.
 # Each contract line compares exit code, stdout, stderr and the project tree.
@@ -101,7 +104,8 @@ cp .ai-org/work-items/demo-task.json $WORK/before.json
 contract -native -exit 1 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
 cmp stderr $WORK/recovery.err
 cmp .ai-org/work-items/demo-task.json $WORK/before.json
-# A Workkeel Loop ledger is not read or charged by a stopped review.
+# With a 2.x Workkeel Loop ledger as well, the chain stop comes first, and the
+# ledger is left as it is.
 mkdir .ai-org/loop
 cp $WORK/loop-run.json .ai-org/loop/run.json
 contract -native -exit 1 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
@@ -134,6 +138,105 @@ cmp stderr $WORK/recovery.err
 contract -native -exit 0 task cancel . --id other-task --actor builder --summary 'Finish with Workkeel 2.1.0'
 stdout '"state": "cancelled"'
 
+# Dispatch tickets: a task whose data policy refs pin a dispatch policy.
+cd $WORK
+mkdir tickets
+cd tickets
+exec git init -q -b main
+contract -native -exit 0 init .
+cp $WORK/gitignore .gitignore
+mkdir docs
+cp $WORK/dispatch-policy.json docs/dispatch-policy.json
+exec git add -A
+exec git commit -q -m baseline
+exec node $WORK/ticket-task.mjs
+exec git add -A
+exec git commit -q -m tasks
+contract -native -exit 0 task claim . --id ticket-task --actor builder
+contract -native -exit 0 task claim . --id plain-task --actor builder
+# Without a layered selection the ticket binds, as at a5c151ae.
+exec node $WORK/ticket.mjs plain
+contract -exit 0 task metrics . --id ticket-task
+stdout '"coverage": "bound-host-operations-only"'
+stdout '"execution_id": "22222222-2222-4222-8222-222222222222"'
+stdout '"selection_match": "match"'
+cmp .ai-org/host-usage/binding/binding.json $WORK/saved-ticket/binding.json
+cmp .ai-org/dispatch/22222222-2222-4222-8222-222222222222-f0c00bf2a3d1fff0cf8bfba77061434bb828527a910e1e0f86aa85876ce0a373.json $WORK/saved-ticket/ticket.json
+# A layered ticket: the binding is unavailable and task metrics stop for that
+# task only, with the error of any other binding failure.
+exec node $WORK/ticket.mjs layered
+contract -exit 1 task metrics . --id ticket-task
+! stdout .
+stderr 'Native host measurement journal unavailable'
+contract -exit 0 task metrics . --id plain-task
+stdout '"coverage": "unobserved"'
+cmp .ai-org/host-usage/binding/binding.json $WORK/saved-ticket/binding.json
+! exists .ai-org/host-usage/.locks
+! exists .ai-org/model-routing
+
+-- dispatch-policy.json --
+{"schema_version":"workkeel.dispatch-policy/v1","models":[{"alias":"m1","provider":"local","model":"m1","reasoning":"high","data_classes":["public"]}],"default_alias":"m1","conservative_alias":"m1","parallelism":1}
+-- ticket-task.mjs --
+// Creates two tasks through the core intake; ticket-task pins the dispatch policy.
+const src = new URL("../src/", "file://" + process.env.NODE_ENTRY);
+const { previewTaskIntake, applyTaskIntake } = await import(new URL("workkeel-intake.mjs", src));
+const actor = { agent_id: "builder", principal_id: "owner" };
+for (const [id, write, refs] of [["ticket-task", "src", ["docs/dispatch-policy.json"]], ["plain-task", "docs", []]]) {
+  const brief = { schema_version: "workkeel.task-brief/v1", id, goal: "Synthetic dispatch", actor, acceptance: ["Bound usage"],
+    environment: { cwd: ".", read_paths: ["."], write_paths: [write], tools: [], resources: [], network: { mode: "none", hosts: [] }, external_actions: [],
+      data: { classification: "public", model_access: "none", policy_refs: refs } },
+    authorization: { approved_by: "owner", approval_ref: null, operations: ["read", "write"], expires_at: null } };
+  const preview = await previewTaskIntake(process.cwd(), brief);
+  await applyTaskIntake(process.cwd(), brief, preview.fingerprint);
+}
+
+-- ticket.mjs --
+// Writes a Workkeel 2.1.0 dispatch ticket, plain or layered, for ticket-task's
+// claim, and a host-report binding that names it.
+import crypto from "node:crypto";
+import fs from "node:fs";
+const digest = value => crypto.createHash("sha256").update(JSON.stringify(value, null, 2) + "\n").digest("hex");
+const layered = process.argv[2] === "layered";
+const t = JSON.parse(fs.readFileSync(".ai-org/work-items/ticket-task.json", "utf8")), claim = t.history.at(-1);
+const at = offset => new Date(Date.parse(claim.at) + offset).toISOString();
+const policyText = fs.readFileSync("docs/dispatch-policy.json", "utf8"), policy = JSON.parse(policyText);
+const capabilities = { host: "local-host", models: [{ provider: "local", model: "m1", reasoning: ["high"] }] };
+const execution_id = "22222222-2222-4222-8222-222222222222", operation_id = "op-dispatch";
+const ticket = { schema_version: "workkeel.dispatch-ticket/v1", execution_id, display_label: null, operation_id, request_sha256: "a".repeat(64),
+  task_id: t.id, task_version: t.version, task_hash: claim.hash, contract_sha256: t.contract_sha256, actor: claim.actor, claim_id: t.claim.id,
+  created_at: at(1), cwd: ".", node: { id: "n1", activity_kind: "implementation", depends_on: [], read_paths: ["src"], write_paths: ["src"] }, route: {},
+  selected: { ...policy.models[0], selection_reason: "default", classifier: null, policy_sha256: digest(policy) }, requested_host: "local-host",
+  host_binding_id: null, policy_ref: "docs/dispatch-policy.json", policy_file_sha256: crypto.createHash("sha256").update(policyText).digest("hex"),
+  policy_parallelism: 1, status: "prepared", usage: { input_tokens: null, output_tokens: null, execution_duration_ms: null }, authority: "task-claim-only",
+  ...(layered ? { model_policy: { id: "leftover-policy", version: 1 }, model_snapshot: { selected: { model: "m1", reasoning: "high", service: null } },
+    capabilities, capability_sha256: digest(capabilities) } : {}) };
+const name = `${execution_id}-${digest({ task_id: t.id, operation_id })}.json`;
+fs.rmSync(".ai-org/dispatch", { recursive: true, force: true });
+fs.rmSync(".ai-org/host-usage", { recursive: true, force: true });
+fs.mkdirSync(".ai-org/dispatch", { recursive: true });
+fs.writeFileSync(`.ai-org/dispatch/${name}`, JSON.stringify({ value: ticket, sha256: digest(ticket) }));
+const b = { schema_version: "workkeel.host-usage/v1", binding_id: "binding", task_id: t.id, contract_sha256: t.contract_sha256,
+  actor: claim.actor, claim_id: t.claim.id, claim_at: claim.at, task_version: t.version, task_hash: claim.hash,
+  created_at: at(1), source: { kind: "host-report", thread_id: "thread-binding", turn_id: "run" }, capture_turn_from_start: false,
+  sample_kind: "fixture", status: "active",
+  usage: { input_tokens: 7, cached_input_tokens: null, cache_write_input_tokens: null, output_tokens: 3, reasoning_output_tokens: null, total_tokens: null },
+  assigned_responses: 1, unassigned_responses: 0, responses: [], reports: [{ id: "report-1", digest: "a".repeat(64) }],
+  last_cumulative: null, last_ordinal: null, checkpoint: null, tool: "node", provider: "local", model: "m1", reasoning: "high",
+  observed_at: at(10), collected_at: at(11), turn_started_at: null, turn_ended_at: null, turn_terminal: null, turn_duration_ms: null,
+  execution_duration_ms: 5, execution_intervals: [{ started_at: at(2), completed_at: at(7) }], error_code: null, model_mixed: false,
+  reasoning_mixed: false, collection_closed: false, activity_reports: [], activity_kind: null, source_status: "reporter-observed",
+  dispatch: { execution_id, display_label: null, model: "m1", reasoning: "high", selection_reason: "default", activity_kind: "implementation", created_at: ticket.created_at,
+    ...(layered ? { model_snapshot: ticket.model_snapshot } : {}) } };
+const dir = ".ai-org/host-usage/binding";
+fs.mkdirSync(dir, { recursive: true });
+fs.writeFileSync(".ai-org/host-usage/.gitignore", "*\n");
+fs.writeFileSync(`${dir}/binding.json`, JSON.stringify({ value: b, sha256: digest(b) }));
+const p = { binding_sha256: digest(b), measurement: { task_id: b.task_id, run_id: "binding" } };
+fs.writeFileSync(`${dir}/measurement.json`, JSON.stringify({ value: p, sha256: digest(p) }));
+const saved = `${process.env.WORK}/saved-ticket`;
+fs.rmSync(saved, { recursive: true, force: true }); fs.mkdirSync(saved);
+fs.copyFileSync(`${dir}/binding.json`, `${saved}/binding.json`);
+fs.copyFileSync(`.ai-org/dispatch/${name}`, `${saved}/ticket.json`);
 -- gitconfig --
 [init]
 	defaultBranch = main

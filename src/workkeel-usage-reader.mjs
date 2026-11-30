@@ -339,11 +339,10 @@ async function readDispatchTicket(target,executionId) {
   if(ticket.model_policy!==undefined) {
     if(!ticket.model_snapshot||!ticket.capabilities||ticket.capability_sha256!==executionDigest(ticket.capabilities))dispatchFail('layered selection capability pin changed');
     if(assertDispatchCapability(ticket.selected,ticket.capabilities)!==ticket.requested_host)dispatchFail('prepared host identity changed');
-    // Layered tickets need model routing, which stays in the goal layer until batch 5.
-    const {resolveDispatchModelRouting}=await import('./workkeel-model-routing.mjs');
-    const routing=await resolveDispatchModelRouting(target,task,policyInput.document,{model_policy:ticket.model_policy,capabilities:ticket.capabilities,node:ticket.node,route:ticket.route},{historical:true});
-    const selected={...routing.model,selection_reason:'layered-model-policy',classifier:legacy.classifier,policy_sha256:executionDigest(policyInput.document)};
-    if(executionDigest(routing.snapshot)!==executionDigest(ticket.model_snapshot)||executionDigest(selected)!==executionDigest(ticket.selected))dispatchFail('immutable layered selected model or snapshot changed');
+    // Model routing left the core with the goal layer in Workkeel 3.0.0, so a
+    // layered selection cannot be re-resolved: the binding is unverifiable and
+    // reads as unavailable, like any other failed ticket check.
+    dispatchFail('layered model selection cannot be re-resolved');
   } else {
     if(['model_snapshot','capabilities','capability_sha256'].some(k=>Object.hasOwn(ticket,k))||policyInput.document.model_policy)dispatchFail('layered selection pin missing');
     if(executionDigest(legacy)!==executionDigest(ticket.selected))dispatchFail('selected model changed');

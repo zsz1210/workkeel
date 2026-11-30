@@ -2,10 +2,10 @@
 
 Status: Accepted for the bounded native dispatch reliability implementation
 
-Superseded in part: Workkeel 3.0.0 moves interrupted review recovery out of the
+Superseded in 3.0.0: Workkeel 3.0.0 moves interrupted review recovery out of the
 core. A 2.x recovery chain for the current delivery now stops `task review` and
-`task close` before any write. Role preflight stays with the goal and Codex host
-runtimes until they leave. The text is kept as history.
+`task close` before any write. Role preflight left with the goal and Codex host
+runtimes. The text is kept as history.
 
 ## Context
 

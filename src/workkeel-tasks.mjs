@@ -1,9 +1,8 @@
 // @ts-check
-import {assertLoopAdmission, countLoopOperation} from './workkeel-loop-run.mjs';
 import fs from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
-import { DURABLE_TEMPORARY_NAME, durableAtomicCreate, durableAtomicWrite, formatJson, sha256, errorMessage } from "./files.mjs";
+import { DURABLE_TEMPORARY_NAME, durableAtomicCreate, durableAtomicWrite, formatJson, sha256, errorCode, errorMessage } from "./files.mjs";
 import { withProjectMutationLock } from "./workkeel-lock.mjs";
 import { warnUnknownFields } from "./workkeel-compat.mjs";
 import { readTaskContractInput, readTaskFile, validateTaskContract } from "./task-contract.mjs";
@@ -15,6 +14,25 @@ import { MAX_REWORKS, assertCriticalApprovalRecord, assertTaskRisk, candidateRis
 const ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$/;
 const SHA = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
 const TERMINAL = new Set(["done", "cancelled"]);
+// The Workkeel Loop left the core in Workkeel 3.0.0. A 2.x project may still
+// hold its ledger, .ai-org/loop/run.json. Every command that charged that
+// ledger in 2.x (task create and each lifecycle action, replays included) now
+// stops instead, under the project mutation lock, before any write. The
+// read-only execution gate, which checked the ledger's admission, stops too.
+// The ledger exists by the rule readLoopRun used at a5c151ae: readTaskFile of
+// the path, where ENOENT for the project root or any path component means no
+// ledger. Any other result counts as a ledger: a readable file of any content,
+// or an error such as a symlink, a directory, or an unreadable or oversized
+// file. A 2.x run created the ledger only under the project mutation lock, and
+// later 2.x writes replace it by rename, which never removes the path. The
+// ledger is never read further, changed or deleted.
+export const LOOP_LEDGER_REF = ".ai-org/loop/run.json";
+export const LOOP_LEDGER_STOP = "This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.";
+export async function assertNoLoopLedger(target) {
+  try { await readTaskFile(target, LOOP_LEDGER_REF); }
+  catch (error) { if (errorCode(error) === "ENOENT") return; }
+  throw new Error(LOOP_LEDGER_STOP);
+}
 const fileRef = id => {
   if (typeof id !== "string" || !ID.test(id)) throw new Error("Invalid task ID");
   return `.ai-org/work-items/${id}.json`;
@@ -63,8 +81,8 @@ async function headRevision(target) {
 }
 /**
  * Approval-time digests of the approval, policy and skill files. Lifecycle
- * operations and Doctor never recheck them; only the execution gate and optional
- * execution helpers (dispatch, goals, autonomy) compare them before running work.
+ * operations and Doctor never recheck them; only the execution gate
+ * (assertTaskExecutionContext) compares them before work is run.
  */
 async function authoritySnapshot(target, refs) {
   const pins = [];
@@ -208,7 +226,7 @@ async function context(target, item, project) {
  * Skill files to still match their approval-time snapshot, because hosts run them.
  */
 export async function assertTaskExecutionContext(target, id, { actor, claim_id, contract_sha256 = null }) {
-  await assertLoopAdmission(target);
+  await assertNoLoopLedger(target);
   const project = await readTaskProject(target);
   const item = await readNativeTask(target, id);
   assertActor(project.policy, actor);
@@ -252,10 +270,10 @@ function result(item, replayed = false) {
 export async function createNativeTask(targetInput, draft, request, { expectedPolicyDigest = null, expectedAuthorityPins = null } = {}) {
   request = assertRequest(request, []);
   if (request.expected_version !== 0) throw new Error("Task creation expects version zero");
-  await countLoopOperation('native-task-create', targetInput);
   const target = await fs.realpath(targetInput);
   const ref = fileRef(draft?.id);
   return withProjectMutationLock(target, async () => {
+    await assertNoLoopLedger(target);
     const project = await readTaskProject(target);
     assertApprover(project.policy, request.actor);
     // Short drafts get their recorded defaults; a full contract is kept as written.
@@ -589,11 +607,11 @@ const FIELDS = {
 export async function mutateNativeTask(targetInput, id, action, request) {
   if (!Object.hasOwn(FIELDS, action)) throw new Error("Unknown task operation");
   request = assertRequest(request, FIELDS[action]);
-  const charge = () => countLoopOperation('native-task-' + action, targetInput, { cancellation: action === "cancel" });
-  if (!CHAIN_CHECKED.has(action)) await charge();
   const target = await fs.realpath(targetInput);
   return withProjectMutationLock(target, async () => {
-    if (CHAIN_CHECKED.has(action)) { await assertNoRecoveryChainBeforeCharge(target, id, request, action); await charge(); }
+    // Review and close check the chain first, where 2.x checked it before the charge.
+    if (CHAIN_CHECKED.has(action)) await assertNoRecoveryChainBeforeCharge(target, id, request, action);
+    await assertNoLoopLedger(target);
     const project = await readTaskProject(target);
     const item = await readNativeTask(target, id);
     assertActor(project.policy, request.actor);

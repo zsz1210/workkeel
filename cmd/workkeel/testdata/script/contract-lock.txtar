@@ -66,7 +66,8 @@ rm $FRESH
 contract -native -exit 0 init .
 
 # Without a usable lock directory every write fails the same way, naming the
-# lock it could not create (for task new the loop-run lock comes first).
+# lock it could not create: the project mutation lock, the first lock every
+# task write takes.
 cd $WORK/project
 env SAVED_TMPDIR=$TMPDIR
 env TMPDIR=$WORK/no-such-tmp

@@ -30,7 +30,7 @@ workkeel task new [target] --goal text --acceptance text [--write path]
 workkeel task claim|handoff|review|rework|close|cancel [target] --id task-id --actor id [--summary text] [--evidence path] [--judgment pass|fail] [--rollback text]
 workkeel status [target] [--stale-after hours] | doctor [target]
 workkeel upgrade [target] [--actor id]      move the project pin to this CLI
-workkeel help advanced                      request-file forms and optional subsystems
+workkeel help advanced                      request-file forms and every option
 
 Commands print JSON. A different Agent reviews; an approving Principal closes.
 See docs/getting-started/workkeel.md.

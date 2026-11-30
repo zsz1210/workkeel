@@ -157,7 +157,7 @@ the 2.0.0 CLI in each project. An approving Principal runs it. See the
 ## Optional extras
 
 - **[Task metrics](docs/operations/workkeel-usage.md):** `workkeel task metrics` reads recorded tokens and time, including host usage a Workkeel 2.x project recorded.
-- **[Workkeel Loop L1 report](docs/operations/loop-trial.md):** `workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>` produces a weekly read-only report with zero model/API spend. Repeat `--project` to report on several projects at once. It also reads 0.1.0-beta.1 task records and does not change them.
+- **[Weekly report](docs/operations/team-adoption-and-risk.md#review-scores-optional):** `workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>` produces a weekly read-only report with zero model/API spend. Repeat `--project` to report on several projects at once. It also reads 0.1.0-beta.1 task records and does not change them.
 
 Find these and other optional parts in the [documentation index](docs/README.md).
 

@@ -69,6 +69,31 @@ repository migration does not republish old tags, archives or npm versions.
   recovery attempt could be reviewed and closed. Cancel, and rework after a
   failed review, stay available. Without a chain, review and close behave as
   before. Workkeel never changes or deletes the chain.
+- Removed goals (`workkeel goal list|show|tick|serve|create|pause|resume|cancel|recover|extend-admission|dispose-proposal`)
+  and autonomy (`workkeel autonomy show|policy|pause|resume|event|tick|serve`),
+  with the improvement cycle, the Workkeel Loop run guard, the Codex host
+  runtime and its JSON-RPC client, role preflight, model policy and model
+  routing. Both commands, the resident `serve` services and `tick` included, now
+  stop with the same `command-removed` error before they read project state,
+  start no process and point to Workkeel 2.1.0. `workkeel help advanced` no
+  longer lists optional subsystems. The model-pin shape checks
+  (`src/workkeel-model-pin.mjs`) stay in the core. Existing `.ai-org/goals/`,
+  `.ai-org/autonomy/`, `.ai-org/loop/` and `.ai-org/model-policies/` records stay
+  in place; Workkeel never changes or deletes them.
+- A Workkeel Loop ledger from Workkeel 2.x (`.ai-org/loop/run.json`) now stops
+  task create and every lifecycle action (claim, release, handoff, review,
+  rework, close and cancel, replays included) before any write, whatever the
+  file holds; a symlink, directory or unreadable entry at that path counts too.
+  Before 3.0, an active run charged each action to the ledger or refused it
+  once the run had stopped, and an ended run let the actions through.
+  Use Workkeel 2.1.0 for such a project. Without the file, or with an empty
+  `.ai-org/loop/` directory, the actions behave as before. The Go entry now
+  stops natively instead of handing the project to Node.
+- `workkeel task metrics` cannot re-resolve a 2.x dispatch ticket with a layered
+  model selection (`model_policy` set), because model routing left the core. The
+  host usage binding that names such a ticket now reads as unavailable, through
+  the same failure as any other ticket check. Bindings with other tickets read
+  as before.
 
 ### Changes
 

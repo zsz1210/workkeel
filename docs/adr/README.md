@@ -38,15 +38,15 @@ Workkeel 2.0.0 removed that script with the monitor.
 ## Review
 
 - [ADR-0082: Read-only review assessment](0082-advisory-review-assessment.md)
-- [ADR-0084: Role preflight and interrupted review recovery](0084-role-preflight-and-review-recovery.md) (review recovery superseded in 3.0.0)
-- [ADR-0087: Coordinator-owned browser verification](0087-coordinator-owned-browser-verification.md)
+- [ADR-0084: Role preflight and interrupted review recovery](0084-role-preflight-and-review-recovery.md) (superseded in 3.0.0)
+- [ADR-0087: Coordinator-owned browser verification](0087-coordinator-owned-browser-verification.md) (stock browser checks superseded in 3.0.0)
 - [ADR-0088: Explicit structured source-review protocol](0088-structured-source-review-protocol.md)
 
 ## Execution, dispatch and observation
 
 - [ADR-0081: Native dispatch and retained reading state](0081-native-dispatch-and-reading-state.md) (dispatch and host usage superseded in 3.0.0)
 - [ADR-0078: Observer task lifecycle measurements](0078-observer-task-lifecycle-measurements.md)
-- [ADR-0085: Native workspace, bounded autonomy and versioned Skill learning](0085-native-workspace-bounded-autonomy-and-skill-learning.md) (versioned Skill learning superseded in 3.0.0)
+- [ADR-0085: Native workspace, bounded autonomy and versioned Skill learning](0085-native-workspace-bounded-autonomy-and-skill-learning.md) (superseded in 3.0.0)
 
 ADR-0090 was originally filed as a second `0071`; it was renumbered without
 changing its decision.

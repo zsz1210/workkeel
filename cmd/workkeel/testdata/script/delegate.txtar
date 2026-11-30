@@ -2,13 +2,13 @@
 # unchanged. The native commands have their own scripts (native.txtar,
 # native-reads.txtar, native-writes.txtar, contract*.txtar).
 
-# A failing command keeps Node's exit code and error envelope: goal list in a
-# directory that is not a Workkeel project stops before it reads anything.
+# A failing command keeps Node's exit code and error envelope: runtime plan in a
+# directory that is not a Workkeel project fails and writes nothing.
 mkdir project
-exitcode 1 node $NODE_ENTRY goal list project
+exitcode 1 node $NODE_ENTRY runtime plan project --id WK-0001
 cp stdout node-init.out
 cp stderr node-init.err
-exitcode 1 workkeel goal list project
+exitcode 1 workkeel runtime plan project --id WK-0001
 cmp stdout node-init.out
 cmp stderr node-init.err
 stderr 'workkeel.operation-error/v1'

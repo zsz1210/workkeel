@@ -1,6 +1,9 @@
 # ADR-0087: Coordinator-owned browser verification
 
 - Status: Implementation candidate; independent acceptance required
+- Superseded in part: Workkeel 3.0.0 removes the goal runtime, which ran the
+  stock browser checks. The screenshot PNG checks for evidence files stay. The
+  text is kept as history; the goal guide it links is in Workkeel 2.1.0.
 
 ## Context
 
@@ -47,5 +50,5 @@ project-installed libraries already covered by their project policy; Workkeel
 does not install them. Public framework browser tests continue to use the existing
 lockfile-pinned Playwright Core dependency and installed Chrome.
 
-See the [goal guide](../operations/workkeel-goals.md) and the primary
+See the goal guide (`docs/operations/workkeel-goals.md` in Workkeel 2.1.0) and the primary
 [Chrome DevTools Page protocol](https://chromedevtools.github.io/devtools-protocol/tot/Page/).

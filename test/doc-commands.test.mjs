@@ -15,7 +15,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 test("every workkeel example in README and docs code blocks passes the CLI parser and validators", async () => {
   const { count, failures } = await findInvalidDocCommands();
   assert.deepEqual(failures, []);
-  assert.ok(count >= 50, `only ${count} examples found`);
+  assert.ok(count >= 45, `only ${count} examples found`);
 });
 
 test("examples are read from fenced code blocks only, with prompts, continuations, launchers and chains", () => {
@@ -88,8 +88,8 @@ test("invalid examples are flagged: unknown commands, actions and flags, and fai
     "task handoff --id WK-1 --summary s --rollback=": "task handoff --rollback must not be empty",
     "task new --goal= --acceptance ok": "--goal is required by this form",
     "task new --goal g --acceptance=": "task new --acceptance must not be empty",
-    "goal create --request=": "--request is required by this form",
-    "goal show --id=": "--id is required by this form",
+    "intake preview --request=": "--request is required by this form",
+    "task summary --id=": "--id is required by this form",
     "task new --goal g --acceptance a --write ../outside": "task contract: /environment/write_paths must contain normalized repository-relative roots",
     "task new --goal g --acceptance a --write src/**": "task contract: /environment/write_paths must contain normalized repository-relative roots",
     "task new --goal g --acceptance a --read /etc": "task contract: /environment/read_paths",
@@ -103,7 +103,7 @@ test("invalid examples are flagged: unknown commands, actions and flags, and fai
     "task rework --id WK-1 --summary s --mode fresh": "--mode \"fresh\": must be source or evidence-only",
     "intake apply --request b.json --fingerprint abc": "--fingerprint \"abc\": must be a preview fingerprint",
     "instructions preview --fingerprint <f>": "--fingerprint is not accepted by this form",
-    "autonomy show --request r.json": "--request is not accepted by this form",
+    "doctor --request r.json": "--request is not accepted by this form",
     "task create --source c.json --goal g": "is not accepted by this form",
     "stats --report --cutoff 2026-10-19 --timezone UTC": "needs an ISO time with an explicit UTC offset",
     "stats --report --cutoff 2026-10-19T00:00:00Z --timezone Mars/Base": "must be an IANA time zone",
@@ -118,7 +118,11 @@ test("invalid examples are flagged: unknown commands, actions and flags, and fai
     "model-policy show --id p": "model-policy was removed in Workkeel 3.0.0",
     "model-policy draft --request p.json": "model-policy was removed in Workkeel 3.0.0",
     "retention inventory --request r.json": "retention was removed in Workkeel 3.0.0",
-    "goal create --request ./goal.json": "--request \"./goal.json\": must be a normalized repository-relative file path",
+    "goal serve --id g": "goal was removed in Workkeel 3.0.0",
+    "goal create --request g.json": "goal was removed in Workkeel 3.0.0",
+    "autonomy serve": "autonomy was removed in Workkeel 3.0.0",
+    "autonomy show": "autonomy was removed in Workkeel 3.0.0",
+    "intake preview --request ./brief.json": "--request \"./brief.json\": must be a normalized repository-relative file path",
     "task create --source /tmp/contract.json": "--source \"/tmp/contract.json\": must be a normalized repository-relative file path",
     "init --policy ../policy.json": "--policy \"../policy.json\": must be a normalized repository-relative file path",
     "task claim --id WK-1 --request a/../claim.json": "--request \"a/../claim.json\": must be a normalized repository-relative file path",
@@ -143,7 +147,7 @@ test("valid forms, placeholders and the CLI's longer allow lists pass", () => {
     "stats --report --projects-file list.txt --cutoff ... --timezone ...", "stats --report --project a --projects-file b --cutoff 2026-10-19T00:00:00+09:00 --timezone Asia/Tokyo --strict --json",
     "task new --goal g --acceptance a --acceptance b --write docs --risk low --actor builder",
     "task new --goal g --acceptance a --skill .agents/skills/intake/SKILL.md --skill <skill-path>",
-    "init --policy policy/repository-policy.json", "task create --source <contract.json> --request $REQUEST", "goal create --request .workkeel/request.json"
+    "init --policy policy/repository-policy.json", "task create --source <contract.json> --request $REQUEST", "intake preview --request .workkeel/request.json"
   ]) assert.deepEqual(validateCommand(command.split(" ")), [], command);
   assert.ok(placeholder("<id>") && placeholder("...") && placeholder("${SHA}") && !placeholder("main"));
 });
@@ -174,7 +178,7 @@ test("every command, action and flag of `workkeel help advanced` has a form in C
   const help = spawnSync(process.execPath, [path.join(root, "bin/workkeel.mjs"), "help", "advanced"], { encoding: "utf8" });
   assert.equal(help.status, 0, help.stderr);
   const forms = helpForms(help.stdout).filter(entry => !entry.actions.includes("<operation>"));
-  assert.ok(forms.length >= 30);
+  assert.ok(forms.length >= 25);
   for (const entry of forms) for (const action of entry.actions.length ? entry.actions : [null]) {
     const matching = COMMAND_FORMS.filter(candidate => candidate.command === entry.command && (action === null ? !candidate.actions.length : candidate.actions.includes(action)));
     assert.ok(matching.length, `${entry.command} ${action ?? ""}`);

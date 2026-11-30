@@ -1,10 +1,12 @@
 # Node-vs-Go contract for the subsystems Workkeel 3.0.0 removes: learning,
-# skill-lifecycle, model-policy, retention, dispatch and usage. The Go entry does not answer them itself;
+# skill-lifecycle, model-policy, retention, dispatch, usage, goal and autonomy. The Go entry does not answer them itself;
 # it hands them to Node (removedCommands in internal/native/run.go), so these
 # steps run without -native. Both runs must print the same command-removed
 # error, exit 1 and leave every project file, including leftover
 # .ai-org/learning, .ai-org/model-policies, .ai-org/retention,
-# .ai-org/dispatch and .ai-org/host-usage records, byte-identical.
+# .ai-org/dispatch, .ai-org/host-usage, .ai-org/goals, .ai-org/autonomy and
+# .ai-org/loop records, byte-identical. goal serve and autonomy serve, the
+# resident services of 2.x, return at once: no process is started.
 # context prepare on a project with leftover learning data must also agree
 # and leave that data unchanged.
 [!exec:git] skip 'needs git'
@@ -41,6 +43,12 @@ cmp stderr $WORK/dispatch.err
 contract -exit 1 usage collect . --id leftover-binding
 ! stdout .
 cmp stderr $WORK/usage.err
+contract -exit 1 goal serve . --id leftover-goal
+! stdout .
+cmp stderr $WORK/goal.err
+contract -exit 1 autonomy serve .
+! stdout .
+cmp stderr $WORK/autonomy.err
 ! exists workkeel.lock
 
 # A Workkeel project with leftover learning and Skill lifecycle records.
@@ -59,6 +67,10 @@ cp $WORK/host-ignore .ai-org/host-usage/.gitignore
 cp $WORK/host-binding.json .ai-org/host-usage/leftover-binding/binding.json
 cp $WORK/dispatch-request.json dispatch-request.json
 cp $WORK/usage-request.json usage-request.json
+mkdir .ai-org/goals/leftover-goal .ai-org/autonomy
+cp $WORK/goal-state.json .ai-org/goals/leftover-goal/state.json
+cp $WORK/autonomy-state.json .ai-org/autonomy/state.json
+cp $WORK/goal-request.json goal-request.json
 exec git add -A
 exec git commit -q -m baseline
 contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
@@ -150,6 +162,65 @@ cmp .ai-org/host-usage/leftover-binding/binding.json $WORK/host-binding.json
 ! exists .ai-org/host-usage/new-binding
 cmp README.md $WORK/README.md
 
+# Every goal and autonomy action, the services included, reads and writes
+# nothing and returns at once: the leftover goal, autonomy and loop records
+# stay byte-identical and no service state appears.
+mkdir .ai-org/loop
+cp $WORK/loop-run.json .ai-org/loop/run.json
+contract -exit 1 goal list .
+! stdout .
+cmp stderr $WORK/goal.err
+contract -exit 1 goal show . --id leftover-goal
+! stdout .
+cmp stderr $WORK/goal.err
+contract -exit 1 goal serve . --id leftover-goal
+! stdout .
+cmp stderr $WORK/goal.err
+contract -exit 1 goal tick . --id leftover-goal
+cmp stderr $WORK/goal.err
+contract -exit 1 goal create . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal pause . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal resume . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal cancel . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal recover . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal extend-admission . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal dispose-proposal . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal
+cmp stderr $WORK/goal.err
+contract -exit 1 autonomy show .
+! stdout .
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy serve .
+! stdout .
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy tick .
+! stdout .
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy policy . --request goal-request.json
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy pause . --request goal-request.json
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy resume . --request goal-request.json
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy event . --request goal-request.json
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy
+cmp stderr $WORK/autonomy.err
+cmp .ai-org/goals/leftover-goal/state.json $WORK/goal-state.json
+cmp .ai-org/autonomy/state.json $WORK/autonomy-state.json
+cmp .ai-org/loop/run.json $WORK/loop-run.json
+! exists .ai-org/goals/new-goal
+! exists .ai-org/autonomy/policy.json
+cmp README.md $WORK/README.md
+rm .ai-org/loop
+
 # context prepare ignores the leftover records and leaves them in place.
 cp $WORK/material.json material.json
 contract -exit 0 context prepare . --id demo-task --request material.json
@@ -208,3 +279,15 @@ hello
 {"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel dispatch` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to prepare, plan, bind or show dispatch tickets. Workkeel does not read, change or delete existing .ai-org/dispatch records."}
 -- usage.err --
 {"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel usage` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them."}
+-- goal-state.json --
+{"value":{"schema_version":"workkeel.goal/v1","id":"leftover-goal","note":"kept as is"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
+-- autonomy-state.json --
+{"value":{"schema_version":"workkeel.autonomy/v1","note":"kept as is"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
+-- loop-run.json --
+{"value":{"schema_version":"workkeel.loop-run/v1","status":"running","note":"kept as is"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
+-- goal-request.json --
+{"goal_id":"new-goal","operation_id":"op-goal"}
+-- goal.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel goal` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it."}
+-- autonomy.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel autonomy` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service."}

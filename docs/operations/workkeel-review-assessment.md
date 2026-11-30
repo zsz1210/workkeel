@@ -41,7 +41,7 @@ Apply the tier before deciding what blocks:
 - **Standard:** at most three reworks; P3 never triggers rework.
 - **Low and standard:** concurrency-only edge cases go to **note** as known issues
   with a follow-up task. Escalate the tier first if the evidence shows high or
-  critical risk. A tighter approved goal/autonomy repair budget still applies.
+  critical risk.
 - **High and critical:** retain strict unresolved-issue, evidence, model-family
   and human-close requirements. Do not use **consider** or **note** to hide an unresolved
   defect: high review cannot pass with unresolved issues; critical handoff refuses
@@ -282,66 +282,14 @@ subsequent lifecycle action must always perform its own fresh checks.
 
 ## Role preflight and interrupted review recovery
 
-Role preflight is a JavaScript API for trusted embedding code. It adds no CLI
-command, network dependency or new integration. Interrupted review recovery left
-in Workkeel 3.0.0; see below. Examples use fictional names.
+Both left the core in Workkeel 3.0.0. Examples use fictional names.
 
-### Role preflight
+### Role preflight (moved out of the core)
 
-A role contract states requirements. It cannot claim that a sandbox is enforced
-or that a tool exists:
-
-```json
-{
-  "schema_version": "workkeel.role-contract/v1",
-  "role": "implementation",
-  "product_access": "write",
-  "tests": "coordinator",
-  "edit_tools": ["apply_patch"],
-  "model": { "provider": "example-provider", "model": "example-model", "effort": "high" },
-  "usage": { "fields": ["input_tokens", "output_tokens"] }
-}
-```
-
-Roles are `planning`, `implementation`, `repair`, `review` and `verification`.
-Implementation and repair need write access and an editing tool; the others are
-read-only and cannot require one. `tests` is `role`, `coordinator` or `none`, and
-must agree with the coordinator's check ownership.
-
-Application code registers the host that answers the probe:
-
-```js
-import { createTrustedRoleHost, runRolePreflight } from "./src/workkeel-role-preflight.mjs";
-
-const host = createTrustedRoleHost({ id: "example-host", probe: async role => inspectExampleHost(role) });
-const receipt = await runRolePreflight({ role, host,
-  context: { approved_tools: ["apply_patch", "shell"], coordinator_checks: ["git", "tests"] } });
-```
-
-The probe inspects the actual host and catalogue without starting inference and
-returns:
-
-```json
-{
-  "host": "example-host",
-  "enforcement": { "sandbox": "enforced", "product_access": "write", "network": "disabled", "test_scratch": "none" },
-  "tools": ["apply_patch", "shell"],
-  "models": [{ "provider": "example-provider", "model": "example-model", "efforts": ["high"] }],
-  "usage": { "fields": ["input_tokens", "output_tokens"], "unknown": "null" }
-}
-```
-
-Preflight fails before inference on an unregistered or serialized host, a failed
-probe, unproven sandbox or network isolation, mismatched product access, a
-read-only role running tests without host-private scratch, a missing or
-unapproved editing tool, contradictory test ownership, an unavailable exact model
-and effort, missing usage fields, unknown counters not reported as null, unknown
-fields, or sparse arrays. The receipt is an observation, not authority.
-
-`createCodexRuntime(host, { coordinatorChecks, role: { contract, host: roleHost } })`
-runs the preflight before opening a Codex process and also requires the selected
-connection to match the role's model and effort. Without `role`, behavior is
-unchanged.
+> Removed from Workkeel in 3.0.0. The role preflight JavaScript API
+> (`createTrustedRoleHost`, `runRolePreflight`, `workkeel.role-contract/v1`) and
+> the Codex host runtime that ran it before a goal step left the repository with
+> goals and autonomy. Use Workkeel 2.1.0 for them.
 
 ### Interrupted review recovery (moved out of the core)
 
@@ -361,7 +309,5 @@ Workkeel does not change or delete the chain.
 
 ### Trust limitations
 
-The checks are only as strong as the registered host code. Workkeel cannot verify
-that a probe tells the truth, and a receipt describes one instant. Known usage is
-recorded and unknown counters stay null; complete future token reports are not
-promised.
+The chain check reads only whether the directory holds such a file; it does not
+validate the chain or the recovery attempts in it.

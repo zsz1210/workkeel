@@ -26,8 +26,6 @@ export const REQUIRED_PACKAGE_PATHS = [
   "src/workkeel-project.mjs",
   "src/workkeel-tasks.mjs",
   "src/workkeel-runtime.mjs",
-  "src/workkeel-codex-host.mjs",
-  "src/workkeel-codex-runtime.mjs",
   "src/workkeel-execution-policy.mjs",
   "src/workkeel-onboarding.mjs",
   "src/workkeel-skill-audit.mjs",

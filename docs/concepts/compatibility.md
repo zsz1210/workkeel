@@ -27,10 +27,17 @@ We announce breaking changes in the CHANGELOG first. Workkeel 3.0.0 removes nati
 dispatch and host usage collection; `task metrics` still reads the host usage
 records a 2.x project kept, without changing them.
 
+Workkeel 3.0.0 also removes goals, autonomy, the Workkeel Loop and the Codex
+host runtime. `workkeel goal` and `workkeel autonomy`, `serve` included, are
+removed commands. While a 2.x Workkeel Loop ledger (`.ai-org/loop/run.json`)
+exists, task create and every lifecycle action stop before any write; Workkeel
+does not change or delete the ledger. `task metrics` reads a host usage binding
+whose 2.x dispatch ticket has a layered model selection as unavailable, because
+model routing left with the goal layer.
+
 ## Experimental, no guarantee
 
-Goals and autonomy, Workkeel Loop features and review helpers may change or be
-removed in a minor release.
+Review helpers may change or be removed in a minor release.
 
 ## Removed in 2.0.0
 

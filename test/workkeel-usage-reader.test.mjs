@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import crypto from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {initializeTaskProject} from '../src/workkeel-project.mjs';
 import {previewTaskIntake, applyTaskIntake} from '../src/workkeel-intake.mjs';
@@ -25,7 +26,10 @@ async function treeSnapshot(root) {
   return out;
 }
 
-async function fixture(t) {
+const DISPATCH_POLICY = {schema_version: 'workkeel.dispatch-policy/v1', models: [{alias: 'm1', provider: 'local', model: 'm1', reasoning: 'high', data_classes: ['public']}],
+  default_alias: 'm1', conservative_alias: 'm1', parallelism: 1};
+
+async function fixture(t, {dispatch = false} = {}) {
   const root = await fs.realpath(await fs.mkdtemp(path.join(os.tmpdir(), 'workkeel-usage-reader-')));
   t.after(() => fs.rm(root, {recursive: true, force: true}));
   const git = (...args) => execFileSync('git', ['-C', root, ...args], {encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe']}).trim();
@@ -33,12 +37,13 @@ async function fixture(t) {
   await initializeTaskProject(root, {schema_version: 'workkeel.task-policy/v1', principals: ['owner'], agents: [actor, {agent_id: 'reviewer', principal_id: 'owner'}],
     approvers: ['owner'], review_separation: 'distinct-agent'});
   await fs.mkdir(root + '/docs'); await fs.mkdir(root + '/src'); await fs.writeFile(root + '/docs/approval.md', 'Approved synthetic host usage fixture.');
+  if (dispatch) await fs.writeFile(root + '/docs/dispatch-policy.json', JSON.stringify(DISPATCH_POLICY));
   git('add', '.'); git('commit', '-qm', 'Fixture');
   const tasks = {};
   for (const [id, write] of [['WK-host', 'src'], ['WK-other', 'docs']]) {
     const brief = {schema_version: 'workkeel.task-brief/v1', id, goal: 'Synthetic host usage', actor, acceptance: ['Bound usage'],
       environment: {cwd: '.', read_paths: ['.'], write_paths: [write], tools: [], resources: [], network: {mode: 'none', hosts: []}, external_actions: [],
-        data: {classification: 'public', model_access: 'none', policy_refs: ['docs/approval.md']}},
+        data: {classification: 'public', model_access: 'none', policy_refs: ['docs/approval.md', ...(dispatch ? ['docs/dispatch-policy.json'] : [])]}},
       authorization: {approved_by: 'owner', approval_ref: 'docs/approval.md', operations: ['read', 'write'], expires_at: null}};
     const preview = await previewTaskIntake(root, brief); await applyTaskIntake(root, brief, preview.fingerprint);
     await mutateNativeTask(root, id, 'claim', {operation_id: 'claim', expected_version: 1, actor, base_revision: git('rev-parse', 'HEAD')});
@@ -126,4 +131,43 @@ test('no host usage store means no runs and no error', async t => {
   assert.deepEqual(await readHostMeasurements(f.root), {byTask: new Map(), errors: [], index_reads: 0});
   assert.equal((await readTaskMeasurements(f.root, 'WK-host')).coverage, 'unobserved');
   await assert.rejects(fs.access(path.join(f.root, ROOT)));
+});
+
+/** A Workkeel 2.1.0 dispatch ticket for the task's claim, layered or not. */
+async function writeTicket(root, task, {layered = false} = {}) {
+  const claim = task.history.at(-1), operation_id = 'op-dispatch', execution_id = layered ? '11111111-1111-4111-8111-111111111111' : '22222222-2222-4222-8222-222222222222';
+  const policyText = await fs.readFile(path.join(root, 'docs/dispatch-policy.json'), 'utf8');
+  const capabilities = {host: 'local-host', models: [{provider: 'local', model: 'm1', reasoning: ['high']}]};
+  const selected = {...DISPATCH_POLICY.models[0], selection_reason: 'default', classifier: null, policy_sha256: executionDigest(DISPATCH_POLICY)};
+  const ticket = {schema_version: 'workkeel.dispatch-ticket/v1', execution_id, display_label: null, operation_id, request_sha256: 'a'.repeat(64),
+    task_id: task.id, task_version: task.version, task_hash: claim.hash, contract_sha256: task.contract_sha256, actor, claim_id: task.claim.id,
+    created_at: new Date(Date.parse(claim.at) + 1).toISOString(), cwd: '.', node: {id: 'n1', activity_kind: 'implementation', depends_on: [], read_paths: ['src'], write_paths: ['src']},
+    route: {}, selected, requested_host: 'local-host', host_binding_id: null, policy_ref: 'docs/dispatch-policy.json',
+    policy_file_sha256: crypto.createHash('sha256').update(policyText).digest('hex'), policy_parallelism: 1, status: 'prepared',
+    usage: {input_tokens: null, output_tokens: null, execution_duration_ms: null}, authority: 'task-claim-only',
+    ...(layered ? {model_policy: {id: 'leftover-policy', version: 1}, model_snapshot: {selected: {model: 'm1', reasoning: 'high', service: null}},
+      capabilities, capability_sha256: executionDigest(capabilities)} : {})};
+  const dir = path.join(root, '.ai-org/dispatch'); await fs.mkdir(dir, {recursive: true});
+  await fs.writeFile(path.join(dir, `${execution_id}-${executionDigest({task_id: task.id, operation_id})}.json`), JSON.stringify({value: ticket, sha256: executionDigest(ticket)}));
+  return {execution_id, display_label: null, model: 'm1', reasoning: 'high', selection_reason: 'default', activity_kind: 'implementation', created_at: ticket.created_at,
+    ...(layered ? {model_snapshot: ticket.model_snapshot} : {})};
+}
+
+test('a non-layered 2.x dispatch ticket still binds; a layered one reads as unavailable, like any failed ticket check', async t => {
+  const f = await fixture(t, {dispatch: true}), task = f.tasks['WK-host'];
+  await writeBinding(f.root, binding(task, 'binding', {dispatch: await writeTicket(f.root, task)}));
+  const index = await readHostMeasurements(f.root);
+  assert.deepEqual(index.errors, []);
+  const [run] = index.byTask.get('WK-host');
+  assert.equal(run.dispatch_execution_id, '22222222-2222-4222-8222-222222222222');
+  assert.equal(run.operations[0].selection_match, 'match');
+  assert.equal((await readTaskMeasurements(f.root, 'WK-host')).coverage, 'bound-host-operations-only');
+  // The layered ticket differs only in its layered selection fields.
+  await fs.rm(path.join(f.root, ROOT, 'binding'), {recursive: true}); await fs.rm(path.join(f.root, '.ai-org/dispatch'), {recursive: true});
+  await writeBinding(f.root, binding(task, 'binding', {dispatch: await writeTicket(f.root, task, {layered: true})}));
+  const before = await treeSnapshot(f.root + '/.ai-org');
+  assert.deepEqual(await readHostMeasurements(f.root), {byTask: new Map(), errors: [{run_id: 'binding', task_id: 'WK-host', code: 'host-measurement-unavailable'}], index_reads: 1});
+  await assert.rejects(readTaskMeasurements(f.root, 'WK-host'), /Native host measurement journal unavailable/);
+  assert.equal((await readTaskMeasurements(f.root, 'WK-other')).coverage, 'unobserved');
+  assert.deepEqual(await treeSnapshot(f.root + '/.ai-org'), before);
 });

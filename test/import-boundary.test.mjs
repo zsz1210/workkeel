@@ -293,27 +293,10 @@ test("the repository's core modules import optional modules only through allowli
   assert.deepEqual(result.errors, []);
   assert.deepEqual(result.edges, OPTIONAL_IMPORT_ALLOWLIST.map(entry => `${entry.from} -> ${entry.to}`).sort());
   assert.ok(OPTIONAL_IMPORT_ALLOWLIST.every(entry => entry.reason.trim() && !entry.reason.includes("\n")));
-  for (const file of ["src/workkeel-loop-run.mjs", "src/workkeel-model-routing.mjs", "src/workkeel-role-preflight.mjs",
-    "src/workkeel-goals.mjs"]) assert.ok(result.optional.includes(file), file);
-  for (const file of ["src/workkeel-tasks.mjs", "src/workkeel-execution-policy.mjs", "src/workkeel-codex-host.mjs", "src/workkeel-usage-reader.mjs",
+  assert.ok(result.optional.includes("src/workkeel-scoring.mjs"));
+  for (const file of ["src/workkeel-tasks.mjs", "src/workkeel-execution-policy.mjs", "src/workkeel-model-pin.mjs", "src/workkeel-usage-reader.mjs",
     "src/workkeel-measurements.mjs"])
     assert.ok(!result.optional.includes(file), file);
-});
-
-test("no core module imports model policy, its resolution or the model routing code", async () => {
-  const modelFiles = ["src/workkeel-model-policy.mjs", "src/workkeel-model-policy-resolution.mjs", "src/workkeel-model-routing.mjs"];
-  const result = checkOptionalBoundary();
-  for (const file of modelFiles) assert.ok(result.optional.includes(file), file);
-  assert.ok(!result.optional.includes("src/workkeel-model-pin.mjs"));
-  // One lazy edge stays until batch 5: the usage reader checks the layered
-  // model selection of a 2.x dispatch ticket bound to host usage.
-  const layered = "src/workkeel-usage-reader.mjs -> src/workkeel-model-routing.mjs";
-  assert.deepEqual(result.edges.filter(edge => modelFiles.some(file => edge.endsWith(` -> ${file}`))), [layered]);
-  assert.deepEqual(OPTIONAL_IMPORT_ALLOWLIST.filter(entry => modelFiles.includes(entry.to)).map(entry => [`${entry.from} -> ${entry.to}`, entry.lazy]), [[layered, true]]);
-  // The core execution policy takes its validators from the core module only.
-  const imports = readImports(await fs.readFile("src/workkeel-execution-policy.mjs", "utf8")).map(item => item.specifier);
-  assert.ok(imports.includes("./workkeel-model-pin.mjs"));
-  assert.ok(imports.every(specifier => !/workkeel-model-(policy|routing)/.test(specifier)));
 });
 
 // The tools group left the repository in Workkeel 3.0 (claude-review was deleted).
@@ -362,12 +345,32 @@ test("no module left in the repository imports dispatch, host usage or review re
   assert.ok(!Object.hasOwn(OPTIONAL_TIERS, "dispatch") && !Object.hasOwn(OPTIONAL_TIERS, "usage"));
 });
 
-test("the optional tiers name exactly the optional subsystems of `workkeel help advanced`", () => {
+// Goal, autonomy, the Workkeel Loop and the Codex host runtime left the
+// repository in Workkeel 3.0, with model policy, model routing and role
+// preflight. The model-pin validators stay in the core.
+const REMOVED_GOAL = ["goals", "goal-runtime", "loop-run", "autonomy", "autonomy-admission", "improvement-cycle", "codex-runtime",
+  "codex-host", "json-rpc", "role-preflight", "model-policy", "model-policy-resolution", "model-routing"].map(name => `src/workkeel-${name}.mjs`);
+
+test("no module left in the repository imports the goal layer, and the model-pin validators stay in the core", async () => {
+  await assertNothingImports(REMOVED_GOAL);
+  const layer = checkOptionalBoundary();
+  assert.deepEqual(layer.errors, []);
+  assert.deepEqual(OPTIONAL_TIERS, {});
+  for (const file of ["src/workkeel-tasks.mjs", "src/workkeel-usage-reader.mjs", "src/workkeel-model-pin.mjs"]) assert.ok(!layer.optional.includes(file), file);
+  assert.ok(OPTIONAL_IMPORT_ALLOWLIST.every(entry => !REMOVED_GOAL.includes(entry.to)));
+  // The core execution policy takes its validators from the core module.
+  const imports = readImports(await fs.readFile("src/workkeel-execution-policy.mjs", "utf8")).map(item => item.specifier);
+  assert.ok(imports.includes("./workkeel-model-pin.mjs"));
+  const pin = await import("../src/workkeel-model-pin.mjs");
+  for (const name of ["validateModelPolicyPin", "validateRoutingTuple", "validateWorkflowRoutingAuthority"]) assert.equal(typeof pin[name], "function", name);
+});
+
+test("`workkeel help advanced` lists no optional subsystems, as OPTIONAL_TIERS names none", () => {
   const help = spawnSync(process.execPath, ["bin/workkeel.mjs", "help", "advanced"], { encoding: "utf8" });
   assert.equal(help.status, 0, help.stderr);
-  const section = help.stdout.split(/^Optional subsystems\..*$/m)[1].split(/\n\n/)[0];
-  const commands = new Set([...section.matchAll(/^workkeel ([a-z-]+)/gm)].map(match => match[1]));
-  assert.deepEqual([...commands].sort(), Object.keys(OPTIONAL_TIERS).filter(tier => tier !== "loop").sort());
+  assert.doesNotMatch(help.stdout, /^Optional subsystems/m);
+  assert.doesNotMatch(help.stdout, /^workkeel (goal|autonomy)\b/m);
+  assert.deepEqual(Object.keys(OPTIONAL_TIERS), []);
 });
 
 test("a new core import of an optional module fails, including from scripts/", async t => {

@@ -7,8 +7,7 @@ import { readNativeGit, readLocalActor, readTaskProject, requireHeadRevision } f
 import { readNativeTask, listTaskItems, mutateNativeTask, createNativeTask } from "./workkeel-tasks.mjs";
 import { durableAtomicCreate, errorCode, errorMessage } from "./files.mjs";
 
-const GROUPS = ["task", "intake", "runtime", "instructions", "skills", "context",
-  "autonomy", "goal", "policy"];
+const GROUPS = ["task", "intake", "runtime", "instructions", "skills", "context", "policy"];
 const SINGLE = ["policy", "source", "request", "id", "fingerprint", "actor", "revision", "base", "claim", "summary",
   "judgment", "rollback", "mode", "expect", "goal", "risk", "principal", "builder", "reviewer", "attempt", "approval", "days", "previous", "cutoff", "timezone", "stale-after", "projects-file"];
 const MULTIPLE = ["evidence", "acceptance", "write", "read", "include", "exclude", "unresolved", "project", "skill"];

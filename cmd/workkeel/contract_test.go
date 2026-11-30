@@ -546,7 +546,7 @@ func sortedPaths(files map[string]contractFile) []string {
 }
 
 // readContractTree reads the files a command may write in dir: everything
-// outside .git, plus .git/workkeel.
+// outside .git, plus .git/workkeel. Symbolic links count as entries.
 func readContractTree(dir string) (map[string]contractFile, error) {
 	files := map[string]contractFile{}
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
@@ -570,6 +570,15 @@ func readContractTree(dir string) (map[string]contractFile, error) {
 		info, err := d.Info()
 		if err != nil {
 			return err
+		}
+		// A symbolic link is compared by its target, which is never followed.
+		if info.Mode()&fs.ModeSymlink != 0 {
+			link, err := os.Readlink(path)
+			if err != nil {
+				return err
+			}
+			files[rel] = contractFile{mode: fs.ModeSymlink, data: []byte("symlink to " + link)}
+			return nil
 		}
 		if !info.Mode().IsRegular() {
 			return fmt.Errorf("contract: %s is not a regular file", rel)

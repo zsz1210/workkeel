@@ -28,14 +28,14 @@ For a wider edit, choose an explicit local group:
 
 | Command | Coverage |
 | --- | --- |
-| `npm run test:core` | Every product test except the optional subsystems, including the lifecycle end-to-end tests |
-| `npm run test:optional` | Tests of the optional subsystems listed by `workkeel help advanced` |
-| `npm run test:daily` | Curated representative lifecycle, risk, recovery and JSON-RPC paths for a broad routine check |
+| `npm run test:core` | Every product test except the optional group, including the lifecycle end-to-end tests |
+| `npm run test:optional` | Tests of optional code the core lifecycle never needs (the review score model behind `workkeel stats`) |
+| `npm run test:daily` | Curated representative lifecycle, risk and recovery paths for a broad routine check |
 | `npm run test:fast` | Small contracts, package-validator edge cases, and evidence Git-read behavior |
 
-Every product test belongs to the core or the optional group, and new test files are core by default. The optional group covers whole goals (with the model policy, routing and role preflight code that goal runtime still uses) and autonomy. The complete suite runs both groups. Fast tests overlap these groups intentionally; they are not another full suite. Historical development experiment harnesses and their results belong in the private archive.
+Every product test belongs to the core or the optional group, and new test files are core by default. The optional group covers the review score model. The complete suite runs both groups. Fast tests overlap these groups intentionally; they are not another full suite. Historical development experiment harnesses and their results belong in the private archive.
 
-Use `npm run verify:daily` for a broad routine check when the changed area needs more than the fast contracts. It covers representative production CLI, lifecycle, risk-tier, lock and JSON-RPC paths in one Node process. It is intentionally not an exhaustive matrix: changed test files still select their whole group, and every retained product test remains in the complete suite. A final behavioral candidate or Release still requires `npm run verify`.
+Use `npm run verify:daily` for a broad routine check when the changed area needs more than the fast contracts. It covers representative production CLI, lifecycle, risk-tier and lock paths in one Node process. It is intentionally not an exhaustive matrix: changed test files still select their whole group, and every retained product test remains in the complete suite. A final behavioral candidate or Release still requires `npm run verify`.
 
 Group commands use Node's compact dot reporter by default: successful cases occupy progress lines, while a failure still expands its test name, assertion diff, stack, and source location. Use `npm run test:full:verbose` only when per-test success names and durations are useful for investigation.
 
@@ -58,23 +58,11 @@ npm run verify
 
 Run it once on the final behavioral candidate, not after every intermediate edit. Further code, fixture, dependency, or contract changes invalidate that result. Later evidence/prose-only updates require their applicable checks and an explicit link to the tested code revision; they do not turn an untested code revision into a tested one. Release verification remains complete regardless of local selection.
 
-## Whole goals
+## Browser evidence
 
-Whole-goal/improvement tests cover retained reviewer FAIL, bounded repair, exact
-integration sets, crash ownership, partial intake and authority/resource drift.
-Stock-host tests use offline JSON-RPC processes and actual macOS command-sandbox
-checks; they are not live provider qualifications.
-
-For changes to stock browser verification, run the affected real-browser case on
-macOS with installed Chrome:
-
-```sh
-WORKKEEL_BROWSER_CHECKS=1 node --test --test-name-pattern='approved browser check' test/workkeel-goal-runtime.test.mjs
-```
-
-It checks actual click/screenshot behavior and rejects product writes, unrelated
-ports and detached child processes. It uses offline model fixtures, not inference.
-PNG integrity regressions are covered by `test/workkeel-browser-check.test.mjs`.
+PNG integrity checks for screenshot evidence are covered by
+`test/workkeel-browser-check.test.mjs`. Workkeel 3.0.0 removes the goal runtime
+and its stock browser verification, so no real-browser case runs here.
 
 ## Continuous integration
 

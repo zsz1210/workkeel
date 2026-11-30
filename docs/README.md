@@ -27,19 +27,15 @@ Workkeel in your own project is a separate use case.
 | Publish an npm release | [npm release operations](operations/npm-release.md) |
 | Maintain the public GitHub repository | [Repository settings](operations/publication-boundary.md#public-repository-settings), [security reporting](../SECURITY.md) |
 
-## Optional subsystems
+## Removed subsystems
 
-These subsystems are listed only by `workkeel help advanced`. The core lifecycle
-never needs them, and each one stays off until you use it. They are kept and tested,
-but may be removed in a later release if nobody uses them. Workkeel 2.0.0
-removed the monitor, workspace, workflow and headroom subsystems. Workkeel 3.0.0
-removes learning, skill-lifecycle, the loop comparison validators, model policy,
-retention, native dispatch, host usage collection and review recovery; see the
-[changelog](../CHANGELOG.md).
-
-| Goal | Read |
-| --- | --- |
-| Deliver all mandatory repositories with distinct review and bounded repair | [Whole-goal coordination](operations/workkeel-goals.md), [opt-in improvement](operations/workkeel-autonomy.md) |
+Workkeel 2.0.0 removed the monitor, workspace, workflow and headroom subsystems.
+Workkeel 3.0.0 removes the remaining optional subsystems: learning,
+skill-lifecycle, the loop comparison validators, model policy, retention, native
+dispatch, host usage collection, review recovery, goals, autonomy, the Workkeel
+Loop and the Codex host runtime; see the [changelog](../CHANGELOG.md). Use
+Workkeel 2.1.0 for them. Workkeel 3.0.0 never changes or deletes the records
+they left in a project.
 
 ## Decision records
 

@@ -37,25 +37,3 @@ func TestUTF8StringMatchesNode(t *testing.T) {
 		}
 	}
 }
-
-// readStable retries only the changed-while-reading observation, twice.
-func TestReadStableRetries(t *testing.T) {
-	changed := plain("Contract input changed while reading")
-	for _, c := range []struct {
-		results []error
-		calls   int
-		want    error
-	}{
-		{[]error{nil}, 1, nil},
-		{[]error{changed, nil}, 2, nil},
-		{[]error{changed, changed, nil}, 3, nil},
-		{[]error{changed, changed, changed, nil}, 3, changed},
-		{[]error{plain("Contract input is not valid JSON"), nil}, 1, plain("x")},
-	} {
-		calls := 0
-		err := readStable(func() error { calls++; return c.results[calls-1] })
-		if calls != c.calls || (err == nil) != (c.want == nil) {
-			t.Fatalf("results %v: %d calls, error %v", c.results, calls, err)
-		}
-	}
-}

@@ -723,6 +723,7 @@
     "test/workkeel-lifecycle.test.mjs",
     "test/workkeel-lock.test.mjs",
     "test/workkeel-loop-comparison.test.mjs",
+    "test/workkeel-loop-ledger-stop.test.mjs",
     "test/workkeel-loop-run.test.mjs",
     "test/workkeel-measurements.test.mjs",
     "test/workkeel-model-pin.test.mjs",
@@ -783,6 +784,7 @@
     "cmd/workkeel/testdata/script/contract-writes.txtar",
     "cmd/workkeel/testdata/script/contract-lock.txtar",
     "cmd/workkeel/testdata/script/contract-crash.txtar",
+    "cmd/workkeel/testdata/script/contract-loop-ledger.txtar",
     "cmd/workkeel/testdata/script/contract-write-fallback.txtar",
     "cmd/workkeel/testdata/script/native-writes.txtar",
     "cmd/workkeel/testdata/script/contract-utf8.txtar",
@@ -841,7 +843,8 @@
     "internal/native/uv_errors.go",
     "internal/native/decode_test.go",
     "internal/native/boundary.go",
-    "internal/native/boundary_test.go"
+    "internal/native/boundary_test.go",
+    "internal/native/loopledger_test.go"
   ],
   "historical_files": [
     {

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createTaskFixture} from './fixtures/workkeel-task-fixture.mjs';
-import {readNativeTask, mutateNativeTask, REVIEW_RECOVERY_STOP} from '../src/workkeel-tasks.mjs';
+import {readNativeTask, mutateNativeTask, REVIEW_RECOVERY_STOP, LOOP_LEDGER_STOP} from '../src/workkeel-tasks.mjs';
 
 const actor = {agent_id: 'builder', principal_id: 'owner'}, reviewer = {agent_id: 'reviewer', principal_id: 'owner'};
 
@@ -59,34 +59,33 @@ test('without a chain the paths are unchanged: no attempt can be named, and left
   assert.equal((await mutateNativeTask(f.root, 'WK-review', 'close', f.close)).state, 'done');
 });
 
-test('the stop comes before the Workkeel Loop ledger is charged, and an identical replay still returns its result', async t => {
-  const {startLoopRun} = await import('../src/workkeel-loop-run.mjs');
-  const f = await setup(t), costPath = {path: 'synthetic-local-host', billing: 'local'};
-  await startLoopRun(f.root, {id: 'trial-one', goal_id: 'one', proposal_sha256: 'a'.repeat(64), baseline_sha256: 'b'.repeat(64), cost_path: costPath},
-    {authorizeUser: async () => true, costPath});
-  const ledger = path.join(f.root, '.ai-org/loop/run.json'), before = await fs.readFile(ledger, 'utf8');
+test('the chain stop comes before the loop ledger stop, and an identical replay still returns its result', async t => {
+  // Workkeel 3.0.0 stops task writes on a 2.x Workkeel Loop ledger; the chain
+  // is checked first, as 2.x checked it before charging that ledger.
+  const f = await setup(t);
+  const ledger = path.join(f.root, '.ai-org/loop/run.json');
+  await fs.mkdir(path.dirname(ledger), {recursive: true}); await fs.writeFile(ledger, '{"note":"kept as is"}');
   await fs.mkdir(f.chain, {recursive: true}); await fs.writeFile(path.join(f.chain, 'attempt-001.json'), '{}');
   await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'review', f.review), {message: REVIEW_RECOVERY_STOP});
   await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'close', f.close), {message: REVIEW_RECOVERY_STOP});
-  assert.equal(await fs.readFile(ledger, 'utf8'), before);
-  // A chain that cannot be listed stops the command before the charge too.
+  // A chain that cannot be listed stops the command before the ledger check too.
   if (process.getuid?.() !== 0) {
     await fs.chmod(f.chain, 0o000);
-    try {
-      await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'review', f.review), {code: 'EACCES'});
-      assert.equal(await fs.readFile(ledger, 'utf8'), before);
-    } finally { await fs.chmod(f.chain, 0o755); }
+    try { await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'review', f.review), {code: 'EACCES'}); }
+    finally { await fs.chmod(f.chain, 0o755); }
   }
-  // Without the chain the review is recorded; replaying it with a chain back in place returns the recorded result.
+  // Without the chain, the ledger stops review.
   await fs.rm(path.join(f.root, '.ai-org/review-recovery'), {recursive: true});
+  await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'review', f.review), {message: LOOP_LEDGER_STOP});
+  assert.equal(await fs.readFile(ledger, 'utf8'), '{"note":"kept as is"}');
+  // Without the ledger the review is recorded; replaying it with a chain back in place returns the recorded result.
+  await fs.rm(path.join(f.root, '.ai-org/loop'), {recursive: true});
   await mutateNativeTask(f.root, 'WK-review', 'review', f.review);
   await fs.mkdir(f.chain, {recursive: true}); await fs.writeFile(path.join(f.chain, 'attempt-001.json'), '{}');
   assert.equal((await mutateNativeTask(f.root, 'WK-review', 'review', f.review)).replayed, true);
-  // The same operation ID with other input is not a replay: the chain stops it before the charge.
-  const charged = await fs.readFile(ledger, 'utf8');
+  // The same operation ID with other input is not a replay: the chain stops it.
   await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'review', {...f.review, summary: 'Other input'}), {message: REVIEW_RECOVERY_STOP});
   await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'close', {...f.close, operation_id: 'review'}), {message: REVIEW_RECOVERY_STOP});
-  assert.equal(await fs.readFile(ledger, 'utf8'), charged);
   await fs.rm(path.join(f.root, '.ai-org/review-recovery'), {recursive: true});
   await assert.rejects(mutateNativeTask(f.root, 'WK-review', 'review', {...f.review, summary: 'Other input'}), /already used with different input/);
 });

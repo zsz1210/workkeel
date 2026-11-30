@@ -105,13 +105,11 @@ passing review of that commit.
 | Rollback plan at handoff | Optional | Optional | Optional | Required |
 | Approval record | Not required | Not required | Not required | A committed `--approval` record whose content in the candidate must match what was approved |
 
-Optional automation (whole goals, bounded autonomy and automatic improvement)
-accepts only `low` and `standard` work. High and critical tasks always go through
-the manual lifecycle: another model family reviews, then a person confirms.
+High and critical tasks always go through the manual lifecycle: another model
+family reviews, then a person confirms.
 Below high risk, an issue that only appears under concurrent use is recorded as
 a known issue, not a blocker. Past the rework limit, `rework` is refused and the
-work stops until a person re-scopes it, approves a new task or cancels it. A goal's
-`max_reworks` is clamped to the same limit for each component's risk.
+work stops until a person re-scopes it, approves a new task or cancels it.
 
 The [independent QA and release gate](workkeel-review-assessment.md#independent-qa-and-release-gate)
 specifies finding dispositions, bounded rework and mandatory Codex/Claude
@@ -288,8 +286,9 @@ With `--strict`, it exits 3 when `stop_reason` is `source-error` or
 `wall-clock-limit`, or when `coverage.errors` is not empty. The report is still
 printed, so the scheduler can read the cause. Invalid arguments exit 1.
 
-The optional trial infrastructure, including persistent run limits and sealed
-comparison records, is described in [the loop trial guide](loop-trial.md).
+Workkeel 3.0.0 removes the Workkeel Loop trial infrastructure (persistent run
+limits and the loop ledger). While a 2.x ledger, `.ai-org/loop/run.json`, is in a
+project, task writes stop; use Workkeel 2.1.0 there.
 
 ## Rolling out
 

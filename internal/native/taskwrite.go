@@ -14,8 +14,8 @@ import (
 // The task store writes of src/workkeel-tasks.mjs: createNativeTask and
 // mutateNativeTask for claim, handoff, review, rework, close and cancel.
 // Inputs whose checks need modules this package does not reproduce (risk_paths
-// globs, requirement outcome reports, review recovery chains, an active loop
-// run) return ErrNeedNode before anything is written.
+// globs, requirement outcome reports) return ErrNeedNode before anything is
+// written.
 
 const maxRecordBytes = 1024 * 1024
 
@@ -875,8 +875,8 @@ func assertNoRecoveryChain(target string, item *jsv.Object) error {
 // loop ledger is charged. A task that cannot be read and an identical replay
 // are left to the checks under the lock (a hand-off to Node is kept); a failed
 // read of the chain itself is returned. A request that reuses an operation ID
-// with other input is checked too; its replay error comes later. Go hands
-// every project with a loop ledger to Node, so no charge can follow here.
+// with other input is checked too; its replay error comes later. The loop
+// ledger stop follows it.
 func assertNoRecoveryChainBeforeCharge(target, id, action string, request *jsv.Object) error {
 	item, err := readNativeTask(target, id)
 	if err != nil {
@@ -897,41 +897,23 @@ func requirementOutcomesNeeded(item *jsv.Object) error {
 	return nil
 }
 
-// assertNoLoopRun is countLoopOperation in src/workkeel-loop-run.mjs for a
-// project without a loop run ledger, which charges nothing. A project with a
-// ledger goes to Node.
-func assertNoLoopRun(target string) error {
-	loop, err := resolvePath(target)
-	if err != nil {
+// loopLedgerStop is LOOP_LEDGER_STOP in src/workkeel-tasks.mjs.
+const loopLedgerStop = "This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project."
+
+// assertNoLoopLedger is assertNoLoopLedger in src/workkeel-tasks.mjs. It runs
+// under the project mutation lock, before any write. ENOENT for the project
+// root or any path component of .ai-org/loop/run.json means no ledger; any
+// other result of the read, a file of any content or an error, stops the
+// command. A read Go cannot reproduce goes to Node, which then decides.
+func assertNoLoopLedger(target string) error {
+	_, err := readTaskFile(target, ".ai-org/loop/run.json", false)
+	switch {
+	case err != nil && errorCode(err) == "ENOENT":
+		return nil
+	case err != nil && isNeedNode(err):
 		return err
 	}
-	_, err = withProjectMutationLock(filepath.Join(loop, ".ai-org/loop"), func() (bool, error) {
-		// readStable in src/workkeel-loop-run.mjs: an atomic replacement can
-		// race the final inode check, so that one observation is retried twice.
-		err := readStable(func() error {
-			_, err := readTaskFile(target, ".ai-org/loop/run.json", false)
-			return err
-		})
-		if err == nil {
-			return false, needNode("loop run ledger")
-		}
-		if errorCode(err) == "ENOENT" {
-			return false, nil
-		}
-		return false, err
-	})
-	return err
-}
-
-// readStable is readStable in src/workkeel-loop-run.mjs: a read that fails
-// with "Contract input changed while reading" (an atomic replacement racing
-// the final inode check) is tried again, at most twice.
-func readStable(read func() error) error {
-	err := read()
-	for attempt := 0; err != nil && err.Error() == "Contract input changed while reading" && attempt < 2; attempt++ {
-		err = read()
-	}
-	return err
+	return plain(loopLedgerStop)
 }
 
 // uuidV4 is crypto.randomUUID.
@@ -956,9 +938,6 @@ func (s *session) createNativeTask(targetInput string, draft jsv.Value, input js
 	if request.Get("expected_version") != 0.0 {
 		return nil, plain("Task creation expects version zero")
 	}
-	if err := assertNoLoopRun(targetInput); err != nil {
-		return nil, err
-	}
 	target, err := realpath(targetInput)
 	if err != nil {
 		return nil, err
@@ -968,6 +947,9 @@ func (s *session) createNativeTask(targetInput string, draft jsv.Value, input js
 		return nil, err
 	}
 	return withProjectMutationLock(target, func() (*jsv.Object, error) {
+		if err := assertNoLoopLedger(target); err != nil {
+			return nil, err
+		}
 		project, err := s.readTaskProject(target)
 		if err != nil {
 			return nil, err
@@ -1088,26 +1070,19 @@ func (s *session) mutateNativeTask(targetInput, id, action string, input jsv.Val
 	if err != nil {
 		return nil, err
 	}
-	// Review and close check the chain and the loop ledger under the project
-	// lock, as Node checks the chain and charges there.
-	chainChecked := action == "review" || action == "close"
-	if !chainChecked {
-		if err := assertNoLoopRun(targetInput); err != nil {
-			return nil, err
-		}
-	}
 	target, err := realpath(targetInput)
 	if err != nil {
 		return nil, err
 	}
 	return withProjectMutationLock(target, func() (*jsv.Object, error) {
-		if chainChecked {
+		// Review and close check the chain first, as Node does.
+		if action == "review" || action == "close" {
 			if err := assertNoRecoveryChainBeforeCharge(target, id, action, request); err != nil {
 				return nil, err
 			}
-			if err := assertNoLoopRun(targetInput); err != nil {
-				return nil, err
-			}
+		}
+		if err := assertNoLoopLedger(target); err != nil {
+			return nil, err
 		}
 		project, err := s.readTaskProject(target)
 		if err != nil {

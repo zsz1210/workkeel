@@ -17,7 +17,7 @@ workkeel task new [target] --goal text --acceptance text [--write path]
 workkeel task claim|handoff|review|rework|close|cancel [target] --id task-id --actor id [--summary text] [--evidence path] [--judgment pass|fail] [--rollback text]
 workkeel status [target] [--stale-after hours] | doctor [target]
 workkeel upgrade [target] [--actor id]      move the project pin to this CLI
-workkeel help advanced                      request-file forms and optional subsystems
+workkeel help advanced                      request-file forms and every option
 
 Commands print JSON. A different Agent reviews; an approving Principal closes.
 See docs/getting-started/workkeel.md.
@@ -54,23 +54,15 @@ workkeel runtime plan [target] --id task-id
 workkeel context prepare [target] --id task-id --request material-request.json
 workkeel skills audit [target] --request skill-use.json
 
-Optional subsystems. The core lifecycle never needs them; each one is off until used:
-workkeel goal list [target]
-workkeel goal show|tick|serve [target] --id goal-id
-workkeel goal create|pause|resume|cancel|recover|extend-admission|dispose-proposal [target] --request request.json
-workkeel autonomy show [target]
-workkeel autonomy policy|pause|resume|event [target] --request request.json
-workkeel autonomy tick|serve [target]
-
 All task commands return JSON. Lifecycle mutation requests contain operation_id,
 expected_version and actor.
 A CLI with the pinned major version and not older than the pin is compatible.
 Otherwise reads warn on stderr and mutations stop until workkeel upgrade.
-See docs/getting-started/workkeel.md and docs/README.md for the optional subsystems.
+See docs/getting-started/workkeel.md and docs/README.md.
 Native host execution is the default. Runtime plans do not launch models or grant
 permissions. Workkeel 2.0.0 removed monitor, workspace, workflow and headroom.
-Workkeel 3.0.0 removes learning, skill-lifecycle, model-policy, retention, dispatch
-and usage.
+Workkeel 3.0.0 removes learning, skill-lifecycle, model-policy, retention, dispatch,
+usage, goal and autonomy.
 `;
 // Removed commands, each with the version that removed it. Each one stops before it reads or writes project state.
 const REMOVED_COMMANDS = {
@@ -83,7 +75,9 @@ const REMOVED_COMMANDS = {
   "model-policy": ["3.0.0", "Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records."],
   retention: ["3.0.0", "Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives."],
   dispatch: ["3.0.0", "Use Workkeel 2.1.0 to prepare, plan, bind or show dispatch tickets. Workkeel does not read, change or delete existing .ai-org/dispatch records."],
-  usage: ["3.0.0", "Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them."]
+  usage: ["3.0.0", "Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them."],
+  goal: ["3.0.0", "Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it."],
+  autonomy: ["3.0.0", "Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service."]
 };
 function removedCommand(command) {
   const [version, nextAction] = REMOVED_COMMANDS[command];
@@ -97,7 +91,6 @@ function allow(options, keys) { if (Object.keys(options).some(k => !keys.include
 const READ_ONLY = {
   start: null, status: null, doctor: null, stats: null, policy: ["show"], runtime: ["plan"], context: ["prepare"], skills: ["audit"],
   task: ["show", "assess", "evidence-check", "metrics", "summary"], intake: ["preview"],
-  autonomy: ["show"], goal: ["list", "show"],
   instructions: ["preview"]
 };
 const readOnly = (command, action) => Object.hasOwn(READ_ONLY, command) && (READ_ONLY[command] === null || READ_ONLY[command].includes(action));
@@ -193,28 +186,6 @@ async function runCommand(args) {
     allow(options, []);
     const { readScoreStats } = await import("./workkeel-scoring.mjs");
     output = await readScoreStats(target);
-  } else if(command==='goal') {
-    const goals=await import('./workkeel-goals.mjs');
-    if(action==='list'){allow(options,[]);output=await goals.listNativeGoals(target);}
-    else if(['show','tick','serve'].includes(action)){
-      allow(options,['--id']);const id=required(options,'--id');
-      if(action==='show')output=await goals.readNativeGoal(target,id);
-      else if(action==='tick')output=await goals.runNativeGoalStep(target,id);
-      else {const controller=new AbortController(),onError=e=>console.error(JSON.stringify({error:e.message})),service=await goals.serveNativeGoal(target,id,{signal:controller.signal,onError});const stop=async()=>{try{controller.abort();await service.close();}catch(e){onError(e);}};process.once('SIGINT',stop);process.once('SIGTERM',stop);console.log(JSON.stringify({schema_version:'workkeel.goal-service/v1',goal_id:id,state:'listening',foreground:true,inference:'sealed-approved-operations-only'}));return 0;}
-    }else{allow(options,['--request']);const request=(await readTaskContractInput(target,required(options,'--request'))).document;
-      if(action==='create')output=await goals.createNativeGoal(target,request);
-      else if(action==='extend-admission'){const {extendGoalAdmission}=await import('./workkeel-autonomy-admission.mjs');output=await extendGoalAdmission(target,request);}
-      else if(action==='dispose-proposal'){const {disposeGoalProposal}=await import('./workkeel-autonomy-admission.mjs');output=await disposeGoalProposal(target,request);}
-      else {const {goal_id,...control}=request;output=await goals.controlNativeGoal(target,goal_id,action,control);}}
-  } else if(command==='autonomy') {
-    const autonomy=await import('./workkeel-autonomy.mjs');
-    if(action==='show'){allow(options,[]);output=await autonomy.readAutonomy(target);}
-    else if(['tick','serve'].includes(action)){
-      allow(options,[]);
-      if(action==='tick')output=await autonomy.runAutonomyStep(target);
-      else {const controller=new AbortController();const service=await autonomy.serveAutonomy(target,{signal:controller.signal,onError:e=>console.error(JSON.stringify({error:e.message}))});const stop=()=>{controller.abort();service.close();};process.once('SIGINT',stop);process.once('SIGTERM',stop);console.log(JSON.stringify({schema_version:'workkeel.autonomy-service/v1',state:'listening',inference:'only-on-approved-work',foreground:true}));return 0;}
-    } else {allow(options,['--request']);const request=(await readTaskContractInput(target,required(options,'--request'))).document;
-      output=await autonomy.mutateAutonomy(target,action,request);}
   } else if (command === 'intake') {
     allow(options, action==='preview' ? ['--request'] : ['--request','--fingerprint']);
     const {previewTaskIntake,applyTaskIntake}=await import('./workkeel-intake.mjs');
