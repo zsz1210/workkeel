@@ -89,6 +89,17 @@ repository migration does not republish old tags, archives or npm versions.
   Use Workkeel 2.1.0 for such a project. Without the file, or with an empty
   `.ai-org/loop/` directory, the actions behave as before. The Go entry now
   stops natively instead of handing the project to Node.
+- Policy `risk_paths` patterns now follow a documented grammar: `**` as a whole
+  path segment, `*`, `?` and `{a,b}` alternatives, with the same tiers as
+  Workkeel 2.x for those patterns (picomatch 4 with dotfiles matched). Any other
+  glob syntax, such as character classes (`[ab]`), extglobs (`@(a|b)`,
+  `!(a)`, `+(a)`), `|` or `(...)` groups, ranges (`{1..3}`), nested braces or
+  `**` inside a segment, is an error: task creation, intake and every
+  lifecycle action except cancel stop before any write, with a message that
+  names the tier and the pattern, and `workkeel doctor` reports it for each
+  active task. Before 3.0, picomatch matched these patterns. `init --policy`
+  and `policy update` still accept them. See the risk_paths section of
+  docs/operations/team-adoption-and-risk.md.
 - `workkeel task metrics` cannot re-resolve a 2.x dispatch ticket with a layered
   model selection (`model_policy` set), because model routing left the core. The
   host usage binding that names such a ticket now reads as unavailable, through
@@ -123,9 +134,15 @@ repository migration does not republish old tags, archives or npm versions.
   create --source` (with or without `--request`), `task claim --pre-claim`
   and `intake apply`, with the same output, errors, exit codes and files as
   the Node implementation. Every write runs under the project mutation lock,
-  as before. A contract that fails the JSON schema, a policy with
-  `risk_paths` globs, a decision source bundle and an observation timestamp
-  outside the strict ISO form still run in Node, before anything is written.
+  as before. A contract that fails the JSON schema, a decision source bundle
+  and an observation timestamp outside the strict ISO form still run in Node,
+  before anything is written.
+- The Go entry now matches policy `risk_paths` globs itself, for the task
+  risk floor (`task new`, `task create`, intake and the checks of every
+  lifecycle action and of `workkeel doctor`) and for the escalation at
+  handoff, with the same tiers, output, errors, exit codes and files as the
+  Node implementation. Before, a policy with any `risk_paths` pattern sent these
+  commands to Node.
 - The Go entry no longer treats a write as a saved CLI request just because the
   project path contains `/workkeel/cli-operations/`. Such a project could hand
   a command to Node after Go had already changed a project file.

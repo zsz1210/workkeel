@@ -1,0 +1,437 @@
+# risk_paths globs in Go (WOR-12 9a-2). Node matches risk_paths with
+# picomatch 4.0.7 { dot: true, windows: false }; the Go entry matches the
+# documented grammar (** as a whole segment, *, ?, {a,b}) itself.
+#
+# Part 1 is Node = Go: every step is "contract -native", so the Go run has no
+# Node to fall back on, and both runs must agree on exit code, output, files
+# and locks. It covers the creation floor (rootRisk with the base/** tree
+# rule) for task new and task create, the delivery risk at handoff (fileRisk,
+# administrative records), review and rework tiers, dotfiles, ** at the
+# start, middle and end, braces, ?, the docs and Markdown defaults, no match
+# and several tiers matching.
+#
+# Part 2 is Go-only: each glob feature outside the grammar. Node 2.x accepts
+# these patterns; the Go entry stops with an explicit error naming the tier
+# and the pattern, and writes nothing: "! contract -native" shows that Node
+# succeeds and Go exits 1, and snap.mjs shows that the files (including
+# .git/workkeel, where CLI requests are saved) are unchanged.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+# Part 1: Node = Go.
+mkdir risk
+cd risk
+exec git init -q -b main
+cp $WORK/policy.json policy.json
+contract -native -exit 0 init . --policy policy.json
+cp $WORK/gitignore .gitignore
+cp $WORK/approval.md approval.md
+exec git add -A
+exec git commit -q -m baseline
+
+# Creation floors. deploy/** covers deploy and roots under it (tree rule),
+# not deployment.
+contract -native -exit 0 task new . --goal 'Deploy' --acceptance 'Done' --write deploy --id f-deploy --actor builder
+contract -native -exit 0 task show . --id f-deploy
+stdout '"risk_tier": "high"'
+contract -native -exit 0 task new . --goal 'Deploy app' --acceptance 'Done' --write deploy/app/x --id f-deploy-app --actor builder
+contract -native -exit 0 task show . --id f-deploy-app
+stdout '"risk_tier": "high"'
+contract -native -exit 0 task new . --goal 'Deployment' --acceptance 'Done' --write deployment --id f-deployment --actor builder
+contract -native -exit 0 task show . --id f-deployment
+stdout '"risk_tier": "standard"'
+contract -native -exit 1 task new . --goal 'Too low' --acceptance 'Done' --write deploy --risk low --id f-low --actor builder
+stderr 'Task risk_tier low is below the high tier'
+# Docs default to low; docs/api/** raises its tree to standard.
+contract -native -exit 0 task new . --goal 'Docs' --acceptance 'Done' --write docs --id f-docs --actor builder
+contract -native -exit 0 task show . --id f-docs
+stdout '"risk_tier": "low"'
+contract -native -exit 0 task new . --goal 'API docs' --acceptance 'Done' --write docs/api/v1 --id f-api --actor builder
+contract -native -exit 0 task show . --id f-api
+stdout '"risk_tier": "standard"'
+contract -native -exit 0 task new . --goal 'Guide' --acceptance 'Done' --write docs/guide --id f-guide --actor builder
+contract -native -exit 0 task show . --id f-guide
+stdout '"risk_tier": "low"'
+# ** in the middle: src/**/*.go matches a Go file root, not src itself;
+# src/gen/** lowers its tree; a file matching high and low is high.
+contract -native -exit 0 task new . --goal 'Src' --acceptance 'Done' --write src --id f-src --actor builder
+contract -native -exit 0 task show . --id f-src
+stdout '"risk_tier": "standard"'
+contract -native -exit 0 task new . --goal 'Main' --acceptance 'Done' --write src/main.go --id f-main --actor builder
+contract -native -exit 0 task show . --id f-main
+stdout '"risk_tier": "high"'
+contract -native -exit 0 task new . --goal 'Generated' --acceptance 'Done' --write src/gen --id f-gen --actor builder
+contract -native -exit 0 task show . --id f-gen
+stdout '"risk_tier": "low"'
+contract -native -exit 0 task new . --goal 'Generated Go' --acceptance 'Done' --write src/gen/a.go --id f-gen-go --actor builder
+contract -native -exit 0 task show . --id f-gen-go
+stdout '"risk_tier": "high"'
+# Braces with *, and ? for one character.
+contract -native -exit 0 task new . --goal 'Vars' --acceptance 'Done' --write infra/prod.tfvars --id f-vars --actor builder
+contract -native -exit 0 task show . --id f-vars
+stdout '"risk_tier": "high"'
+contract -native -exit 0 task new . --goal 'Infra' --acceptance 'Done' --write infra --id f-infra --actor builder
+contract -native -exit 0 task show . --id f-infra
+stdout '"risk_tier": "standard"'
+contract -native -exit 0 task new . --goal 'Ops a' --acceptance 'Done' --write ops/a --id f-ops --actor builder
+contract -native -exit 0 task show . --id f-ops
+stdout '"risk_tier": "high"'
+contract -native -exit 0 task new . --goal 'Ops ab' --acceptance 'Done' --write ops/ab --id f-ops-ab --actor builder
+contract -native -exit 0 task show . --id f-ops-ab
+stdout '"risk_tier": "standard"'
+# ** at the start matches dotfiles at any depth; critical needs an approval.
+contract -native -exit 1 task new . --goal 'Env' --acceptance 'Done' --write app/.env --id f-env --actor builder
+stderr 'Critical work needs an authorization.approval_ref'
+contract -native -exit 0 task new . --goal 'Env' --acceptance 'Done' --write app/.env --approval approval.md --id f-env --actor builder
+contract -native -exit 0 task show . --id f-env
+stdout '"risk_tier": "critical"'
+contract -native -exit 0 task new . --goal 'Keys' --acceptance 'Done' --write secrets/keys --approval approval.md --id f-keys --actor builder
+contract -native -exit 0 task show . --id f-keys
+stdout '"risk_tier": "critical"'
+contract -native -exit 0 task new . --goal 'Secrets' --acceptance 'Done' --write secrets --id f-secrets --actor builder
+contract -native -exit 0 task show . --id f-secrets
+stdout '"risk_tier": "standard"'
+# Markdown defaults to low; several roots take the highest; the root "." has
+# no match.
+contract -native -exit 0 task new . --goal 'Readme' --acceptance 'Done' --write README.md --id f-readme --actor builder
+contract -native -exit 0 task show . --id f-readme
+stdout '"risk_tier": "low"'
+contract -native -exit 0 task new . --goal 'Both' --acceptance 'Done' --write docs --write deploy/app --id f-both --actor builder
+contract -native -exit 0 task show . --id f-both
+stdout '"risk_tier": "high"'
+contract -native -exit 0 task new . --goal 'Everything' --acceptance 'Done' --write . --id f-root --actor builder
+contract -native -exit 0 task show . --id f-root
+stdout '"risk_tier": "standard"'
+# task create --source fills the floor the same way.
+cp $WORK/draft.json draft.json
+contract -native -exit 0 task create . --source draft.json --actor builder
+contract -native -exit 0 task show . --id f-create
+stdout '"risk_tier": "high"'
+
+# Delivery risk at handoff: a standard task whose candidate adds a Go file is
+# escalated to high, review and rework follow the high tier, and the tier of
+# the rejected attempt is retained after the Go file is withdrawn.
+contract -native -exit 0 task new . --goal 'Service' --acceptance 'Builds' --write src --risk standard --id t-src --actor builder
+contract -native -exit 0 task claim . --id t-src --actor builder
+mkdir src/app
+cp $WORK/code.txt src/app/main.go
+cp $WORK/code.txt src/app/notes.txt
+exec git add src
+exec git commit -q -m code
+contract -native -exit 0 task handoff . --id t-src --actor builder --summary 'Code' --evidence src/app/main.go
+contract -native -exit 0 task show . --id t-src
+stdout '"tier": "high"'
+stdout '"escalated_from": "standard"'
+stdout '"src/app/main.go"'
+! stdout '"src/app/notes.txt"'
+contract -native -exit 1 task review . --id t-src --actor reviewer --judgment fail --summary 'No report'
+stderr 'workkeel.review-report/v1'
+mkdir .ai-org/reports
+exec node $WORK/review-report.mjs t-src .ai-org/reports/r1.json fail
+contract -native -exit 0 task review . --id t-src --actor reviewer --judgment fail --summary 'Needs tests' --evidence .ai-org/reports/r1.json
+contract -native -exit 0 task rework . --id t-src --actor builder --summary '[tests] Add tests'
+contract -native -exit 0 task claim . --id t-src --actor builder
+exec git rm -q src/app/main.go
+cp $WORK/code2.txt src/app/notes.txt
+exec git add src
+exec git commit -q -m 'notes only'
+contract -native -exit 0 task handoff . --id t-src --actor builder --summary 'Notes only' --evidence src/app/notes.txt
+contract -native -exit 0 task show . --id t-src
+stdout '"retained_from_attempts": "high"'
+exec node $WORK/review-report.mjs t-src .ai-org/reports/r2.json pass
+contract -native -exit 0 task review . --id t-src --actor reviewer --judgment pass --summary 'Good' --evidence .ai-org/reports/r2.json
+contract -native -exit 0 task close . --id t-src --actor builder --summary 'Accepted' --rollback 'Revert the notes'
+stdout '"state": "done"'
+
+# Braces and ? at handoff: a standard task touching infra/*.{tf,tfvars} and
+# ops/?/** is high, with only those paths listed.
+contract -native -exit 0 task new . --goal 'Platform' --acceptance 'Done' --write infra --write ops --risk standard --id t-platform --actor builder
+contract -native -exit 0 task claim . --id t-platform --actor builder
+mkdir infra ops/a ops/ab
+cp $WORK/code.txt infra/main.tf
+cp $WORK/code.txt infra/readme.txt
+cp $WORK/code.txt ops/a/run.sh
+cp $WORK/code.txt ops/ab/run.sh
+exec git add infra ops
+exec git commit -q -m platform
+contract -native -exit 0 task handoff . --id t-platform --actor builder --summary 'Platform' --evidence infra/main.tf
+contract -native -exit 0 task show . --id t-platform
+stdout '"infra/main.tf"'
+stdout '"ops/a/run.sh"'
+! stdout '"ops/ab/run.sh"'
+! stdout '"infra/readme.txt"'
+contract -native -exit 0 task cancel . --id t-platform --actor builder --summary 'Stopped' --evidence infra/main.tf
+
+# A dotfile under a standard root is critical at handoff: without an approval
+# record the handoff is refused, with one it is delivered with a rollback.
+contract -native -exit 0 task new . --goal 'Config' --acceptance 'Done' --write config --risk standard --id t-config --actor builder
+contract -native -exit 0 task claim . --id t-config --actor builder
+mkdir config
+cp $WORK/code.txt config/.env
+exec git add config
+exec git commit -q -m env
+contract -native -exit 1 task handoff . --id t-config --actor builder --summary 'Env' --evidence config/.env --rollback 'Remove it'
+stderr 'Critical work needs an authorization.approval_ref'
+contract -native -exit 0 task cancel . --id t-config --actor builder --summary 'Needs approval' --evidence config/.env
+contract -native -exit 0 task new . --goal 'Config approved' --acceptance 'Done' --write config --risk standard --approval approval.md --id t-config2 --actor builder
+contract -native -exit 0 task claim . --id t-config2 --actor builder
+cp $WORK/code2.txt config/.env
+exec git add config
+exec git commit -q -m 'env again'
+contract -native -exit 1 task handoff . --id t-config2 --actor builder --summary 'Env' --evidence config/.env
+stderr 'Critical handoff.rollback must state bounded nonempty rollback steps \(escalated from standard\)'
+contract -native -exit 0 task handoff . --id t-config2 --actor builder --summary 'Env' --evidence config/.env --rollback 'Restore the old file'
+contract -native -exit 0 task show . --id t-config2
+stdout '"tier": "critical"'
+contract -native -exit 0 task cancel . --id t-config2 --actor builder --summary 'Stopped' --evidence config/.env
+
+# No match: a low docs task stays low. An administrative record matched by
+# .ai-org/notes/** still raises the tier (it has no default tier).
+contract -native -exit 0 task new . --goal 'Guide' --acceptance 'Done' --write docs/guide --risk low --id t-guide --actor builder
+contract -native -exit 0 task claim . --id t-guide --actor builder
+mkdir docs/guide
+cp $WORK/code.txt docs/guide/a.md
+exec git add docs
+exec git commit -q -m guide
+contract -native -exit 0 task handoff . --id t-guide --actor builder --summary 'Guide'
+contract -native -exit 0 task show . --id t-guide
+! stdout '"escalated_from"'
+contract -native -exit 0 task review . --id t-guide --actor reviewer --judgment fail --summary 'More'
+contract -native -exit 0 task rework . --id t-guide --actor builder --summary '[content] More'
+contract -native -exit 0 task claim . --id t-guide --actor builder
+mkdir .ai-org/notes
+cp $WORK/code.txt .ai-org/notes/n.txt
+cp $WORK/code2.txt docs/guide/a.md
+exec git add .ai-org/notes docs
+exec git commit -q -m 'guide and note'
+contract -native -exit 1 task handoff . --id t-guide --actor builder --summary 'Guide again'
+stderr 'needs evidence'
+contract -native -exit 0 task handoff . --id t-guide --actor builder --summary 'Guide again' --evidence docs/guide/a.md
+contract -native -exit 0 task show . --id t-guide
+stdout '"escalated_from": "low"'
+stdout '".ai-org/notes/n.txt"'
+
+# Doctor and status check every active task against risk_paths (context in
+# src/workkeel-tasks.mjs); both are native with globs in the policy.
+contract -native -exit 0 doctor .
+contract -native -exit 0 status .
+
+# Part 2: Go-only. Each pattern below is outside the grammar. Node accepts it
+# (policy update, task new); the Go entry refuses task new, task create,
+# intake preview and handoff before writing anything.
+cd $WORK
+mkdir unsupported
+cd unsupported
+exec git init -q -b main
+cp $WORK/policy.json policy.json
+contract -native -exit 0 init . --policy policy.json
+cp $WORK/gitignore .gitignore
+cp $WORK/approval.md approval.md
+cp $WORK/brief.json brief.json
+exec git add -A
+exec git commit -q -m baseline
+
+exec node $WORK/unsupported.mjs 'src/[ab]/**'
+stderr 'in the high tier: character classes \[\.\.\.\] are not supported'
+stderr '\\"src/\[ab\]/\*\*\\"'
+exec node $WORK/unsupported.mjs 'src/@(a|b)/**'
+stderr 'groups and extglobs'
+exec node $WORK/unsupported.mjs 'src/!(a)/**'
+stderr 'negation ! is not supported'
+exec node $WORK/unsupported.mjs 'src/+(a)'
+stderr '\+ is not supported'
+exec node $WORK/unsupported.mjs 'src/*(a)'
+stderr 'groups and extglobs'
+exec node $WORK/unsupported.mjs 'src/?(a)'
+stderr 'groups and extglobs'
+exec node $WORK/unsupported.mjs '(src|lib)/**'
+stderr 'groups and extglobs'
+exec node $WORK/unsupported.mjs 'file{1..3}.txt'
+stderr 'brace ranges'
+exec node $WORK/unsupported.mjs '{src,{lib,bin}}/**'
+stderr 'nested braces'
+exec node $WORK/unsupported.mjs '{src}/**'
+stderr 'braces need at least two comma-separated alternatives'
+exec node $WORK/unsupported.mjs '{src,}/**'
+stderr 'empty brace alternatives'
+exec node $WORK/unsupported.mjs '{src/a,lib}/**'
+stderr 'an unclosed \{ or a / inside braces'
+exec node $WORK/unsupported.mjs 'src/a}b'
+stderr '\} without \{'
+exec node $WORK/unsupported.mjs 'src/a,b'
+stderr 'a comma outside braces'
+exec node $WORK/unsupported.mjs 'src**'
+stderr '\*\* must be a whole path segment'
+exec node $WORK/unsupported.mjs 'src/***'
+stderr '\*\* must be a whole path segment'
+exec node $WORK/unsupported.mjs 'src|lib'
+stderr '\| is not supported'
+exec node $WORK/unsupported.mjs 'src/"a"'
+stderr 'quotes are not supported'
+
+# The other entry points that match risk_paths stop the same way: task
+# create --source, intake preview, and the operations on a task Node created
+# under the unsupported policy (every operation but cancel checks the risk
+# floor; handoff also matches the delivered files), in the flag and request
+# forms. Cancel does not match risk_paths and still works.
+exec node $WORK/set-policy.mjs 'src/[ab]/**'
+exec node $NODE_ENTRY policy update . --policy policy-u.json --actor builder
+exec git add -A
+exec git commit -q -m 'unsupported policy'
+cp $WORK/draft.json draft.json
+exec node $WORK/snap.mjs $WORK/before.txt
+! contract -native task create . --source draft.json --actor builder
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stderr 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier'
+exec node $WORK/snap.mjs $WORK/after.txt
+cmp $WORK/before.txt $WORK/after.txt
+! contract -native intake preview . --request brief.json
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stderr 'Unsupported risk_paths pattern'
+exec node $WORK/snap.mjs $WORK/after.txt
+cmp $WORK/before.txt $WORK/after.txt
+exec node $NODE_ENTRY task new . --goal 'Lib' --acceptance 'Done' --write lib --risk standard --id u-lib --actor builder
+exec node $WORK/snap.mjs $WORK/before.txt
+! contract -native task claim . --id u-lib --actor builder
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stderr 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier'
+exec node $WORK/snap.mjs $WORK/after.txt
+cmp $WORK/before.txt $WORK/after.txt
+exec node $NODE_ENTRY task claim . --id u-lib --actor builder
+mkdir lib
+cp $WORK/code.txt lib/a.txt
+exec git add lib
+exec git commit -q -m lib
+exec node $WORK/snap.mjs $WORK/before.txt
+! contract -native task handoff . --id u-lib --actor builder --summary 'Lib' --evidence lib/a.txt
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stderr 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier'
+exec node $WORK/snap.mjs $WORK/after.txt
+cmp $WORK/before.txt $WORK/after.txt
+exec node $WORK/handoff-request.mjs u-lib handoff.json
+exec node $WORK/snap.mjs $WORK/before.txt
+! contract -native task handoff . --id u-lib --request handoff.json
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stderr 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier'
+exec node $WORK/snap.mjs $WORK/after.txt
+cmp $WORK/before.txt $WORK/after.txt
+! contract -native doctor .
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stdout 'Unsupported risk_paths pattern'
+exec node $WORK/snap.mjs $WORK/after.txt
+cmp $WORK/before.txt $WORK/after.txt
+contract -native -exit 0 task cancel . --id u-lib --actor builder --summary 'Stopped' --evidence lib/a.txt
+stdout '"state": "cancelled"'
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+policy-u.json
+handoff.json
+draft.json
+-- approval.md --
+Approved by the owner on 2026-01-01.
+-- code.txt --
+one
+-- code2.txt --
+two
+-- policy.json --
+{
+  "schema_version": "workkeel.task-policy/v1",
+  "principals": ["owner"],
+  "agents": [
+    {"agent_id": "builder", "principal_id": "owner", "model_family": "claude"},
+    {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}
+  ],
+  "approvers": ["owner"],
+  "review_separation": "distinct-agent",
+  "risk_paths": {
+    "critical": ["**/.env", "secrets/{keys,certs}/**"],
+    "high": ["deploy/**", "src/**/*.go", "infra/*.{tf,tfvars}", "ops/?/**"],
+    "standard": ["docs/api/**", ".ai-org/notes/**"],
+    "low": ["src/gen/**", "**/*.md"]
+  }
+}
+-- draft.json --
+{"id":"f-create","goal":"Create","scope":{"include":["Create"]},"acceptance":{"criteria":["Created"]},"environment":{"write_paths":["deploy/app"]}}
+-- brief.json --
+{"schema_version":"workkeel.task-brief/v1","id":"u-intake","goal":"Write the note","actor":{"agent_id":"builder","principal_id":"owner"},"acceptance":["The note exists"],"environment":{"cwd":".","read_paths":["."],"write_paths":["notes"],"tools":[],"resources":[],"network":{"mode":"none","hosts":[]},"external_actions":[],"data":{"classification":"internal","model_access":"none","policy_refs":[]}},"authorization":{"approved_by":"owner","approval_ref":"approval.md","operations":["read","write"],"expires_at":null}}
+-- set-policy.mjs --
+// Writes policy-u.json: policy.json with risk_paths high = [docs/**, argv[2]].
+import fs from "node:fs";
+const policy = JSON.parse(fs.readFileSync("policy.json", "utf8"));
+policy.risk_paths = { low: ["src/gen/**"], high: ["deploy/**", process.argv[2]] };
+fs.writeFileSync("policy-u.json", JSON.stringify(policy, null, 2) + "\n");
+-- unsupported.mjs --
+// One Go-only golden step for the pattern argv[2]. Node accepts it: policy
+// update here, and task new in a copy of the project. The Go entry, with no
+// Node to fall back on, refuses the same task new with exit 1 and leaves
+// every file (and saved CLI request) as it was. The Go entry's stderr is
+// copied to this script's stderr for the next assertion.
+import { execFileSync, spawnSync } from "node:child_process";
+import fs from "node:fs";
+const pattern = process.argv[2], work = process.env.WORK;
+const must = (cmd, args, cwd = ".") => execFileSync(cmd, args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] });
+must("node", [`${work}/set-policy.mjs`, pattern]);
+must("node", [process.env.NODE_ENTRY, "policy", "update", ".", "--policy", "policy-u.json", "--actor", "builder"]);
+must("git", ["add", "-A"]);
+must("git", ["commit", "-q", "-m", `policy ${pattern}`]);
+const args = ["task", "new", ".", "--goal", "Golden", "--acceptance", "Done", "--write", "tools", "--risk", "standard", "--id", "golden", "--actor", "builder"];
+const copy = `${work}/node-copy`;
+fs.rmSync(copy, { recursive: true, force: true });
+fs.cpSync(".", copy, { recursive: true });
+must("node", [process.env.NODE_ENTRY, ...args], copy);
+fs.rmSync(copy, { recursive: true, force: true });
+const before = must("node", [`${work}/snap.mjs`, "-"]);
+const go = spawnSync("workkeel", args, { encoding: "utf8",
+  env: { ...process.env, WORKKEEL_NODE_ENTRY: `${work}/no-node-entry.mjs`, WORKKEEL_NODE: `${work}/no-node` } });
+if (go.status !== 1) throw new Error(`Go entry exited ${go.status} for ${pattern}: ${go.stdout}${go.stderr}`);
+if (go.stdout !== "") throw new Error(`Go entry wrote stdout for ${pattern}: ${go.stdout}`);
+if (must("node", [`${work}/snap.mjs`, "-"]) !== before) throw new Error(`Go entry wrote files for ${pattern}`);
+process.stderr.write(go.stderr);
+-- snap.mjs --
+// Writes every file outside .git, and every file under .git/workkeel (saved
+// CLI requests), with its SHA-256, sorted, to argv[2] ("-" for stdout).
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+const lines = [];
+const walk = dir => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (p === ".git") { if (fs.existsSync(".git/workkeel")) walk(".git/workkeel"); continue; }
+    if (entry.isDirectory()) walk(p);
+    else lines.push(`${p} ${crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex")}`);
+  }
+};
+walk(".");
+const text = lines.sort().join("\n") + "\n";
+if (process.argv[2] === "-") process.stdout.write(text); else fs.writeFileSync(process.argv[2], text);
+-- handoff-request.mjs --
+// Writes the request form of a handoff of task argv[2] to argv[3].
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+const record = JSON.parse(fs.readFileSync(`.ai-org/work-items/${process.argv[2]}.json`, "utf8"));
+fs.writeFileSync(process.argv[3], JSON.stringify({
+  operation_id: "handoff-u", expected_version: record.version, actor: { agent_id: "builder", principal_id: "owner" },
+  claim_id: record.claim.id, revision: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+  summary: "Lib", evidence: ["lib/a.txt"], unresolved: []
+}) + "\n");
+-- review-report.mjs --
+// Writes the reviewer's report: task ID, path, judgment, for the candidate at HEAD.
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+const [taskId, file, judgment] = process.argv.slice(2);
+const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+fs.writeFileSync(file, JSON.stringify({
+  schema_version: "workkeel.review-report/v1", task_id: taskId, stage: "review", revision, judgment,
+  reviewer: { agent_id: "reviewer", principal_id: "owner" }, summary: "Checked the candidate."
+}, null, 2) + "\n");

@@ -75,6 +75,53 @@ Example policy fragment:
 Patterns cannot be negated or absolute. `deploy/**` also covers dotfiles such as
 `deploy/.env`.
 
+### Pattern syntax
+
+Workkeel 3 matches `risk_paths` patterns with this grammar and nothing else:
+
+```text
+pattern      = segment *( "/" segment )
+segment      = "**" / 1*( literal / "*" / "?" / alternatives )
+alternatives = "{" alternative 1*( "," alternative ) "}"
+alternative  = 1*( literal / "*" / "?" )
+literal      = any character except * ? { } , [ ] ( ) ! + | " \ /
+               and control characters
+```
+
+| Syntax | Meaning |
+| --- | --- |
+| `**` | A whole path segment: zero or more path segments. `deploy/**` matches `deploy`, `deploy/app` and `deploy/app/.env`; `**/.env` matches `.env` and `app/.env`; `src/**/*.go` matches `src/main.go` and `src/a/b/main.go`. |
+| `*` | Any characters within one segment, never `/`. `*.md` matches `README.md` and `.md`, not `docs/a.md`. |
+| `?` | Exactly one character within a segment, never `/`. |
+| `{a,b}` | One of two or more alternatives in a segment, such as `*.{yml,yaml}` or `{src,lib}/**`. An alternative may hold `*` and `?`, but not `/`, `**`, `..` or another `{`. |
+
+Dotfiles count: `*` and `**` match names that start with `.`, but never the
+segments `.` and `..`. A write path inside the base of a `base/**` pattern takes
+that pattern's tier, so `deploy/**` sets the floor of a task that writes
+`deploy/app`. These rules give the same tiers as Workkeel 2.x, which used
+picomatch 4 with `dot: true`.
+
+Any other glob syntax is an error in Workkeel 3, not a different tier:
+character classes such as `[ab]`, extglobs such as `@(a|b)`, `!(a)`, `+(a)`,
+`*(a)` and `?(a)`, regular expression groups and `|`, ranges such as `{1..3}`,
+nested braces, a brace with one or empty alternatives, `**` inside a segment
+(`src**`), a comma or `}` outside braces, quotes and `+`. Escapes with `\`, a
+leading `!` and absolute paths were already invalid. When the policy holds such
+a pattern, every command that reads the tiers stops before it writes anything:
+`task new`, `task create`, `intake preview` and `intake apply`, and claim,
+release, handoff, review, rework and close of an active task. The error names
+the tier and the pattern:
+
+```text
+Unsupported risk_paths pattern "src/[ab]/**" in the high tier: character classes [...] are not supported. Workkeel 3 matches only ** (a whole path segment), *, ? and {a,b} alternatives; rewrite the pattern with policy update
+```
+
+`workkeel doctor` reports the same message for each active task. `task cancel`
+still works. Workkeel 2.x matched these patterns with picomatch; if a 2.x policy
+uses them, rewrite them with the syntax above (for example `src/{a,b}/**` for
+`src/[ab]/**`) and apply the policy with `workkeel policy update`. `init
+--policy` and `policy update` do not yet reject such patterns themselves.
+
 ## Choosing a tier
 
 | Tier | Use it for | Typical examples |

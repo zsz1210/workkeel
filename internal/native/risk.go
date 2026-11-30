@@ -64,25 +64,42 @@ func defaultTier(file string) string {
 	return "standard"
 }
 
-// riskPatterns reports whether the policy names any risk_paths pattern. Glob
-// matching follows picomatch, which the Go port leaves to Node.
-func riskPatterns(policy jsv.Value) bool {
-	paths := jsv.Obj(jsv.Get(policy, "risk_paths"))
-	if paths == nil {
-		return false
-	}
-	for _, k := range paths.Keys() {
-		if items, _ := jsv.Arr(paths.Get(k)); len(items) > 0 {
-			return true
+// fileRisk is fileRisk in src/workkeel-risk.mjs: the highest matching tier of
+// an exact changed file, else its default tier.
+func fileRisk(rules []*riskRule, file string) jsv.Value {
+	var hits []jsv.Value
+	for _, rule := range rules {
+		if rule.test(file) {
+			hits = append(hits, rule.tier)
 		}
 	}
-	return false
+	if len(hits) > 0 {
+		return maxRisk(hits...)
+	}
+	return defaultTier(file)
 }
 
-// contractRiskFloor is contractRiskFloor in src/workkeel-risk.mjs.
+// rootRisk is rootRisk in src/workkeel-risk.mjs: a write root matched by a
+// pattern, or inside the base of a "base/**" pattern, takes its tier.
+func rootRisk(rules []*riskRule, root string) jsv.Value {
+	var hits []jsv.Value
+	for _, rule := range rules {
+		if rule.test(root) || rule.tree != "" && root != "." && under(root, rule.tree) {
+			hits = append(hits, rule.tier)
+		}
+	}
+	if len(hits) > 0 {
+		return maxRisk(hits...)
+	}
+	return defaultTier(root)
+}
+
+// contractRiskFloor is contractRiskFloor in src/workkeel-risk.mjs. A
+// risk_paths pattern outside the supported grammar is an error.
 func contractRiskFloor(policy jsv.Value, contract *jsv.Object) (jsv.Value, error) {
-	if riskPatterns(policy) {
-		return nil, needNode("risk_paths glob matching")
+	rules, err := riskRules(policy)
+	if err != nil {
+		return nil, err
 	}
 	env := contract.Get("environment")
 	roots, _ := jsv.Arr(jsv.Get(env, "write_paths"))
@@ -90,7 +107,7 @@ func contractRiskFloor(policy jsv.Value, contract *jsv.Object) (jsv.Value, error
 	if len(roots) > 0 {
 		tiers := make([]jsv.Value, len(roots))
 		for i, r := range roots {
-			tiers[i] = defaultTier(r.(string))
+			tiers[i] = rootRisk(rules, r.(string))
 		}
 		floor = maxRisk(tiers...)
 	}
@@ -98,6 +115,42 @@ func contractRiskFloor(policy jsv.Value, contract *jsv.Object) (jsv.Value, error
 		floor = maxRisk(floor, "high")
 	}
 	return floor, nil
+}
+
+// candidateRisk is candidateRisk in src/workkeel-risk.mjs: the tier of the
+// files a candidate changed and up to 32 of the paths at that tier.
+// Administrative records have no default tier but never escape an explicit
+// risk_paths entry.
+func candidateRisk(rules []*riskRule, files, administrative []string) (jsv.Value, []jsv.Value) {
+	var scoredFiles []string
+	var tiers []jsv.Value
+	for _, f := range files {
+		scoredFiles = append(scoredFiles, f)
+		tiers = append(tiers, fileRisk(rules, f))
+	}
+	for _, f := range administrative {
+		var hits []jsv.Value
+		for _, rule := range rules {
+			if rule.test(f) {
+				hits = append(hits, rule.tier)
+			}
+		}
+		if len(hits) > 0 {
+			scoredFiles = append(scoredFiles, f)
+			tiers = append(tiers, maxRisk(hits...))
+		}
+	}
+	if len(tiers) == 0 {
+		return "low", []jsv.Value{}
+	}
+	tier := maxRisk(tiers...)
+	paths := []jsv.Value{}
+	for i, f := range scoredFiles {
+		if tiers[i] == tier && len(paths) < 32 {
+			paths = append(paths, f)
+		}
+	}
+	return tier, paths
 }
 
 // assertTaskRisk is assertTaskRisk in src/workkeel-risk.mjs.

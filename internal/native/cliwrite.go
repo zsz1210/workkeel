@@ -450,6 +450,15 @@ func (s *session) lifecycleRequestFromFlags(target, id, action string, options *
 	if err := assertReusable(action, item, options, first, aim); err != nil {
 		return nil, err
 	}
+	// Every operation but cancel checks the task's risk floor against
+	// risk_paths (context in src/workkeel-tasks.mjs), and handoff matches the
+	// delivered files; an unsupported pattern stops before the request is
+	// saved.
+	if action != "cancel" {
+		if _, err := riskRules(project.policy); err != nil {
+			return nil, err
+		}
+	}
 	kept, err := saveAttempt(dir, attempt, jsv.O("key", key, "request", request, "target", aim))
 	if err != nil {
 		return nil, err
@@ -722,6 +731,11 @@ func (s *session) draftFromFlags(target string, options *commandLine) (jsv.Value
 			"operations", jsv.A("read", "write"), "expires_at", nil))
 	}
 	request := jsv.O("operation_id", "cli-create-"+sha256String(jsv.Compact(jsv.O("id", id, "key", key)))[:24], "expected_version", 0.0, "actor", actor)
+	// Creation matches risk_paths; an unsupported pattern stops before the
+	// request is saved.
+	if _, err := riskRules(project.policy); err != nil {
+		return nil, nil, err
+	}
 	kept, err := saveAttempt(dir, 1, jsv.O("key", key, "draft", draft, "request", request))
 	if err != nil {
 		return nil, nil, err

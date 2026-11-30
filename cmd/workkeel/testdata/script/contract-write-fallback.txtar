@@ -1,6 +1,7 @@
-# Write inputs the Go port leaves to Node: risk_paths globs and decision
-# source bundles (requirement outcome reports). The --request integration
-# form is native since batch 5b-2.
+# Write inputs the Go port leaves to Node: decision source bundles
+# (requirement outcome reports). The --request integration form is native
+# since batch 5b-2, risk_paths globs since WOR-12 9a-2
+# (contract-risk-paths.txtar).
 # (A 2.x Workkeel Loop ledger is no longer a hand-off: both entries stop on it,
 # see contract-loop-ledger.txtar.) The Go entry stops before it
 # changes the task record or project files and runs Node instead; at most it
@@ -18,8 +19,8 @@ env GIT_COMMITTER_EMAIL=fixture@example.invalid
 env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
 env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
 
-# risk_paths: the risk floor needs picomatch, so task new goes to Node after
-# saving its request.
+# risk_paths: the risk floor is native since WOR-12 9a-2; the former
+# hand-off steps now run without Node.
 mkdir globs
 cd globs
 exec git init -q -b main
@@ -28,12 +29,11 @@ contract -native -exit 0 init . --policy policy.json
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline
-contract -exit 0 task new . --goal 'Deploy change' --acceptance 'Deployed' --write deploy --risk high --id deploy-task --actor builder
+contract -native -exit 0 task new . --goal 'Deploy change' --acceptance 'Deployed' --write deploy --risk high --id deploy-task --actor builder
 exists .git/workkeel/cli-operations/create
-! contract -native task new . --goal 'Deploy again' --acceptance 'Deployed' --write deploy --risk high --id deploy-2 --actor builder
-grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
-contract -exit 1 task new . --goal 'Too low' --acceptance 'x' --write deploy --risk standard --id low-deploy --actor builder
-contract -exit 0 task claim . --id deploy-task --actor builder
+contract -native -exit 0 task new . --goal 'Deploy again' --acceptance 'Deployed' --write deploy --risk high --id deploy-2 --actor builder
+contract -native -exit 1 task new . --goal 'Too low' --acceptance 'x' --write deploy --risk standard --id low-deploy --actor builder
+contract -native -exit 0 task claim . --id deploy-task --actor builder
 
 # A decision source bundle: handoff, review and close go to Node, which checks
 # the requirement outcome reports.

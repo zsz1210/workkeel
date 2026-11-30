@@ -223,24 +223,24 @@ cp $WORK/lesson.json .ai-org/learning/native/lesson.json
 contract -native -exit 0 intake preview . --request b.json
 cmp .ai-org/learning/native/lesson.json $WORK/lesson.json
 
-# A policy with risk_paths globs needs picomatch: the Go entry hands the
-# preview to Node, before any write (plain "contract").
+# A policy with risk_paths globs: the Go entry matches the supported glob
+# grammar itself since WOR-12 9a-2 (the docs/** floor is high).
 cp $WORK/policy-risk.json policy-risk.json
 exec node $NODE_ENTRY policy update . --policy policy-risk.json --actor builder
-contract -exit 1 intake preview . --request b.json
+contract -native -exit 1 intake preview . --request b.json
 stderr 'Task risk_tier standard is below the high tier'
 exec node $WORK/set-field.mjs b.json risk_tier '"high"'
-contract -exit 0 intake preview . --request b.json
+contract -native -exit 0 intake preview . --request b.json
 exec git checkout -q -- workkeel.lock
 
-# With risk_paths globs in the policy, intake apply stays with Node like
-# intake preview; other actions stay with Node too.
+# With risk_paths globs in the policy, intake apply is native like intake
+# preview.
 exec node $WORK/field.mjs fingerprint intake preview . --request b.json
 stdout-env FP
-contract -exit 0 intake apply . --request b.json --fingerprint $FP
+contract -native -exit 0 intake apply . --request b.json --fingerprint $FP
 stdout '"mutation_status": "applied"'
-contract -exit 1 intake apply . --request b.json --fingerprint 00
-contract -exit 1 intake other . --request b.json
+contract -native -exit 1 intake apply . --request b.json --fingerprint 00
+contract -native -exit 1 intake other . --request b.json
 
 -- gitconfig --
 -- gitignore --

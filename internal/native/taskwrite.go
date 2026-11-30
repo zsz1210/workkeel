@@ -13,9 +13,10 @@ import (
 
 // The task store writes of src/workkeel-tasks.mjs: createNativeTask and
 // mutateNativeTask for claim, handoff, review, rework, close and cancel.
-// Inputs whose checks need modules this package does not reproduce (risk_paths
-// globs, requirement outcome reports) return ErrNeedNode before anything is
-// written.
+// Inputs whose checks need modules this package does not reproduce
+// (requirement outcome reports) return ErrNeedNode before anything is
+// written. A risk_paths pattern outside the grammar riskglob.go matches is an
+// error, also before anything is written.
 
 const maxRecordBytes = 1024 * 1024
 
@@ -408,30 +409,11 @@ func assertCandidate(target string, item *jsv.Object, revision string, handoff b
 	return plain("Candidate verification failed inside the approved write roots: " + strings.Join(causes, "; ") + "; paths (up to 10): " + jsv.Compact(paths) + more)
 }
 
-// candidateRisk is candidateRisk in src/workkeel-risk.mjs for a policy
-// without risk_paths, where administrative records carry no tier.
-func candidateRisk(files []string) (jsv.Value, []jsv.Value) {
-	if len(files) == 0 {
-		return "low", []jsv.Value{}
-	}
-	tiers := make([]jsv.Value, len(files))
-	for i, f := range files {
-		tiers[i] = defaultTier(f)
-	}
-	tier := maxRisk(tiers...)
-	paths := []jsv.Value{}
-	for i, f := range files {
-		if tiers[i] == tier && len(paths) < 32 {
-			paths = append(paths, f)
-		}
-	}
-	return tier, paths
-}
-
 // deliveryRisk is deliveryRisk in src/workkeel-tasks.mjs.
 func deliveryRisk(target string, item *jsv.Object, policy jsv.Value, revision string) (tier jsv.Value, paths []jsv.Value, from string, err error) {
-	if riskPatterns(policy) {
-		return nil, nil, "", needNode("risk_paths glob matching")
+	rules, err := riskRules(policy)
+	if err != nil {
+		return nil, nil, "", err
 	}
 	attempts, _ := jsv.Arr(item.Get("attempts"))
 	base := jsString(item.Get("base_revision"))
@@ -479,11 +461,11 @@ func deliveryRisk(target string, item *jsv.Object, policy jsv.Value, revision st
 		}
 		from = jsv.Trim(out)
 	}
-	product, _, err := changedFiles(target, from, revision)
+	product, records, err := changedFiles(target, from, revision)
 	if err != nil {
 		return nil, nil, "", err
 	}
-	tier, paths = candidateRisk(product)
+	tier, paths = candidateRisk(rules, product, records)
 	return tier, paths, from, nil
 }
 

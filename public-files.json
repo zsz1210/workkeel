@@ -802,6 +802,7 @@
     "cmd/workkeel/testdata/script/contract-lifecycle-request.txtar",
     "cmd/workkeel/testdata/script/contract-parity-5c.txtar",
     "cmd/workkeel/testdata/script/contract-static.txtar",
+    "cmd/workkeel/testdata/script/contract-risk-paths.txtar",
     "internal/jsv/json.go",
     "internal/jsv/json_test.go",
     "internal/jsv/strings.go",
@@ -868,7 +869,10 @@
     "internal/native/decode_test.go",
     "internal/native/boundary.go",
     "internal/native/boundary_test.go",
-    "internal/native/loopledger_test.go"
+    "internal/native/loopledger_test.go",
+    "internal/native/jsregexp.go",
+    "internal/native/riskglob.go",
+    "internal/native/riskglob_test.go"
   ],
   "historical_files": [
     {
