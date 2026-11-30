@@ -379,3 +379,25 @@ func TestUnsupportedRiskPatterns(t *testing.T) {
 		t.Errorf("message: %v", err)
 	}
 }
+
+// TestLockMember reads the policy of a lock the full parser leaves to Node,
+// the way JSON.parse would: any depth elsewhere, the last repeated key,
+// escaped key names and brackets inside strings.
+func TestLockMember(t *testing.T) {
+	deep := strings.Repeat("[", 20000) + strings.Repeat("]", 20000)
+	cases := []struct{ data, want string }{
+		{`{"cli":{"extension":` + deep + `},"policy":{"a":1}}`, `{"a":1}`},
+		{` { "policy" : [1,2] , "x" : "}\"]" } `, `[1,2]`},
+		{`{"policy":1,"policy":{"b":"{"}}`, `{"b":"{"}`},
+		{`{"policy":true}`, `true`},
+		{`{"other":{"policy":1}}`, ``},
+		{`[{"policy":1}]`, ``},
+		{`{"policy":1`, ``},
+		{`{"policy":"x",}`, ``},
+	}
+	for _, c := range cases {
+		if got := lockMember([]byte(c.data), "policy"); string(got) != c.want {
+			t.Errorf("%.60q: got %q, want %q", c.data, got, c.want)
+		}
+	}
+}

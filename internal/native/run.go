@@ -3,6 +3,7 @@ package native
 import (
 	"bytes"
 	"io"
+	"path/filepath"
 
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
@@ -573,10 +574,134 @@ func (s *session) unsupportedRiskHandOff(line *commandLine) error {
 	if !evaluates {
 		return nil
 	}
-	project, err := s.readTaskProject(line.target)
+	var policy jsv.Value
+	if project, err := s.readTaskProject(line.target); err == nil {
+		policy = project.policy
+	} else {
+		// The lock may hold input Go leaves to Node (such as JSON nested
+		// deeper than it parses) outside the policy; read the policy alone.
+		policy = lockPolicy(filepath.Join(line.target, "workkeel.lock"))
+	}
+	_, err := riskRules(policy)
+	return err
+}
+
+// lockPolicy is the "policy" member of the JSON object in the file, or nil.
+// Other members are skipped without parsing, at any depth; for a repeated
+// key the last one counts, as JSON.parse keeps it.
+func lockPolicy(file string) jsv.Value {
+	text, err := readTextFile(file)
 	if err != nil {
 		return nil
 	}
-	_, err = riskRules(project.policy)
-	return err
+	raw := lockMember([]byte(text), "policy")
+	if raw == nil {
+		return nil
+	}
+	policy, err := parseJSON(utf8String(raw))
+	if err != nil {
+		return nil
+	}
+	return policy
+}
+
+// lockMember returns the raw text of the last top-level member key of the
+// JSON object data, or nil when data is not such an object.
+func lockMember(data []byte, key string) []byte {
+	i := 0
+	space := func() {
+		for i < len(data) && (data[i] == ' ' || data[i] == '\t' || data[i] == '\n' || data[i] == '\r') {
+			i++
+		}
+	}
+	// str skips a string at i and returns its raw bytes without quotes.
+	str := func() ([]byte, bool) {
+		if i >= len(data) || data[i] != '"' {
+			return nil, false
+		}
+		start := i + 1
+		for i++; i < len(data); i++ {
+			switch data[i] {
+			case '\\':
+				i++
+			case '"':
+				i++
+				return data[start : i-1], true
+			}
+		}
+		return nil, false
+	}
+	// value skips one value at i, counting brackets outside strings.
+	value := func() bool {
+		depth := 0
+		for i < len(data) {
+			switch c := data[i]; c {
+			case '"':
+				if _, ok := str(); !ok {
+					return false
+				}
+				if depth == 0 {
+					return true
+				}
+				continue
+			case '{', '[':
+				depth++
+			case '}', ']':
+				if depth == 0 {
+					return true
+				}
+				depth--
+				if depth == 0 {
+					i++
+					return true
+				}
+			case ',':
+				if depth == 0 {
+					return true
+				}
+			}
+			i++
+		}
+		return depth == 0
+	}
+	space()
+	if i >= len(data) || data[i] != '{' {
+		return nil
+	}
+	i++
+	var found []byte
+	for {
+		space()
+		quoted := i
+		if _, ok := str(); !ok {
+			return nil
+		}
+		// The key as JSON.parse reads it, escapes included.
+		name, err := parseJSON(utf8String(data[quoted:i]))
+		if err != nil {
+			return nil
+		}
+		space()
+		if i >= len(data) || data[i] != ':' {
+			return nil
+		}
+		i++
+		space()
+		start := i
+		if !value() {
+			return nil
+		}
+		if name == key {
+			found = data[start:i]
+		}
+		space()
+		if i < len(data) && data[i] == ',' {
+			i++
+			continue
+		}
+		if i < len(data) && data[i] == '}' {
+			return found
+		}
+		return nil
+	}
 }

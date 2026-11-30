@@ -317,6 +317,18 @@ stderr 'Unsupported risk_paths pattern'
 contract -native -exit 0 start . --request brief-late.json
 exec node $WORK/snap.mjs $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
+# A lock the Go entry otherwise leaves to Node (JSON nested deeper than it
+# parses, in metadata Workkeel ignores) does not let the command reach Node
+# either: the policy is read on its own and the pattern stops the command.
+exec node $WORK/deep-lock.mjs
+exec node $WORK/snap.mjs $WORK/before.txt
+! contract -native task new . --goal 'Deep' --acceptance 'Done' --write tools --risk standard --id u-deep --actor builder
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stderr 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier'
+exec node $WORK/snap.mjs $WORK/after.txt
+cmp $WORK/before.txt $WORK/after.txt
+exec git checkout -q -- workkeel.lock
+
 exec node $NODE_ENTRY task new . --goal 'Lib' --acceptance 'Done' --write lib --risk standard --id u-lib --actor builder
 exec node $WORK/snap.mjs $WORK/before.txt
 ! contract -native task claim . --id u-lib --actor builder
@@ -422,6 +434,15 @@ if (go.status !== 1) throw new Error(`Go entry exited ${go.status} for ${pattern
 if (go.stdout !== "") throw new Error(`Go entry wrote stdout for ${pattern}: ${go.stdout}`);
 if (must("node", [`${work}/snap.mjs`, "-"]) !== before) throw new Error(`Go entry wrote files for ${pattern}`);
 process.stderr.write(go.stderr);
+-- deep-lock.mjs --
+// Adds 257 nested arrays to cli.extension in workkeel.lock, which Workkeel
+// ignores and the Go entry's JSON reader leaves to Node.
+import fs from "node:fs";
+const lock = JSON.parse(fs.readFileSync("workkeel.lock", "utf8"));
+let deep = [];
+for (let i = 0; i < 256; i++) deep = [deep];
+lock.cli.extension = deep;
+fs.writeFileSync("workkeel.lock", JSON.stringify(lock, null, 2) + "\n");
 -- snap.mjs --
 // Writes every file outside .git, and every file under .git/workkeel (saved
 // CLI requests), with its SHA-256, sorted, to argv[2] ("-" for stdout).
