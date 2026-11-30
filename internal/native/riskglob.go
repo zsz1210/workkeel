@@ -23,6 +23,10 @@ import (
 // nested braces, escapes, quotes, regex groups) is an explicit error, never a
 // silent different tier. The policy must still pass validRiskPattern.
 //
+// The translation below is ported from picomatch 4.0.7 (lib/parse.js and
+// lib/scan.js), Copyright (c) 2017-present, Jon Schlinkert, MIT License; the
+// notice is in THIRD_PARTY_NOTICES.md.
+//
 // A supported pattern is translated exactly as picomatch translates it: the
 // makeRe fast paths, the parser's fast path and its tokenizer, restricted to
 // the tokens the grammar allows. The resulting JavaScript regular expression

@@ -122,6 +122,13 @@ uses them, rewrite them with the syntax above (for example `src/{a,b}/**` for
 `src/[ab]/**`) and apply the policy with `workkeel policy update`. `init
 --policy` and `policy update` do not yet reject such patterns themselves.
 
+Known limitation: when `PATH` is unset or empty, the Go entry hands the whole
+command to the Node implementation, which still matches every pattern with
+picomatch as Workkeel 2.x did, so such a pattern is not refused there. A later
+release closes this: `init --policy` and `policy update` will reject
+unsupported patterns before they write the policy, and the Node hand-off is
+being removed.
+
 ## Choosing a tier
 
 | Tier | Use it for | Typical examples |

@@ -98,7 +98,9 @@ repository migration does not republish old tags, archives or npm versions.
   lifecycle action except cancel stop before any write, with a message that
   names the tier and the pattern, and `workkeel doctor` reports it for each
   active task. Before 3.0, picomatch matched these patterns. `init --policy`
-  and `policy update` still accept them. See the risk_paths section of
+  and `policy update` still accept them. Known limitation: with `PATH` unset
+  or empty, the whole command runs in Node, which still matches these
+  patterns with picomatch as 2.x did. See the risk_paths section of
   docs/operations/team-adoption-and-risk.md.
 - `workkeel task metrics` cannot re-resolve a 2.x dispatch ticket with a layered
   model selection (`model_policy` set), because model routing left the core. The
