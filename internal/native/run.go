@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"io"
 	"path/filepath"
+	"strings"
 
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
@@ -594,7 +595,8 @@ func lockPolicy(file string) jsv.Value {
 	if err != nil {
 		return nil
 	}
-	raw := lockMember([]byte(text), "policy")
+	// A leading byte order mark is dropped, as readTaskFile drops it.
+	raw := lockMember([]byte(strings.TrimPrefix(text, "\uFEFF")), "policy")
 	if raw == nil {
 		return nil
 	}
