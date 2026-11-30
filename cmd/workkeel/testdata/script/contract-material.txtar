@@ -1,0 +1,500 @@
+# Node-vs-Go contract for workkeel context prepare: options, the task and
+# request files, every validation error class of prepareTaskMaterial, the
+# review candidate checks against Git, nested instruction discovery,
+# decision-source alignment, size limits and leftover learning data. The
+# command is read-only; every step is "contract -native".
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+cp $WORK/req/initial.json initial.json
+contract -native -exit 1 context prepare . --id t-plain --request initial.json
+stderr 'Initialize the project with workkeel init'
+contract -native -exit 0 init .
+exec node $WORK/tree.mjs $WORK/files .
+exec node $WORK/make-requirements.mjs decision.md requirements.json
+exec git add -A
+exec git commit -q -m baseline
+exec git rev-parse HEAD
+stdout-env BASE
+contract -native -exit 0 task new . --goal 'Write the guide' --acceptance 'The guide exists' --write docs --write src --read . --id t-plain --actor builder
+contract -native -exit 0 task new . --goal 'Narrow' --acceptance 'Narrow done' --write docs --read docs --id t-narrow --actor builder
+exec node $WORK/field.mjs fingerprint intake preview . --request req-brief.json
+stdout-env FP
+exec node $NODE_ENTRY intake apply . --request req-brief.json --fingerprint $FP
+exec git add -A
+exec git commit -q -m tasks
+exec git rev-parse HEAD
+stdout-env HEAD
+
+# A valid initial packet: kinds filter the selection, nested AGENTS.md and
+# WORKKEEL.md files of the selected and written directories are added.
+contract -native -exit 0 context prepare . --id t-plain --request initial.json
+stdout '"schema_version": "workkeel.task-material/v1"'
+stdout '"path": "docs/AGENTS.md"'
+stdout '"path": "src/sub/WORKKEEL.md"'
+! stdout 'required: \\"notes/findings'
+stdout '"authority": "navigation-only"'
+
+# Options, the task ID and the request file.
+contract -native -exit 1 context prepare . --id t-plain --request initial.json --actor builder
+stderr 'Option is not supported by this command'
+contract -native -exit 1 context prepare .
+stderr 'Missing --id'
+contract -native -exit 1 context prepare . --request initial.json
+stderr 'Missing --id'
+contract -native -exit 1 context prepare . --id t-plain
+stderr 'Missing --request'
+contract -native -exit 1 context prepare . --id nope --request initial.json
+stderr 'ENOENT'
+contract -native -exit 1 context prepare . --id nope
+stderr 'ENOENT'
+contract -native -exit 1 context prepare . --id ../t-plain --request initial.json
+contract -native -unquote -exit 1 context prepare . --id 't-plain\xff' --request initial.json
+contract -native -unquote -exit 1 context prepare . --id t-plain --request 'initial\xff.json'
+contract -native -exit 1 context prepare . --id t-plain --request missing.json
+stderr 'ENOENT: no such file or directory, lstat'
+contract -native -exit 1 context prepare . --id t-plain --request malformed.json
+stderr 'Contract input is not valid JSON'
+exec node $WORK/raw.mjs raw.json
+contract -native -exit 1 context prepare . --id t-plain --request raw.json
+stderr 'Contract input is not valid UTF-8'
+symlink link.json -> initial.json
+contract -native -exit 1 context prepare . --id t-plain --request link.json
+stderr 'Contract input must be a regular file with no symlink components'
+rm link.json
+contract -native -exit 1 context prepare . --id t-plain --request ../initial.json
+stderr 'normalized repository-relative file path'
+
+# The request shape.
+exec node $WORK/write.mjs r.json '[]'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Missing or unknown execution fields'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Missing or unknown execution fields'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[],"learning_query":{"text":"x"}}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Missing or unknown execution fields'
+exec node $WORK/request.mjs r.json '{"kind":"design","instruction":"x","write_paths":[],"materials":[]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Invalid work type or bounded material request'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":" \n","write_paths":[],"materials":[]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Invalid work type or bounded material request'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":7,"write_paths":[],"materials":[]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":"docs","materials":[]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":{}}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+# 8000 UTF-8 bytes pass and 8001 fail; 2700 three-byte characters are 8100 bytes.
+exec node $WORK/sized.mjs r.json instruction a 8000
+contract -native -exit 0 context prepare . --id t-plain --request r.json
+exec node $WORK/sized.mjs r.json instruction a 8001
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Invalid work type or bounded material request'
+exec node $WORK/sized.mjs r.json instruction 日 2700
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Invalid work type or bounded material request'
+exec node $WORK/sized.mjs r.json materials 64
+contract -native -exit 0 context prepare . --id t-plain --request r.json
+exec node $WORK/sized.mjs r.json materials 65
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Invalid work type or bounded material request'
+
+# Revision fields belong to review work types only.
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[],"candidate_revision":null}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Candidate revision is only valid for review work types'
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":"@HEAD@","prior_revision":"@HEAD@"}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Prior revision is only valid for reconsideration'
+
+# The write scope selects exact approved roots.
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["docs","docs"],"materials":[]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Material write scope must select exact approved roots'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["docs/guide.md"],"materials":[]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Material write scope must select exact approved roots'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[1],"materials":[]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["src","docs"],"materials":[]}'
+contract -native -exit 0 context prepare . --id t-plain --request r.json
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[]}'
+contract -native -exit 0 context prepare . --id t-plain --request r.json
+
+# Review work types: a read-only scope, a pinned candidate equal to HEAD,
+# and committed source equal to the working copy.
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":["docs"],"materials":[],"candidate_revision":"@HEAD@"}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Review material requires a pinned candidate and read-only scope'
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Review material requires a pinned candidate and read-only scope'
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":"ABCDEF0123456789ABCDEF0123456789ABCDEF01"}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":"@BASE@"}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Review candidate differs from current HEAD'
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":["@HEAD@"]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Review candidate differs from current HEAD'
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":[["@HEAD@"]]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Review candidate differs from current HEAD'
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":["@HEAD@","x"]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Review material requires a pinned candidate'
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[],"candidate_revision":"@HEAD@"}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Work type requires source material'
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"required","purpose":"source"}],"candidate_revision":"@HEAD@"}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Work type requires diff material'
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"required","purpose":"source"},{"path":"notes/diff.md","use":"required","purpose":"diff"}],"candidate_revision":"@HEAD@"}'
+contract -native -exit 0 context prepare . --id t-plain --request r.json
+stdout 'Candidate: [0-9a-f]{40}'
+cp $WORK/guide-edited.md docs/guide.md
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Review source differs from pinned candidate: docs/guide.md'
+exec git checkout -q -- docs/guide.md
+cp $WORK/guide-edited.md docs/new.md
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[{"path":"docs/new.md","use":"required","purpose":"source"},{"path":"notes/diff.md","use":"required","purpose":"diff"}],"candidate_revision":"@HEAD@"}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Command failed: git -C .* show [0-9a-f]{40}:docs/new.md'
+rm docs/new.md
+
+# A source that is a reference still counts as source for the candidate
+# check, but not for the required purposes.
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"reference","purpose":"source"},{"path":"notes/diff.md","use":"required","purpose":"diff"}],"candidate_revision":"@HEAD@"}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Work type requires source material'
+
+# rereview and reconsideration.
+exec node $WORK/request.mjs r.json '{"kind":"rereview","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"required","purpose":"source"},{"path":"notes/diff.md","use":"required","purpose":"diff"},{"path":"notes/findings.md","use":"required","purpose":"findings"}],"candidate_revision":"@HEAD@"}'
+contract -native -exit 0 context prepare . --id t-plain --request r.json
+exec node $WORK/request.mjs r.json '{"kind":"reconsideration","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"required","purpose":"source"},{"path":"notes/counter.md","use":"required","purpose":"counterevidence"},{"path":"notes/findings.md","use":"required","purpose":"findings"}],"candidate_revision":"@HEAD@"}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Reconsideration requires the unchanged prior candidate'
+exec node $WORK/request.mjs r.json '{"kind":"reconsideration","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"required","purpose":"source"},{"path":"notes/counter.md","use":"required","purpose":"counterevidence"},{"path":"notes/findings.md","use":"required","purpose":"findings"}],"candidate_revision":"@HEAD@","prior_revision":"@HEAD@"}'
+contract -native -exit 0 context prepare . --id t-plain --request r.json
+
+# repair and takeover need their material.
+exec node $WORK/request.mjs r.json '{"kind":"repair","instruction":"x","write_paths":["docs"],"materials":[]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Work type requires findings material'
+exec node $WORK/request.mjs r.json '{"kind":"repair","instruction":"x","write_paths":["docs"],"materials":[{"path":"notes/findings.md","use":"reference","purpose":"findings"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Work type requires findings material'
+exec node $WORK/request.mjs r.json '{"kind":"takeover","instruction":"x","write_paths":["src"],"materials":[{"path":"notes/checkpoint.md","use":"required","purpose":"checkpoint"},{"path":"notes/checkpoint.md","use":"reference","purpose":"again"}]}'
+contract -native -exit 0 context prepare . --id t-plain --request r.json
+stdout '"again"'
+
+# Material selections.
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"optional","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Invalid material selection'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"required","purpose":""}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Invalid material selection'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"../outside.md","use":"required","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Invalid material selection'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"/etc/hosts","use":"required","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Invalid material selection'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs//guide.md","use":"required","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/./guide.md","use":"required","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/gu ide.md","use":"required","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"required","purpose":"x","kinds":null}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Invalid material selection'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"required","purpose":"x","kinds":["initial","bogus"]}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"required","purpose":"x","kinds":[]}]}'
+contract -native -exit 0 context prepare . --id t-plain --request r.json
+stdout '"path": "docs/guide.md"'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"required","purpose":"x","note":"y"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Missing or unknown execution fields'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":["docs/guide.md"]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"reference","purpose":"a"},{"path":"docs/guide.md","use":"required","purpose":"b"},{"path":"docs/guide.md","use":"reference","purpose":"a"}]}'
+contract -native -exit 0 context prepare . --id t-plain --request r.json
+
+# Read roots: a narrow task cannot select outside them.
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[{"path":"src/app.js","use":"reference","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-narrow --request r.json
+stderr 'Selected material is outside approved read roots'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[{"path":"docs/guide.md","use":"reference","purpose":"x"}]}'
+contract -native -exit 0 context prepare . --id t-narrow --request r.json
+
+# Files that cannot be material: missing, empty, only a byte order mark, a
+# symlink, a directory, not UTF-8, an instruction directory named AGENTS.md
+# and more than 1 MiB in total.
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/missing.md","use":"reference","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'ENOENT: no such file or directory, lstat'
+exec node $WORK/write.mjs docs/blank.md ' \n\t'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/blank.md","use":"reference","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Empty material: docs/blank.md'
+exec node $WORK/bom.mjs docs/blank.md
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Empty material: docs/blank.md'
+rm docs/blank.md
+symlink docs/link.md -> guide.md
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/link.md","use":"reference","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Contract input must be a regular file with no symlink components'
+rm docs/link.md
+symlink linked -> docs
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"linked/guide.md","use":"reference","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Contract input must be a regular file with no symlink components'
+rm linked
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs","use":"reference","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+exec node $WORK/raw.mjs docs/raw.md
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/raw.md","use":"reference","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Contract input is not valid UTF-8'
+rm docs/raw.md
+mkdir src/AGENTS.md
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["src"],"materials":[]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Contract input must be a regular file with no symlink components'
+rm src/AGENTS.md
+symlink src/AGENTS.md -> missing.md
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+rm src/AGENTS.md
+exec node $WORK/big.mjs docs/big1.md 600000
+exec node $WORK/big.mjs docs/big2.md 600000
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[{"path":"docs/big1.md","use":"reference","purpose":"x"},{"path":"docs/big2.md","use":"reference","purpose":"x"}]}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Selected material exceeds 1 MiB; split work without truncating requirements'
+rm docs/big1.md docs/big2.md
+
+# A write root that is a file: its AGENTS.md lookup meets ENOTDIR and is skipped.
+contract -native -exit 0 task new . --goal 'One file' --acceptance 'File done' --write notes/findings.md --read . --id t-file --actor builder
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["notes/findings.md"],"materials":[]}'
+contract -native -exit 0 context prepare . --id t-file --request r.json
+
+# Decision sources: the task pins requirements.json, an approval and a
+# Skill. Alignment must cover each active decision.
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[]}'
+contract -native -exit 1 context prepare . --id req-task --request r.json
+stderr 'Requirements: alignment must cover each active decision'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[],"requirements_alignment":[]}'
+contract -native -exit 1 context prepare . --id req-task --request r.json
+stderr 'Requirements: alignment must cover each active decision'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[],"requirements_alignment":[{"id":"R0","status":"aligned","observation":"old"}]}'
+contract -native -exit 1 context prepare . --id req-task --request r.json
+stderr 'Requirements: invalid requirement alignment'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[],"requirements_alignment":[{"id":"R1","status":"aligned"}]}'
+contract -native -exit 1 context prepare . --id req-task --request r.json
+stderr 'Missing or unknown execution fields'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[],"requirements_alignment":[{"id":"R1","status":"aligned","observation":" "}]}'
+contract -native -exit 1 context prepare . --id req-task --request r.json
+stderr 'Requirements: invalid requirement alignment'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[],"requirements_alignment":[{"id":"R1","status":"conflict","observation":"The guide moved"}]}'
+contract -native -exit 1 context prepare . --id req-task --request r.json
+stderr 'Requirements: instruction conflict or uncertainty: R1'
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[{"path":"decision.md","use":"reference","purpose":"background"}],"requirements_alignment":[{"id":"R1","status":"aligned","observation":"The guide is planned"}]}'
+contract -native -exit 0 context prepare . --id req-task --request r.json
+stdout 'Approved decision sources'
+stdout '"path": "approval.md"'
+stdout '"path": "docs/skill.md"'
+stdout 'original-decision'
+cp $WORK/decision-changed.md decision.md
+contract -native -exit 1 context prepare . --id req-task --request r.json
+stderr 'Requirements: original decision source changed or quote is missing'
+exec git checkout -q -- decision.md
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[],"requirements_alignment":[]}'
+contract -native -exit 0 context prepare . --id t-plain --request r.json
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":[],"materials":[],"requirements_alignment":null}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Requirements: alignment must cover each active decision'
+
+# Text that JSON escapes in the prompt and the request: a lone surrogate,
+# control characters and non-ASCII text.
+cp $WORK/surrogate.json r.json
+contract -native -exit 0 context prepare . --id t-plain --request r.json
+stdout '\\ud800'
+
+# Review after a handoff: the candidate is the current HEAD. (Task records
+# never pin verification.candidate_revision, so "Review candidate differs
+# from contract" is covered by the Go unit tests.)
+contract -native -exit 0 task claim . --id t-plain --actor builder
+cp $WORK/guide-edited.md docs/guide.md
+exec git add -A
+exec git commit -q -m 'edit guide'
+contract -native -exit 0 task handoff . --id t-plain --actor builder --summary 'Guide edited' --evidence docs/guide.md
+exec git add -A
+exec git commit -q -m 'handoff'
+exec git rev-parse HEAD
+stdout-env AFTER
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"required","purpose":"source"},{"path":"notes/diff.md","use":"required","purpose":"diff"}],"candidate_revision":"@AFTER@"}'
+contract -native -exit 0 context prepare . --id t-plain --request r.json
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[{"path":"docs/guide.md","use":"required","purpose":"source"},{"path":"notes/diff.md","use":"required","purpose":"diff"}],"candidate_revision":"@HEAD@"}'
+contract -native -exit 1 context prepare . --id t-plain --request r.json
+stderr 'Review candidate differs from current HEAD'
+
+# A committed source larger than git show's 1 MiB buffer: Node fails with
+# its maxBuffer error, so the Go entry hands the command to Node (plain
+# "contract") before reading further.
+exec node $WORK/big.mjs docs/huge.md 1048600
+exec git add -A
+exec git commit -q -m huge
+exec git rev-parse HEAD
+stdout-env HUGE
+cp $WORK/guide-edited.md docs/huge.md
+exec node $WORK/request.mjs r.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[{"path":"docs/huge.md","use":"required","purpose":"source"},{"path":"notes/diff.md","use":"required","purpose":"diff"}],"candidate_revision":"@HUGE@"}'
+contract -exit 1 context prepare . --id t-plain --request r.json
+stderr 'maxBuffer'
+exec git checkout -q -- docs/huge.md
+
+# Leftover learning records are ignored and left in place.
+mkdir .ai-org/learning/native
+cp $WORK/lesson.json .ai-org/learning/native/lesson.json
+cp $WORK/req/initial.json initial.json
+contract -native -exit 0 context prepare . --id t-plain --request initial.json
+! stdout 'learning'
+cmp .ai-org/learning/native/lesson.json $WORK/lesson.json
+
+# A project pinned to a newer CLI: context prepare reads, so it warns and
+# continues.
+exec node $WORK/pin-lock.mjs 9.0.0
+exec node $WORK/request.mjs r.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[]}'
+contract -native -exit 0 context prepare . --id t-narrow --request r.json
+stderr '"code":"cli-cli-older"'
+
+-- gitconfig --
+-- lesson.json --
+{"schema_version":"workkeel.learning/v1","note":"kept as is"}
+-- decision-changed.md --
+The guide is optional.
+-- guide-edited.md --
+# Guide
+
+Edited.
+-- surrogate.json --
+{"kind":"initial","instruction":"Write \ud800 the guide — ガイド\u0007\ttab","write_paths":["docs"],"materials":[{"path":"docs/guide.md","use":"required","purpose":"guide \udc00 ✓"}]}
+-- req/initial.json --
+{"kind":"initial","instruction":"Write the guide","write_paths":["docs"],"materials":[
+  {"path":"docs/guide.md","use":"required","purpose":"guide"},
+  {"path":"src/sub/app.js","use":"reference","purpose":"code","kinds":["initial","repair"]},
+  {"path":"notes/findings.md","use":"required","purpose":"findings","kinds":["review"]}
+]}
+-- files/.gitignore --
+.workkeel/
+/r.json
+/raw.json
+-- files/malformed.json --
+{"kind":
+-- files/docs/guide.md --
+# Guide
+-- files/docs/AGENTS.md --
+# Docs agents
+-- files/docs/skill.md --
+# Skill
+-- files/src/app.js --
+export const app = 1;
+-- files/src/sub/app.js --
+export const sub = 1;
+-- files/src/sub/WORKKEEL.md --
+# Sub instructions
+-- files/notes/diff.md --
+diff
+-- files/notes/findings.md --
+findings
+-- files/notes/counter.md --
+counterevidence
+-- files/notes/checkpoint.md --
+checkpoint
+-- files/approval.md --
+Approved by the owner on 2026-01-01.
+-- files/decision.md --
+The guide must exist under docs.
+-- files/req-brief.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "req-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "skills": ["docs/skill.md"],
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": ["requirements.json"] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": "approval.md", "operations": ["read", "write"], "expires_at": null }
+}
+-- tree.mjs --
+// Copies the directory tree argv[2] into argv[3].
+import fs from "node:fs";
+fs.cpSync(process.argv[2], process.argv[3], { recursive: true });
+-- make-requirements.mjs --
+// Writes a requirements bundle to argv[3] that quotes the file argv[2].
+import fs from "node:fs";
+import crypto from "node:crypto";
+const sha256 = crypto.createHash("sha256").update(fs.readFileSync(process.argv[2])).digest("hex");
+fs.writeFileSync(process.argv[3], JSON.stringify({ schema_version: "workkeel.requirements/v1", id: "guide-doc", requirements: [
+  { id: "R1", criterion: "The guide exists", paths: ["docs"], sources: [{ path: process.argv[2], sha256, quote: "The guide must exist" }], superseded_by: null, visual: false },
+  { id: "R0", criterion: "An old guide rule", paths: ["docs"], sources: [{ path: process.argv[2], sha256, quote: "guide" }], superseded_by: "R1", visual: false }
+] }, null, 2) + "\n");
+-- field.mjs --
+// Runs Node's workkeel with argv[3..] and prints the top-level field argv[2].
+import { execFileSync } from "node:child_process";
+const out = execFileSync("node", [process.env.NODE_ENTRY, ...process.argv.slice(3)], { encoding: "utf8" });
+process.stdout.write(JSON.parse(out)[process.argv[2]] + "\n");
+-- request.mjs --
+// Writes the JSON argv[3] to argv[2], replacing each @NAME@ with $NAME.
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], process.argv[3].replace(/@([A-Z]+)@/g, (_, name) => process.env[name]));
+-- sized.mjs --
+// Writes an initial request to argv[2] with a sized field: "instruction",
+// argv[4] repeated argv[5] times, or "materials", argv[4] entries.
+import fs from "node:fs";
+const request = { kind: "initial", instruction: "x", write_paths: [], materials: [] };
+if (process.argv[3] === "instruction") request.instruction = process.argv[4].repeat(Number(process.argv[5]));
+else request.materials = Array.from({ length: Number(process.argv[4]) }, () => ({ path: "docs/guide.md", use: "reference", purpose: "x" }));
+fs.writeFileSync(process.argv[2], JSON.stringify(request));
+-- write.mjs --
+// Writes argv[3] to argv[2] with no final newline, \n and \t unescaped.
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], process.argv[3].replace(/\\n/g, "\n").replace(/\\t/g, "\t"));
+-- raw.mjs --
+// Writes a file that is not UTF-8.
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], Buffer.from([0x7b, 0x22, 0xff, 0xfe, 0x22, 0x7d]));
+-- bom.mjs --
+// Writes a file that holds only a UTF-8 byte order mark and a newline.
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], Buffer.from([0xef, 0xbb, 0xbf, 0x0a]));
+-- big.mjs --
+// Writes argv[3] bytes of text to argv[2].
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], "a".repeat(Number(process.argv[3])));
+-- pin-lock.mjs --
+// Pins workkeel.lock to CLI version argv[2].
+import fs from "node:fs";
+const lock = JSON.parse(fs.readFileSync("workkeel.lock", "utf8"));
+lock.cli.version = process.argv[2];
+fs.writeFileSync("workkeel.lock", JSON.stringify(lock, null, 2) + "\n");

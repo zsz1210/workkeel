@@ -29,14 +29,23 @@ func nativeRoute(command string, action jsv.Value) bool {
 	case "task":
 		a, _ := action.(string)
 		return contains(taskReadActions, a) || contains(taskWriteActions, a)
+	case "intake":
+		// intake apply creates a task and stays with Node.
+		return action == "preview"
+	case "instructions":
+		return action == "preview" || action == "apply"
+	case "context":
+		return action == "prepare"
 	}
 	return false
 }
 
 // Run runs args as the Node CLI would when they name a command this package
-// implements: the read-only start, status, doctor, stats, policy show and
-// task show|summary|metrics, and the writes init, upgrade, policy update and
-// task new|claim|handoff|review|rework|close|cancel in their flag forms. It
+// implements: the read-only start, status, doctor, stats, policy show,
+// task show|summary|metrics, intake preview, instructions preview and
+// context prepare, and the writes init, upgrade, policy update, instructions
+// apply and task new|claim|handoff|review|rework|close|cancel in their flag
+// forms. It
 // returns handled false, having written nothing to stdout or stderr, for
 // every other command and for inputs that need Node; the caller then
 // delegates to bin/workkeel.mjs. A write that needs Node is detected before
@@ -252,6 +261,12 @@ func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) 
 			return 0, err
 		}
 		output, err = s.readScoreStats(target)
+	case "intake":
+		output, err = s.runIntakePreview(line)
+	case "instructions":
+		output, err = s.runInstructions(line)
+	case "context":
+		output, err = s.runContextPrepare(line)
 	case "task":
 		if a, _ := line.action.(string); contains(taskWriteActions, a) {
 			output, err = s.runTaskWrite(line, a)
@@ -345,4 +360,65 @@ func (s *session) statsReport(line *commandLine, out *bytes.Buffer, multiSource 
 		return 3, nil
 	}
 	return 0, nil
+}
+
+// runIntakePreview is the intake branch of runCommand in src/workkeel-cli.mjs
+// for intake preview.
+func (s *session) runIntakePreview(line *commandLine) (*jsv.Object, error) {
+	if err := allow(line, "--request"); err != nil {
+		return nil, err
+	}
+	ref, err := required(line, "--request")
+	if err != nil {
+		return nil, err
+	}
+	input, err := readTaskContractInput(line.target, ref)
+	if err != nil {
+		return nil, err
+	}
+	return s.previewTaskIntake(line.target, input.document)
+}
+
+// runInstructions is the instructions branch of runCommand in
+// src/workkeel-cli.mjs for preview and apply.
+func (s *session) runInstructions(line *commandLine) (*jsv.Object, error) {
+	if line.action == "preview" {
+		if err := allow(line); err != nil {
+			return nil, err
+		}
+		return s.previewInstructions(line.target)
+	}
+	if err := allow(line, "--fingerprint"); err != nil {
+		return nil, err
+	}
+	fingerprint, err := required(line, "--fingerprint")
+	if err != nil {
+		return nil, err
+	}
+	return s.applyInstructions(line.target, fingerprint)
+}
+
+// runContextPrepare is the context prepare branch of runCommand in
+// src/workkeel-cli.mjs: the task is read before the request.
+func (s *session) runContextPrepare(line *commandLine) (*jsv.Object, error) {
+	if err := allow(line, "--id", "--request"); err != nil {
+		return nil, err
+	}
+	id, err := required(line, "--id")
+	if err != nil {
+		return nil, err
+	}
+	item, err := readNativeTask(line.target, id)
+	if err != nil {
+		return nil, err
+	}
+	ref, err := required(line, "--request")
+	if err != nil {
+		return nil, err
+	}
+	input, err := readTaskContractInput(line.target, ref)
+	if err != nil {
+		return nil, err
+	}
+	return prepareTaskMaterial(line.target, jsv.Obj(item.Get("contract")), input.document)
 }

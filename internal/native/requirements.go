@@ -58,9 +58,19 @@ func stringValues(v jsv.Value) []string {
 	return out
 }
 
+// requirementSet is the part of the loadTaskRequirements result the native
+// commands read: the decision documents, the original sources in first-seen
+// order and the active (not superseded) requirements in document order.
+type requirementSet struct {
+	documents []string
+	sources   []string
+	active    []*jsv.Object
+}
+
 // loadTaskRequirements is loadTaskRequirements in src/workkeel-requirements.mjs
-// with enforceCoverage true; it returns only whether the sources are valid.
-func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []string) error {
+// with enforceCoverage true.
+func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []string) (*requirementSet, error) {
+	set := &requirementSet{}
 	env := contract.Get("environment")
 	readPaths := stringValues(jsv.Get(env, "read_paths"))
 	writePaths := stringValues(jsv.Get(env, "write_paths"))
@@ -72,7 +82,7 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 	for _, ref := range stringValues(jsv.Get(jsv.Get(env, "data"), "policy_refs")) {
 		file, err := readTaskFile(target, ref, true)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		doc, err := jsv.Parse(strings.TrimPrefix(file.content, "\uFEFF"))
 		if err != nil {
@@ -83,23 +93,23 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 			continue
 		}
 		if version != "workkeel.requirements/v1" {
-			return requirementsFail("unsupported decision source version")
+			return nil, requirementsFail("unsupported decision source version")
 		}
 		if err := exactKeys(doc, []string{"schema_version", "id", "requirements"}, nil); err != nil {
-			return err
+			return nil, err
 		}
 		reqs, ok := boundedList(jsv.Get(doc, "requirements"), 64)
 		if !isIdentifier96(jsv.Get(doc, "id")) || !ok {
-			return requirementsFail("invalid bounded decision source")
+			return nil, requirementsFail("invalid bounded decision source")
 		}
 		if len(documents) >= 8 {
-			return requirementsFail("too many decision sources")
+			return nil, requirementsFail("too many decision sources")
 		}
 		local := map[string]*jsv.Object{}
 		var order []string
 		for _, r := range reqs {
 			if err := exactKeys(r, []string{"id", "criterion", "paths", "sources", "superseded_by", "visual"}, nil); err != nil {
-				return err
+				return nil, err
 			}
 			req := r.(*jsv.Object)
 			id, _ := req.Get("id").(string)
@@ -124,7 +134,7 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 				bad = true
 			}
 			if bad {
-				return requirementsFail("invalid or duplicate requirement")
+				return nil, requirementsFail("invalid or duplicate requirement")
 			}
 			ids[id] = true
 			if _, ok := local[id]; !ok {
@@ -132,19 +142,19 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 			}
 			local[id] = req
 			if len(ids) > 64 {
-				return requirementsFail("too many requirements")
+				return nil, requirementsFail("too many requirements")
 			}
 			sourcePaths := map[string]bool{}
 			for _, s := range srcs {
 				if err := exactKeys(s, []string{"path", "sha256", "quote"}, nil); err != nil {
-					return err
+					return nil, err
 				}
 				src := s.(*jsv.Object)
 				path, _ := src.Get("path").(string)
 				hash, hashOK := src.Get("sha256").(string)
 				if !requirementRelative(src.Get("path")) || path == "." || !hashOK || !sha256Pattern.MatchString(hash) ||
 					!boundedText(src.Get("quote"), 8000) || sourcePaths[path] {
-					return requirementsFail("invalid original source")
+					return nil, requirementsFail("invalid original source")
 				}
 				sourcePaths[path] = true
 				inScope := false
@@ -154,23 +164,26 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 					}
 				}
 				if !inScope {
-					return requirementsFail("original source is outside task read scope")
+					return nil, requirementsFail("original source is outside task read scope")
 				}
 				actual, err := readTaskFile(target, path, true)
 				if err != nil {
-					return err
+					return nil, err
 				}
 				if _, ok := sources[path]; !ok {
 					sourceBytes += len(wellFormed(actual.content))
 				}
 				if sourceBytes > 1024*1024 {
-					return requirementsFail("original decision sources exceed 1 MiB; split the approved scope")
+					return nil, requirementsFail("original decision sources exceed 1 MiB; split the approved scope")
 				}
 				if actual.bytesDigest != hash || !strings.Contains(actual.content, src.Get("quote").(string)) {
-					return requirementsFail("original decision source changed or quote is missing")
+					return nil, requirementsFail("original decision source changed or quote is missing")
 				}
 				if existing, ok := sources[path]; ok && existing != hash {
-					return requirementsFail("conflicting original source versions")
+					return nil, requirementsFail("conflicting original source versions")
+				}
+				if _, ok := sources[path]; !ok {
+					set.sources = append(set.sources, path)
 				}
 				sources[path] = hash
 			}
@@ -185,7 +198,10 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 				}
 			}
 			if applicable && !valueIn(req.Get("criterion"), criteria) {
-				return requirementsFail("approved requirement omitted: " + id)
+				return nil, requirementsFail("approved requirement omitted: " + id)
+			}
+			if req.Get("superseded_by") == nil {
+				set.active = append(set.active, req)
 			}
 		}
 		for _, id := range order {
@@ -195,7 +211,7 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 				n := next.(string)
 				target, ok := local[n]
 				if !ok || seen[n] {
-					return requirementsFail("supersession must resolve to an active decision in the same document")
+					return nil, requirementsFail("supersession must resolve to an active decision in the same document")
 				}
 				seen[n] = true
 				next = target.Get("superseded_by")
@@ -205,8 +221,9 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 	}
 	for _, ref := range requiredRefs {
 		if !contains(documents, ref) {
-			return requirementsFail("required project decision source has no valid requirement bundle")
+			return nil, requirementsFail("required project decision source has no valid requirement bundle")
 		}
 	}
-	return nil
+	set.documents = documents
+	return set, nil
 }

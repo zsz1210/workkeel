@@ -15,6 +15,10 @@ func readOnlyCommand(command string, action jsv.Value) bool {
 	case "task":
 		a, _ := action.(string)
 		return contains([]string{"show", "assess", "evidence-check", "metrics", "summary"}, a)
+	case "intake", "instructions":
+		return action == "preview"
+	case "context":
+		return action == "prepare"
 	}
 	return false
 }

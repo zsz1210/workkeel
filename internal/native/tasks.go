@@ -255,7 +255,7 @@ func taskContext(target string, item *jsv.Object, project taskProject) error {
 	if err := assertContractPolicy(contract, project.policy); err != nil {
 		return err
 	}
-	if err := loadTaskRequirements(target, contract, stringValues(jsv.Get(project.policy, "requirements_refs"))); err != nil {
+	if _, err := loadTaskRequirements(target, contract, stringValues(jsv.Get(project.policy, "requirements_refs"))); err != nil {
 		return err
 	}
 	cwd, _ := jsv.Get(contract.Get("environment"), "cwd").(string)

@@ -263,7 +263,7 @@ func (s *session) previewTaskIntake(target string, brief jsv.Value) (*jsv.Object
 			return nil, plain("Required project decision source omitted from task")
 		}
 	}
-	if err := loadTaskRequirements(target, contract, stringValues(jsv.Get(policy, "requirements_refs"))); err != nil {
+	if _, err := loadTaskRequirements(target, contract, stringValues(jsv.Get(policy, "requirements_refs"))); err != nil {
 		return nil, err
 	}
 	if err := assertTaskRisk(policy, contract); err != nil {

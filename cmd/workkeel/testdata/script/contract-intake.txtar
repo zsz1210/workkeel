@@ -1,0 +1,526 @@
+# Node-vs-Go contract for workkeel intake preview: options, request files
+# (missing, malformed, not UTF-8, symlinked, escaping the project), every
+# validation error class, approval and policy pins, decision sources and the
+# generated operation ID. preview never writes. A brief whose generated
+# contract fails the JSON schema needs Node's schema error messages, so the
+# Go entry hands it to Node (plain "contract"). intake apply stays with Node.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+cp $WORK/briefs/brief.json brief.json
+contract -native -exit 1 intake preview . --request brief.json
+stderr 'Initialize the project with workkeel init'
+contract -native -exit 0 init .
+cp $WORK/gitignore .gitignore
+cp $WORK/approval.md approval.md
+mkdir docs
+cp $WORK/approval.md docs/skill.md
+cp $WORK/decision.md decision.md
+exec node $WORK/make-requirements.mjs decision.md requirements.json
+exec git add -A
+exec git commit -q -m baseline
+
+# A valid brief, with defaults, and with every optional field.
+contract -native -exit 0 intake preview . --request brief.json
+stdout '"schema_version": "workkeel.task-intake/v1"'
+stdout '"operation_id": "intake-[0-9a-f]{24}"'
+stdout '"mutation_status": "no-write"'
+cp $WORK/briefs/full.json full.json
+contract -native -exit 0 intake preview . --request full.json
+stdout '"operation_id": "full-op.1"'
+stdout '"path": "approval.md"'
+stdout '"path": "docs/skill.md"'
+
+# Options.
+contract -native -exit 1 intake preview . --request brief.json --id x
+stderr 'Option is not supported by this command'
+contract -native -exit 1 intake preview . --request brief.json --fingerprint 00
+stderr 'Option is not supported by this command'
+contract -native -exit 1 intake preview .
+stderr 'Missing --request'
+contract -native -exit 1 intake preview . --request=
+stderr 'Missing --request'
+contract -native -exit 1 intake preview . --request brief.json --request full.json
+stderr 'is repeated'
+
+# Request files: missing, malformed, empty, not UTF-8, with a byte order
+# mark, symlinked, a directory, escaping the project and absolute.
+contract -native -exit 1 intake preview . --request missing.json
+stderr 'ENOENT: no such file or directory, lstat'
+cp $WORK/malformed.json malformed.json
+contract -native -exit 1 intake preview . --request malformed.json
+stderr 'Contract input is not valid JSON'
+exec node $WORK/write.mjs empty.json ''
+contract -native -exit 1 intake preview . --request empty.json
+stderr 'Contract input is not valid JSON'
+exec node $WORK/raw.mjs raw.json
+contract -native -exit 1 intake preview . --request raw.json
+stderr 'Contract input is not valid UTF-8'
+exec node $WORK/bom.mjs bom.json brief.json
+contract -native -exit 0 intake preview . --request bom.json
+symlink link.json -> brief.json
+contract -native -exit 1 intake preview . --request link.json
+stderr 'Contract input must be a regular file with no symlink components'
+mkdir sub
+symlink sub/up -> ..
+contract -native -exit 1 intake preview . --request sub/up/brief.json
+stderr 'Contract input must be a regular file with no symlink components'
+contract -native -exit 1 intake preview . --request sub
+stderr 'Contract input must be a regular file with no symlink components'
+contract -native -exit 1 intake preview . --request ../brief.json
+stderr 'normalized repository-relative file path'
+contract -native -exit 1 intake preview . --request $WORK/project/brief.json
+stderr 'normalized repository-relative file path'
+contract -native -exit 1 intake preview . --request ./brief.json
+contract -native -unquote -exit 1 intake preview . --request 'brief\xff.json'
+contract -native -unquote -exit 1 intake preview '.\xff' --request brief.json
+
+# Briefs that are not objects or have missing or unknown fields.
+exec node $WORK/write.mjs b.json '[]'
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Missing or unknown execution fields'
+exec node $WORK/write.mjs b.json 'null'
+contract -native -exit 1 intake preview . --request b.json
+exec node $WORK/write.mjs b.json '"brief"'
+contract -native -exit 1 intake preview . --request b.json
+cp $WORK/briefs/missing-field.json b.json
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Missing or unknown execution fields'
+cp $WORK/briefs/unknown-field.json b.json
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Missing or unknown execution fields'
+
+# Each validation error, in the order Node checks them.
+cp $WORK/briefs/schema.json b.json
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Unsupported task brief'
+cp $WORK/briefs/unknown-actor.json b.json
+contract -native -exit 1 intake preview . --request b.json
+cp $WORK/briefs/self-dependency.json b.json
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Incomplete brief: /dependencies must not include the task itself'
+cp $WORK/briefs/expired.json b.json
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Incomplete brief: authorization.expired'
+cp $WORK/briefs/risk-low.json b.json
+contract -native -exit 1 intake preview . --request b.json
+cp $WORK/briefs/approver-mismatch.json b.json
+contract -native -exit 1 intake preview . --request b.json
+cp $WORK/briefs/missing-approval.json b.json
+contract -native -exit 1 intake preview . --request b.json
+stderr 'ENOENT'
+exec node $WORK/write.mjs blank.md '  '
+cp $WORK/briefs/blank-approval.json b.json
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Approval and policy references must not be empty'
+cp $WORK/briefs/bad-operation.json b.json
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Invalid intake operation ID'
+# The ID pattern test coerces a number to text: 12.5 passes, -3 does not.
+cp $WORK/briefs/number-operation.json b.json
+contract -native -exit 0 intake preview . --request b.json
+stdout '"operation_id": 12.5'
+exec node $WORK/set-field.mjs b.json operation_id -3
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Invalid intake operation ID'
+exec node $WORK/set-field.mjs b.json operation_id '["op-1"]'
+contract -native -exit 0 intake preview . --request b.json
+
+# A contract that fails the JSON schema: Node words the schema errors, so
+# the Go entry hands the brief to Node.
+cp $WORK/briefs/schema-invalid.json b.json
+contract -exit 1 intake preview . --request b.json
+stderr 'Incomplete brief: /goal must be string'
+
+# Decision sources: a valid requirements bundle is pinned; an invalid one,
+# a changed original and an omitted approved requirement are refused.
+cp $WORK/briefs/requirements.json b.json
+contract -native -exit 0 intake preview . --request b.json
+stdout '"path": "requirements.json"'
+cp $WORK/briefs/requirements-omitted.json b.json
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Requirements: approved requirement omitted: R1'
+cp $WORK/requirements-bad.json requirements-bad.json
+cp $WORK/briefs/requirements-bad.json b.json
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Requirements: invalid or duplicate requirement'
+cp $WORK/decision-changed.md decision.md
+cp $WORK/briefs/requirements.json b.json
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Requirements: original decision source changed or quote is missing'
+exec git checkout -q -- decision.md
+
+# A project policy with a non-approving Principal and a required decision
+# source.
+cp $WORK/policy-guest.json policy-guest.json
+exec node $NODE_ENTRY policy update . --policy policy-guest.json --actor builder
+exec git add -A
+exec git commit -q -m 'guest policy'
+cp $WORK/briefs/guest.json b.json
+contract -native -exit 1 intake preview . --request b.json
+stderr 'Operation requires an explicitly registered approving Principal'
+contract -native -exit 1 intake preview . --request brief.json
+stderr 'Required project decision source omitted from task'
+cp $WORK/briefs/requirements.json b.json
+contract -native -exit 0 intake preview . --request b.json
+
+# Text that JSON escapes: a lone surrogate and non-ASCII text.
+cp $WORK/briefs/surrogate.json b.json
+contract -native -exit 0 intake preview . --request b.json
+stdout '\\ud800'
+
+# Leftover learning records do not change the preview.
+mkdir .ai-org/learning/native
+cp $WORK/lesson.json .ai-org/learning/native/lesson.json
+contract -native -exit 0 intake preview . --request b.json
+cmp .ai-org/learning/native/lesson.json $WORK/lesson.json
+
+# A policy with risk_paths globs needs picomatch: the Go entry hands the
+# preview to Node, before any write (plain "contract").
+cp $WORK/policy-risk.json policy-risk.json
+exec node $NODE_ENTRY policy update . --policy policy-risk.json --actor builder
+contract -exit 1 intake preview . --request b.json
+stderr 'Task risk_tier standard is below the high tier'
+exec node $WORK/set-field.mjs b.json risk_tier '"high"'
+contract -exit 0 intake preview . --request b.json
+exec git checkout -q -- workkeel.lock
+
+# intake apply and other actions stay with Node.
+exec node $WORK/field.mjs fingerprint intake preview . --request b.json
+stdout-env FP
+contract -exit 0 intake apply . --request b.json --fingerprint $FP
+stdout '"mutation_status": "applied"'
+contract -exit 1 intake apply . --request b.json --fingerprint 00
+contract -exit 1 intake other . --request b.json
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- approval.md --
+Approved by the owner on 2026-01-01.
+-- decision.md --
+The guide must exist under docs.
+-- decision-changed.md --
+The guide is optional.
+-- lesson.json --
+{"schema_version":"workkeel.learning/v1","note":"kept as is"}
+-- malformed.json --
+{"schema_version": "workkeel.task-brief/v1",
+-- policy-guest.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner", "guest"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}, {"agent_id": "visitor", "principal_id": "guest", "model_family": "gemini"}], "approvers": ["owner"], "review_separation": "distinct-agent", "requirements_refs": ["requirements.json"]}
+-- policy-risk.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner", "guest"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}, {"agent_id": "visitor", "principal_id": "guest", "model_family": "gemini"}], "approvers": ["owner"], "review_separation": "distinct-agent", "requirements_refs": ["requirements.json"], "risk_paths": {"high": ["docs/**"]}}
+-- requirements-bad.json --
+{"schema_version": "workkeel.requirements/v1", "id": "bad-doc", "requirements": [{"id": "R1", "criterion": "", "paths": ["docs"], "sources": [], "superseded_by": null, "visual": false}]}
+-- make-requirements.mjs --
+// Writes a requirements bundle to argv[3] that quotes the file argv[2].
+import fs from "node:fs";
+import crypto from "node:crypto";
+const sha256 = crypto.createHash("sha256").update(fs.readFileSync(process.argv[2])).digest("hex");
+fs.writeFileSync(process.argv[3], JSON.stringify({ schema_version: "workkeel.requirements/v1", id: "guide-doc", requirements: [
+  { id: "R1", criterion: "The guide exists", paths: ["docs"], sources: [{ path: process.argv[2], sha256, quote: "The guide must exist" }], superseded_by: null, visual: false },
+  { id: "R0", criterion: "An old guide rule", paths: ["docs"], sources: [{ path: process.argv[2], sha256, quote: "guide" }], superseded_by: "R1", visual: false }
+] }, null, 2) + "\n");
+-- field.mjs --
+// Runs Node's workkeel with argv[3..] and prints the top-level field argv[2].
+import { execFileSync } from "node:child_process";
+const out = execFileSync("node", [process.env.NODE_ENTRY, ...process.argv.slice(3)], { encoding: "utf8" });
+process.stdout.write(JSON.parse(out)[process.argv[2]] + "\n");
+-- set-field.mjs --
+// Sets the top-level field argv[3] of the JSON file argv[2] to the JSON value argv[4].
+import fs from "node:fs";
+const doc = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+doc[process.argv[3]] = JSON.parse(process.argv[4]);
+fs.writeFileSync(process.argv[2], JSON.stringify(doc, null, 2) + "\n");
+-- write.mjs --
+// Writes argv[3] to argv[2] with no final newline.
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], process.argv[3]);
+-- raw.mjs --
+// Writes a file that is not UTF-8.
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], Buffer.from([0x7b, 0x22, 0xff, 0xfe, 0x22, 0x7d]));
+-- bom.mjs --
+// Writes argv[3] to argv[2] with a UTF-8 byte order mark in front.
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), fs.readFileSync(process.argv[3])]));
+-- briefs/brief.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": [] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": null, "operations": ["read", "write"], "expires_at": null }
+}
+-- briefs/full.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "full-task",
+  "goal": "Write the full guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists", "The guide is linked"],
+  "include": ["docs/guide.md"],
+  "exclude": ["docs/old.md"],
+  "dependencies": ["brief-task"],
+  "risk_tier": "high",
+  "skills": ["docs/skill.md"],
+  "operation_id": "full-op.1",
+  "execution": { "runtime": { "kind": "host-owned", "adapter_id": null, "required_features": [] }, "model_connection": { "kind": "native" } },
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": ["approval.md"] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": "approval.md", "operations": ["read", "write"], "expires_at": "2999-01-01T00:00:00Z" }
+}
+-- briefs/missing-field.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the guide"
+}
+-- briefs/unknown-field.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "environment": {},
+  "authorization": {},
+  "priority": "high"
+}
+-- briefs/schema.json --
+{
+  "schema_version": "workkeel.task-brief/v2",
+  "id": "brief-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "environment": {},
+  "authorization": {}
+}
+-- briefs/unknown-actor.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "stranger", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "environment": {},
+  "authorization": {}
+}
+-- briefs/guest.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "visitor", "principal_id": "guest" },
+  "acceptance": ["The guide exists"],
+  "environment": {},
+  "authorization": {}
+}
+-- briefs/self-dependency.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "dependencies": ["brief-task"],
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": [] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": null, "operations": ["read", "write"], "expires_at": null }
+}
+-- briefs/expired.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": [] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": null, "operations": ["read", "write"], "expires_at": "2020-01-01T00:00:00Z" }
+}
+-- briefs/risk-low.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the code",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The code exists"],
+  "risk_tier": "low",
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["src"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": [] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": null, "operations": ["read", "write"], "expires_at": null }
+}
+-- briefs/approver-mismatch.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": [] }
+  },
+  "authorization": { "approved_by": "someone-else", "approval_ref": null, "operations": ["read", "write"], "expires_at": null }
+}
+-- briefs/missing-approval.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": [] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": "approvals/missing.md", "operations": ["read", "write"], "expires_at": null }
+}
+-- briefs/blank-approval.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": [] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": "blank.md", "operations": ["read", "write"], "expires_at": null }
+}
+-- briefs/bad-operation.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "operation_id": "-starts-with-a-dash",
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": [] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": null, "operations": ["read", "write"], "expires_at": null }
+}
+-- briefs/number-operation.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "operation_id": 12.5,
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": [] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": null, "operations": ["read", "write"], "expires_at": null }
+}
+-- briefs/schema-invalid.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": 5,
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "include": ["docs"],
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": [] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": null, "operations": ["read", "write"], "expires_at": null }
+}
+-- briefs/requirements.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "req-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": ["requirements.json"] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": null, "operations": ["read", "write"], "expires_at": null }
+}
+-- briefs/requirements-omitted.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "req-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["Something else"],
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": ["requirements.json"] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": null, "operations": ["read", "write"], "expires_at": null }
+}
+-- briefs/requirements-bad.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "req-task",
+  "goal": "Write the guide",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": ["requirements-bad.json"] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": null, "operations": ["read", "write"], "expires_at": null }
+}
+-- briefs/surrogate.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "req-task",
+  "goal": "Write the guide \ud800 — ガイド",
+  "actor": { "agent_id": "builder", "principal_id": "owner" },
+  "acceptance": ["The guide exists"],
+  "environment": {
+    "cwd": ".", "read_paths": ["."], "write_paths": ["docs"], "tools": [], "resources": [],
+    "network": { "mode": "none", "hosts": [] }, "external_actions": [],
+    "data": { "classification": "internal", "model_access": "none", "policy_refs": ["requirements.json"] }
+  },
+  "authorization": { "approved_by": "owner", "approval_ref": null, "operations": ["read", "write"], "expires_at": null }
+}

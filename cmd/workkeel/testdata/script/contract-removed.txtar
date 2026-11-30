@@ -8,7 +8,7 @@
 # .ai-org/loop records, byte-identical. goal serve and autonomy serve, the
 # resident services of 2.x, return at once: no process is started.
 # context prepare on a project with leftover learning data must also agree
-# and leave that data unchanged.
+# and leave that data unchanged; the Go entry answers it itself (-native).
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -223,7 +223,7 @@ rm .ai-org/loop
 
 # context prepare ignores the leftover records and leaves them in place.
 cp $WORK/material.json material.json
-contract -exit 0 context prepare . --id demo-task --request material.json
+contract -native -exit 0 context prepare . --id demo-task --request material.json
 stdout '"schema_version": "workkeel.task-material/v1"'
 ! stdout 'learning'
 cmp .ai-org/learning/native/lesson.json $WORK/lesson.json
@@ -231,7 +231,7 @@ cmp .ai-org/learning/skill-lifecycle/skill.json $WORK/skill.json
 
 # A request that still names learning_query fails the same way from both entries.
 cp $WORK/material-learning.json material-learning.json
-contract -exit 1 context prepare . --id demo-task --request material-learning.json
+contract -native -exit 1 context prepare . --id demo-task --request material-learning.json
 stderr 'Missing or unknown execution fields'
 cmp .ai-org/learning/native/lesson.json $WORK/lesson.json
 cmp .ai-org/learning/skill-lifecycle/skill.json $WORK/skill.json
