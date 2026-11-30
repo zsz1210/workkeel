@@ -268,6 +268,12 @@ func TestWriterRecordShape(t *testing.T) {
 		"claim missing key":      func(o *jsv.Object) { o.Delete("claim") },
 		"claim without actor":    func(o *jsv.Object) { o.Set("claim", jsv.O("id", "c", "at", "t")) },
 		"dependency pins string": func(o *jsv.Object) { o.Set("dependency_pins", "x") },
+		"released with a delivery": func(o *jsv.Object) {
+			jsv.Obj(mustArr(o.Get("attempts"))[1]).Set("delivery", jsv.O("evidence", jsv.A(nil)))
+		},
+		"rejected with an extra key": func(o *jsv.Object) { jsv.Obj(mustArr(o.Get("attempts"))[0]).Set("claim", nil) },
+		"risk without a tier":        func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Set("risk", jsv.O("escalated_from", "low")) },
+		"risk of an unknown tier":    func(o *jsv.Object) { jsv.Obj(o.Get("delivery")).Set("risk", jsv.O("tier", "severe")) },
 	} {
 		item := base()
 		edit(item)

@@ -212,6 +212,28 @@ stderr 'Workkeel Loop ledger from Workkeel 2.x'
 rm .ai-org/loop
 contract -native -exit 0 task review . --id t-claim --request r.json
 
+# (d) A released attempt that also carries a delivery (review 2): Node reads
+# the delivery evidence of every attempt for an elevated review and fails on
+# it; Go hands such an attempt over before the review.
+contract -native -exit 0 task new . --goal 'Released' --acceptance 'Done' --write reldir --risk high --id t-rel --actor builder
+contract -native -exit 0 task claim . --id t-rel --actor builder
+contract -native -exit 0 task release . --id t-rel --actor builder --summary 'Again'
+contract -native -exit 0 task claim . --id t-rel --actor builder
+mkdir reldir
+exec node $WORK/write.mjs reldir/r.md 'r'
+exec git add reldir
+exec git commit -q -m rel
+contract -native -exit 0 task handoff . --id t-rel --actor builder --summary 'Rel done' --evidence reldir/r.md
+cp .ai-org/work-items/t-rel.json $WORK/t-rel.json
+exec node $WORK/set-field.mjs t-rel attempts.0.delivery '{"evidence":[null]}'
+exec node $WORK/req.mjs r.json '{"operation_id":"review-rel","expected_version":"@VERSION:t-rel@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":["reldir/r.md"]}'
+contract -exit 1 task review . --id t-rel --request r.json
+stderr 'Cannot read properties of null \(reading ''path''\)'
+! contract -native task review . --id t-rel --request r.json
+cp $WORK/t-rel.json .ai-org/work-items/t-rel.json
+contract -native -exit 1 task review . --id t-rel --request r.json
+stderr 'High-risk review requires the reviewer''s own workkeel.review-report/v1 evidence'
+
 -- gitconfig --
 -- files/.gitignore --
 /r.json

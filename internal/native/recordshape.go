@@ -10,8 +10,8 @@ import "github.com/zsz1210/workkeel/internal/jsv"
 // field, or prints a coerced value; Go's null-safe reads would see an empty
 // value instead. task assess and every lifecycle write call this on every
 // record they read, right after reading it and before any write, so such a
-// record always reaches Node. Unknown extra keys are allowed: neither
-// implementation reads them.
+// record always reaches Node. Unknown extra keys are allowed, except on
+// attempts (see attemptShaped): neither implementation reads them.
 func writerRecordShape(item *jsv.Object) error {
 	if !recordShaped(item) || !stateShaped(item) {
 		return needNode("task record field shape")
@@ -106,7 +106,10 @@ func deliveryShaped(v jsv.Value) bool {
 		isText(o.Get("claim_id")) && listOf(o.Get("evidence"), evidenceRefShaped) &&
 		optional(o, "unresolved", func(u jsv.Value) bool { return listOf(u, isText) }) &&
 		optional(o, "rollback", isText) &&
-		optional(o, "risk", func(r jsv.Value) bool { return jsv.Obj(r) != nil })
+		optional(o, "risk", func(r jsv.Value) bool {
+			tier, ok := jsv.Get(r, "tier").(string)
+			return ok && contains(riskTiers, tier)
+		})
 }
 
 func reviewShaped(v jsv.Value) bool {
@@ -124,6 +127,10 @@ func closeoutShaped(v jsv.Value) bool {
 		optional(o, "revision", isText) && optional(o, "rollback", isText)
 }
 
+// attemptShaped checks an attempt as release and rework write it, with
+// exactly their keys: Node reads some fields of every attempt whatever its
+// kind (the delivery evidence of each, in assertReviewReport), so a key one
+// writer never sets is not an unread extra here.
 func attemptShaped(v jsv.Value) bool {
 	o := jsv.Obj(v)
 	if o == nil || !nullOrString(o.Get("base_revision")) || !isText(o.Get("summary")) || !optional(o, "pre_claim", preClaimShaped) {
@@ -131,11 +138,22 @@ func attemptShaped(v jsv.Value) bool {
 	}
 	switch o.Get("kind") {
 	case "rejected":
-		return deliveryShaped(o.Get("delivery")) && reviewShaped(o.Get("review")) && optional(o, "rework_mode", isText)
+		return onlyKeys(o, "kind", "base_revision", "pre_claim", "delivery", "review", "summary", "rework_mode") &&
+			deliveryShaped(o.Get("delivery")) && reviewShaped(o.Get("review")) && optional(o, "rework_mode", isText)
 	case "released":
-		return claimShaped(o.Get("claim"))
+		return onlyKeys(o, "kind", "claim", "base_revision", "pre_claim", "summary") && claimShaped(o.Get("claim"))
 	}
 	return false
+}
+
+// onlyKeys reports an object with no key outside keys.
+func onlyKeys(o *jsv.Object, keys ...string) bool {
+	for _, k := range o.Keys() {
+		if !contains(keys, k) {
+			return false
+		}
+	}
+	return true
 }
 
 func nullOr(v jsv.Value, check func(jsv.Value) bool) bool { return v == nil || check(v) }
