@@ -81,6 +81,10 @@ func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
 		writeFailure(&errOut, s, args[0], action, err)
 	case !nativeRoute(line.command, line.action):
 		return 0, false
+	case pathMissing():
+		// Node finds Git without a PATH and Go does not. Nothing has run
+		// yet, so the hand-off is exact whether or not the command uses Git.
+		return 0, false
 	default:
 		written := projectWrites.Load()
 		code, err = s.runCommand(line, &out)

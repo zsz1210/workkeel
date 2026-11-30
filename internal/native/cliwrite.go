@@ -72,7 +72,10 @@ func readSaved(file string) (jsv.Value, bool, error) {
 		// fs.readFile words other failures (EISDIR on read) its own way.
 		return nil, false, needNode("read saved request: " + err.Error())
 	}
-	v, err := jsv.Parse(text)
+	v, err := parseJSON(text)
+	if isNeedNode(err) {
+		return nil, false, err
+	}
 	if err != nil {
 		// JSON.parse names the offending token; that message is Node's.
 		return nil, false, needNode("saved request is not JSON")
@@ -507,6 +510,10 @@ func (s *session) runLifecycleFromFlags(target, id, action string, options *comm
 		if err != nil {
 			return nil, err
 		}
+		// The request is built from the record before any write.
+		if err := writerRecordShape(item); err != nil {
+			return nil, err
+		}
 		request, err := s.lifecycleRequestFromFlags(target, id, action, options, item)
 		if err != nil {
 			return nil, err
@@ -521,6 +528,9 @@ func (s *session) runLifecycleFromFlags(target, id, action string, options *comm
 		again, readErr := readNativeTask(target, id)
 		if readErr != nil {
 			return nil, readErr
+		}
+		if err := writerRecordShape(again); err != nil {
+			return nil, err
 		}
 		if jsv.StrictEqual(again.Get("version"), item.Get("version")) {
 			return nil, err
@@ -667,7 +677,7 @@ func (s *session) draftFromFlags(target string, options *commandLine) (jsv.Value
 	}
 	id, _ := options.str("--id")
 	if id == "" {
-		items, err := s.listTaskItems(target, listOptions{})
+		items, err := s.listTaskItems(target, listOptions{writerShape: true})
 		if err != nil {
 			return nil, nil, err
 		}

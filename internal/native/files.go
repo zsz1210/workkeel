@@ -44,6 +44,19 @@ func wellFormed(s string) string {
 	return b.String()
 }
 
+// parseJSON is JSON.parse for every JSON read in this package. Text nested
+// deeper than jsv.MaxDepth goes to Node before anything uses it: Node parses it
+// but overflows its stack in the recursive code that then reads the value, so
+// where it fails, and with which message, is Node's to say. Any other error is
+// jsv.ErrSyntax, a JSON.parse SyntaxError.
+func parseJSON(text string) (jsv.Value, error) {
+	v, err := jsv.Parse(text)
+	if errors.Is(err, jsv.ErrTooDeep) {
+		return nil, needNode("JSON nested deeper than 256 levels")
+	}
+	return v, err
+}
+
 // digest is sha256(formatJson(value)), the record digest used throughout.
 func digest(v jsv.Value) string { return sha256String(jsv.FormatJSON(v)) }
 
@@ -60,8 +73,15 @@ func resolvePath(p string) (string, error) {
 	return filepath.Join(wd, p), nil
 }
 
+// A path string from JSON can hold a lone surrogate (WTF-8 here). Node's fs
+// functions encode a path to UTF-8 with each lone surrogate as U+FFFD, and the
+// error they throw names that encoded path, so the helpers below call the file
+// system with wellFormed(path) and name it in their errors. A caller that
+// compares a path with a result keeps its own string, as Node does.
+
 // realpath is fs.promises.realpath.
 func realpath(path string) (string, error) {
+	path = wellFormed(path)
 	abs, err := resolvePath(path)
 	if err != nil {
 		return "", err
@@ -75,6 +95,7 @@ func realpath(path string) (string, error) {
 
 // lstat is fs.promises.lstat.
 func lstat(path string) (os.FileInfo, error) {
+	path = wellFormed(path)
 	info, err := os.Lstat(path)
 	if err != nil {
 		return nil, fsError(err, "lstat", path)
@@ -111,7 +132,10 @@ type taskFile struct {
 }
 
 // readTaskFile is readTaskFile in src/task-contract.mjs: a bounded read of a
-// regular repository file with no symlink components.
+// regular repository file with no symlink components. A source with a lone
+// surrogate is looked up, opened and named in errors as U+FFFD, and its final
+// realpath, which then holds U+FFFD, never equals current: Node reports such
+// a file as changed while reading.
 func readTaskFile(target, source string, preserveBOM bool) (taskFile, error) {
 	if !repositoryPath(source, false) {
 		return taskFile{}, plain("Contract input must be a normalized repository-relative file path")
@@ -133,28 +157,29 @@ func readTaskFile(target, source string, preserveBOM bool) (taskFile, error) {
 			return taskFile{}, plain("Contract input must be a regular file with no symlink components")
 		}
 	}
-	file, err := os.OpenFile(current, os.O_RDONLY|noFollowFlags, 0)
+	name := wellFormed(current)
+	file, err := os.OpenFile(name, os.O_RDONLY|noFollowFlags, 0)
 	if err != nil {
-		return taskFile{}, fsError(err, "open", current)
+		return taskFile{}, fsError(err, "open", name)
 	}
 	defer func() { _ = file.Close() }()
 	before, err := file.Stat()
 	if err != nil {
-		return taskFile{}, fsError(err, "fstat", current)
+		return taskFile{}, fsError(err, "fstat", name)
 	}
 	if !before.Mode().IsRegular() || before.Size() > maxContractBytes {
 		return taskFile{}, plain("Contract input must be a regular JSON file of at most 1 MiB")
 	}
 	data, err := readAllLimited(file, maxContractBytes+1)
 	if err != nil {
-		return taskFile{}, fsError(err, "read", current)
+		return taskFile{}, fsError(err, "read", name)
 	}
 	if len(data) > maxContractBytes {
 		return taskFile{}, plain("Contract input exceeds 1 MiB")
 	}
 	after, err := file.Stat()
 	if err != nil {
-		return taskFile{}, fsError(err, "fstat", current)
+		return taskFile{}, fsError(err, "fstat", name)
 	}
 	entry, err := lstat(current)
 	if err != nil {
@@ -189,7 +214,10 @@ func readTaskContractInput(target, source string) (contractInput, error) {
 	if err != nil {
 		return contractInput{}, err
 	}
-	doc, err := jsv.Parse(file.content)
+	doc, err := parseJSON(file.content)
+	if isNeedNode(err) {
+		return contractInput{}, err
+	}
 	if err != nil {
 		return contractInput{}, plain("Contract input is not valid JSON")
 	}
@@ -198,7 +226,7 @@ func readTaskContractInput(target, source string) (contractInput, error) {
 
 // existsEntry is existsEntry in src/workkeel-project.mjs.
 func existsEntry(target, relative string) (bool, error) {
-	p := filepath.Join(target, relative)
+	p := wellFormed(filepath.Join(target, relative))
 	if _, err := os.Lstat(p); err != nil {
 		if errors.Is(err, os.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR) {
 			return false, nil

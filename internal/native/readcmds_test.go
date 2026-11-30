@@ -234,7 +234,7 @@ func TestWriterRecordShape(t *testing.T) {
 				jsv.O("kind", "rejected", "base_revision", "abc", "delivery", delivery(), "review", review(), "summary", "s", "rework_mode", "source"),
 				jsv.O("kind", "released", "claim", jsv.O("id", "claim-0", "actor", actor(), "at", "2026-01-01T00:00:00.000Z"), "base_revision", "abc",
 					"pre_claim", jsv.O("base_revision", "a", "head_revision", "b", "commits", []jsv.Value{jsv.O("revision", "b", "subject", "s")}), "summary", "s")},
-			"delivery", delivery(), "review", nil, "closeout", nil)
+			"delivery", delivery(), "review", nil, "closeout", nil, "state", "test")
 	}
 	if err := writerRecordShape(base()); err != nil {
 		t.Fatalf("a well-formed record: %v", err)

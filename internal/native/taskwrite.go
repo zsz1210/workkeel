@@ -264,6 +264,9 @@ func dependencies(target string, item *jsv.Object, seen map[string]bool) ([]jsv.
 		if err != nil {
 			return nil, err
 		}
+		if err := writerRecordShape(dependency); err != nil {
+			return nil, err
+		}
 		delivery := dependency.Get("delivery")
 		if dependency.Get("state") != "done" || !jsv.Truthy(delivery) || jsv.Get(dependency.Get("review"), "judgment") != "pass" ||
 			!jsv.StrictEqual(jsv.Get(dependency.Get("closeout"), "revision"), jsv.Get(delivery, "revision")) {
@@ -677,7 +680,10 @@ func assertReviewReport(item *jsv.Object, request *jsv.Object, revision string, 
 		if !strings.HasSuffix(file.path, ".json") || file.source != "workspace" || delivered[file.path] {
 			continue
 		}
-		report, err := jsv.Parse(file.content)
+		report, err := parseJSON(file.content)
+		if isNeedNode(err) {
+			return err
+		}
 		if err != nil {
 			continue
 		}
@@ -821,7 +827,10 @@ func revertedReview(target string, item *jsv.Object) (*jsv.Object, error) {
 			}
 			continue
 		}
-		doc, err := jsv.Parse(text)
+		doc, err := parseJSON(text)
+		if isNeedNode(err) {
+			return nil, err
+		}
 		if err != nil {
 			continue
 		}
@@ -831,6 +840,10 @@ func revertedReview(target string, item *jsv.Object) (*jsv.Object, error) {
 				return nil, err
 			}
 			continue
+		}
+		// close may go on with this snapshot; Node reads it unguarded.
+		if err := writerRecordShape(snapshot); err != nil {
+			return nil, err
 		}
 		review := snapshot.Get("review")
 		snapHistory, _ := jsv.Arr(snapshot.Get("history"))
@@ -880,6 +893,70 @@ func assertNoRecoveryChain(target string, item *jsv.Object) error {
 	return nil
 }
 
+// preflightRecords is the first step of every lifecycle write under the
+// project mutation lock, before the review recovery precheck and the loop
+// ledger check. Each task record the write goes on to read, the records named
+// by ids, the dependencies they name, transitively, and with scan every
+// record in the task store, is read and shape-checked (writerRecordShape), so
+// one that is not shaped as the writers produce it goes to Node before Go
+// uses any of its fields. A record that cannot be read here is left to the
+// checks that follow, which fail on it as Node does; a hand-off is kept. The
+// scan lists the store directly rather than through listTaskItems, which
+// reads the project and would record its warnings before Node does.
+func preflightRecords(target string, ids []jsv.Value, scan bool) error {
+	seen := map[string]bool{}
+	var visit func(id jsv.Value) error
+	visit = func(id jsv.Value) error {
+		key, ok := id.(string)
+		if !ok || seen[key] || !isIdentifier96(id) {
+			return nil
+		}
+		seen[key] = true
+		item, err := readNativeTask(target, id)
+		if err != nil {
+			return needNodeOnly(err)
+		}
+		if err := writerRecordShape(item); err != nil {
+			return err
+		}
+		deps, _ := jsv.Arr(jsv.Get(item.Get("contract"), "dependencies"))
+		for _, dep := range deps {
+			if err := visit(dep); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	for _, id := range ids {
+		if err := visit(id); err != nil {
+			return err
+		}
+	}
+	if !scan {
+		return nil
+	}
+	exists, err := existsEntry(target, ".ai-org/work-items")
+	if err != nil || !exists {
+		return needNodeOnly(err)
+	}
+	dir, err := safeDirectory(target, ".ai-org/work-items")
+	if err != nil {
+		return needNodeOnly(err)
+	}
+	names, err := readdirSorted(dir)
+	if err != nil {
+		return needNodeOnly(err)
+	}
+	for _, name := range names {
+		if id := strings.TrimSuffix(name, ".json"); id != name {
+			if err := visit(id); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // assertNoRecoveryChainBeforeCharge is assertNoRecoveryChainBeforeCharge in
 // src/workkeel-tasks.mjs: the chain check review and close make before the
 // loop ledger is charged. A task that cannot be read and an identical replay
@@ -891,6 +968,11 @@ func assertNoRecoveryChainBeforeCharge(target, id, action string, request *jsv.O
 	item, err := readNativeTask(target, id)
 	if err != nil {
 		return needNodeOnly(err)
+	}
+	// Node builds the chain path from delivery.claim_id by string
+	// conversion, which throws for some values Go would print.
+	if err := writerRecordShape(item); err != nil {
+		return err
 	}
 	if replayed, err := replay(item, action, request); isNeedNode(err) || err == nil && replayed {
 		return err
@@ -960,6 +1042,14 @@ func (s *session) createNativeTask(targetInput string, draft jsv.Value, input js
 		return nil, err
 	}
 	return withProjectMutationLock(target, func() (*jsv.Object, error) {
+		// An existing record of this ID and the dependencies are read below.
+		ids := []jsv.Value{jsv.Get(draft, "id")}
+		if deps, ok := jsv.Arr(jsv.Get(draft, "dependencies")); ok {
+			ids = append(ids, deps...)
+		}
+		if err := preflightRecords(target, ids, false); err != nil {
+			return nil, err
+		}
 		// The ledger stop comes where Node checks it, before the task ID check.
 		if err := assertNoLoopLedger(target); err != nil {
 			return nil, err
@@ -991,6 +1081,9 @@ func (s *session) createNativeTask(targetInput string, draft jsv.Value, input js
 			if err != nil {
 				return nil, err
 			}
+			if err := writerRecordShape(existing); err != nil {
+				return nil, err
+			}
 			if expect != nil && digest(existing.Get("authority_pins")) != digest(expect.authorityPins) {
 				return nil, plain("Existing task authority differs from the preview; inspect the original task")
 			}
@@ -1020,7 +1113,11 @@ func (s *session) createNativeTask(targetInput string, draft jsv.Value, input js
 		}
 		deps, _ := jsv.Arr(contract.Get("dependencies"))
 		for _, id := range deps {
-			if _, err := readNativeTask(target, id); err != nil {
+			dependency, err := readNativeTask(target, id)
+			if err != nil {
+				return nil, err
+			}
+			if err := writerRecordShape(dependency); err != nil {
 				return nil, err
 			}
 		}
@@ -1098,6 +1195,11 @@ func (s *session) mutateNativeTask(targetInput, id, action string, input jsv.Val
 		return nil, err
 	}
 	return withProjectMutationLock(target, func() (*jsv.Object, error) {
+		// A claim reads every record in the store (listTaskItems); the other
+		// operations read the task and its dependencies.
+		if err := preflightRecords(target, []jsv.Value{id}, action == "claim"); err != nil {
+			return nil, err
+		}
 		// Review and close check the chain first, as Node does.
 		if action == "review" || action == "close" {
 			if err := assertNoRecoveryChainBeforeCharge(target, id, action, request); err != nil {
@@ -1227,7 +1329,7 @@ func (s *session) claim(target, id string, item *jsv.Object, request *jsv.Object
 	if err != nil {
 		return err
 	}
-	active, err := s.listTaskItems(target, listOptions{})
+	active, err := s.listTaskItems(target, listOptions{writerShape: true})
 	if err != nil {
 		return err
 	}
@@ -1240,10 +1342,10 @@ func (s *session) claim(target, id string, item *jsv.Object, request *jsv.Object
 		if err != nil {
 			return err
 		}
-		// A record without an environment is not one a writer produced; Node
-		// would fail reading its write roots.
-		if jsv.Obj(jsv.Get(other.Get("contract"), "environment")) == nil {
-			return needNode("active task record without an environment")
+		// A record not shaped as a writer produces it (one without an
+		// environment, say) is one Node would fail reading.
+		if err := writerRecordShape(other); err != nil {
+			return err
 		}
 		otherRoots := stringValues(jsv.Get(jsv.Get(other.Get("contract"), "environment"), "write_paths"))
 		for _, x := range roots {

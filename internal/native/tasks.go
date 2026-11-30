@@ -107,6 +107,9 @@ func readNativeTask(target string, id jsv.Value) (*jsv.Object, error) {
 }
 
 type listOptions struct {
+	// writerShape hands off any record not shaped as the writers produce it
+	// (writerRecordShape), for the listings a lifecycle write makes.
+	writerShape   bool
 	isolateErrors bool
 	staleAfter    *float64
 	now           float64
@@ -187,6 +190,11 @@ func (s *session) taskSummaryRow(target, id string, opts listOptions) (*jsv.Obje
 	item, err := assertRecord(input.document, id)
 	if err != nil {
 		return nil, err
+	}
+	if opts.writerShape {
+		if err := writerRecordShape(item); err != nil {
+			return nil, err
+		}
 	}
 	delivery := item.Get("delivery")
 	row := jsv.O("id", id, "state", item.Get("state"), "title", jsv.Get(item.Get("contract"), "goal"), "mode", "task-first",

@@ -11,8 +11,20 @@ import (
 // ErrSyntax is returned for text JSON.parse rejects.
 var ErrSyntax = errors.New("invalid JSON")
 
+// MaxDepth is the deepest nesting of arrays and objects Parse accepts. JSON.parse
+// itself has no limit, but the recursive functions Node then runs on the value
+// (JSON.stringify, structuredClone, schema validation, the Workkeel helpers)
+// overflow the stack at a few thousand levels, depending on the caller. 256 is
+// far below that and far above any record a Workkeel writer produces.
+const MaxDepth = 256
+
+// ErrTooDeep is returned for text that opens more than MaxDepth nested arrays
+// and objects before any syntax error. The caller hands such input to Node.
+var ErrTooDeep = errors.New("JSON nesting deeper than 256")
+
 // Parse is JSON.parse. Duplicate keys keep their first position and last
-// value, as in JavaScript.
+// value, as in JavaScript. Text nested deeper than MaxDepth returns
+// ErrTooDeep.
 func Parse(text string) (Value, error) {
 	p := &parser{s: text}
 	p.space()
@@ -28,8 +40,9 @@ func Parse(text string) (Value, error) {
 }
 
 type parser struct {
-	s string
-	i int
+	s     string
+	i     int
+	depth int
 }
 
 func (p *parser) space() {
@@ -49,6 +62,10 @@ func (p *parser) value() (Value, error) {
 	}
 	switch c := p.s[p.i]; {
 	case c == '{':
+		if p.depth++; p.depth > MaxDepth {
+			return nil, ErrTooDeep
+		}
+		defer func() { p.depth-- }()
 		p.i++
 		o := NewObject()
 		p.space()
@@ -91,6 +108,10 @@ func (p *parser) value() (Value, error) {
 			return nil, ErrSyntax
 		}
 	case c == '[':
+		if p.depth++; p.depth > MaxDepth {
+			return nil, ErrTooDeep
+		}
+		defer func() { p.depth-- }()
 		p.i++
 		a := []Value{}
 		p.space()

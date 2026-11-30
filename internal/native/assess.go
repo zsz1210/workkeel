@@ -61,7 +61,8 @@ func (a *assessment) read(ref string) (taskFile, error) {
 		return taskFile{}, plain("Assessment exceeds 1024 observed files")
 	}
 	if wellFormed(ref) != ref {
-		// Batch 5c: readTaskFile does not yet name such a file as Node does.
+		// readTaskFile names such a file as Node does, but the assessment
+		// keeps its narrower phase 5a scope and leaves the path to Node.
 		return taskFile{}, needNode("lone surrogate in an assessment path")
 	}
 	result, err := readTaskFile(a.target, ref, false)
@@ -513,7 +514,10 @@ func (s *session) assessNativeTask(targetInput, id string, input jsv.Value) (*js
 			if err != nil {
 				return err
 			}
-			document, err := jsv.Parse(file.content)
+			document, err := parseJSON(file.content)
+			if isNeedNode(err) {
+				return err
+			}
 			if err != nil {
 				return needNode("impact statement JSON.parse error message")
 			}

@@ -201,7 +201,10 @@ func reviewScore(target string, item *jsv.Object, review jsv.Value, errs *[]jsv.
 			}
 			continue
 		}
-		report, err := jsv.Parse(content)
+		report, err := parseJSON(content)
+		if isNeedNode(err) {
+			return nil, err
+		}
 		if err != nil {
 			continue
 		}

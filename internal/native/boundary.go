@@ -175,12 +175,25 @@ func evalSymlinks(path string) (string, error) {
 // decodedPath decodes a path the kernel reported.
 func decodedPath(p string) string { return utf8String([]byte(p)) }
 
+// pathMissing reports a PATH that is unset or empty. Node then gives Git no
+// PATH, or the value of Path, and libuv looks the file up in its default
+// directories; exec would find nothing. Run hands every native command to Node
+// before it starts in that case, and gitCommand checks again.
+func pathMissing() bool {
+	path, ok := os.LookupEnv("PATH")
+	return !ok || path == ""
+}
+
 // gitCommand is exec.CommandContext for git. exec finds "git" through this
 // process's raw PATH, while Node's execFile finds it through the decoded
 // PATH it gives the child; when PATH is not UTF-8 those can name different
-// directories, so such a PATH goes to Node before Git is looked up. Every
-// command that runs Git looks it up before it writes anything.
+// directories, so such a PATH goes to Node before Git is looked up, as does
+// a missing one (see pathMissing). Every command that runs Git looks it up
+// before it writes anything.
 func gitCommand(ctx context.Context, args []string) (*exec.Cmd, error) {
+	if pathMissing() {
+		return nil, needNode("PATH is unset or empty")
+	}
 	if path, ok := os.LookupEnv("PATH"); ok && !utf8.ValidString(path) {
 		return nil, needNode("PATH is not UTF-8")
 	}

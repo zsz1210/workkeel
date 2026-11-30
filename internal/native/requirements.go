@@ -103,7 +103,10 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 		if err != nil {
 			return nil, err
 		}
-		doc, err := jsv.Parse(strings.TrimPrefix(file.content, "\uFEFF"))
+		doc, err := parseJSON(strings.TrimPrefix(file.content, "\uFEFF"))
+		if isNeedNode(err) {
+			return nil, err
+		}
 		if err != nil {
 			continue
 		}

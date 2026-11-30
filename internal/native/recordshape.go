@@ -5,17 +5,50 @@ import "github.com/zsz1210/workkeel/internal/jsv"
 // writerRecordShape hands off a task record that is not shaped as the
 // Workkeel writers produce it. A record can pass assertRecord (schema of the
 // contract, hash chain, history) and still hold, say, attempts: {},
-// delivery.evidence: {} or an implementer of null. Node then fails with a
-// TypeError where an operation reads such a field, or prints a coerced
-// value; Go's null-safe reads would see an empty value instead. task assess
-// and every lifecycle write call this right after reading the record, before
-// any write, so such a record always reaches Node. Unknown extra keys are
-// allowed: neither implementation reads them.
+// delivery.evidence: {}, an implementer of null, or state "test" without a
+// delivery. Node then fails with a TypeError where an operation reads such a
+// field, or prints a coerced value; Go's null-safe reads would see an empty
+// value instead. task assess and every lifecycle write call this on every
+// record they read, right after reading it and before any write, so such a
+// record always reaches Node. Unknown extra keys are allowed: neither
+// implementation reads them.
 func writerRecordShape(item *jsv.Object) error {
-	if !recordShaped(item) {
+	if !recordShaped(item) || !stateShaped(item) {
 		return needNode("task record field shape")
 	}
 	return nil
+}
+
+// stateShaped checks the fields every writer sets with the state it records
+// (createNativeTask and mutateNativeTask in src/workkeel-tasks.mjs): only a
+// task in build holds a claim; intake has no delivery, review, closeout or
+// dependency pins; build has a base and pins but no delivery yet; test,
+// release_gate and done carry the delivery, with a failed review, a passed
+// one, or none yet in test; done and cancelled have a closeout, done one
+// with the closed revision. Base and pins survive release and rework, and
+// cancel keeps whatever delivery and review the task had.
+func stateShaped(item *jsv.Object) bool {
+	claim, delivery, review, closeout := item.Get("claim"), item.Get("delivery"), item.Get("review"), item.Get("closeout")
+	judgment := jsv.Get(review, "judgment")
+	state := item.Get("state")
+	if (claim != nil) != (state == "build") {
+		return false
+	}
+	switch state {
+	case "intake":
+		return delivery == nil && review == nil && closeout == nil && item.Get("dependency_pins") == nil && !item.Has("pre_claim")
+	case "build":
+		return isText(item.Get("base_revision")) && item.Get("dependency_pins") != nil && delivery == nil && review == nil && closeout == nil
+	case "test":
+		return delivery != nil && (review == nil || judgment == "fail") && closeout == nil
+	case "release_gate":
+		return delivery != nil && judgment == "pass" && closeout == nil
+	case "done":
+		return delivery != nil && judgment == "pass" && isText(jsv.Get(closeout, "revision"))
+	case "cancelled":
+		return closeout != nil
+	}
+	return false
 }
 
 func isText(v jsv.Value) bool { _, ok := v.(string); return ok }

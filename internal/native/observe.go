@@ -368,6 +368,9 @@ func (s *session) recordTaskObservation(target, id string, input jsv.Value) (*js
 		if err != nil {
 			return nil, err
 		}
+		if err := writerRecordShape(task); err != nil {
+			return nil, err
+		}
 		project, err := s.readTaskProject(target)
 		if err != nil {
 			return nil, err

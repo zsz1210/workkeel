@@ -455,7 +455,10 @@ func readHostRecord(target, ref string) (jsv.Value, error) {
 	if err != nil {
 		return nil, err
 	}
-	envelope, err := jsv.Parse(text)
+	envelope, err := parseJSON(text)
+	if isNeedNode(err) {
+		return nil, err
+	}
 	if err != nil {
 		return nil, hostFail()
 	}

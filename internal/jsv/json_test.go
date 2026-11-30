@@ -134,3 +134,26 @@ func TestStringHelpersMatchNode(t *testing.T) {
 		}
 	}
 }
+
+func TestParseDepth(t *testing.T) {
+	arrays := func(n int) string { return strings.Repeat("[", n) + strings.Repeat("]", n) }
+	objects := func(n int) string { return strings.Repeat(`{"a":`, n-1) + "{}" + strings.Repeat("}", n-1) }
+	for name, c := range map[string]struct {
+		text string
+		want error
+	}{
+		"arrays at the limit":         {arrays(MaxDepth), nil},
+		"arrays over the limit":       {arrays(MaxDepth + 1), ErrTooDeep},
+		"objects at the limit":        {objects(MaxDepth), nil},
+		"objects over the limit":      {objects(MaxDepth + 1), ErrTooDeep},
+		"mixed over the limit":        {strings.Repeat(`[{"a":`, MaxDepth/2) + "[]" + strings.Repeat("}]", MaxDepth/2), ErrTooDeep},
+		"siblings each at the limit":  {"[" + arrays(MaxDepth-1) + "," + arrays(MaxDepth-1) + "]", nil},
+		"over the limit, then broken": {arrays(MaxDepth+1) + "x", ErrTooDeep},
+		"broken before the limit":     {"[x" + arrays(MaxDepth+1) + "]", ErrSyntax},
+		"unclosed over the limit":     {strings.Repeat("[", MaxDepth+1), ErrTooDeep},
+	} {
+		if _, err := Parse(c.text); err != c.want {
+			t.Errorf("%s: got %v, want %v", name, err, c.want)
+		}
+	}
+}

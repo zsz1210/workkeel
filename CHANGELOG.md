@@ -129,6 +129,17 @@ repository migration does not republish old tags, archives or npm versions.
 - The Go entry no longer treats a write as a saved CLI request just because the
   project path contains `/workkeel/cli-operations/`. Such a project could hand
   a command to Node after Go had already changed a project file.
+- The Go entry now matches the Node implementation in four more cases. JSON
+  nested more than 256 levels deep, in any file the Go entry reads, runs in
+  Node before anything uses it; Node itself can fail on such input. A path
+  from JSON with a lone surrogate is looked up, and named in errors, with
+  U+FFFD in its place, as in Node. With `PATH` unset or empty, every command
+  runs in Node, which still finds Git in its default directories; the Go
+  entry then needs `WORKKEEL_NODE` to find Node. A task write hands any task
+  record no Workkeel writer produces (a field of another shape, or fields
+  that do not fit the task's state) to Node before anything is checked or
+  written: the task itself, its dependencies and, for `task claim` and a
+  task created without `--id`, every record in the task store.
 
 ## 2.1.0
 

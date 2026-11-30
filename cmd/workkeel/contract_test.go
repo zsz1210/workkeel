@@ -39,9 +39,12 @@ import (
 // runs the Go entry. The Go run's files, stdout and stderr stay in place,
 // so later script lines (stdout, cmp, the next contract step) see the Go result.
 //
-// Usage: [!] contract [-native] [-unquote] [-exit N] args...
+// Usage: [!] contract [-native] [-nopath|-emptypath] [-unquote] [-exit N] args...
 //
-// -exit N also requires that both runs exit with N. Without it, the runs only
+// -nopath runs both entries with PATH unset, -emptypath with PATH set to the
+// empty string, through /usr/bin/env and the absolute paths of node and the
+// Go entry found on the script's PATH; the Go entry gets WORKKEEL_NODE (unless
+// -native), since it cannot look node up either. -exit N also requires that both runs exit with N. Without it, the runs only
 // have to agree with each other. -native points WORKKEEL_NODE_ENTRY and
 // WORKKEEL_NODE at nothing for the Go run, so a command the Go entry answers
 // itself is proven not to fall back to Node. With "!", the step passes only if the runs
@@ -55,6 +58,14 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 	native := false
 	if len(args) >= 1 && args[0] == "-native" {
 		native, args = true, args[1:]
+	}
+	var pathEnv []string // /usr/bin/env arguments that change PATH
+	if len(args) >= 1 && (args[0] == "-nopath" || args[0] == "-emptypath") {
+		pathEnv = []string{"-u", "PATH"}
+		if args[0] == "-emptypath" {
+			pathEnv = []string{"PATH="}
+		}
+		args = args[1:]
 	}
 	// -unquote turns \xHH escapes in the arguments into raw bytes, so both
 	// runs get arguments that are not UTF-8.
@@ -73,7 +84,7 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 		want, args = n, args[2:]
 	}
 	if len(args) == 0 {
-		ts.Fatalf("usage: [!] contract [-native] [-unquote] [-exit N] args...")
+		ts.Fatalf("usage: [!] contract [-native] [-nopath|-emptypath] [-unquote] [-exit N] args...")
 	}
 
 	work := ts.Getenv("WORK")
@@ -93,7 +104,18 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 	locksBefore := mutationLocks(ts, tmp)
 	savedLocks := saveLocks(ts, tmp, locksBefore)
 
-	nodeRun := runCaptured(ts, "node", append([]string{ts.Getenv("NODE_ENTRY")}, args...))
+	nodeProgram, nodeArgs := "node", append([]string{ts.Getenv("NODE_ENTRY")}, args...)
+	goProgram, goArgs := "workkeel", args
+	if pathEnv != nil {
+		node, entry := scriptExecutable(ts, "node"), scriptExecutable(ts, "workkeel")
+		nodeProgram, nodeArgs = "/usr/bin/env", append(append(slices.Clone(pathEnv), node), nodeArgs...)
+		goEnv := slices.Clone(pathEnv)
+		if !native {
+			goEnv = append(goEnv, "WORKKEEL_NODE="+node)
+		}
+		goProgram, goArgs = "/usr/bin/env", append(append(goEnv, entry), args...)
+	}
+	nodeRun := runCaptured(ts, nodeProgram, nodeArgs)
 	nodeRun.files, err = readContractTree(dir)
 	ts.Check(err)
 	nodeLocks := mutationLocks(ts, tmp)
@@ -118,7 +140,7 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 			ts.Setenv("WORKKEEL_NODE", node)
 		}()
 	}
-	goRun := runCaptured(ts, "workkeel", args)
+	goRun := runCaptured(ts, goProgram, goArgs)
 	goRun.files, err = readContractTree(dir)
 	ts.Check(err)
 	goLocks := mutationLocks(ts, tmp)
@@ -150,6 +172,20 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 }
 
 // unquoteBytes replaces each \xHH in s with the byte HH.
+// scriptExecutable is the absolute path of name on the script's PATH.
+func scriptExecutable(ts *testscript.TestScript, name string) string {
+	for _, dir := range filepath.SplitList(ts.Getenv("PATH")) {
+		p := filepath.Join(dir, name)
+		if info, err := os.Stat(p); err == nil && info.Mode().IsRegular() && info.Mode()&0o111 != 0 {
+			abs, err := filepath.Abs(p)
+			ts.Check(err)
+			return abs
+		}
+	}
+	ts.Fatalf("contract: %s is not on the script's PATH", name)
+	return ""
+}
+
 func unquoteBytes(ts *testscript.TestScript, s string) string {
 	var b []byte
 	for i := 0; i < len(s); i++ {
