@@ -284,3 +284,36 @@ func TestAuditReadableLoneSurrogate(t *testing.T) {
 		t.Errorf("a lone surrogate path must not read: %v %v", ok, err)
 	}
 }
+
+// TestGitMaxBufferCountsDecodedText is the review 1 regression: with the
+// default encoding, execFile counts Buffer.byteLength of the decoded text
+// against maxBuffer, so each invalid byte counts as the 3-byte U+FFFD; with
+// encoding "buffer" it counts the bytes. 349525 invalid bytes decode to
+// 1048575 bytes, one more exceeds 1 MiB.
+func TestGitMaxBufferCountsDecodedText(t *testing.T) {
+	dir := t.TempDir()
+	script := "#!/bin/sh\nhead -c \"$1\" /dev/zero | tr '\\000' '\\377'\n[ \"$2\" = err ] && head -c \"$1\" /dev/zero | tr '\\000' '\\377' >&2\nexit 0\n"
+	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", dir+":/usr/bin:/bin")
+	env := []string{"PATH=" + dir + ":/usr/bin:/bin"}
+	const limit = 1024 * 1024
+	for _, c := range []struct {
+		n        string
+		stream   string
+		raw      bool
+		needNode bool
+	}{
+		{"349525", "", false, false}, {"349526", "", false, true}, {"349526", "err", false, true},
+		{"1048576", "", true, false}, {"1048577", "", true, true}, {"349526", "err", true, false},
+	} {
+		_, err := runGitOutput([]string{c.n, c.stream}, env, limit, c.raw)
+		if isNeedNode(err) != c.needNode {
+			t.Errorf("%s bytes (stream %q, raw %v): err %v, want hand-off %v", c.n, c.stream, c.raw, err, c.needNode)
+		}
+	}
+	if got := outputLength([]byte{0xff, 'a', 0xe2, 0x82}, false); got != 7 {
+		t.Errorf("outputLength of invalid UTF-8 = %d, want 7", got)
+	}
+}

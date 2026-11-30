@@ -15,10 +15,26 @@ const gitTimeout = 10 * time.Second
 
 var nativeGitCommands = map[string]bool{"rev-parse": true, "merge-base": true, "diff": true, "log": true, "ls-files": true, "ls-tree": true}
 
-// runGit is promisify(execFile)("git", args, {timeout, maxBuffer, env}): on a
-// nonzero exit it returns Node's "Command failed" error with the exit status
-// as its code.
+// runGit is promisify(execFile)("git", args, {timeout, maxBuffer, env}) with
+// the default encoding "utf8": on a nonzero exit it returns Node's "Command
+// failed" error with the exit status as its code.
 func runGit(args []string, env []string, maxBuffer int) ([]byte, error) {
+	return runGitOutput(args, env, maxBuffer, false)
+}
+
+// outputLength is the length execFile counts against maxBuffer: the bytes
+// as read for encoding "buffer", else Buffer.byteLength of the decoded text,
+// where each invalid sequence became the 3-byte U+FFFD.
+func outputLength(b []byte, raw bool) int {
+	if raw {
+		return len(b)
+	}
+	return len(utf8String(b))
+}
+
+// runGitOutput is runGit with the encoding choice: raw is encoding "buffer",
+// which applies to stderr too.
+func runGitOutput(args []string, env []string, maxBuffer int, raw bool) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), gitTimeout)
 	defer cancel()
 	cmd, err := gitCommand(ctx, args)
@@ -32,7 +48,7 @@ func runGit(args []string, env []string, maxBuffer int) ([]byte, error) {
 	if ctx.Err() != nil {
 		return nil, needNode("git timed out")
 	}
-	if stdout.Len() > maxBuffer || stderr.Len() > maxBuffer {
+	if outputLength(stdout.Bytes(), raw) > maxBuffer || outputLength(stderr.Bytes(), raw) > maxBuffer {
 		return nil, needNode("git output exceeded maxBuffer")
 	}
 	if err != nil {
@@ -65,12 +81,14 @@ var cleanFilter = regexp.MustCompile(`(?i)^filter\..*\.(?:clean|process)$`)
 // readNativeGitBytes is readNativeGit in src/workkeel-project.mjs with
 // encoding "buffer".
 func readNativeGitBytes(target string, args []string) ([]byte, error) {
-	return readNativeGitBuffer(target, args, 4*1024*1024)
+	return readNativeGitOutput(target, args, 4*1024*1024, true)
 }
 
-// readNativeGitBuffer is readNativeGit with the maxBuffer option, which
-// bounds every Git run it makes.
-func readNativeGitBuffer(target string, args []string, maxBuffer int) ([]byte, error) {
+// readNativeGitOutput is readNativeGit with its maxBuffer and encoding
+// options. maxBuffer bounds every Git run it makes; raw (encoding "buffer")
+// applies to the requested command only, as the safety probes before a diff
+// always read text.
+func readNativeGitOutput(target string, args []string, maxBuffer int, raw bool) ([]byte, error) {
 	allowed := nativeGitCommands[args[0]] || (args[0] == "cat-file" && len(args) == 3 && args[1] == "blob")
 	if !allowed {
 		return nil, plain("Unsupported native Git read")
@@ -79,11 +97,11 @@ func readNativeGitBuffer(target string, args []string, maxBuffer int) ([]byte, e
 		"-c", "credential.helper=", "-c", "core.askPass=", "-c", "protocol.allow=never",
 		"-c", "protocol.file.allow=never", "-c", "gc.auto=0", "-c", "maintenance.auto=false", "-C", target}
 	env := nativeGitEnv()
-	run := func(command []string) ([]byte, error) {
-		return runGit(append(append([]string{}, config...), command...), env, maxBuffer)
+	run := func(command []string, raw bool) ([]byte, error) {
+		return runGitOutput(append(append([]string{}, config...), command...), env, maxBuffer, raw)
 	}
 	if args[0] == "diff" {
-		settings, err := run([]string{"config", "--null", "--list"})
+		settings, err := run([]string{"config", "--null", "--list"}, false)
 		if err != nil {
 			return nil, err
 		}
@@ -93,7 +111,7 @@ func readNativeGitBuffer(target string, args []string, maxBuffer int) ([]byte, e
 				return nil, plain("Native Git observation cannot safely inspect configured clean/process filters")
 			}
 		}
-		staged, err := run([]string{"ls-files", "--stage", "-z"})
+		staged, err := run([]string{"ls-files", "--stage", "-z"}, false)
 		if err != nil {
 			return nil, err
 		}
@@ -104,12 +122,18 @@ func readNativeGitBuffer(target string, args []string, maxBuffer int) ([]byte, e
 		}
 		args = append([]string{"diff", "--no-ext-diff", "--no-textconv"}, args[1:]...)
 	}
-	return run(args)
+	return run(args, raw)
 }
 
 // readNativeGit is readNativeGit with encoding "utf8".
 func readNativeGit(target string, args ...string) (string, error) {
-	out, err := readNativeGitBytes(target, args)
+	return readNativeGitText(target, args, 4*1024*1024)
+}
+
+// readNativeGitText is readNativeGit with encoding "utf8" and the maxBuffer
+// option.
+func readNativeGitText(target string, args []string, maxBuffer int) (string, error) {
+	out, err := readNativeGitOutput(target, args, maxBuffer, false)
 	if err != nil {
 		return "", err
 	}

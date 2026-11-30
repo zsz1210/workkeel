@@ -369,6 +369,37 @@ exec node $WORK/pin-lock.mjs 2.9.0
 contract -native -exit 0 task assess . --id t-new
 stderr 'cli-cli-older'
 
+# Git output that is under 1 MiB as bytes but over it once decoded: Node
+# counts the decoded text, where each invalid byte is the 3-byte U+FFFD
+# (review 1). The raw diff's safety probe then fails in Node, which reports
+# it; Go hands the command to Node.
+cd $WORK
+mkdir buffer
+cd buffer
+exec git init -q -b main
+exec node $NODE_ENTRY init .
+exec node $WORK/tree.mjs $WORK/files .
+exec git add -A
+exec git commit -q -m baseline
+exec node $WORK/make-task.mjs t-buf '{}'
+exec node $NODE_ENTRY task claim . --id t-buf --actor builder
+exec node $WORK/stage-raw.mjs 1700 200
+contract -exit 0 task assess . --id t-buf
+stdout 'maxBuffer length exceeded'
+! contract -native task assess . --id t-buf
+exec node $WORK/stage-raw.mjs 1700 50
+contract -native -exit 0 task assess . --id t-buf
+
+-- stage-raw.mjs --
+// Replaces the index entries under raw/ with argv[2] entries whose names hold
+// argv[3] 0xff bytes each (names that are not UTF-8; no files on disk).
+import { execFileSync } from "node:child_process";
+const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], { input: "" }).toString().trim();
+execFileSync("git", ["rm", "-q", "--cached", "-r", "--ignore-unmatch", "raw"]);
+const n = Number(process.argv[2]), width = Number(process.argv[3]);
+const lines = [];
+for (let i = 0; i < n; i++) lines.push(Buffer.concat([Buffer.from(`100644 ${blob}\traw/${i}-`), Buffer.alloc(width, 0xff), Buffer.from("\n")]));
+execFileSync("git", ["update-index", "--index-info"], { input: Buffer.concat(lines) });
 -- gitconfig --
 -- files/.gitignore --
 /in.json

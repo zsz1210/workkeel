@@ -21,11 +21,7 @@ var (
 // assessGit is git() in src/workkeel-review-assessment.mjs: readNativeGit
 // with a 1 MiB maxBuffer, errors unwrapped.
 func assessGit(target string, args ...string) (string, error) {
-	out, err := readNativeGitBuffer(target, args, assessMaxBuffer)
-	if err != nil {
-		return "", err
-	}
-	return utf8String(out), nil
+	return readNativeGitText(target, args, assessMaxBuffer)
 }
 
 // asciiLower lowercases A-Z only. A regular expression with the i flag and
