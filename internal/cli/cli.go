@@ -2,11 +2,13 @@
 //
 // The Go rewrite is a strangler. help and version are answered here; the
 // read-only commands (start, status, doctor, stats, policy show, task
-// show|summary|metrics, intake preview, instructions preview and context
-// prepare) and the writes (init, upgrade, policy update, instructions apply
-// and task new|claim|handoff|review|rework|close|cancel) run in package
-// native; every other command, and the few inputs package native leaves to
-// Node, is delegated unchanged to the Node implementation in bin/workkeel.mjs.
+// show|summary|metrics|assess|evidence-check, intake preview, instructions
+// preview, context prepare, runtime plan and skills audit) and the writes
+// (init, upgrade, policy update, instructions apply and task
+// new|claim|handoff|review|rework|close|cancel) run in package native, as
+// does the error for any other policy action; every other command, and the
+// few inputs package native leaves to Node, is delegated unchanged to the
+// Node implementation in bin/workkeel.mjs.
 package cli
 
 import (

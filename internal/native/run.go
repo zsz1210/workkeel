@@ -12,7 +12,7 @@ import (
 var removedCommands = []string{"monitor", "workspace", "workflow", "headroom", "learning", "skill-lifecycle", "model-policy", "retention", "dispatch", "usage", "goal", "autonomy"}
 
 var (
-	taskReadActions  = []string{"show", "summary", "metrics"}
+	taskReadActions  = []string{"show", "summary", "metrics", "assess", "evidence-check"}
 	taskWriteActions = []string{"new", "claim", "handoff", "review", "rework", "close", "cancel"}
 	// taskLifecycleActions name the task commands whose failure envelope
 	// points at the operation history (bin/workkeel.mjs).
@@ -25,7 +25,9 @@ func nativeRoute(command string, action jsv.Value) bool {
 	case "start", "status", "doctor", "stats", "init", "upgrade":
 		return true
 	case "policy":
-		return action == "show" || action == "update"
+		// Every action: Node answers one other than show or update with an
+		// error.
+		return true
 	case "task":
 		a, _ := action.(string)
 		return contains(taskReadActions, a) || contains(taskWriteActions, a)
@@ -36,14 +38,19 @@ func nativeRoute(command string, action jsv.Value) bool {
 		return action == "preview" || action == "apply"
 	case "context":
 		return action == "prepare"
+	case "runtime":
+		return action == "plan"
+	case "skills":
+		return action == "audit"
 	}
 	return false
 }
 
 // Run runs args as the Node CLI would when they name a command this package
 // implements: the read-only start, status, doctor, stats, policy show,
-// task show|summary|metrics, intake preview, instructions preview and
-// context prepare, and the writes init, upgrade, policy update, instructions
+// task show|summary|metrics|assess|evidence-check, intake preview,
+// instructions preview, context prepare, runtime plan and skills audit, and
+// the writes init, upgrade, policy update, instructions
 // apply and task new|claim|handoff|review|rework|close|cancel in their flag
 // forms. It
 // returns handled false, having written nothing to stdout or stderr, for
@@ -215,6 +222,9 @@ func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) 
 			output, err = s.runPolicyUpdate(line)
 			break
 		}
+		if line.action != "show" {
+			return 0, plain("Policy requires show or update")
+		}
 		if err := allow(line); err != nil {
 			return 0, err
 		}
@@ -267,9 +277,21 @@ func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) 
 		output, err = s.runInstructions(line)
 	case "context":
 		output, err = s.runContextPrepare(line)
+	case "runtime":
+		output, err = s.runRuntimePlan(line)
+	case "skills":
+		output, err = s.runSkillsAudit(line)
 	case "task":
 		if a, _ := line.action.(string); contains(taskWriteActions, a) {
 			output, err = s.runTaskWrite(line, a)
+			break
+		}
+		if line.action == "evidence-check" {
+			output, err = s.runEvidenceCheck(line)
+			break
+		}
+		if line.action == "assess" {
+			output, err = s.runTaskAssess(line)
 			break
 		}
 		if err := allow(line, "--id"); err != nil {

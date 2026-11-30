@@ -308,17 +308,24 @@ type candidateIssue struct {
 // candidateFiles is candidateFiles in src/workkeel-tasks.mjs; only the issues
 // are returned, as assertCandidate reads them.
 func candidateFiles(target string, item *jsv.Object, revision string, handoff bool) ([]candidateIssue, error) {
+	issues, _, err := candidateFileReport(target, item, revision, handoff)
+	return issues, err
+}
+
+// candidateFileReport is candidateFiles in src/workkeel-tasks.mjs: the issues
+// and the administrative paths that drifted.
+func candidateFileReport(target string, item *jsv.Object, revision string, handoff bool) ([]candidateIssue, []string, error) {
 	base := jsString(item.Get("base_revision"))
 	if _, err := gitCheck(target, "merge-base", "--is-ancestor", base, revision); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if handoff {
 		head, err := requireHeadRevision(target)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if head != revision {
-			return nil, plain("Handoff candidate must be the current commit")
+			return nil, nil, plain("Handoff candidate must be the current commit")
 		}
 	}
 	roots := stringValues(jsv.Get(jsv.Get(item.Get("contract"), "environment"), "write_paths"))
@@ -331,9 +338,10 @@ func candidateFiles(target string, item *jsv.Object, revision string, handoff bo
 		return false
 	}
 	var issues []candidateIssue
+	var drifted []string
 	product, _, err := changedFiles(target, base, revision)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for _, file := range product {
 		if !inScope(file) {
@@ -342,20 +350,22 @@ func candidateFiles(target string, item *jsv.Object, revision string, handoff bo
 	}
 	tracked, err := gitCheck(target, "diff", "--no-renames", "--name-only", "-z", revision, "--")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	untracked, err := gitCheck(target, "ls-files", "--others", "--exclude-standard", "-z")
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for _, group := range []struct{ files, cause string }{{tracked, "tracked"}, {untracked, "untracked"}} {
 		for _, file := range splitNonEmpty(group.files, "\x00") {
-			if !administrative(file) && inScope(file) {
+			if administrative(file) {
+				drifted = append(drifted, file)
+			} else if inScope(file) {
 				issues = append(issues, candidateIssue{path: file, code: "product-drift", cause: group.cause})
 			}
 		}
 	}
-	return issues, nil
+	return issues, drifted, nil
 }
 
 // assertCandidate is assertCandidate in src/workkeel-tasks.mjs.

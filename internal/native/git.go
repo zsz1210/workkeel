@@ -65,6 +65,12 @@ var cleanFilter = regexp.MustCompile(`(?i)^filter\..*\.(?:clean|process)$`)
 // readNativeGitBytes is readNativeGit in src/workkeel-project.mjs with
 // encoding "buffer".
 func readNativeGitBytes(target string, args []string) ([]byte, error) {
+	return readNativeGitBuffer(target, args, 4*1024*1024)
+}
+
+// readNativeGitBuffer is readNativeGit with the maxBuffer option, which
+// bounds every Git run it makes.
+func readNativeGitBuffer(target string, args []string, maxBuffer int) ([]byte, error) {
 	allowed := nativeGitCommands[args[0]] || (args[0] == "cat-file" && len(args) == 3 && args[1] == "blob")
 	if !allowed {
 		return nil, plain("Unsupported native Git read")
@@ -74,7 +80,7 @@ func readNativeGitBytes(target string, args []string) ([]byte, error) {
 		"-c", "protocol.file.allow=never", "-c", "gc.auto=0", "-c", "maintenance.auto=false", "-C", target}
 	env := nativeGitEnv()
 	run := func(command []string) ([]byte, error) {
-		return runGit(append(append([]string{}, config...), command...), env, 4*1024*1024)
+		return runGit(append(append([]string{}, config...), command...), env, maxBuffer)
 	}
 	if args[0] == "diff" {
 		settings, err := run([]string{"config", "--null", "--list"})

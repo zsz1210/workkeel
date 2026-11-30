@@ -19,6 +19,10 @@ func readOnlyCommand(command string, action jsv.Value) bool {
 		return action == "preview"
 	case "context":
 		return action == "prepare"
+	case "runtime":
+		return action == "plan"
+	case "skills":
+		return action == "audit"
 	}
 	return false
 }

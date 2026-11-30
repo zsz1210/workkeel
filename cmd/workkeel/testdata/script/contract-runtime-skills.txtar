@@ -1,0 +1,339 @@
+# Node-vs-Go contract for workkeel runtime plan, workkeel skills audit and
+# policy actions other than show and update:
+# options, the task and request files, every model connection kind and its
+# validation errors, gateway URL serialization, an expired authorization,
+# and every Skill audit issue class. Both commands are read-only; the steps
+# are "contract -native" except where the Go entry hands a gateway URL that
+# needs WHATWG parsing to Node.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+cp $WORK/skill-use.json skill-use.json
+contract -native -exit 1 runtime plan . --id t-native
+stderr 'Initialize the project with workkeel init'
+contract -native -exit 1 skills audit . --request skill-use.json
+stderr 'Initialize the project with workkeel init'
+contract -native -exit 0 init .
+exec node $WORK/tree.mjs $WORK/files .
+exec git add -A
+exec git commit -q -m baseline
+contract -native -exit 0 task new . --goal 'Write the guide' --acceptance 'The guide exists' --write docs --id t-native --actor builder
+
+# Every model connection kind.
+exec node $WORK/make-task.mjs t-gw '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://localhost:0080/./v1/x/../v2/.","model":"local-model","selection":"fixed","credential_env":"GATEWAY_KEY"}},"environment":{"network":{"mode":"allowlist","hosts":["localhost"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec node $WORK/make-task.mjs t-gw-https '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"selection":"fixed","kind":"gateway","provider":"openai-compatible","base_url":"https://api.example.com:443/v1/","model":" spaced model ","credential_env":"_KEY_2"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec node $WORK/make-task.mjs t-gw-port '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com:8443","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec node $WORK/make-task.mjs t-gw-dots '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://127.0.0.1:4000/a/..","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["127.0.0.1"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec node $WORK/make-task.mjs t-gw-lite '{"execution":{"runtime":{"kind":"adapter","adapter_id":"litellm","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://127.0.0.1:4000","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["127.0.0.1"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec node $WORK/make-task.mjs t-gw-short '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://127.1:4000","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["127.0.0.1"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec node $WORK/make-task.mjs t-sub '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":["resume"]},"model_connection":{"kind":"codex-subscription","model":"gpt-5.5","effort":"xhigh"}},"environment":{"data":{"model_access":"approved-connection"}}}'
+exec node $WORK/make-task.mjs t-policy '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"policy","policy_ref":"model-policy.json"}},"environment":{"data":{"policy_refs":["model-policy.json"]}}}'
+exec node $WORK/make-task.mjs t-policy-other '{"execution":{"runtime":{"kind":"adapter","adapter_id":"other-runtime","required_features":[]},"model_connection":{"kind":"policy","policy_ref":"model-policy.json"}},"environment":{"data":{"policy_refs":["model-policy.json"]}}}'
+exec node $WORK/make-task.mjs t-native-adapter '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"native"}}}'
+exec node $WORK/make-task.mjs t-expiring '{"authorization":{"expires_at":"@SOON@"}}'
+
+contract -native -exit 0 runtime plan . --id t-native
+stdout '"thread_start_overrides": \{\}'
+stdout '"connection_fingerprint": "[0-9a-f]{64}"'
+contract -native -exit 0 runtime plan . --id t-gw
+stdout '"base_url": "http://localhost/v1/v2"'
+contract -native -exit 0 runtime plan . --id t-gw-https
+stdout '"base_url": "https://api.example.com/v1"'
+stdout '"model": " spaced model "'
+contract -native -exit 0 runtime plan . --id t-gw-port
+stdout '"base_url": "https://api.example.com:8443"'
+contract -native -exit 0 runtime plan . --id t-gw-dots
+stdout '"base_url": "http://127.0.0.1:4000"'
+contract -native -exit 1 runtime plan . --id t-gw-lite
+stderr 'Unsupported runtime adapter; native host-owned execution remains available'
+contract -native -exit 0 runtime plan . --id t-sub
+stdout '"model_reasoning_effort": "xhigh"'
+contract -native -exit 0 runtime plan . --id t-policy
+stdout '"next_action": "Run the task in your enforcing runtime host'
+contract -native -exit 1 runtime plan . --id t-policy-other
+stderr 'Unsupported runtime adapter'
+contract -native -exit 0 runtime plan . --id t-native-adapter
+# WHATWG URL parsing rewrites the host 127.1, so this plan stays with Node.
+contract -exit 0 runtime plan . --id t-gw-short
+stdout '"base_url": "http://127.1:4000"'
+! contract -native runtime plan . --id t-gw-short
+
+# An expired authorization leaves the contract incomplete (task create
+# accepts only complete contracts).
+exec node $WORK/wait-expired.mjs
+contract -native -exit 1 runtime plan . --id t-expiring
+stderr 'Runtime planning requires a complete current task contract'
+
+# Options and the task ID.
+contract -native -exit 1 runtime plan . --id t-native --request skill-use.json
+stderr 'Option is not supported by this command'
+contract -native -exit 1 runtime plan .
+stderr 'Missing --id'
+contract -native -exit 1 runtime plan . --id nope
+stderr 'ENOENT'
+contract -native -exit 1 runtime plan . --id ../t-native
+contract -native -exit 1 runtime plan . --id 'bad id'
+contract -native -unquote -exit 1 runtime plan . --id 't-native\xff'
+contract -native -exit 1 runtime plan $WORK/missing --id t-native
+# Other actions stay with Node.
+contract -exit 1 runtime . --id t-native
+stderr 'Unsupported Workkeel command'
+# Other actions stay with Node.
+contract -exit 1 runtime other . --id t-native
+stderr 'Unsupported Workkeel command'
+# A task record that fails its integrity check.
+cp .ai-org/work-items/t-native.json $WORK/t-native.json
+exec node $WORK/edit-record.mjs t-native
+contract -native -exit 1 runtime plan . --id t-native
+stderr 'Task state differs from its recorded operation'
+cp $WORK/t-native.json .ai-org/work-items/t-native.json
+
+# skills audit: a complete record set passes.
+contract -native -exit 0 skills audit . --request skill-use.json
+stdout '"records_complete": true'
+stdout '"issues": \[\]'
+
+# Every issue class.
+exec node $WORK/write.mjs r.json '{"expected":["skills/a/SKILL.md","skills/missing/SKILL.md"],"selected":["skills/a/SKILL.md","skills/b/SKILL.md","skills/gone/SKILL.md","skills/link/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":["notes/applied.md","notes/empty.md","notes/blank.md","notes/missing.md","../x.md","notes/link.md"],"verification_evidence":[]},{"skill":"skills/b/SKILL.md","read_complete":false,"application_evidence":["notes/applied.md"],"verification_evidence":["notes/verified.md","notes/bom.md","notes/raw.md"]}]}'
+exec node $WORK/raw.mjs notes/raw.md
+exec node $WORK/bom.mjs notes/bom.md
+symlink notes/link.md -> applied.md
+mkdir skills/link
+symlink skills/link/SKILL.md -> ../a/SKILL.md
+contract -native -exit 0 skills audit . --request r.json
+stdout '"code": "missing-selection"'
+stdout '"code": "unexpected-selection"'
+stdout '"code": "source-unavailable"'
+stdout '"code": "reading-not-recorded"'
+stdout '"code": "application-not-evidenced"'
+stdout '"code": "verification-not-evidenced"'
+stdout '"records_complete": false'
+# A Skill path or evidence path with a lone surrogate never reads.
+exec node $WORK/write.mjs r.json '{"expected":["\ud800/SKILL.md"],"selected":["\ud800/SKILL.md"],"records":[{"skill":"\ud800/SKILL.md","read_complete":true,"application_evidence":["notes/\udc00.md"],"verification_evidence":["notes/verified.md"]}]}'
+contract -native -exit 0 skills audit . --request r.json
+stdout '"code": "source-unavailable"'
+
+# Request shape errors.
+exec node $WORK/write.mjs r.json '[]'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Missing or unknown execution fields'
+exec node $WORK/write.mjs r.json '{"expected":[],"selected":[]}'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Missing or unknown execution fields'
+exec node $WORK/write.mjs r.json '{"expected":[],"selected":[],"records":[],"extra":1}'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Missing or unknown execution fields'
+exec node $WORK/write.mjs r.json '{"expected":[],"selected":[],"records":[]}'
+contract -native -exit 0 skills audit . --request r.json
+stdout '"records_complete": true'
+exec node $WORK/write.mjs r.json '{"expected":"skills/a/SKILL.md","selected":[],"records":[]}'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Skill audit needs bounded distinct Skill paths'
+exec node $WORK/write.mjs r.json '{"expected":["skills/a/SKILL.md","skills/a/SKILL.md"],"selected":[],"records":[]}'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Skill audit needs bounded distinct Skill paths'
+exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/skill.md"],"records":[]}'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Skill audit needs bounded distinct Skill paths'
+exec node $WORK/write.mjs r.json '{"expected":[],"selected":[1],"records":[]}'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Skill audit needs bounded distinct Skill paths'
+exec node $WORK/write.mjs r.json '{"expected":[],"selected":[{},{}],"records":[]}'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Skill audit needs bounded distinct Skill paths'
+exec node $WORK/sized.mjs r.json expected 32
+contract -native -exit 0 skills audit . --request r.json
+exec node $WORK/sized.mjs r.json expected 33
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Skill audit needs bounded distinct Skill paths'
+exec node $WORK/sized.mjs r.json records 33
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Skill audit needs bounded distinct Skill paths'
+exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[null]}'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Missing or unknown execution fields'
+exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/b/SKILL.md","read_complete":true,"application_evidence":[],"verification_evidence":[]}]}'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Invalid Skill application record'
+exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":[],"verification_evidence":[]},{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":[],"verification_evidence":[]}]}'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Invalid Skill application record'
+exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":1,"application_evidence":[],"verification_evidence":[]}]}'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Invalid Skill application record'
+exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":[2],"verification_evidence":[]}]}'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Invalid Skill application record'
+exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":"notes/applied.md","verification_evidence":[]}]}'
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Invalid Skill application record'
+exec node $WORK/sized.mjs r.json evidence 17
+contract -native -exit 1 skills audit . --request r.json
+stderr 'Invalid Skill application record'
+exec node $WORK/sized.mjs r.json evidence 16
+contract -native -exit 0 skills audit . --request r.json
+
+# Options and the request file.
+contract -native -exit 1 skills audit . --request skill-use.json --id t-native
+stderr 'Option is not supported by this command'
+contract -native -exit 1 skills audit .
+stderr 'Missing --request'
+contract -native -exit 1 skills audit . --request missing.json
+stderr 'ENOENT: no such file or directory, lstat'
+contract -native -exit 1 skills audit . --request malformed.json
+stderr 'Contract input is not valid JSON'
+exec node $WORK/raw.mjs raw.json
+contract -native -exit 1 skills audit . --request raw.json
+stderr 'Contract input is not valid UTF-8'
+symlink link.json -> skill-use.json
+contract -native -exit 1 skills audit . --request link.json
+stderr 'Contract input must be a regular file with no symlink components'
+rm link.json
+contract -native -exit 1 skills audit . --request ../skill-use.json
+stderr 'normalized repository-relative file path'
+contract -native -unquote -exit 1 skills audit . --request 'skill\xff.json'
+# Other actions stay with Node.
+contract -exit 1 skills other . --request skill-use.json
+stderr 'Unsupported Workkeel command'
+
+# policy has only show and update; any other action, or none, is an error
+# after the mutation compatibility check.
+contract -native -exit 1 policy
+stderr 'Policy requires show or update'
+contract -native -exit 1 policy other .
+stderr 'Policy requires show or update'
+contract -native -exit 1 policy . --id t-native
+stderr 'Policy requires show or update'
+contract -native -exit 1 policy SHOW .
+contract -native -exit 1 policy other $WORK/missing
+stderr 'Initialize the project with workkeel init'
+contract -native -exit 1 policy other . extra
+stderr 'Unexpected argument: extra'
+contract -native -exit 1 policy other . --nope
+stderr 'Unknown option'
+
+# An incompatible pin warns on these reads.
+exec node $WORK/pin-lock.mjs 2.9.0
+contract -native -exit 0 skills audit . --request skill-use.json
+stderr 'cli-cli-older'
+contract -native -exit 0 runtime plan . --id t-native
+stderr 'cli-cli-older'
+# A policy action that is not show is a mutation for the pin check.
+contract -native -exit 1 policy other .
+stderr 'cannot change a project pinned to 2.9.0'
+contract -native -exit 0 policy show .
+
+-- gitconfig --
+-- skill-use.json --
+{"expected":["skills/a/SKILL.md"],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":["notes/applied.md"],"verification_evidence":["notes/verified.md"]}]}
+-- files/.gitignore --
+.workkeel/
+/r.json
+/raw.json
+-- files/malformed.json --
+{"expected":
+-- files/model-policy.json --
+{"note": "pinned model policy"}
+-- files/skills/a/SKILL.md --
+# Skill A
+-- files/skills/b/SKILL.md --
+# Skill B
+-- files/notes/applied.md --
+applied
+-- files/notes/verified.md --
+verified
+-- files/notes/empty.md --
+-- files/notes/blank.md --
+
+
+-- tree.mjs --
+// Copies the directory tree argv[2] into argv[3].
+import fs from "node:fs";
+fs.cpSync(process.argv[2], process.argv[3], { recursive: true });
+-- make-task.mjs --
+// Creates task argv[2] with Node's task create from a base contract deeply
+// merged with the JSON argv[3]. "@SOON@" becomes a time 2 seconds ahead,
+// saved in .workkeel/soon.
+import fs from "node:fs";
+import { execFileSync } from "node:child_process";
+const soon = new Date(Date.now() + 2000).toISOString();
+const id = process.argv[2];
+const merge = (base, over) => {
+  if (!over || typeof over !== "object" || Array.isArray(over)) return over;
+  const out = { ...base };
+  for (const [k, v] of Object.entries(over)) out[k] = merge(base?.[k], v);
+  return out;
+};
+const contract = merge({
+  schema_version: "workkeel.task-contract/v2", id, goal: "Plan the runtime",
+  scope: { include: ["Plan the runtime"], exclude: [] },
+  actor: { agent_id: "builder", principal_id: "owner" }, state: "intake", dependencies: [],
+  acceptance: { criteria: ["The plan exists"], evidence: [] },
+  verification: { risk_tier: "standard", separation: "distinct-agent", implementer: null, reviewer: null, candidate_revision: null },
+  handoff: null,
+  environment: { cwd: ".", read_paths: ["."], write_paths: ["docs"], tools: [], resources: [],
+    network: { mode: "none", hosts: [] }, external_actions: [],
+    data: { classification: "internal", model_access: "none", policy_refs: [] } },
+  authorization: { approved_by: "owner", approval_ref: null, operations: ["read", "write"], expires_at: null },
+  skills: [],
+  execution: { runtime: { kind: "host-owned", adapter_id: null, required_features: [] }, model_connection: { kind: "native" } }
+}, JSON.parse(process.argv[3].replace("@SOON@", soon)));
+fs.mkdirSync(".workkeel", { recursive: true });
+if (process.argv[3].includes("@SOON@")) fs.writeFileSync(".workkeel/soon", soon);
+fs.writeFileSync(`.workkeel/${id}.json`, JSON.stringify(contract, null, 2));
+fs.writeFileSync(`.workkeel/${id}-request.json`, JSON.stringify({ operation_id: `create-${id}`, expected_version: 0, actor: { agent_id: "builder", principal_id: "owner" } }));
+execFileSync("node", [process.env.NODE_ENTRY, "task", "create", ".", "--source", `.workkeel/${id}.json`, "--request", `.workkeel/${id}-request.json`], { stdio: ["ignore", "ignore", "inherit"] });
+-- wait-expired.mjs --
+// Waits until the time saved in .workkeel/soon has passed.
+import fs from "node:fs";
+const at = Date.parse(fs.readFileSync(".workkeel/soon", "utf8"));
+while (Date.now() <= at + 10) await new Promise(resolve => setTimeout(resolve, 50));
+-- edit-record.mjs --
+// Changes the goal-independent state of task argv[2] without updating its history.
+import fs from "node:fs";
+const file = `.ai-org/work-items/${process.argv[2]}.json`;
+const item = JSON.parse(fs.readFileSync(file, "utf8"));
+item.state = "build";
+fs.writeFileSync(file, JSON.stringify(item, null, 2) + "\n");
+-- write.mjs --
+// Writes argv[3] to argv[2] with no final newline.
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], process.argv[3]);
+-- sized.mjs --
+// Writes a Skill audit request to argv[2] with argv[4] entries in field argv[3].
+import fs from "node:fs";
+const n = Number(process.argv[4]);
+const skills = Array.from({ length: n }, (_, i) => `skills/s${i}/SKILL.md`);
+const request = { expected: [], selected: [], records: [] };
+if (process.argv[3] === "expected") request.expected = skills;
+else if (process.argv[3] === "records") request.records = Array.from({ length: n }, () => ({}));
+else {
+  request.selected = ["skills/a/SKILL.md"];
+  request.records = [{ skill: "skills/a/SKILL.md", read_complete: true, application_evidence: Array.from({ length: n }, () => "notes/applied.md"), verification_evidence: ["notes/verified.md"] }];
+}
+fs.writeFileSync(process.argv[2], JSON.stringify(request));
+-- raw.mjs --
+// Writes a file that is not UTF-8.
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], Buffer.from([0x7b, 0x22, 0xff, 0xfe, 0x22, 0x7d]));
+-- bom.mjs --
+// Writes a file that holds only a UTF-8 byte order mark and a newline.
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], Buffer.from([0xef, 0xbb, 0xbf, 0x0a]));
+-- pin-lock.mjs --
+// Pins workkeel.lock to CLI version argv[2].
+import fs from "node:fs";
+const lock = JSON.parse(fs.readFileSync("workkeel.lock", "utf8"));
+lock.cli.version = process.argv[2];
+fs.writeFileSync("workkeel.lock", JSON.stringify(lock, null, 2) + "\n");

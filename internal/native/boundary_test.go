@@ -25,15 +25,16 @@ var boundaryCalls = map[string]bool{
 // reviewedConversions are the functions outside boundary.go allowed a
 // string(x) conversion of a non-literal value, with the reason.
 var reviewedConversions = map[string]string{
-	"files.go:readTaskFile":            "bytes checked with utf8.Valid first (Node's fatal decoder)",
-	"scoring.go:readReviewEvidence":    "blob checked with utf8.Valid first",
-	"taskwrite.go:readEvidence":        "blob checked with utf8.Valid first",
-	"taskwrite.go:assertElevatedClose": "blob checked with utf8.Valid first",
-	"util.go:toNumber":                 "a rune of an already decoded string",
-	"statsreport.go:backupPathRule":    "filepath.Separator, a rune",
-	"realpath_darwin.go:canonicalCase": "passed to decodedPath",
-	"getwd_unix.go:getwd":              "passed to decodedPath",
-	"getwd_other.go:getwd":             "passed to decodedPath",
+	"files.go:readTaskFile":               "bytes checked with utf8.Valid first (Node's fatal decoder)",
+	"scoring.go:readReviewEvidence":       "blob checked with utf8.Valid first",
+	"taskwrite.go:readEvidence":           "blob checked with utf8.Valid first",
+	"taskwrite.go:assertElevatedClose":    "blob checked with utf8.Valid first",
+	"util.go:toNumber":                    "a rune of an already decoded string",
+	"statsreport.go:backupPathRule":       "filepath.Separator, a rune",
+	"evidencecheck.go:completionEvidence": "filepath.Separator, a rune",
+	"realpath_darwin.go:canonicalCase":    "passed to decodedPath",
+	"getwd_unix.go:getwd":                 "passed to decodedPath",
+	"getwd_other.go:getwd":                "passed to decodedPath",
 }
 
 // A PATH that is not UTF-8 goes to Node before Git is looked up: exec would

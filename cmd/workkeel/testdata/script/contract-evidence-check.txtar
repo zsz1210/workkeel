@@ -1,0 +1,279 @@
+# Node-vs-Go contract for workkeel task evidence-check: options, the task and
+# request files, every report validation error, every coverage issue class,
+# evidence references (digests, read authority, path forms, symlinks,
+# directories, size, PNG screenshots), working-tree drift against HEAD and a
+# repository without a baseline commit. The command is read-only; every
+# step is "contract -native".
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+# A repository without commits.
+mkdir empty
+cd empty
+exec git init -q -b main
+exec node $NODE_ENTRY init .
+exec node $NODE_ENTRY task new . --goal 'G' --acceptance 'A' --write docs --id t-empty --actor builder
+cp $WORK/plain.json plain.json
+contract -native -exit 1 task evidence-check . --id t-empty --request plain.json
+stderr 'This repository has no commits'
+cd ..
+
+mkdir project
+cd project
+exec git init -q -b main
+cp $WORK/plain.json plain.json
+contract -native -exit 1 task evidence-check . --id t-ev --request plain.json
+stderr 'Initialize the project with workkeel init'
+contract -native -exit 0 init .
+exec node $WORK/tree.mjs $WORK/files .
+exec node $NODE_ENTRY task new . --goal 'Write the guide' --acceptance 'The guide exists' --acceptance 'The guide is linked' --write docs --read docs --read notes --id t-ev --actor builder
+mkdir .ai-org/artifacts/t-ev
+exec node $WORK/png.mjs .ai-org/artifacts/t-ev/shot.png
+exec node $WORK/png.mjs docs/shot2.png
+exec git add -A
+exec git commit -q -m baseline
+exec git rev-parse HEAD
+stdout-env HEAD
+
+# A complete report.
+exec node $WORK/report.mjs r.json '{"requirements":[{"criterion":"The guide exists","observation":"Read it","status":"pass","evidence":[{"path":"docs/guide.md","sha256":"@docs/guide.md@"}]},{"criterion":"The guide is linked","observation":"Linked","status":"pass","evidence":[{"path":"notes/link-check.md","sha256":"@notes/link-check.md@"},{"path":"docs/guide.md","sha256":"@docs/guide.md@"}]}]}'
+contract -native -exit 0 task evidence-check . --id t-ev --request r.json
+stdout '"coverage_consistent": true'
+stdout '"evidence_files": 2'
+stdout '"covered_criteria": 2'
+
+# A visual report with two screenshot rounds; the artifacts directory is
+# inside read authority for this task.
+exec node $WORK/report.mjs r.json '{"ui_mode":"design-led","requirements":[{"criterion":"The guide exists","observation":"Seen","status":"pass","evidence":[{"path":".ai-org/artifacts/t-ev/shot.png","sha256":"@.ai-org/artifacts/t-ev/shot.png@","kind":"screenshot"}]},{"criterion":"The guide is linked","observation":"Seen","status":"pass","evidence":[{"path":"docs/guide.md","sha256":"@docs/guide.md@"}]}],"self_reviews":[{"id":"r1","observation":"Round one","candidate_revision":"@HEAD@","evidence":[{"path":".ai-org/artifacts/t-ev/shot.png","sha256":"@.ai-org/artifacts/t-ev/shot.png@","kind":"screenshot"}]},{"id":"r2","observation":"Round two","candidate_revision":"@HEAD@","evidence":[{"path":"docs/shot2.png","sha256":"@docs/shot2.png@","kind":"screenshot"},{"path":"docs/guide.md","sha256":"@docs/guide.md@"}]}]}'
+contract -native -exit 0 task evidence-check . --id t-ev --request r.json
+stdout '"visual_review_rounds": 2'
+stdout '"evidence_files": 3'
+
+# Every coverage issue class in one report.
+exec node $WORK/report.mjs r.json '{"ui_mode":"preview-first","candidate_revision":"0000000000000000000000000000000000000000","requirements":[{"criterion":"Not approved","observation":"x","status":"pass","evidence":[{"path":"docs/guide.md","sha256":"@docs/guide.md@"}]},{"criterion":"The guide exists","observation":"x","status":"fail","evidence":[]},{"criterion":"The guide exists","observation":"x","status":"pass","evidence":[{"path":"docs/guide.md","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]}],"self_reviews":[{"id":"r1","observation":"x","candidate_revision":"abc","evidence":[{"path":"docs/guide.md","sha256":"@docs/guide.md@","kind":"screenshot"}]},{"id":"r1","observation":"x","candidate_revision":"@HEAD@","evidence":[]}],"open_findings":["P2 left open"]}'
+contract -native -exit 1 task evidence-check . --id t-ev --request r.json
+stdout '"code": "candidate-mismatch"'
+stdout '"code": "unapproved-criterion"'
+stdout '"code": "duplicate-criterion"'
+stdout '"code": "requirement-not-passing"'
+stdout '"code": "requirement-evidence-missing"'
+stdout '"code": "requirement-evidence-invalid"'
+stdout '"code": "approved-criterion-uncovered"'
+stdout '"code": "self-review-candidate-mismatch"'
+stdout '"code": "self-review-evidence-invalid"'
+stdout '"code": "visual-review-screenshot-missing"'
+stdout '"code": "duplicate-self-review"'
+stdout '"code": "unresolved-findings"'
+stdout '"coverage_consistent": false'
+exec node $WORK/report.mjs r.json '{"ui_mode":"code-first","requirements":[],"self_reviews":[{"id":"r1","observation":"x","candidate_revision":"@HEAD@","evidence":[]}]}'
+contract -native -exit 1 task evidence-check . --id t-ev --request r.json
+stdout '"code": "repeated-visual-review-missing"'
+
+# Evidence references that fail: each is one requirement-evidence-invalid.
+exec node $WORK/png.mjs notes/fake.png text
+symlink notes/link.md -> link-check.md
+symlink docs/linked -> ../notes
+mkdir docs/dir.md
+exec node $WORK/big.mjs notes/big.md 10485761
+exec node $WORK/big.mjs notes/limit.md 10485760
+exec node $WORK/report.mjs r.json '{"requirements":[{"criterion":"The guide exists","observation":"x","status":"pass","evidence":[{"path":"README.md","sha256":"@README.md@"},{"path":"/etc/hosts","sha256":"@docs/guide.md@"},{"path":"docs/../docs/guide.md","sha256":"@docs/guide.md@"},{"path":"docs/./guide.md","sha256":"@docs/guide.md@"},{"path":"docs//guide.md","sha256":"@docs/guide.md@"},{"path":"docs\\guide.md","sha256":"@docs/guide.md@"},{"path":"docs/guide.md","sha256":"@DOCS/GUIDE.MD@"},{"path":"docs/guide.md","sha256":["@docs/guide.md@"]},{"path":"docs/guide.md"},{"path":"","sha256":"@docs/guide.md@"},{"path":7,"sha256":"@docs/guide.md@"},null,"docs/guide.md",["docs/guide.md"],{"path":"notes/link.md","sha256":"@notes/link-check.md@"},{"path":"docs/linked/link-check.md","sha256":"@notes/link-check.md@"},{"path":"docs/dir.md","sha256":"@docs/guide.md@"},{"path":"notes/missing.md","sha256":"@docs/guide.md@"},{"path":"notes/fake.png","sha256":"@notes/fake.png@","kind":"screenshot"},{"path":"notes/big.md","sha256":"@notes/big.md@"},{"path":"notes/\ud800.md","sha256":"@docs/guide.md@"},{"path":"docs/guide.md\u0000","sha256":"@docs/guide.md@"},{"path":".ai-org/artifacts/other/x.png","sha256":"@docs/guide.md@"}]},{"criterion":"The guide is linked","observation":"x","status":"pass","evidence":[{"path":"notes/limit.md","sha256":"@notes/limit.md@"},{"path":"notes/fake.png","sha256":"@notes/fake.png@","kind":"text"}]}]}'
+contract -native -exit 1 task evidence-check . --id t-ev --request r.json
+stdout '"evidence_files": 2'
+rm notes/big.md notes/limit.md notes/fake.png notes/link.md docs/linked
+exec rmdir docs/dir.md
+
+# Working-tree drift: product changes count, .ai-org and .workkeel-private
+# records do not.
+exec node $WORK/report.mjs r.json '{"requirements":[{"criterion":"The guide exists","observation":"x","status":"pass","evidence":[{"path":"docs/guide.md","sha256":"@docs/guide.md@"}]},{"criterion":"The guide is linked","observation":"x","status":"pass","evidence":[{"path":"docs/guide.md","sha256":"@docs/guide.md@"}]}]}'
+mkdir .workkeel-private
+exec node $WORK/write.mjs .workkeel-private/note.md 'private'
+exec node $WORK/write.mjs .ai-org/artifacts/t-ev/report.md 'report'
+contract -native -exit 0 task evidence-check . --id t-ev --request r.json
+stdout '"coverage_consistent": true'
+exec node $WORK/write.mjs docs/new.md 'new'
+contract -native -exit 1 task evidence-check . --id t-ev --request r.json
+stdout '"code": "candidate-working-tree-drift"'
+rm docs/new.md
+exec node $WORK/write.mjs README.md 'changed'
+contract -native -exit 1 task evidence-check . --id t-ev --request r.json
+stdout '"code": "candidate-working-tree-drift"'
+exec git checkout -q -- README.md
+exec node $WORK/write.mjs 'docs/sp ace "q".md' 'quoted'
+contract -native -exit 1 task evidence-check . --id t-ev --request r.json
+stdout '"code": "candidate-working-tree-drift"'
+rm 'docs/sp ace "q".md'
+# A configured clean filter stops the diff.
+exec git config filter.demo.clean cat
+contract -native -exit 1 task evidence-check . --id t-ev --request r.json
+stderr 'Native Git observation cannot safely inspect configured clean/process filters'
+exec git config --unset filter.demo.clean
+
+# Report validation errors.
+exec node $WORK/write.mjs bad.json '[]'
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Invalid completion evidence report'
+exec node $WORK/write.mjs bad.json 'null'
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Invalid completion evidence report'
+exec node $WORK/write.mjs bad.json '"workkeel.completion-evidence/v1"'
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Invalid completion evidence report'
+exec node $WORK/write.mjs bad.json '{"schema_version":"workkeel.completion-evidence/v2","ui_mode":"code-first"}'
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Invalid completion evidence report'
+exec node $WORK/write.mjs bad.json '{"schema_version":"workkeel.completion-evidence/v1","ui_mode":"other"}'
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Invalid completion evidence report'
+exec node $WORK/write.mjs bad.json '{"schema_version":"workkeel.completion-evidence/v1","ui_mode":"code-first"}'
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Completion evidence exceeds its bounded contract'
+exec node $WORK/report.mjs bad.json '{"requirements":{}}'
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Completion evidence exceeds its bounded contract'
+exec node $WORK/sized.mjs bad.json requirements 65
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Completion evidence exceeds its bounded contract'
+exec node $WORK/sized.mjs bad.json self_reviews 17
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Completion evidence exceeds its bounded contract'
+exec node $WORK/sized.mjs bad.json open_findings 65
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Completion evidence exceeds its bounded contract'
+exec node $WORK/sized.mjs bad.json open_findings 64
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stdout '"code": "unresolved-findings"'
+exec node $WORK/report.mjs bad.json '{"requirements":[{"criterion":"The guide exists","observation":" \n","status":"pass","evidence":[]}]}'
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Invalid requirement observation'
+exec node $WORK/report.mjs bad.json '{"requirements":[{"criterion":1,"observation":"x","status":"pass","evidence":[]}]}'
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Invalid requirement observation'
+exec node $WORK/report.mjs bad.json '{"requirements":[null]}'
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Invalid requirement observation'
+exec node $WORK/sized.mjs bad.json evidence 33
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Invalid requirement observation'
+exec node $WORK/report.mjs bad.json '{"self_reviews":[{"id":1,"observation":"x","candidate_revision":"@HEAD@","evidence":[]}]}'
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Invalid self-review observation'
+exec node $WORK/report.mjs bad.json '{"self_reviews":[{"id":"r","observation":"x","candidate_revision":"@HEAD@","evidence":"docs/guide.md"}]}'
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Invalid self-review observation'
+# An invalid requirement after an evidence read still fails the command.
+exec node $WORK/report.mjs bad.json '{"requirements":[{"criterion":"The guide exists","observation":"x","status":"pass","evidence":[{"path":"docs/guide.md","sha256":"@docs/guide.md@"}]},{"criterion":"x","observation":"","status":"pass","evidence":[]}]}'
+contract -native -exit 1 task evidence-check . --id t-ev --request bad.json
+stderr 'Invalid requirement observation'
+
+# Options, the task and the request file.
+contract -native -exit 1 task evidence-check . --id t-ev --request r.json --actor builder
+stderr 'Option is not supported by this command'
+contract -native -exit 1 task evidence-check . --request r.json
+stderr 'Missing --id'
+contract -native -exit 1 task evidence-check . --id t-ev
+stderr 'Missing --request'
+contract -native -exit 1 task evidence-check . --id nope --request r.json
+stderr 'ENOENT'
+contract -native -exit 1 task evidence-check . --id ../t-ev --request r.json
+stderr 'Invalid task ID'
+contract -native -exit 1 task evidence-check . --id t-ev --request missing.json
+stderr 'ENOENT: no such file or directory, lstat'
+contract -native -exit 1 task evidence-check . --id t-ev --request malformed.json
+stderr 'Contract input is not valid JSON'
+exec node $WORK/raw.mjs raw.json
+contract -native -exit 1 task evidence-check . --id t-ev --request raw.json
+stderr 'Contract input is not valid UTF-8'
+symlink link.json -> r.json
+contract -native -exit 1 task evidence-check . --id t-ev --request link.json
+stderr 'Contract input must be a regular file with no symlink components'
+rm link.json
+contract -native -exit 1 task evidence-check . --id t-ev --request ../r.json
+stderr 'normalized repository-relative file path'
+contract -native -unquote -exit 1 task evidence-check . --id 't-ev\xff' --request r.json
+contract -native -exit 1 task evidence-check $WORK/missing --id t-ev --request r.json
+# A broken task record.
+cp .ai-org/work-items/t-ev.json $WORK/t-ev.json
+exec node $WORK/write.mjs .ai-org/work-items/t-ev.json '{"schema_version":"workkeel.work-item/v1"}'
+contract -native -exit 1 task evidence-check . --id t-ev --request r.json
+stderr 'Invalid canonical task record'
+cp $WORK/t-ev.json .ai-org/work-items/t-ev.json
+# An incompatible pin warns; the check still runs.
+exec node $WORK/pin-lock.mjs 2.9.0
+contract -native -exit 1 task evidence-check . --id t-ev --request r.json
+stderr 'cli-cli-older'
+
+-- gitconfig --
+-- plain.json --
+{"schema_version":"workkeel.completion-evidence/v1","ui_mode":"not-applicable","candidate_revision":null,"requirements":[],"self_reviews":[],"open_findings":[]}
+-- files/.gitignore --
+/r.json
+/bad.json
+/raw.json
+/plain.json
+-- files/README.md --
+# Project
+-- files/malformed.json --
+{"schema_version":
+-- files/docs/guide.md --
+# Guide
+-- files/notes/link-check.md --
+Links checked.
+-- tree.mjs --
+// Copies the directory tree argv[2] into argv[3].
+import fs from "node:fs";
+fs.cpSync(process.argv[2], process.argv[3], { recursive: true });
+-- report.mjs --
+// Writes a completion evidence report to argv[2]: the defaults overlaid with
+// the JSON argv[3], where "@HEAD@" is $HEAD and "@path@" is the SHA-256 of
+// that file's bytes (uppercase letters in the name give an uppercase digest).
+import fs from "node:fs";
+import crypto from "node:crypto";
+const text = process.argv[3].replace(/"@([^"@]+)@"/g, (_, name) => {
+  if (name === "HEAD") return JSON.stringify(process.env.HEAD);
+  const upper = name !== name.toLowerCase();
+  const sum = crypto.createHash("sha256").update(fs.readFileSync(name.toLowerCase())).digest("hex");
+  return JSON.stringify(upper ? sum.toUpperCase() : sum);
+});
+const report = { schema_version: "workkeel.completion-evidence/v1", ui_mode: "not-applicable", candidate_revision: process.env.HEAD,
+  requirements: [], self_reviews: [], open_findings: [], ...JSON.parse(text) };
+fs.writeFileSync(process.argv[2], JSON.stringify(report));
+-- sized.mjs --
+// Writes a report to argv[2] with argv[4] entries in field argv[3]
+// ("evidence" sizes one requirement's evidence list).
+import fs from "node:fs";
+const n = Number(process.argv[4]);
+const report = { schema_version: "workkeel.completion-evidence/v1", ui_mode: "not-applicable", candidate_revision: process.env.HEAD,
+  requirements: [], self_reviews: [], open_findings: [] };
+if (process.argv[3] === "evidence") report.requirements = [{ criterion: "The guide exists", observation: "x", status: "pass", evidence: Array.from({ length: n }, () => ({ path: "docs/guide.md", sha256: "0".repeat(64) })) }];
+else report[process.argv[3]] = Array.from({ length: n }, (_, i) => process.argv[3] === "open_findings" ? `f${i}` : {});
+fs.writeFileSync(process.argv[2], JSON.stringify(report));
+-- png.mjs --
+// Writes a small PNG file to argv[2], or text bytes when argv[3] is "text".
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], process.argv[3] === "text" ? "not a png" : Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 0]));
+-- big.mjs --
+// Writes argv[3] bytes of text to argv[2].
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], "a".repeat(Number(process.argv[3])));
+-- write.mjs --
+// Writes argv[3] to argv[2] with no final newline.
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], process.argv[3]);
+-- raw.mjs --
+// Writes a file that is not UTF-8.
+import fs from "node:fs";
+fs.writeFileSync(process.argv[2], Buffer.from([0x7b, 0x22, 0xff, 0xfe, 0x22, 0x7d]));
+-- pin-lock.mjs --
+// Pins workkeel.lock to CLI version argv[2].
+import fs from "node:fs";
+const lock = JSON.parse(fs.readFileSync("workkeel.lock", "utf8"));
+lock.cli.version = process.argv[2];
+fs.writeFileSync("workkeel.lock", JSON.stringify(lock, null, 2) + "\n");
