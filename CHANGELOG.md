@@ -117,7 +117,10 @@ repository migration does not republish old tags, archives or npm versions.
   Problems are separated by `; `, in schema order. A wrong `schema_version`
   keeps its existing message. This affects `task new`, `task create`,
   `intake preview`, `intake apply` and the `start --request` guide. The Go
-  entry decides these itself and no longer hands them to Node.
+  entry decides these itself and no longer hands them to Node. As in 2.x,
+  the flag form of `task new` saves its retry request under
+  `.git/workkeel/cli-operations/` before any check, so that request stays
+  after such an error; no project file is written.
 
 ### Changes
 

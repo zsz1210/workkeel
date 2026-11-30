@@ -13,7 +13,9 @@
 # (intake preview, intake apply and start --request) and a task contract
 # (task create --source with --request, the task create CLI form and task
 # new flags). Two negative steps show that the masking is what lets the
-# texts differ, and that -verdict refuses a step with no schema error.
+# texts differ, and that -verdict refuses a step with no schema error. The
+# flag form of task new saves its retry request before any check, as 2.x
+# does; the script asserts that this is the only file it leaves.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -176,10 +178,24 @@ contract -native -verdict -exit 1 task create . --source x.json --request create
 cmp stderr $WORK/golden/contract-unknown-name.stderr
 
 # task new flags: a blank criterion and a repeated one reach the schema.
+# Before any check, the flag form saves its retry request under
+# .git/workkeel/cli-operations/create/<key>/1.json, as Workkeel 2.x does
+# (user decision A, 9a-4 review 1): that retry record is the only file a
+# rejected task new leaves. Every project file outside .git stays as it was.
+exec node $WORK/snapshot.mjs $WORK/before-new.txt
+! exists .git/workkeel/cli-operations/create
 contract -native -verdict -exit 1 task new . --goal 'Write' --acceptance ' ' --write docs --id t-flags --actor builder
 cmp stderr $WORK/golden/new-blank.stderr
 contract -native -verdict -exit 1 task new . --goal 'Write' --acceptance 'Same' --acceptance 'Same' --write docs --id t-flags --actor builder
 cmp stderr $WORK/golden/new-unique.stderr
+exec node $WORK/snapshot.mjs $WORK/after-new.txt
+cmp $WORK/before-new.txt $WORK/after-new.txt
+exec node $WORK/saved.mjs
+stdout -count=2 '^create/[0-9a-f]{32}/1\.json$'
+! stdout '^create/[0-9a-f]{32}/(?:[02-9]|1[0-9])'
+stdout -count=2 '^ +draft .*"id":"t-flags"'
+stdout '^ +draft .*"criteria":\[" "\]'
+stdout '^ +draft .*"criteria":\["Same","Same"\]'
 
 # Without -verdict the texts differ (Ajv's against Go's), and -verdict refuses
 # a step whose Node run has no schema error.
@@ -335,6 +351,35 @@ fs.writeFileSync(process.argv[3], JSON.stringify(doc, null, 2) + "\n");
 import { execFileSync } from "node:child_process";
 const out = execFileSync("node", [process.env.NODE_ENTRY, ...process.argv.slice(3)], { encoding: "utf8" });
 process.stdout.write(JSON.parse(out)[process.argv[2]] + "\n");
+-- snapshot.mjs --
+// Writes every file of the project outside .git, with its mode and SHA-256,
+// sorted, to argv[2].
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+const rows = [];
+const walk = dir => {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const name = path.join(dir, entry.name);
+    if (name === ".git") continue;
+    if (entry.isDirectory()) { rows.push(`${name}/ dir`); walk(name); }
+    else rows.push(`${name} ${(fs.lstatSync(name).mode & 0o777).toString(8)} ${crypto.createHash("sha256").update(fs.readFileSync(name)).digest("hex")}`);
+  }
+};
+walk(".");
+fs.writeFileSync(process.argv[2], rows.sort().join("\n") + "\n");
+-- saved.mjs --
+// Lists the saved CLI requests under .git/workkeel/cli-operations, each file
+// followed by its compact draft.
+import fs from "node:fs";
+import path from "node:path";
+const root = ".git/workkeel/cli-operations";
+for (const name of fs.readdirSync(root, { recursive: true }).sort()) {
+  const file = path.join(root, name);
+  if (!fs.statSync(file).isFile()) continue;
+  console.log(name);
+  console.log("  draft " + JSON.stringify(JSON.parse(fs.readFileSync(file, "utf8")).draft));
+}
 -- list.mjs --
 // Lists the entries of directory argv[2], one per line, sorted.
 import fs from "node:fs";
