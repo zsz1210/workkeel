@@ -114,21 +114,52 @@ func (s *session) runPolicyUpdate(line *commandLine) (*jsv.Object, error) {
 	return s.updateProjectPolicy(line.target, input.document, actor)
 }
 
-// runTaskWrite is the task new and flag lifecycle branches of runCommand in
-// src/workkeel-cli.mjs. The --request integration form goes to Node.
+// runTaskWrite is the task new, create and lifecycle branches of runCommand
+// in src/workkeel-cli.mjs: the short-draft flags, the request-file
+// (integration) form, task create --source and the lifecycle flags.
 func (s *session) runTaskWrite(line *commandLine, action string) (*jsv.Object, error) {
-	if action == "new" {
+	if action == "new" || action == "create" && !line.truthy("--source") {
 		if err := allow(line, "--goal", "--acceptance", "--write", "--read", "--include", "--exclude", "--risk", "--id", "--actor", "--approval", "--skill"); err != nil {
 			return nil, err
 		}
 		return s.runCreateFromFlags(line.target, line)
 	}
 	if line.truthy("--request") {
-		// The integration form checks its options first; the rest is Node's.
-		if err := allow(line, "--id", "--request"); err != nil {
+		// Integration form: an exact request document, unchanged.
+		keys := []string{"--id", "--request"}
+		if action == "create" {
+			keys = []string{"--source", "--request"}
+		}
+		if err := allow(line, keys...); err != nil {
 			return nil, err
 		}
-		return nil, needNode("task --request integration form")
+		ref, err := required(line, "--request")
+		if err != nil {
+			return nil, err
+		}
+		request, err := readTaskContractInput(line.target, ref)
+		if err != nil {
+			return nil, err
+		}
+		if action == "create" {
+			source, err := required(line, "--source")
+			if err != nil {
+				return nil, err
+			}
+			draft, err := readTaskContractInput(line.target, source)
+			if err != nil {
+				return nil, err
+			}
+			return s.createNativeTask(line.target, draft.document, request.document, nil)
+		}
+		id, err := required(line, "--id")
+		if err != nil {
+			return nil, err
+		}
+		return s.mutateNativeTask(line.target, id, action, request.document)
+	}
+	if action == "create" {
+		return s.runCreateFromSource(line)
 	}
 	if err := allow(line, "--id", "--actor", "--revision", "--base", "--claim", "--summary", "--evidence", "--judgment", "--rollback", "--unresolved", "--mode", "--expect", "--attempt", "--pre-claim"); err != nil {
 		return nil, err
@@ -146,6 +177,29 @@ func (s *session) runTaskWrite(line *commandLine, action string) (*jsv.Object, e
 		s.warnUnlabeledRework(summary)
 	}
 	return output, nil
+}
+
+// runCreateFromSource is the task create --source branch of runCommand in
+// src/workkeel-cli.mjs: the operation ID is derived from the draft.
+func (s *session) runCreateFromSource(line *commandLine) (*jsv.Object, error) {
+	if err := allow(line, "--source", "--actor"); err != nil {
+		return nil, err
+	}
+	project, err := s.readTaskProject(line.target)
+	if err != nil {
+		return nil, err
+	}
+	source, _ := line.str("--source")
+	draft, err := readTaskContractInput(line.target, source)
+	if err != nil {
+		return nil, err
+	}
+	operationID := "cli-create-" + sha256String(jsv.Compact(draft.document))[:24]
+	actor, err := resolveActor(line.target, project, line.value("--actor"))
+	if err != nil {
+		return nil, err
+	}
+	return s.createNativeTask(line.target, draft.document, jsv.O("operation_id", operationID, "expected_version", 0, "actor", actor), nil)
 }
 
 // warnUnlabeledRework is warnUnlabeledRework in src/workkeel-cli.mjs. Node

@@ -938,9 +938,16 @@ func uuidV4() string {
 	return h[0:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:32]
 }
 
-// createNativeTask is createNativeTask in src/workkeel-tasks.mjs, without
-// the intake expectations.
-func (s *session) createNativeTask(targetInput string, draft jsv.Value, input jsv.Value) (*jsv.Object, error) {
+// intakeExpectations are the expectedPolicyDigest and expectedAuthorityPins
+// options of createNativeTask, which intake apply passes from its preview.
+type intakeExpectations struct {
+	policyDigest  string
+	authorityPins jsv.Value
+}
+
+// createNativeTask is createNativeTask in src/workkeel-tasks.mjs; expect is
+// nil except for intake apply.
+func (s *session) createNativeTask(targetInput string, draft jsv.Value, input jsv.Value, expect *intakeExpectations) (*jsv.Object, error) {
 	request, err := s.assertRequest(input, nil)
 	if err != nil {
 		return nil, err
@@ -972,6 +979,9 @@ func (s *session) createNativeTask(targetInput string, draft jsv.Value, input js
 		if err != nil {
 			return nil, err
 		}
+		if expect != nil && digest(project.policy) != expect.policyDigest {
+			return nil, plain("Intake policy changed; inspect a fresh preview")
+		}
 		exists, err := existsEntry(target, ref)
 		if err != nil {
 			return nil, err
@@ -980,6 +990,9 @@ func (s *session) createNativeTask(targetInput string, draft jsv.Value, input js
 			existing, err := readNativeTask(target, contract.Get("id"))
 			if err != nil {
 				return nil, err
+			}
+			if expect != nil && digest(existing.Get("authority_pins")) != digest(expect.authorityPins) {
+				return nil, plain("Existing task authority differs from the preview; inspect the original task")
 			}
 			if digest(existing.Get("contract")) != digest(contract) {
 				return nil, plain("Task ID already exists")
@@ -1038,6 +1051,9 @@ func (s *session) createNativeTask(targetInput string, draft jsv.Value, input js
 			"approval", jsv.O("approved_by", authorization.Get("approved_by"), "approved_at_revision", head),
 			"authority_pins", pins, "claim", nil, "base_revision", nil,
 			"dependency_pins", nil, "delivery", nil, "review", nil, "closeout", nil, "attempts", []jsv.Value{}, "history", []jsv.Value{})
+		if expect != nil && digest(item.Get("authority_pins")) != digest(expect.authorityPins) {
+			return nil, plain("Intake authority changed; inspect a fresh preview")
+		}
 		if err := taskContext(target, item, project); err != nil {
 			return nil, err
 		}
@@ -1067,15 +1083,11 @@ var lifecycleFields = map[string][]string{
 	"rework":  {"summary", "mode"}, "close": {"revision", "summary", "rollback", "evidence"}, "cancel": {"summary", "evidence"},
 }
 
-// mutateNativeTask is mutateNativeTask in src/workkeel-tasks.mjs for claim,
-// handoff, review, rework, close and cancel.
+// mutateNativeTask is mutateNativeTask in src/workkeel-tasks.mjs.
 func (s *session) mutateNativeTask(targetInput, id, action string, input jsv.Value) (*jsv.Object, error) {
 	fields, ok := lifecycleFields[action]
 	if !ok {
 		return nil, plain("Unknown task operation")
-	}
-	if action == "release" {
-		return nil, needNode("task release")
 	}
 	request, err := s.assertRequest(input, fields)
 	if err != nil {
@@ -1133,6 +1145,8 @@ func (s *session) mutateNativeTask(targetInput, id, action string, input jsv.Val
 		switch action {
 		case "claim":
 			err = s.claim(target, id, item, request)
+		case "release":
+			err = release(item, request)
 		case "handoff":
 			err = handoff(target, item, request, project)
 		case "review":
@@ -1239,6 +1253,32 @@ func (s *session) claim(target, id string, item *jsv.Object, request *jsv.Object
 	} else {
 		item.Delete("pre_claim")
 	}
+	return nil
+}
+
+// release is the release branch of mutateNativeTask in
+// src/workkeel-tasks.mjs: the claim is recorded as a released attempt and the
+// task returns to intake.
+func release(item *jsv.Object, request *jsv.Object) error {
+	claim := item.Get("claim")
+	if item.Get("state") != "build" || !jsv.Truthy(claim) || !jsv.StrictEqual(jsv.Get(claim, "id"), request.Get("claim_id")) ||
+		!sameActor(jsv.Get(claim, "actor"), request.Get("actor")) {
+		return plain("Operation requires the current matching implementation claim")
+	}
+	if err := assertText(request.Get("summary")); err != nil {
+		return err
+	}
+	attempt := jsv.O("kind", "released", "claim", claim, "base_revision", item.Get("base_revision"))
+	if jsv.Truthy(item.Get("pre_claim")) {
+		attempt.Set("pre_claim", item.Get("pre_claim"))
+	}
+	attempt.Set("summary", request.Get("summary"))
+	attempts, _ := jsv.Arr(item.Get("attempts"))
+	item.Set("attempts", append(append([]jsv.Value{}, attempts...), attempt))
+	item.Delete("pre_claim")
+	item.Set("claim", nil)
+	item.Set("state", "intake")
+	item.Set("dependency_pins", nil)
 	return nil
 }
 

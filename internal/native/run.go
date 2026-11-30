@@ -13,7 +13,7 @@ var removedCommands = []string{"monitor", "workspace", "workflow", "headroom", "
 
 var (
 	taskReadActions  = []string{"show", "summary", "metrics", "assess", "evidence-check"}
-	taskWriteActions = []string{"new", "claim", "handoff", "review", "rework", "close", "cancel"}
+	taskWriteActions = []string{"new", "create", "claim", "release", "handoff", "review", "rework", "close", "cancel", "observe"}
 	// taskLifecycleActions name the task commands whose failure envelope
 	// points at the operation history (bin/workkeel.mjs).
 	taskLifecycleActions = []string{"new", "create", "claim", "release", "handoff", "review", "rework", "close", "cancel"}
@@ -32,8 +32,7 @@ func nativeRoute(command string, action jsv.Value) bool {
 		a, _ := action.(string)
 		return contains(taskReadActions, a) || contains(taskWriteActions, a)
 	case "intake":
-		// intake apply creates a task and stays with Node.
-		return action == "preview"
+		return action == "preview" || action == "apply"
 	case "instructions":
 		return action == "preview" || action == "apply"
 	case "context":
@@ -50,10 +49,9 @@ func nativeRoute(command string, action jsv.Value) bool {
 // implements: the read-only start, status, doctor, stats, policy show,
 // task show|summary|metrics|assess|evidence-check, intake preview,
 // instructions preview, context prepare, runtime plan and skills audit, and
-// the writes init, upgrade, policy update, instructions
-// apply and task new|claim|handoff|review|rework|close|cancel in their flag
-// forms. It
-// returns handled false, having written nothing to stdout or stderr, for
+// the writes init, upgrade, policy update, instructions apply, intake apply
+// and task new|create|claim|release|handoff|review|rework|close|cancel|observe
+// in their flag and request-file forms. It returns handled false, having written nothing to stdout or stderr, for
 // every other command and for inputs that need Node; the caller then
 // delegates to bin/workkeel.mjs. A write that needs Node is detected before
 // the task record or project files change; at most a deterministic saved
@@ -272,6 +270,10 @@ func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) 
 		}
 		output, err = s.readScoreStats(target)
 	case "intake":
+		if line.action == "apply" {
+			output, err = s.runIntakeApply(line)
+			break
+		}
 		output, err = s.runIntakePreview(line)
 	case "instructions":
 		output, err = s.runInstructions(line)
@@ -282,6 +284,10 @@ func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) 
 	case "skills":
 		output, err = s.runSkillsAudit(line)
 	case "task":
+		if line.action == "observe" {
+			output, err = s.runTaskObserve(line)
+			break
+		}
 		if a, _ := line.action.(string); contains(taskWriteActions, a) {
 			output, err = s.runTaskWrite(line, a)
 			break
@@ -382,6 +388,36 @@ func (s *session) statsReport(line *commandLine, out *bytes.Buffer, multiSource 
 		return 3, nil
 	}
 	return 0, nil
+}
+
+// runIntakeApply is the intake branch of runCommand in src/workkeel-cli.mjs
+// for intake apply: the brief is read before --fingerprint is required, and
+// a stale fingerprint stops before the task is created.
+func (s *session) runIntakeApply(line *commandLine) (*jsv.Object, error) {
+	if err := allow(line, "--request", "--fingerprint"); err != nil {
+		return nil, err
+	}
+	ref, err := required(line, "--request")
+	if err != nil {
+		return nil, err
+	}
+	input, err := readTaskContractInput(line.target, ref)
+	if err != nil {
+		return nil, err
+	}
+	fingerprint, err := required(line, "--fingerprint")
+	if err != nil {
+		return nil, err
+	}
+	preview, err := s.previewTaskIntake(line.target, input.document)
+	if err != nil {
+		return nil, err
+	}
+	if preview.Get("fingerprint") != fingerprint {
+		return nil, plain("Stale intake preview; inspect a fresh preview before applying")
+	}
+	return s.createNativeTask(line.target, preview.Get("contract"), preview.Get("request"),
+		&intakeExpectations{policyDigest: preview.Get("policy_digest").(string), authorityPins: preview.Get("pins")})
 }
 
 // runIntakePreview is the intake branch of runCommand in src/workkeel-cli.mjs

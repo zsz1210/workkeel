@@ -233,7 +233,8 @@ exec node $WORK/set-field.mjs b.json risk_tier '"high"'
 contract -exit 0 intake preview . --request b.json
 exec git checkout -q -- workkeel.lock
 
-# intake apply and other actions stay with Node.
+# With risk_paths globs in the policy, intake apply stays with Node like
+# intake preview; other actions stay with Node too.
 exec node $WORK/field.mjs fingerprint intake preview . --request b.json
 stdout-env FP
 contract -exit 0 intake apply . --request b.json --fingerprint $FP

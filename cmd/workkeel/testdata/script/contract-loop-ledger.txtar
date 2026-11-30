@@ -43,7 +43,7 @@ contract -native -exit 1 task new . --goal 'Third' --acceptance 'Done' --write l
 cmp stderr $WORK/ledger.err
 ! exists .ai-org/work-items/new-task.json
 exec node $WORK/create-request.mjs bad.json
-contract -exit 1 task create . --source bad.json --actor builder
+contract -native -exit 1 task create . --source bad.json --actor builder
 cmp stderr $WORK/ledger.err
 contract -native -exit 1 task new . --goal 'Bad ID' --acceptance 'Never' --write lib --id 'bad id' --actor builder
 cmp stderr $WORK/ledger.err
@@ -52,7 +52,7 @@ contract -native -exit 1 task claim . --id intake-task --actor builder
 cmp stderr $WORK/ledger.err
 contract -native -exit 1 task handoff . --id build-task --actor builder --summary 'Notes' --evidence README.md
 cmp stderr $WORK/ledger.err
-contract -exit 1 task release . --id build-task --actor builder --summary 'Stop here'
+contract -native -exit 1 task release . --id build-task --actor builder --summary 'Stop here'
 cmp stderr $WORK/ledger.err
 contract -native -exit 1 task review . --id test-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
 cmp stderr $WORK/ledger.err
@@ -65,7 +65,7 @@ cmp stderr $WORK/ledger.err
 contract -native -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
 cmp stderr $WORK/ledger.err
 exec node $WORK/claim-request.mjs intake-task claim.json
-contract -exit 1 task claim . --id intake-task --request claim.json
+contract -native -exit 1 task claim . --id intake-task --request claim.json
 cmp stderr $WORK/ledger.err
 rm claim.json
 exec node $WORK/snapshot.mjs check
@@ -126,7 +126,7 @@ stdout '"state": "done"'
 exec node $WORK/ledger.mjs clear
 contract -native -exit 0 task cancel . --id intake-task --actor builder --summary 'Not needed'
 stdout '"state": "cancelled"'
-contract -exit 0 task release . --id build-task --actor builder --summary 'Stop here'
+contract -native -exit 0 task release . --id build-task --actor builder --summary 'Stop here'
 stdout '"state": "intake"'
 
 -- gitconfig --

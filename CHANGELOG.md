@@ -118,6 +118,14 @@ repository migration does not republish old tags, archives or npm versions.
   inputs still run in Node: an impact statement that is not JSON, dimension
   names whose order depends on locale collation, a path with a lone
   surrogate, and gateway URLs that need full URL parsing.
+- The Go entry now also runs the remaining task writes itself: `task observe`,
+  `task release`, the `--request` form of every lifecycle operation, `task
+  create --source` (with or without `--request`), `task claim --pre-claim`
+  and `intake apply`, with the same output, errors, exit codes and files as
+  the Node implementation. Every write runs under the project mutation lock,
+  as before. A contract that fails the JSON schema, a policy with
+  `risk_paths` globs, a decision source bundle and an observation timestamp
+  outside the strict ISO form still run in Node, before anything is written.
 - The Go entry no longer treats a write as a saved CLI request just because the
   project path contains `/workkeel/cli-operations/`. Such a project could hand
   a command to Node after Go had already changed a project file.

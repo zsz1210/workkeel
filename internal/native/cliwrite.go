@@ -725,7 +725,7 @@ func (s *session) runCreateFromFlags(target string, options *commandLine) (*jsv.
 	if err != nil {
 		return nil, err
 	}
-	result, err := s.createNativeTask(target, draft, request)
+	result, err := s.createNativeTask(target, draft, request, nil)
 	if err != nil {
 		return nil, err
 	}

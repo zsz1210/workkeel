@@ -1,5 +1,6 @@
-# Write inputs the Go port leaves to Node: risk_paths globs, decision source
-# bundles (requirement outcome reports) and the --request integration form.
+# Write inputs the Go port leaves to Node: risk_paths globs and decision
+# source bundles (requirement outcome reports). The --request integration
+# form is native since batch 5b-2.
 # (A 2.x Workkeel Loop ledger is no longer a hand-off: both entries stop on it,
 # see contract-loop-ledger.txtar.) The Go entry stops before it
 # changes the task record or project files and runs Node instead; at most it
@@ -60,8 +61,8 @@ contract -exit 0 task handoff . --id req-task --actor builder --summary 'Greetin
 contract -exit 0 task review . --id req-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
 contract -exit 0 task close . --id req-task --actor builder --summary 'Accepted' --rollback 'Revert'
 
-# The --request form goes to Node after its options are checked. An empty
-# review recovery chain directory is no chain (Workkeel 3.0.0 checks it
+# The --request form runs natively. An empty review recovery chain
+# directory is no chain (Workkeel 3.0.0 checks it
 # natively; contract-usage.txtar covers a chain that stops review and close).
 cd $WORK
 mkdir recovery
@@ -73,8 +74,8 @@ exec git add -A
 exec git commit -q -m baseline
 contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id rec-task --actor builder
 exec node $WORK/claim-request.mjs rec-task claim.json
-contract -exit 0 task claim . --id rec-task --request claim.json
-contract -exit 0 task claim . --id rec-task --request claim.json
+contract -native -exit 0 task claim . --id rec-task --request claim.json
+contract -native -exit 0 task claim . --id rec-task --request claim.json
 stdout '"replayed": true'
 rm claim.json
 cp $WORK/README.md README.md

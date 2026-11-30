@@ -125,7 +125,7 @@ stdout '"state": "done"'
 
 # Cancel stays available while a chain exists. other-task claims again at
 # the current HEAD so its candidate holds only its own change.
-contract -exit 0 task release . --id other-task --actor builder --summary 'Claim again after the greeting'
+contract -native -exit 0 task release . --id other-task --actor builder --summary 'Claim again after the greeting'
 contract -native -exit 0 task claim . --id other-task --actor builder
 mkdir docs
 cp $WORK/README.md docs/notes.md
