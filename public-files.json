@@ -878,7 +878,8 @@
     "internal/native/evidencefile_test.go",
     "internal/native/png.go",
     "internal/native/png_test.go",
-    "internal/native/requirementoutcomes.go"
+    "internal/native/requirementoutcomes.go",
+    "internal/native/requirementoutcomes_test.go"
   ],
   "historical_files": [
     {

@@ -72,8 +72,9 @@ func assertRequirementOutcomes(target string, item *jsv.Object, request outcomeR
 	var reports []jsv.Value
 	for _, r := range refs {
 		// readTaskFile and JSON.parse run in a try block: a file that cannot
-		// be read or parsed is skipped. Text nested too deep for the Go
-		// reader still goes to Node, as for every JSON read.
+		// be read or parsed is skipped. JSON.parse has no depth limit, so
+		// deeply nested text is parsed too (parseNestedJSON); only its
+		// shallow fields are read below.
 		ref, ok := r.(string)
 		if !ok {
 			continue
@@ -85,11 +86,8 @@ func assertRequirementOutcomes(target string, item *jsv.Object, request outcomeR
 			}
 			continue
 		}
-		report, err := parseJSON(file.content)
+		report, err := parseNestedJSON(file.content)
 		if err != nil {
-			if isNeedNode(err) {
-				return err
-			}
 			continue
 		}
 		if jsv.Get(report, "schema_version") == "workkeel.requirement-outcomes/v1" && jsv.Get(report, "phase") == phase &&
@@ -159,6 +157,17 @@ func assertRequirementOutcomes(target string, item *jsv.Object, request outcomeR
 		seen[id] = true
 		if passing && status != "pass" {
 			return requirementsFail("requirement is not passing: " + id)
+		}
+		// executionDigest(row.sources) stringifies the value recursively. A
+		// value nested deeper than 256 levels never equals the shallow source
+		// pins; up to nodeRecursionSafe levels Node stringifies it and finds
+		// them different, deeper its stack may overflow, which only Node can
+		// say.
+		rowSources := jsv.Get(row, "sources")
+		if deepest := jsv.DeepestNesting(rowSources); deepest > nodeRecursionSafe {
+			return needNode("requirement report sources nested deeper than Node's recursion bound")
+		} else if deepest > 0 {
+			return requirementsFail("original decision sources were not identified")
 		}
 		sources, _ := jsv.Arr(requirement.Get("sources"))
 		pins := make([]jsv.Value, len(sources))

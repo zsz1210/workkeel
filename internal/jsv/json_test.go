@@ -157,3 +157,96 @@ func TestParseDepth(t *testing.T) {
 		}
 	}
 }
+
+// TestParseNested checks ParseNested against JSON.parse acceptance: deep
+// parts must be validated exactly (encoding/json.Valid agrees with
+// JSON.parse on these ASCII inputs), shallow parts must equal Parse, and
+// every part nested deeper than MaxDepth must be a *Deep.
+func TestParseNested(t *testing.T) {
+	deep := func(open, inner, close string, n int) string {
+		return strings.Repeat(open, n) + inner + strings.Repeat(close, n)
+	}
+	over := MaxDepth + 5
+	texts := []string{
+		deep("[", "", "]", over),
+		deep(`{"a":`, "{}", "}", over),
+		deep(`[{"a":`, "[]", "}]", over/2),
+		deep("[", `1,"x",true,null,{"k":[1,{"z":-1.5e3}]},[]`, "]", over),
+		deep("[", `{"a":1,"b":[2,3]}`, "]", over),
+		`{"top":"v","deep":` + deep("[", "", "]", over) + `,"after":[1,2]}`,
+		deep("[", "", "]", over) + "x",
+		deep("[", "", "]", over) + " ",
+		deep("[", "", "]", over)[1:],
+		deep("[", "1,", "]", over),
+		deep("[", ",1", "]", over),
+		deep("[", "", "}", over),
+		deep("[", `{"a"}`, "]", over),
+		deep("[", `{"a":}`, "]", over),
+		deep("[", `{"a":1,}`, "]", over),
+		deep("[", `{,}`, "]", over),
+		deep("[", `{1:2}`, "]", over),
+		deep("[", `"\x01"`, "]", over),
+		deep("[", `"\u12"`, "]", over),
+		deep("[", `tru`, "]", over),
+		deep("[", `01`, "]", over),
+		deep("[", `1.`, "]", over),
+		deep("[", `-`, "]", over),
+		deep("[", `[1 2]`, "]", over),
+		deep("[", `{"a":1 "b":2}`, "]", over),
+		deep("[", `[],[]`, "]", over),
+		deep("[", ` [ ] `, "]", over),
+		deep("[", `{"a":[],"b":{}}`, "]", over),
+		strings.Repeat("[", over),
+		`{"a":1}`, `[1,2,{"b":null}]`, `"s"`, `3`, `{"a":}`, ``,
+	}
+	for i, text := range texts {
+		v, err := ParseNested(text)
+		valid := json.Valid([]byte(text))
+		if (err == nil) != valid {
+			t.Errorf("text %d: ParseNested error %v, JSON valid %v", i, err, valid)
+			continue
+		}
+		if err != nil {
+			if err != ErrSyntax {
+				t.Errorf("text %d: error %v, want ErrSyntax", i, err)
+			}
+			continue
+		}
+		shallow, perr := Parse(text)
+		switch perr {
+		case nil:
+			if !DeepEqual(v, shallow) || ContainsDeep(v) {
+				t.Errorf("text %d: ParseNested differs from Parse", i)
+			}
+		case ErrTooDeep:
+			if !ContainsDeep(v) {
+				t.Errorf("text %d: no Deep part for text Parse finds too deep", i)
+			}
+		default:
+			t.Errorf("text %d: Parse error %v for valid JSON", i, perr)
+		}
+	}
+	v, err := ParseNested(texts[5])
+	if err != nil {
+		t.Fatal(err)
+	}
+	o := Obj(v)
+	if o.Get("top") != "v" || !DeepEqual(o.Get("after"), A(1.0, 2.0)) || !ContainsDeep(o.Get("deep")) {
+		t.Errorf("shallow fields around a deep one: %v", Stringify(o.Get("after")))
+	}
+	text := `{"a":` + deep("[", `"x",{"b":[]}`, "]", 600) + `}`
+	v, err = ParseNested(text)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := DeepestNesting(v); got != 603 {
+		t.Errorf("DeepestNesting %d, want 603", got)
+	}
+	full, err := Expand(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ContainsDeep(full) || Compact(full) != strings.ReplaceAll(text, " ", "") {
+		t.Errorf("Expand does not restore the text")
+	}
+}

@@ -39,10 +39,209 @@ func Parse(text string) (Value, error) {
 	return v, nil
 }
 
+// Deep stands for an array or object nested deeper than MaxDepth in text
+// read by ParseNested: Text is its JSON text and Depth the deepest nesting
+// it reaches, counted from the top of the parsed document. It is truthy and
+// never strictly equal to anything; a caller that would read into it,
+// stringify or compare it structurally must not use it as a value (see
+// ContainsDeep and Expand).
+type Deep struct {
+	Text  string
+	Depth int
+}
+
+// Expand parses d.Text without a depth limit. Callers bound d.Depth first.
+func (d *Deep) Expand() (Value, error) {
+	p := &parser{s: d.Text, unlimited: true}
+	return p.value()
+}
+
+// Expand returns v with every *Deep part parsed without a depth limit.
+// Callers bound DeepestNesting(v) first.
+func Expand(v Value) (Value, error) {
+	switch x := v.(type) {
+	case *Deep:
+		return x.Expand()
+	case *Object:
+		c := NewObject()
+		for _, k := range x.keys {
+			e, err := Expand(x.m[k])
+			if err != nil {
+				return nil, err
+			}
+			c.Set(k, e)
+		}
+		return c, nil
+	case []Value:
+		c := make([]Value, len(x))
+		for i, e := range x {
+			f, err := Expand(e)
+			if err != nil {
+				return nil, err
+			}
+			c[i] = f
+		}
+		return c, nil
+	}
+	return v, nil
+}
+
+// DeepestNesting is the largest Depth of the *Deep parts of v, or 0.
+func DeepestNesting(v Value) int {
+	deepest := 0
+	switch x := v.(type) {
+	case *Deep:
+		return x.Depth
+	case *Object:
+		for _, k := range x.keys {
+			deepest = max(deepest, DeepestNesting(x.m[k]))
+		}
+	case []Value:
+		for _, e := range x {
+			deepest = max(deepest, DeepestNesting(e))
+		}
+	}
+	return deepest
+}
+
+// ParseNested is JSON.parse like Parse, except that a well-formed array or
+// object nested deeper than MaxDepth is validated without recursion and
+// returned as a *Deep in its place, so a caller can look at the shallow
+// part of the value. Any syntax error anywhere is ErrSyntax.
+func ParseNested(text string) (Value, error) {
+	p := &parser{s: text, nested: true}
+	p.space()
+	v, err := p.value()
+	if err != nil {
+		return nil, err
+	}
+	p.space()
+	if p.i != len(p.s) {
+		return nil, ErrSyntax
+	}
+	return v, nil
+}
+
+// ContainsDeep reports whether v holds a *Deep at any level.
+func ContainsDeep(v Value) bool {
+	switch x := v.(type) {
+	case *Deep:
+		return true
+	case *Object:
+		for _, k := range x.keys {
+			if ContainsDeep(x.m[k]) {
+				return true
+			}
+		}
+	case []Value:
+		for _, e := range x {
+			if ContainsDeep(e) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 type parser struct {
-	s     string
-	i     int
-	depth int
+	s         string
+	i         int
+	depth     int
+	nested    bool
+	unlimited bool
+}
+
+// skipNested validates the array or object at p.i, nested below p.depth,
+// with an explicit stack, moves past it and returns it as a *Deep.
+func (p *parser) skipNested() (*Deep, error) {
+	start, deepest := p.i, 0
+	var stack []byte
+	const (
+		needValue = iota
+		needKey
+		afterValue
+	)
+	state, allowClose := needValue, false
+	for {
+		deepest = max(deepest, len(stack))
+		p.space()
+		if state == afterValue && len(stack) == 0 {
+			return &Deep{Text: p.s[start:p.i], Depth: p.depth + deepest}, nil
+		}
+		if p.i >= len(p.s) {
+			return nil, ErrSyntax
+		}
+		c := p.s[p.i]
+		switch state {
+		case needValue:
+			switch {
+			case allowClose && c == ']':
+				p.i++
+				stack = stack[:len(stack)-1]
+				state = afterValue
+			case c == '[':
+				p.i++
+				stack = append(stack, '[')
+				allowClose = true
+			case c == '{':
+				p.i++
+				stack = append(stack, '{')
+				state, allowClose = needKey, true
+			case c == '"':
+				if _, err := p.str(); err != nil {
+					return nil, err
+				}
+				state = afterValue
+			case c == 't' || c == 'f' || c == 'n':
+				w := map[byte]string{'t': "true", 'f': "false", 'n': "null"}[c]
+				if _, err := p.word(w, nil); err != nil {
+					return nil, err
+				}
+				state = afterValue
+			case c == '-' || c >= '0' && c <= '9':
+				if _, err := p.number(); err != nil {
+					return nil, err
+				}
+				state = afterValue
+			default:
+				return nil, ErrSyntax
+			}
+		case needKey:
+			switch {
+			case allowClose && c == '}':
+				p.i++
+				stack = stack[:len(stack)-1]
+				state = afterValue
+			case c == '"':
+				if _, err := p.str(); err != nil {
+					return nil, err
+				}
+				p.space()
+				if p.i >= len(p.s) || p.s[p.i] != ':' {
+					return nil, ErrSyntax
+				}
+				p.i++
+				state, allowClose = needValue, false
+			default:
+				return nil, ErrSyntax
+			}
+		default: // afterValue inside a container
+			top := stack[len(stack)-1]
+			switch {
+			case c == ',':
+				p.i++
+				state, allowClose = needValue, false
+				if top == '{' {
+					state = needKey
+				}
+			case c == ']' && top == '[' || c == '}' && top == '{':
+				p.i++
+				stack = stack[:len(stack)-1]
+			default:
+				return nil, ErrSyntax
+			}
+		}
+	}
 }
 
 func (p *parser) space() {
@@ -62,7 +261,11 @@ func (p *parser) value() (Value, error) {
 	}
 	switch c := p.s[p.i]; {
 	case c == '{':
-		if p.depth++; p.depth > MaxDepth {
+		if p.depth++; p.depth > MaxDepth && !p.unlimited {
+			p.depth--
+			if p.nested {
+				return p.skipNested()
+			}
 			return nil, ErrTooDeep
 		}
 		defer func() { p.depth-- }()
@@ -108,7 +311,11 @@ func (p *parser) value() (Value, error) {
 			return nil, ErrSyntax
 		}
 	case c == '[':
-		if p.depth++; p.depth > MaxDepth {
+		if p.depth++; p.depth > MaxDepth && !p.unlimited {
+			p.depth--
+			if p.nested {
+				return p.skipNested()
+			}
 			return nil, ErrTooDeep
 		}
 		defer func() { p.depth-- }()

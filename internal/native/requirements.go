@@ -107,10 +107,10 @@ func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []st
 		if err != nil {
 			return nil, err
 		}
-		doc, err := parseJSON(strings.TrimPrefix(file.content, "\uFEFF"))
-		if isNeedNode(err) {
-			return nil, err
-		}
+		// JSON.parse in a try block: unparsable text is skipped. Deeply
+		// nested text is parsed (parseNestedJSON); the checks below read
+		// only shallow fields and validated strings.
+		doc, err := parseNestedJSON(strings.TrimPrefix(file.content, "\uFEFF"))
 		if err != nil {
 			continue
 		}

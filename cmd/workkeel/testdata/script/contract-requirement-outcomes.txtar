@@ -82,6 +82,17 @@ contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Gu
 stderr 'one delivery requirement outcome report is required'
 contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json --evidence .ai-org/reports/d.json
 stderr 'one delivery requirement outcome report is required'
+# JSON nested deeper than 256 levels: JSON.parse reads it and the report
+# filter skips it, in Go as well (no hand-off to Node).
+exec node $WORK/deep.mjs .ai-org/reports/deep.json 300
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/deep.json
+stderr '"message":"Requirements: one delivery requirement outcome report is required"'
+exec node $WORK/deep.mjs .ai-org/reports/deep.json 300 '{"schema_version":"workkeel.requirement-outcomes/v1","phase":"delivery","candidate_revision":"x","deep":@@}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/deep.json
+stderr 'one delivery requirement outcome report is required'
+exec node $WORK/deep.mjs .ai-org/reports/deep.json 300 '[@@'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/deep.json
+stderr 'one delivery requirement outcome report is required'
 exec node $WORK/write.mjs .ai-org/reports/list.json '[1]'
 exec node $WORK/write.mjs .ai-org/reports/text.json '"text"'
 contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/list.json --evidence .ai-org/reports/text.json --evidence missing.json --evidence /abs.json
@@ -131,6 +142,27 @@ stderr 'invalid requirement outcome coverage'
 exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"open_findings":"none"}}'
 contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
 stderr 'invalid requirement outcome coverage'
+# A matching report whose deep parts Node compares without recursion.
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"deep":"open_findings"}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid requirement outcome coverage'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"deep":"task_id"}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'authority, actor or candidate mismatch'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"deep":"extra"}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Missing or unknown execution fields"'
+# Deep row sources never equal the source pins; a deep digest array is
+# converted by String() and then compared strictly.
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"row":{"sources":["#DEEP#"]}}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'original decision sources were not identified'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"#DEEPSHA#","kind":"check"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence digest mismatch"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"#DEEP#","kind":"check"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
 exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"top":{"open_findings":["The footer is missing"]}}'
 contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
 stderr '"message":"Requirements: unresolved requirement findings"'
@@ -195,6 +227,23 @@ stderr '"message":"Invalid evidence pin"'
 exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[["docs/guide.md","observation","array"]]}'
 contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
 stderr '"message":"Evidence digest mismatch"'
+# A digest String() cannot convert: an object with its own toString key,
+# also inside an array.
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":{"toString":null},"kind":"check"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Cannot convert object to primitive value"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":["a",[{"toString":"x"}]],"kind":"check"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Cannot convert object to primitive value"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":{"valueOf":null},"kind":"check"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":{"toString":null},"kind":"photo"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Cannot convert object to primitive value"'
+exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/../x","sha256":{"toString":null},"kind":"check"}]}'
+contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
 exec node $WORK/outcome.mjs t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"0000000000000000000000000000000000000000000000000000000000000000","kind":"check"}]}'
 contract -native -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
 stderr '"message":"Evidence digest mismatch"'
@@ -398,6 +447,30 @@ stdout '"state": "test"'
 contract -native -exit 0 task review . --id t-ui --actor reviewer --judgment fail --summary 'Needs a larger shot' --evidence ui/index.html
 stdout '"state": "test"'
 
+# A decision source document nested deeper than 256 levels: JSON.parse reads
+# it; a document of another schema is skipped, a requirements bundle with a
+# deep extra field fails its exact keys. Claim and handoff load the
+# requirements in Go.
+exec node $WORK/deep.mjs deep-ref.json 300 '{"schema_version":"other/v1","x":@@}'
+cp $WORK/draft-deep.json draft-deep.json
+exec git add -A
+exec git commit -q -m deep-ref
+contract -native -exit 0 task create . --source draft-deep.json --actor builder
+contract -native -exit 0 task claim . --id t-deep --actor builder
+mkdir extra
+exec node $WORK/write.mjs extra/a.md 'Extra'
+exec git add -A
+exec git commit -q -m extra
+contract -native -exit 0 task handoff . --id t-deep --actor builder --summary 'Extra' --evidence extra/a.md
+stdout '"state": "test"'
+exec node $WORK/deep.mjs deep-ref.json 300 '{"schema_version":"workkeel.requirements/v1","id":"deep","requirements":[],"x":@@}'
+exec git add -A
+exec git commit -q -m deep-bundle
+contract -native -exit 1 task review . --id t-deep --actor reviewer --judgment pass --summary 'Checked' --evidence extra/a.md
+stderr '"message":"Missing or unknown execution fields"'
+
+-- draft-deep.json --
+{"id":"t-deep","goal":"Extra","scope":{"include":["Extra"]},"acceptance":{"criteria":["Extra exists"]},"environment":{"write_paths":["extra"],"data":{"classification":"internal","model_access":"none","policy_refs":["requirements.json","deep-ref.json"]}}}
 -- gitconfig --
 -- files/.gitignore --
 .workkeel/
@@ -466,7 +539,13 @@ const report = { schema_version: "workkeel.requirement-outcomes/v1", task_id: ta
   requirements_sha256: sha(format({ documents: [{ path: "requirements.json", sha256: requirements }], sources: [{ path: "decision.md", sha256: decision }] })),
   phase, actor: { agent_id: agent, principal_id: "owner" }, requirements: [row], open_findings: [], ...mods.top };
 for (const key of mods.delete ?? []) delete report[key];
-fs.writeFileSync(out, format(report));
+// "deep" sets that field to 300 nested arrays; any "#DEEP#" string value is
+// written as 300 nested arrays, "#DEEPSHA#" as the digest of docs/guide.md
+// inside 300 nested arrays.
+const nested = inner => "[".repeat(300) + inner + "]".repeat(300);
+if (mods.deep) report[mods.deep] = "#DEEP#";
+fs.writeFileSync(out, format(report).replaceAll('"#DEEP#"', nested(""))
+  .replaceAll('"#DEEPSHA#"', nested(JSON.stringify(sha(fs.readFileSync("docs/guide.md"))))));
 -- shot.mjs --
 // Writes .ai-org/reports/u.json for t-ui: V1 passing with the screenshot pin
 // shots/argv[2].png.
@@ -521,6 +600,12 @@ fs.writeFileSync(process.argv[2], process.argv[3].replace(/\\n/g, "\n"));
 // Writes argv[3] bytes of text to argv[2].
 import fs from "node:fs";
 fs.writeFileSync(process.argv[2], "a".repeat(Number(process.argv[3])));
+-- deep.mjs --
+// Writes argv[3] nested arrays to argv[2]; with argv[4], that text with @@
+// replaced by the nested arrays.
+import fs from "node:fs";
+const n = Number(process.argv[3]), deep = "[".repeat(n) + "]".repeat(n);
+fs.writeFileSync(process.argv[2], (process.argv[4] ?? "@@").replace("@@", deep));
 -- link.mjs --
 // Creates the symlink argv[3] pointing at argv[2].
 import fs from "node:fs";

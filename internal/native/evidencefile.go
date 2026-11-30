@@ -21,6 +21,55 @@ var (
 	pngName            = regexp.MustCompile(`(?i)\.png$`)
 )
 
+// coerceString is String(value ?? ”) for a parsed JSON value, in the order
+// JavaScript converts it: an object with its own toString key has no
+// primitive (a TypeError, as in jsToString), and Array.prototype.join
+// converts the items in order, recursing into nested arrays. A part nested
+// deeper than 256 levels is expanded when it stays within nodeRecursionSafe
+// levels; a deeper one goes to Node, whose stack decides, unless an earlier
+// item already throws.
+func coerceString(v jsv.Value) (string, error) {
+	if jsv.IsNullish(v) {
+		return "", nil
+	}
+	var walk func(jsv.Value) error
+	walk = func(v jsv.Value) error {
+		switch x := v.(type) {
+		case *jsv.Deep:
+			if x.Depth > nodeRecursionSafe {
+				return needNode("evidence pin value nested deeper than Node's recursion bound")
+			}
+			full, err := x.Expand()
+			if err != nil {
+				return err
+			}
+			return walk(full)
+		case *jsv.Object:
+			if x.Has("toString") {
+				return plain("Cannot convert object to primitive value")
+			}
+		case []jsv.Value:
+			for _, e := range x {
+				if err := walk(e); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
+	if err := walk(v); err != nil {
+		return "", err
+	}
+	if d := jsv.DeepestNesting(v); d > 0 {
+		full, err := jsv.Expand(v)
+		if err != nil {
+			return "", err
+		}
+		v = full
+	}
+	return jsString(v), nil
+}
+
 // spreadObject is {...value} for a JSON value: an object's own keys in order;
 // null and booleans give no keys, and a string or an array gives index keys,
 // none of which the callers read.
@@ -53,10 +102,9 @@ func checkEvidenceFile(target string, readPaths []jsv.Value, taskID string, pin 
 	// /^[a-f0-9]{64}$/.test(ref.sha256 ?? '') converts the value to a
 	// string; the digest comparison below is strict.
 	if valid {
-		sum := ref.Get("sha256")
-		text := ""
-		if !jsv.IsNullish(sum) {
-			text = jsString(sum)
+		text, err := coerceString(ref.Get("sha256"))
+		if err != nil {
+			return false, err
 		}
 		valid = digestPattern.MatchString(text)
 	}
@@ -164,9 +212,9 @@ func checkEvidenceFile(target string, readPaths []jsv.Value, taskID string, pin 
 // specification.
 func checkEvidencePin(target string, readPaths []jsv.Value, pin jsv.Value) (bool, error) {
 	ref := spreadObject(pin)
-	path := ""
-	if p := jsv.Get(pin, "path"); !jsv.IsNullish(p) {
-		path = jsString(p)
+	path, err := coerceString(jsv.Get(pin, "path"))
+	if err != nil {
+		return false, err
 	}
 	kind := "observation"
 	if pngName.MatchString(path) {
