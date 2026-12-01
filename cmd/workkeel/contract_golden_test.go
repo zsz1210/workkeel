@@ -428,6 +428,7 @@ type goldenStepRun struct {
 	before      map[string]contractFile
 	locksBefore []string
 	dir         string // the project directory (the script's current directory)
+	zone        string // the step's --timezone argument, if any
 }
 
 // layer is the golden-form rewrite of one step: $WORK, lock names, stored
@@ -450,6 +451,7 @@ type layer struct {
 	bind     bool
 	index    *beforeIndex           // record form: every starting file
 	paths    map[string][2][]string // replay: times and long words by path
+	zone     string                 // the step's --timezone argument (see localForm)
 }
 
 // beforeIndex lists the times and the long words (see longWord) of each
@@ -600,6 +602,7 @@ func (st *goldenState) layerFor(sr goldenStepRun) *layer {
 	}
 	l := newLayer(st, pairs)
 	l.before = sr.before
+	l.zone = sr.zone
 	return l
 }
 
@@ -627,24 +630,20 @@ var (
 	// The en-US long form Intl.DateTimeFormat writes, such as "Tuesday,
 	// December 1, 2026 at 4:06:52 a.m. UTC" or "... 3:06:52 p.m. GMT+9",
 	// with the zone name that follows.
-	localTime = regexp.MustCompile(`((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4} at \d{1,2}:\d{2}:\d{2}[ \x{202f}\x{a0}][ap]\.m\.) (?:UTC|GMT(?:[+-]\d{1,2}(?::\d{2})?)?|[A-Z]{2,5})`)
+	localTime = regexp.MustCompile(`((?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, (?:January|February|March|April|May|June|July|August|September|October|November|December) \d{1,2}, \d{4} at \d{1,2}:\d{2}:\d{2}[ \x{202f}\x{a0}][ap]\.m\.) (UTC|GMT(?:[+-]\d{1,2}(?::\d{2})?)?|[A-Z]{2,5})`)
 )
 
 const day = 24 * time.Hour
 
-// runTime names a time that comes from the clock of this run rather than
-// from the script: a now-env value (<now-env:NAME>), a whole number of days
-// before or after one (<now-env:NAME-7d>), or, for an ISO time, a time the
-// starting files hold (<time@LOC|...> in record form) or any other time from
-// the start of the script to two hours from now (<run-time>); the replay form
-// keeps those last two as they are (see layer). A long local form other than
-// a now-env time is <run-time local>. A time that occurs in the script file,
-// or any other time, stays as it is. precision is the unit the text shows;
-// zone is the largest zone offset the text may carry (0 for UTC). A long
-// local form is named with its zone, which can change with the season.
-func (l *layer) runTime(text []byte, t time.Time, precision, zone time.Duration, suffix string) []byte {
+// runTime names an ISO time that comes from the clock of this run rather
+// than from the script: a now-env value (<now-env:NAME>), a whole number of
+// days before or after one (<now-env:NAME-7d>), a time the starting files
+// hold (<time@LOC|...> in record form) or any other time from the start of
+// the script to two hours from now (<run-time>); the replay form keeps those
+// last two as they are (see layer). A time that occurs in the script file, or
+// any other time, stays as it is.
+func (l *layer) runTime(text []byte, t time.Time) []byte {
 	st := l.st
-	iso := suffix == ""
 	if bytes.Contains(st.source, text) {
 		return text
 	}
@@ -654,38 +653,21 @@ func (l *layer) runTime(text []byte, t time.Time, precision, zone time.Duration,
 	}
 	sort.Strings(names)
 	for _, n := range names {
-		d := t.Sub(st.nowEnv[n].Truncate(precision))
-		// d = days * 24h + offset, with the offset a multiple of 15 minutes
-		// within the zone range.
-		days := (d + day/2).Truncate(day) / day
-		if d < -day/2 {
-			days = -((-d + day/2).Truncate(day) / day)
-		}
-		off := d - days*day
-		if off < -zone || off > zone || off%(15*time.Minute) != 0 || days < -400 || days > 400 {
-			continue
-		}
-		switch {
-		case days == 0:
-			return []byte("<now-env:" + n + suffix + ">")
-		case days < 0:
-			return []byte(fmt.Sprintf("<now-env:%s-%dd%s>", n, -days, suffix))
-		default:
-			return []byte(fmt.Sprintf("<now-env:%s+%dd%s>", n, days, suffix))
+		d := t.Sub(st.nowEnv[n].Truncate(time.Millisecond))
+		if days := wholeDays(d); d == days*day && days >= -400 && days <= 400 {
+			return []byte("<now-env:" + n + dayText(days) + ">")
 		}
 	}
-	if iso {
-		// The replay form keeps the time for a slot to match; only the
-		// record form needs to know where the starting files hold it.
-		if !l.bind {
-			return text
-		}
-		if locs := l.idx().timeLocs[string(text)]; len(locs) > 0 {
-			return []byte("<time@" + strings.Join(locs, "|") + ">")
-		}
+	// The replay form keeps the time for a slot to match; only the record
+	// form needs to know where the starting files hold it.
+	if !l.bind {
+		return text
 	}
-	if !t.Before(st.started.Add(-time.Minute-zone)) && !t.After(time.Now().Add(2*time.Hour+zone)) {
-		return []byte("<run-time" + suffix + ">")
+	if locs := l.idx().timeLocs[string(text)]; len(locs) > 0 {
+		return []byte("<time@" + strings.Join(locs, "|") + ">")
+	}
+	if !t.Before(st.started.Add(-time.Minute)) && !t.After(time.Now().Add(2*time.Hour)) {
+		return []byte("<run-time>")
 	}
 	return text
 }
@@ -722,21 +704,122 @@ func (l *layer) runTimes(b []byte) []byte {
 		if err != nil {
 			return m
 		}
-		return l.runTime(m, t, time.Millisecond, 0, "")
+		return l.runTime(m, t)
 	})
 	if !bytes.Contains(b, []byte(".m. ")) {
 		return b
 	}
-	return localTime.ReplaceAllFunc(b, func(m []byte) []byte {
-		wall := string(localTime.FindSubmatch(m)[1])
-		wall = strings.NewReplacer("\u202f", " ", "\u00a0", " ", "a.m.", "AM", "p.m.", "PM").Replace(wall)
-		// The wall-clock reading, as if it were UTC.
-		t, err := time.Parse("Monday, January 2, 2006 at 3:04:05 PM", wall)
-		if err != nil {
-			return m
+	return localTime.ReplaceAllFunc(b, l.localForm)
+}
+
+// localForm names a long local form (see localTime) that shows a now-env
+// time, keeping its zone name and requiring the exact wall-clock reading:
+//
+//   - With a --timezone zone ID, <now-env:NAME local@ZONE> is the value (or a
+//     whole number of days from it, <now-env:NAME-7d local@ZONE>) read in
+//     that zone. The zone name stays as it is, except that in a zone with
+//     summer time a name equal to the zone database's abbreviation for that
+//     instant (EST, EDT) is <zone-abbr>, which the season decides.
+//   - Without one, <now-env:NAME local+09:00> is the value read at that
+//     offset from UTC, and the zone name stays as it is.
+//
+// A long local form of another time from this run's clock is
+// <run-time local> followed by its zone name; any other one stays as it is.
+func (l *layer) localForm(m []byte) []byte {
+	st := l.st
+	if bytes.Contains(st.source, m) {
+		return m
+	}
+	sub := localTime.FindSubmatch(m)
+	wall := strings.NewReplacer("\u202f", " ", "\u00a0", " ", "a.m.", "AM", "p.m.", "PM").Replace(string(sub[1]))
+	name := string(sub[2])
+	// The wall-clock reading, as if it were UTC.
+	t, err := time.Parse("Monday, January 2, 2006 at 3:04:05 PM", wall)
+	if err != nil {
+		return m
+	}
+	loc := zoneLocation(l.zone)
+	names := make([]string, 0, len(st.nowEnv))
+	for n := range st.nowEnv {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	for _, n := range names {
+		v := st.nowEnv[n].Truncate(time.Second)
+		if loc != nil {
+			days := wholeDays(t.Sub(wallClock(v, loc)))
+			at := v.Add(days * day)
+			if days < -400 || days > 400 || !wallClock(at, loc).Equal(t) {
+				continue
+			}
+			if abbr, _ := at.In(loc).Zone(); abbr == name && summerTime(loc, at) {
+				name = "<zone-abbr>"
+			}
+			return []byte(fmt.Sprintf("<now-env:%s%s local@%s> %s", n, dayText(days), l.zone, name))
 		}
-		return l.runTime(m, t, time.Second, 14*time.Hour, " local")
-	})
+		d := t.Sub(v)
+		days := wholeDays(d)
+		off := d - days*day
+		if off < -14*time.Hour || off > 14*time.Hour || off%(15*time.Minute) != 0 || days < -400 || days > 400 {
+			continue
+		}
+		sign := "+"
+		if off < 0 {
+			sign, off = "-", -off
+		}
+		return []byte(fmt.Sprintf("<now-env:%s%s local%s%02d:%02d> %s", n, dayText(days), sign, off/time.Hour, off%time.Hour/time.Minute, name))
+	}
+	if !t.Before(st.started.Add(-time.Minute-14*time.Hour)) && !t.After(time.Now().Add(2*time.Hour+14*time.Hour)) {
+		return []byte("<run-time local> " + name)
+	}
+	return m
+}
+
+// zoneLocation is the zone a --timezone argument names, or nil for none or
+// an offset.
+func zoneLocation(zone string) *time.Location {
+	if zone == "" || zone[0] == '+' || zone[0] == '-' {
+		return nil
+	}
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		return nil
+	}
+	return loc
+}
+
+// wallClock is t's wall-clock reading in loc, as if it were UTC.
+func wallClock(t time.Time, loc *time.Location) time.Time {
+	y, mo, d := t.In(loc).Date()
+	h, mi, s := t.In(loc).Clock()
+	return time.Date(y, mo, d, h, mi, s, 0, time.UTC)
+}
+
+// wholeDays is d rounded to whole days.
+func wholeDays(d time.Duration) time.Duration {
+	if d < 0 {
+		return -((-d + day/2).Truncate(day) / day)
+	}
+	return (d + day/2).Truncate(day) / day
+}
+
+func dayText(days time.Duration) string {
+	switch {
+	case days == 0:
+		return ""
+	case days < 0:
+		return fmt.Sprintf("-%dd", -days)
+	default:
+		return fmt.Sprintf("+%dd", days)
+	}
+}
+
+// summerTime tells whether loc's offset changes in the year of t.
+func summerTime(loc *time.Location, t time.Time) bool {
+	y := t.In(loc).Year()
+	_, jan := time.Date(y, 1, 1, 0, 0, 0, 0, loc).Zone()
+	_, jul := time.Date(y, 7, 1, 0, 0, 0, 0, loc).Zone()
+	return jan != jul
 }
 
 // apply rewrites one text: base, then times from this run's clock.

@@ -129,7 +129,7 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 	before, err := readContractTree(dir)
 	ts.Check(err)
 	locksBefore := mutationLocks(ts, tmp)
-	sr := goldenStepRun{before: before, locksBefore: locksBefore, dir: dir}
+	sr := goldenStepRun{before: before, locksBefore: locksBefore, dir: dir, zone: timezoneArg(args)}
 	l := st.layerFor(sr)
 	command = string(l.apply([]byte(command)))
 	st.steps++
@@ -859,4 +859,18 @@ func removeTree(path string) error {
 		return err
 	}
 	return os.Remove(path)
+}
+
+// timezoneArg is the value of the last --timezone argument in args, or "".
+func timezoneArg(args []string) string {
+	zone := ""
+	for i, a := range args {
+		switch {
+		case a == "--timezone" && i+1 < len(args):
+			zone = args[i+1]
+		case strings.HasPrefix(a, "--timezone="):
+			zone = strings.TrimPrefix(a, "--timezone=")
+		}
+	}
+	return zone
 }

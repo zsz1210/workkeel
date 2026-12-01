@@ -41,7 +41,8 @@ func (c tzCase) String() string {
 // that differs from the one for TZ set to the zone; check mode compares the
 // unset answer with it, or with live Node when no answer is stored for this
 // host's zone. ok is false when no answer is stored for this host's zone in
-// replay mode, or the host has no such zone: the caller skips the case.
+// replay mode (the caller compares with TZ set to that zone instead), or the
+// host has no such zone (the caller skips the case).
 func nodeTZ(t *testing.T, c tzCase, script string, input any) (out []byte, ok bool) {
 	t.Helper()
 	data, err := json.Marshal(input)
@@ -62,7 +63,6 @@ func nodeTZ(t *testing.T, c tzCase, script string, input any) (out []byte, ok bo
 				t.Logf("TZ unset: no stored Node answer for this host's zone %s; comparing with live Node", zone)
 				return runNodeTZ(t, c, script, data), true
 			}
-			t.Logf("TZ unset: no stored Node answer for this host's zone %s; check mode compares with live Node", zone)
 			return nil, false
 		}
 	}
@@ -233,6 +233,9 @@ func parseDateCase(t *testing.T, c tzCase, supported bool, inputs []string) (acc
 	}
 	out, ok := nodeTZ(t, c, `process.stdout.write(JSON.stringify(input.map(s => { const v = Date.parse(s); return Number.isNaN(v) ? null : v; })));`, inputs)
 	if !ok {
+		if zone := hostZone(); !c.set && zone != "" {
+			return unsetMatchesZone(t, zone, inputs)
+		}
 		return 0
 	}
 	var want []*float64
@@ -278,6 +281,49 @@ func parseDateCase(t *testing.T, c tzCase, supported bool, inputs []string) (acc
 			}
 		}
 	}
+	return accepted
+}
+
+// unsetMatchesZone checks, without Node, that parseDate with TZ unset reads
+// every input as it does with TZ set to the host's zone, the zone Node uses
+// when TZ is unset. Replay mode uses it when no Node answer is stored for the
+// host's zone; the TZ-set cases and TestLocalZonesMatchNode compare zones
+// with Node.
+func unsetMatchesZone(t *testing.T, zone string, inputs []string) (accepted int) {
+	t.Helper()
+	type result struct {
+		v   float64
+		err string
+	}
+	read := func() []result {
+		out := make([]result, len(inputs))
+		for i, s := range inputs {
+			v, err := parseDate(s)
+			if err != nil {
+				out[i].err = err.Error()
+				continue
+			}
+			out[i].v = v
+		}
+		return out
+	}
+	unset := read()
+	t.Setenv("TZ", zone)
+	set := read()
+	if err := os.Unsetenv("TZ"); err != nil {
+		t.Fatal(err)
+	}
+	mismatches := 0
+	for i, s := range inputs {
+		if unset[i].err == "" {
+			accepted++
+		}
+		if unset[i] != set[i] && mismatches < 20 {
+			mismatches++
+			t.Errorf("TZ unset: parseDate(%q) = %v %q; with TZ=%s %v %q", s, int64(unset[i].v), unset[i].err, zone, int64(set[i].v), set[i].err)
+		}
+	}
+	t.Logf("TZ unset: no stored Node answer for this host's zone %s; compared with TZ=%s (check mode compares with live Node)", zone, zone)
 	return accepted
 }
 

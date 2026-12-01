@@ -124,11 +124,6 @@ func TestRunTimes(t *testing.T) {
 	l := newLayer(st, nil)
 	l.before = map[string]contractFile{"item.json": {mode: 0o644, data: []byte(`{"at": "` + stored + `"}`)}}
 	rec := l.withBind()
-	local := now.Add(time.Hour)
-	ampm := "a.m."
-	if local.Hour() >= 12 {
-		ampm = "p.m."
-	}
 	cases := map[string]string{
 		iso(now.Add(time.Hour)):                  "<now-env:CUTOFF>",
 		iso(now.Add(time.Hour - 7*24*time.Hour)): "<now-env:CUTOFF-7d>",
@@ -137,17 +132,7 @@ func TestRunTimes(t *testing.T) {
 		"2026-01-01T00:00:00Z":                   "2026-01-01T00:00:00Z", // in the script
 		"2026-01-02T00:00:00.000Z":               "2026-01-02T00:00:00.000Z",
 		iso(now.Add(-time.Hour)):                 iso(now.Add(-time.Hour)), // before the script
-		local.Format("Monday, January 2, 2006 at 3:04:05") + " " + ampm + " UTC": "<now-env:CUTOFF local>",
 	}
-	// The long form in another zone, a day earlier: offset and zone name go.
-	tokyo := local.Add(9*time.Hour - 24*time.Hour)
-	ampm = "a.m."
-	if tokyo.Hour() >= 12 {
-		ampm = "p.m."
-	}
-	cases[tokyo.Format("Monday, January 2, 2006 at 3:04:05")+" "+ampm+" GMT+9"] = "<now-env:CUTOFF-1d local>"
-	// A fixed time far from the run stays.
-	cases["Monday, November 30, 2020 at 9:00:00 a.m. GMT+9"] = "Monday, November 30, 2020 at 9:00:00 a.m. GMT+9"
 	for in, want := range cases {
 		if got := string(rec.runTimes([]byte(in))); got != want {
 			t.Errorf("%s: got %s, want %s", in, got, want)
@@ -158,6 +143,71 @@ func TestRunTimes(t *testing.T) {
 		}
 		if got := string(l.runTimes([]byte(in))); got != want {
 			t.Errorf("replay form %s: got %s, want %s", in, got, want)
+		}
+	}
+}
+
+// longForm is t in the en-US long form Intl.DateTimeFormat writes, with the
+// zone name given.
+func longForm(t time.Time, loc *time.Location, name string) string {
+	t = t.In(loc)
+	ampm := "a.m."
+	if t.Hour() >= 12 {
+		ampm = "p.m."
+	}
+	return t.Format("Monday, January 2, 2006 at 3:04:05") + " " + ampm + " " + name
+}
+
+func TestLocalFormKeepsZone(t *testing.T) {
+	load := func(name string) *time.Location {
+		loc, err := time.LoadLocation(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return loc
+	}
+	tokyo, york := load("Asia/Tokyo"), load("America/New_York")
+	winter := time.Date(2030, 12, 1, 10, 0, 0, 0, time.UTC)
+	summer := time.Date(2030, 7, 1, 10, 0, 0, 0, time.UTC)
+	cases := []struct {
+		zone  string
+		value time.Time
+		in    string
+		want  string
+	}{
+		{"UTC", winter, longForm(winter, time.UTC, "UTC"), "<now-env:CUTOFF local@UTC> UTC"},
+		{"Asia/Tokyo", winter, longForm(winter, tokyo, "GMT+9"), "<now-env:CUTOFF local@Asia/Tokyo> GMT+9"},
+		{"Asia/Tokyo", winter, longForm(winter.Add(-7*day), tokyo, "GMT+9"), "<now-env:CUTOFF-7d local@Asia/Tokyo> GMT+9"},
+		// Summer time: the abbreviation follows the season.
+		{"America/New_York", winter, longForm(winter, york, "EST"), "<now-env:CUTOFF local@America/New_York> <zone-abbr>"},
+		{"America/New_York", summer, longForm(summer, york, "EDT"), "<now-env:CUTOFF local@America/New_York> <zone-abbr>"},
+		// Wrong: another zone's reading, or the right reading with another name.
+		{"Asia/Tokyo", winter, longForm(winter, time.UTC, "UTC"), longForm(winter, time.UTC, "UTC")},
+		{"Asia/Tokyo", winter, longForm(winter, tokyo, "UTC"), "<now-env:CUTOFF local@Asia/Tokyo> UTC"},
+		{"America/New_York", winter, longForm(winter, york, "EDT"), "<now-env:CUTOFF local@America/New_York> EDT"},
+		// No zone ID: the offset is kept.
+		{"", winter, longForm(winter, tokyo, "GMT+9"), "<now-env:CUTOFF local+09:00> GMT+9"},
+		{"+09:00", winter, longForm(winter, time.FixedZone("", -5*3600), "GMT-5"), "<now-env:CUTOFF local-05:00> GMT-5"},
+	}
+	for _, c := range cases {
+		st := &goldenState{started: time.Now(), nowEnv: map[string]time.Time{"CUTOFF": c.value}}
+		l := newLayer(st, nil)
+		l.zone = c.zone
+		if got := string(l.runTimes([]byte(c.in))); got != c.want {
+			t.Errorf("%s %s: got %s, want %s", c.zone, c.in, got, c.want)
+		}
+	}
+}
+
+func TestTimezoneArg(t *testing.T) {
+	for in, want := range map[string]string{
+		"stats . --report --timezone Asia/Tokyo --json": "Asia/Tokyo",
+		"stats --timezone=UTC":                          "UTC",
+		"stats --timezone UTC --timezone Europe/London": "Europe/London",
+		"stats --json":                                  "",
+	} {
+		if got := timezoneArg(strings.Fields(in)); got != want {
+			t.Errorf("%s: got %q, want %q", in, got, want)
 		}
 	}
 }

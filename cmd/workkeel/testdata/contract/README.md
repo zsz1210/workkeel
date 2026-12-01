@@ -77,8 +77,14 @@ same on every run (see `contract_golden_test.go` for the exact rules):
 - `<now-env:NAME>`, `<now-env:NAME-7d>`: the time a `now-env NAME` command set,
   or a whole number of days before or after it; `<run-time>`: any other time
   from this run's clock (from the script's start to two hours later) that the
-  starting files do not hold. Times from the script file stay exact. ` local`
-  marks the long en-US form (with its zone name).
+  starting files do not hold. Times from the script file stay exact.
+- `<now-env:NAME local@ZONE> GMT+9`: the long en-US form (`Tuesday, December 1,
+  2026 at 7:00:00 p.m. GMT+9`) of a `now-env` time read in the step's
+  `--timezone` ZONE, followed by the zone name as written; replay requires
+  the exact wall-clock reading and name. In a zone with summer time, a name
+  equal to the zone database's abbreviation for that instant (`EST`, `EDT`)
+  is `<zone-abbr>`, so the golden holds in either season. Without a zone ID
+  the offset is kept instead (`<now-env:NAME local+09:00> GMT+9`).
 - `$WORK`: the script's work directory; `workkeel-mutation-<lock:DIR>.lock`:
   the mutation lock of the project at `$WORK/DIR`.
 - `<volatile-N>`: a word that differed between recordings; replay accepts any
