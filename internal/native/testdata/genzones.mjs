@@ -10,7 +10,10 @@ import { spawnSync } from "node:child_process";
 
 const FIRST_YEAR = 2020, LAST_YEAR = 2050;
 const ids = fs.readFileSync(new URL("icu_zone_ids.txt", import.meta.url), "utf8").split("\n").filter(Boolean);
-const START = Date.UTC(FIRST_YEAR, 0, 1) / 1000, END = Date.UTC(LAST_YEAR + 1, 0, 1) / 1000;
+// The spans start a week before the first year and end a week after the
+// last, so local times written on the first and last days of the covered
+// years can be resolved (they look up offsets a day around them).
+const START = Date.UTC(FIRST_YEAR - 1, 11, 25) / 1000, END = Date.UTC(LAST_YEAR + 1, 0, 8) / 1000;
 const gmt = o => { if (!o) return "GMT"; const s = o < 0 ? "-" : "+", a = Math.abs(o), h = Math.floor(a / 60), m = a % 60; return "GMT" + s + h + (m ? ":" + String(m).padStart(2, "0") : ""); };
 const keys = new Set();
 const entries = [];
@@ -45,14 +48,45 @@ for (const z of ids) {
   }).join(";");
   entries.push([key, text]);
 }
-// The IDs ICU resolves as the process time zone when TZ names them exactly
-// (other spellings, such as another letter case, fall back to the C
-// library's rules in V8). Each is checked in a child process.
+// The IDs whose local time V8's Date.parse resolves with exactly these ICU
+// offsets when TZ names them. V8 uses ICU's zone for an exact ID and the C
+// library's rules otherwise (another letter case, "JST", a POSIX rule), so
+// each ID is checked in a child process with that TZ: Date.parse of noon on
+// every day of the covered years and of wall times around every change of
+// offset must equal localToUTC below (dates.go's algorithm on the spans).
+const offsetAt = (spans, sec) => { let o = spans[0][1].offset; for (const [from, st] of spans.slice(1)) { if (sec < from) break; o = st.offset; } return o; };
+const localToUTC = (spans, local) => {
+  const at = t => offsetAt(spans, Math.floor(t / 1000)) * 60000;
+  const before = at(local - 86400000), after = at(local + 86400000);
+  const found = [before, after].map(o => local - o).filter(t => at(t) === local - t);
+  return found.length ? Math.min(...found) : local - before;
+};
+const pad = (n, w = 2) => String(n).padStart(w, "0");
+const wall = ms => { const d = new Date(ms); return `${pad(d.getUTCFullYear(), 4)}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}T${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}`; };
+const spansOf = new Map();
+for (const [key, text] of entries) spansOf.set(key, text.split(";").map((part, i) => {
+  const [from, rest] = i === 0 ? [START, part] : part.split("@");
+  return [Number(from), { offset: Number(rest.split("=")[0]) }];
+}));
+const firstDay = Date.UTC(FIRST_YEAR, 0, 1), lastDay = Date.UTC(LAST_YEAR, 11, 31);
 const localIDs = ids.filter(z => {
-  const r = spawnSync(process.execPath, ["-e", "process.stdout.write(String(Intl.DateTimeFormat().resolvedOptions().timeZone))"],
-    { env: { ...process.env, TZ: z }, encoding: "utf8" });
-  if (r.status !== 0) throw Error("child failed for " + z);
-  return r.stdout !== "undefined" && r.stdout !== "Etc/Unknown";
+  const spans = spansOf.get(z.toLowerCase());
+  const walls = [];
+  for (let d = firstDay; d <= lastDay; d += 86400000) walls.push(d + 43200000, d);
+  walls.push(lastDay + 86399000);
+  for (const [from, st] of spans.slice(1)) {
+    const prev = offsetAt(spans, from - 1);
+    for (const o of [prev, st.offset]) for (const delta of [-90, -60, -30, -1, 0, 1, 30, 60, 90]) {
+      const w = from * 1000 + o * 60000 + delta * 60000;
+      if (w >= firstDay && w < lastDay + 86400000) walls.push(w);
+    }
+  }
+  const strings = walls.map(wall);
+  const r = spawnSync(process.execPath, ["-e", "const s=require('fs').readFileSync(0,'utf8').split('\\n');process.stdout.write(JSON.stringify(s.map(x=>Date.parse(x))))"],
+    { env: { ...process.env, TZ: z }, input: strings.join("\n"), encoding: "utf8", maxBuffer: 1 << 26 });
+  if (r.status !== 0) throw Error("child failed for " + z + ": " + r.stderr);
+  const got = JSON.parse(r.stdout);
+  return walls.every((w, i) => got[i] === localToUTC(spans, w));
 });
 const texts = [...new Set(entries.map(([, text]) => text))].sort();
 const index = new Map(texts.map((t, i) => [t, i]));
@@ -67,9 +101,10 @@ const (
 	icuLastYear  = ${LAST_YEAR}
 )
 
-// icuZoneSpans holds ICU's UTC offsets and zone names over the covered years.
-// Each entry is "offset[=name];from@offset[=name];...": the offset in minutes
-// at the start of the first year, then each change as the Unix second it
+// icuZoneSpans holds ICU's UTC offsets and zone names over the covered years
+// and the week around them. Each entry is "offset[=name];from@offset[=name];...":
+// the offset in minutes at the start (December 25 before the first year),
+// then each change as the Unix second it
 // takes effect and the new offset. "=name" is the name ICU prints for that
 // span when it is not the localized GMT format (GMT, GMT+9, GMT-3:30).
 var icuZoneSpans = [...]string{
@@ -84,8 +119,10 @@ var icuZones = map[string]uint16{
 for (const [key, text] of entries.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)) go += `\t${JSON.stringify(key)}: ${index.get(text)},\n`;
 go += `}
 
-// icuLocalZones lists, in their exact spelling, the IDs that ICU resolves as
-// the process time zone when TZ (or the /etc/localtime link) names them.
+// icuLocalZones lists, in their exact spelling, the IDs for which V8's
+// Date.parse reads a local time with these offsets (and dates.go's
+// resolution) when TZ names them, checked on every day of the covered years
+// and around every change of offset.
 var icuLocalZones = map[string]bool{
 `;
 for (const z of localIDs) go += `\t${JSON.stringify(z)}: true,\n`;

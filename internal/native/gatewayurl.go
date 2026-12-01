@@ -42,13 +42,12 @@ func forbiddenDomainCodePoint(c byte) bool {
 }
 
 // parseGatewayURL runs the basic URL parser on value without a base. The
-// error is an unsupported input (a host that needs IDNA, or a string that is
-// not well-formed UTF-16).
+// error is an unsupported input (a host that needs IDNA).
 func parseGatewayURL(value string) (gatewayURL, error) {
 	fail := gatewayURL{failure: true}
-	if !utf8.ValidString(value) {
-		return gatewayURL{}, unsupported("Unsupported gateway base_url %s: Workkeel 3 reads base URLs of well-formed text only", jsv.Compact(unknownName(value)))
-	}
+	// new URL converts its argument to a USVString: each lone surrogate
+	// becomes U+FFFD.
+	value = usvString(value)
 	// Remove leading and trailing C0 control or space, then every tab or
 	// newline.
 	input := strings.TrimFunc(value, func(r rune) bool { return r <= 0x20 })
@@ -231,8 +230,9 @@ func parseURLHost(input string) (host string, ok bool, err error) {
 		return "[" + serializeIPv6(address) + "]", true, nil
 	}
 	decoded := percentDecode(input)
-	if !utf8.ValidString(decoded) {
-		// UTF-8 decoding puts U+FFFD for the bad bytes, which IDNA rejects.
+	if !utf8.ValidString(decoded) || strings.ContainsRune(decoded, utf8.RuneError) {
+		// UTF-8 decoding puts U+FFFD for bad bytes, and IDNA (UTS #46)
+		// disallows U+FFFD: the host fails whatever else it holds.
 		return "", false, nil
 	}
 	for i := 0; i < len(decoded); i++ {
@@ -507,6 +507,23 @@ func serializeIPv6(address [8]uint16) string {
 		if i != 7 {
 			b.WriteString(":")
 		}
+	}
+	return b.String()
+}
+
+// usvString replaces each lone surrogate of a (WTF-8) string by U+FFFD.
+func usvString(s string) string {
+	if utf8.ValidString(s) {
+		return s
+	}
+	var b strings.Builder
+	for i := 0; i < len(s); {
+		r, size := jsv.DecodeRune(s[i:])
+		if r >= 0xd800 && r <= 0xdfff {
+			r = utf8.RuneError
+		}
+		b.WriteRune(r)
+		i += size
 	}
 	return b.String()
 }

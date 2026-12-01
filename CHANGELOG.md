@@ -127,10 +127,11 @@ repository migration does not republish old tags, archives or npm versions.
   `±HH:MM`, `±HHMM` or nothing, with the same value as 2.x: a date alone is
   UTC, `24:00` is the end of the day, a lower-case `t` or `z` is accepted, and
   a fraction of any length is read to milliseconds as 2.x did. A date and time
-  without an offset is local time; Workkeel 3 reads it only from 2020 through
-  2050 and when the local time zone is set by its ID (`TZ=Asia/Tokyo`, or
-  `/etc/localtime` linked to a zone), and stops with an error otherwise (for
-  example `TZ=UTC+9`). Any other date is an error, `Unsupported
+  without an offset is local time; Workkeel 3 reads it only for a written
+  year from 2020 through 2050 and when the local time zone is set by an ID
+  that 2.x resolved with ICU (`TZ=Asia/Tokyo`, or `/etc/localtime` linked to
+  such a zone), and stops with an error otherwise (for example `TZ=UTC+9`,
+  `TZ=asia/tokyo` or `TZ=JST`, which 2.x resolved through the C library). Any other date is an error, `Unsupported
   date "<value>": Workkeel 3 reads ISO 8601 dates only, such as 2026-11-30 or
   2026-11-30T09:00:00.000Z`, also where 2.x read it through `Date.parse` (for
   example `2026-06-01 00:00:00Z` with a space, or `2026-02-30`, which 2.x
@@ -161,10 +162,11 @@ repository migration does not republish old tags, archives or npm versions.
   stops before reading anything with `Unsupported review assessment dimension
   <name>: ...`. 2.x accepted such names and ordered the lists with locale
   collation.
-- Lifecycle operations in the flag form (`task claim`, `release`, `handoff`,
-  `review`, `rework`, `close`) check the stored contract's dates and gateway
-  URL before they save their retry request under `.git/workkeel/`, so such an
-  error leaves nothing behind.
+- The flag forms of `task new` and of the lifecycle operations (`task claim`,
+  `release`, `handoff`, `review`, `rework`, `close`, `cancel`) check the
+  stored contracts they will read (the task, its dependencies, and for claim
+  every task) for these dates and gateway URLs before they save their retry
+  request under `.git/workkeel/`, so such an error leaves nothing behind.
 
 ### Changes
 

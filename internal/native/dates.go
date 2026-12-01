@@ -33,7 +33,8 @@ func daysIn(year, month int) int {
 // UTC; a date-time without an offset is local time, resolved as ECMAScript
 // does (a repeated wall time is the earlier instant, a skipped one uses the
 // offset before the change) with ICU's offsets from the zone table, so only
-// for a local time zone and years the table covers (see localTimeToUTC). Any other string, and an ISO-shaped string that
+// for a local time zone the table covers and a written year from 2020
+// through 2050 (see localTimeToUTC). Any other string, and an ISO-shaped string that
 // Date.parse rejects (month 13, February 30, 24:01, a time outside the
 // ECMAScript range), is an explicit error: Workkeel 3 does not reproduce
 // V8's fallback parser for other date forms (user decision D6).
@@ -69,8 +70,11 @@ func parseDate(s string) (float64, error) {
 	case m[4] == "":
 		at = local
 	case m[8] == "":
-		var ok bool
-		if at, ok = localTimeToUTC(local); !ok {
+		ok := year >= icuFirstYear && year <= icuLastYear
+		if ok {
+			at, ok = localTimeToUTC(local)
+		}
+		if !ok {
 			return math.NaN(), unsupported("Unsupported date %s: Workkeel 3 reads a date and time without Z or an offset only from 2020 through 2050 and in a local time zone set by its ID (TZ or /etc/localtime); add Z or an offset", jsv.Compact(unknownName(s)))
 		}
 	case m[8] == "Z" || m[8] == "z":
@@ -132,9 +136,10 @@ func unsupportedDate(s string) error {
 // localZoneSpans is the icuZoneSpans entry of the process time zone as V8
 // resolves it through ICU: TZ when it is set (a leading ":" ignored), else
 // the zone the /etc/localtime link names. ok is false when the zone is not
-// one ICU resolves from that name (icuLocalZones): another spelling, a POSIX
-// rule such as "UTC+9", an empty TZ or an /etc/localtime that is not a link
-// into a zoneinfo directory. V8 then uses rules this port does not have.
+// one whose local times V8 reads with ICU's offsets (icuLocalZones): another
+// spelling, an ID V8 hands to the C library such as "JST", a POSIX rule such
+// as "UTC+9", an empty TZ or an /etc/localtime that is not a link into a
+// zoneinfo directory. V8 then uses rules this port does not have.
 func localZoneSpans() (spans string, ok bool) {
 	name, set := lookupEnv("TZ")
 	if set {
@@ -161,10 +166,11 @@ func localZoneSpans() (spans string, ok bool) {
 // instants whose local time is t the earliest, and for a time skipped by a
 // change of offset, t with the offset before it. Offsets change at most once
 // within a day around t. ok is false outside the zone table (see
-// localZoneSpans) or its years.
+// localZoneSpans); the caller limits the year (the spans reach a week past
+// both ends of the covered years).
 func localTimeToUTC(local int64) (int64, bool) {
 	spans, ok := localZoneSpans()
-	if !ok || float64(local) < icuTableStart+2*86400000 || float64(local) >= icuTableEnd-2*86400000 {
+	if !ok {
 		return 0, false
 	}
 	offsetAt := func(t int64) int64 {

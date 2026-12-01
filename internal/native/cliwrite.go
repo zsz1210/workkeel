@@ -129,6 +129,18 @@ func savedAttempts(dir, key string) ([]savedAttempt, error) {
 	return out, nil
 }
 
+// preflightUnsupported reads the task records a write will read
+// (preflightRecords) before its CLI request is saved, and returns only an
+// input Workkeel 3 rejects on purpose (unsupportedError, user decision D6),
+// so that error leaves no saved request. Everything else is left to the
+// write, which meets it again in Node's order.
+func preflightUnsupported(target string, ids []jsv.Value, scan bool) error {
+	if err := preflightRecords(target, ids, scan); err != nil && isUnsupported(err) {
+		return err
+	}
+	return nil
+}
+
 // saveAttempt is saveAttempt in src/workkeel-cli-flags.mjs.
 func saveAttempt(dir string, number int, value *jsv.Object) (*jsv.Object, error) {
 	if err := mkdirAll(dir); err != nil {
@@ -468,6 +480,11 @@ func (s *session) lifecycleRequestFromFlags(target, id, action string, options *
 			}
 		}
 	}
+	// So do the other records the write reads (mutateNativeTask's
+	// preflightRecords: dependencies, and for claim the whole store).
+	if err := preflightUnsupported(target, []jsv.Value{id}, action == "claim"); err != nil {
+		return nil, err
+	}
 	kept, err := saveAttempt(dir, attempt, jsv.O("key", key, "request", request, "target", aim))
 	if err != nil {
 		return nil, err
@@ -743,6 +760,11 @@ func (s *session) draftFromFlags(target string, options *commandLine) (jsv.Value
 	// Creation matches risk_paths; an unsupported pattern stops before the
 	// request is saved.
 	if _, err := riskRules(project.policy); err != nil {
+		return nil, nil, err
+	}
+	// createNativeTask reads an existing record of this ID (the flag form
+	// names no dependencies); a D6 input in it stops before the save.
+	if err := preflightUnsupported(target, []jsv.Value{id}, false); err != nil {
 		return nil, nil, err
 	}
 	kept, err := saveAttempt(dir, 1, jsv.O("key", key, "draft", draft, "request", request))

@@ -84,6 +84,8 @@ func isoCorpus(seed int64, n int) []string {
 		"-271821-04-19T23:59:59", "+275760-09", "+275760", "-271821-04", "-271821", "+275761", "+275760-09-13T24:00Z",
 		"+275760-09-12T24:00Z", "0000-01-01T00:00Z", "-000001-12-31T24:00Z", "2026T10:00Z", "2026-11T10:00:00.5+01:00",
 		"2026-03-08T02:30", "2026-11-01T01:30", "2026-03-29T02:30", "2026-10-25T02:30", "2026-10-04T02:15", "2026-04-05T01:45",
+		"2020-01-01T00:00:00", "2020-01-01T12:00:00", "2050-12-31T12:00:00", "2050-12-31T23:59:59.999", "2019-12-31T23:59:59",
+		"2051-01-01T00:00", "2020-01-01T00:00:00.000+14:00", "2050-12-31T23:59:59.999-12:00",
 		"Nov 30 2026", "2026/11/30", "Mon, 30 Nov 2026 00:00:00 GMT", "", "x", "2026-11-30T00:00:00.000Zx", "2026-11-30T00:00:00.000+09:00\n",
 	}
 	for i := 0; i < n; i++ {
@@ -197,13 +199,19 @@ func parseDateCase(t *testing.T, c tzCase, supported bool, inputs []string) (acc
 				// zone table.
 				m := isoDate.FindStringSubmatch(s)
 				local := m != nil && m[4] != "" && m[8] == ""
-				localKnown := supported && *want[i] >= icuTableStart+3*86400000 && *want[i] < icuTableEnd-3*86400000
-				if _, _, ok := isoFieldsInRange(s); ok && (!local || localKnown) && mismatches < 20 {
+				year, _, inRange := isoFieldsInRange(s)
+				localKnown := supported && year >= icuFirstYear && year <= icuLastYear
+				if inRange && (!local || localKnown) && mismatches < 20 {
 					mismatches++
 					t.Errorf("TZ=%s parseDate(%q) rejected a valid ISO date: %v; Node %v", c, s, err, int64(*want[i]))
 				}
 			}
 			continue
+		}
+		if m := isoDate.FindStringSubmatch(s); m != nil && m[4] != "" && m[8] == "" {
+			if year, _, _ := isoFieldsInRange(s); !supported || year < icuFirstYear || year > icuLastYear {
+				t.Errorf("TZ=%s parseDate(%q) accepted a local time it cannot resolve", c, s)
+			}
 		}
 		accepted++
 		if want[i] == nil || got != *want[i] {
@@ -262,6 +270,7 @@ func TestParseDateMatchesNode(t *testing.T) {
 		// V8 falls back to the C library's rules for these; Go rejects
 		// every date and time without an offset.
 		{tzCase{true, "UTC+9"}, false}, {tzCase{true, "JST-9"}, false}, {tzCase{true, "asia/tokyo"}, false},
+		{tzCase{true, "JST"}, false}, {tzCase{true, "EST"}, true}, {tzCase{true, "SystemV/EST5EDT"}, false},
 		{tzCase{true, "POLAND"}, false}, {tzCase{true, ""}, false}, {tzCase{true, "garbage"}, false},
 	}
 	for _, c := range cases {
@@ -452,6 +461,10 @@ func urlCorpus(seed int64, n int) []string {
 		"http://127.0.1/", "http://localhost./", "https://h/\u007f", "https://h/a\"b<c>d^e`f{g}h|i'j", "https://h/\u0001", "https://h\\v1",
 		"https://h/a/%2e%2E/../b/.", "https://h/a/b/%2e.", "http://[1:0:0:0:2:0:0:3]/", "https://h:080/", "http://h:443/", "https://h:80/",
 		"https://%e4/", "https://a%ff.example/", "https://%C3%A4/", "https://a.%e4.b/",
+		// Lone surrogates (WTF-8, as jsv keeps them; JSON sends U+FFFD to
+		// Node, which is what new URL makes of them) and U+FFFD itself.
+		"https://api.example.com/\xed\xa0\x80/v1", "https://api.example.com/a\xed\xb0\x80\xed\xa0\x80b", "https://a\xed\xa0\x80b/",
+		"https://a\ufffdb/", "https://a%EF%BF%BDb/", "https://h/?\xed\xa0\x80", "https://h/#\xed\xa0\x80",
 	}
 	hosts := []string{"localhost", "LocalHost", "127.0.0.1", "127.1", "0x7f.0.0.1", "0177.0.0.1", "2130706433", "127.0.0.1.",
 		"[::1]", "[0:0:0:0:0:0:0:1]", "[::ffff:7f00:1]", "[1::]", "[::]", "[1:2:3:4:5:6:7:8]", "[::1.2.3.4]", "[1::2::3]", "[g::]",
@@ -483,6 +496,13 @@ func urlCorpus(seed int64, n int) []string {
 
 func TestGatewayURLMatchesNode(t *testing.T) {
 	urls := urlCorpus(3, 4000)
+	// jsv quotes a lone surrogate as a \u escape, so Node gets the same
+	// UTF-16 string (encoding/json would send one U+FFFD per byte).
+	quoted := make([]string, len(urls))
+	for i, u := range urls {
+		quoted[i] = jsv.QuoteString(u)
+	}
+	input := json.RawMessage("[" + strings.Join(quoted, ",") + "]")
 	out := node(t, `process.stdout.write(JSON.stringify(input.map(value => {
   let url;
   try { url = new URL(value); } catch { return { failure: true }; }
@@ -490,7 +510,7 @@ func TestGatewayURLMatchesNode(t *testing.T) {
   return { scheme: url.protocol, host: url.hostname, href: url.href, credentials: !!(url.username || url.password),
     search: !!url.search, hash: !!url.hash, valid: !url.username && !url.password && !url.search && !url.hash &&
       (url.protocol === "https:" || url.protocol === "http:" && loopback) };
-})));`, urls)
+})));`, input)
 	var want []struct {
 		Failure     bool   `json:"failure"`
 		Scheme      string `json:"scheme"`
@@ -623,4 +643,52 @@ process.stdout.write(JSON.stringify(input.map(p => JSON.stringify(sorted(p.a)) =
 	if compared < 1000 || rejected < 100 {
 		t.Errorf("corpus too narrow: %d compared, %d unsupported", compared, rejected)
 	}
+}
+
+// TestLocalZonesMatchNode checks local time zone by zone, independently of
+// the generator: for a seeded sample of the IDs in icuLocalZones, every local
+// date and time parseDate reads equals Date.parse with that TZ; for every
+// listed ID left out of icuLocalZones, parseDate rejects them all.
+func TestLocalZonesMatchNode(t *testing.T) {
+	var in, out []string
+	for _, z := range zoneIDs(t) {
+		if icuLocalZones[z] {
+			in = append(in, z)
+		} else {
+			out = append(out, z)
+		}
+	}
+	r := rand.New(rand.NewSource(5))
+	r.Shuffle(len(in), func(i, j int) { in[i], in[j] = in[j], in[i] })
+	in = in[:24]
+	var walls []string
+	for i := 0; i < 300; i++ {
+		ms := icuTableStart + math.Floor(r.Float64()*(icuTableEnd-icuTableStart))
+		walls = append(walls, strings.TrimSuffix(toISOString(ms), "Z"))
+	}
+	walls = append(walls, "2020-01-01T00:00:00", "2050-12-31T23:59:59.999", "2026-03-08T02:30", "2026-11-01T01:30", "2026-03-29T01:30", "2026-10-25T01:30")
+	checked := 0
+	for _, z := range append(in, out...) {
+		c := tzCase{true, z}
+		t.Setenv("TZ", z)
+		got := nodeTZ(t, c, `process.stdout.write(JSON.stringify(input.map(s => Date.parse(s))))`, walls)
+		var want []*float64
+		if err := json.Unmarshal(got, &want); err != nil {
+			t.Fatal(err)
+		}
+		for i, s := range walls {
+			v, err := parseDate(s)
+			if !icuLocalZones[z] {
+				if !isUnsupported(err) {
+					t.Errorf("TZ=%s parseDate(%q) = %v %v, want unsupported", z, s, v, err)
+				}
+				continue
+			}
+			if err != nil || want[i] == nil || v != *want[i] {
+				t.Errorf("TZ=%s parseDate(%q) = %v %v, Node %v", z, s, v, err, want[i])
+			}
+			checked++
+		}
+	}
+	t.Logf("%d local times equal in %d zones; %d excluded zones rejected", checked, len(in), len(out))
 }

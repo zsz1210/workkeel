@@ -9,9 +9,10 @@ const (
 	icuLastYear  = 2050
 )
 
-// icuZoneSpans holds ICU's UTC offsets and zone names over the covered years.
-// Each entry is "offset[=name];from@offset[=name];...": the offset in minutes
-// at the start of the first year, then each change as the Unix second it
+// icuZoneSpans holds ICU's UTC offsets and zone names over the covered years
+// and the week around them. Each entry is "offset[=name];from@offset[=name];...":
+// the offset in minutes at the start (December 25 before the first year),
+// then each change as the Unix second it
 // takes effect and the new offset. "=name" is the name ICU prints for that
 // span when it is not the localized GMT format (GMT, GMT+9, GMT-3:30).
 var icuZoneSpans = [...]string{
@@ -755,14 +756,11 @@ var icuZones = map[string]uint16{
 	"zulu":                             51,
 }
 
-// icuLocalZones lists, in their exact spelling, the IDs that ICU resolves as
-// the process time zone when TZ (or the /etc/localtime link) names them.
+// icuLocalZones lists, in their exact spelling, the IDs for which V8's
+// Date.parse reads a local time with these offsets (and dates.go's
+// resolution) when TZ names them, checked on every day of the covered years
+// and around every change of offset.
 var icuLocalZones = map[string]bool{
-	"ACT":                              true,
-	"AET":                              true,
-	"AGT":                              true,
-	"ART":                              true,
-	"AST":                              true,
 	"Africa/Abidjan":                   true,
 	"Africa/Accra":                     true,
 	"Africa/Addis_Ababa":               true,
@@ -1133,18 +1131,12 @@ var icuLocalZones = map[string]bool{
 	"Australia/Victoria":               true,
 	"Australia/West":                   true,
 	"Australia/Yancowinna":             true,
-	"BET":                              true,
-	"BST":                              true,
 	"Brazil/Acre":                      true,
 	"Brazil/DeNoronha":                 true,
 	"Brazil/East":                      true,
 	"Brazil/West":                      true,
-	"CAT":                              true,
 	"CET":                              true,
-	"CNT":                              true,
-	"CST":                              true,
 	"CST6CDT":                          true,
-	"CTT":                              true,
 	"Canada/Atlantic":                  true,
 	"Canada/Central":                   true,
 	"Canada/East-Saskatchewan":         true,
@@ -1157,8 +1149,6 @@ var icuLocalZones = map[string]bool{
 	"Chile/Continental":                true,
 	"Chile/EasterIsland":               true,
 	"Cuba":                             true,
-	"EAT":                              true,
-	"ECT":                              true,
 	"EET":                              true,
 	"EST":                              true,
 	"EST5EDT":                          true,
@@ -1272,8 +1262,6 @@ var icuLocalZones = map[string]bool{
 	"Greenwich":                        true,
 	"HST":                              true,
 	"Hongkong":                         true,
-	"IET":                              true,
-	"IST":                              true,
 	"Iceland":                          true,
 	"Indian/Antananarivo":              true,
 	"Indian/Chagos":                    true,
@@ -1288,28 +1276,20 @@ var icuLocalZones = map[string]bool{
 	"Indian/Reunion":                   true,
 	"Iran":                             true,
 	"Israel":                           true,
-	"JST":                              true,
 	"Jamaica":                          true,
 	"Japan":                            true,
 	"Kwajalein":                        true,
 	"Libya":                            true,
 	"MET":                              true,
-	"MIT":                              true,
 	"MST":                              true,
 	"MST7MDT":                          true,
 	"Mexico/BajaNorte":                 true,
 	"Mexico/BajaSur":                   true,
 	"Mexico/General":                   true,
-	"NET":                              true,
-	"NST":                              true,
 	"NZ":                               true,
 	"NZ-CHAT":                          true,
 	"Navajo":                           true,
-	"PLT":                              true,
-	"PNT":                              true,
 	"PRC":                              true,
-	"PRT":                              true,
-	"PST":                              true,
 	"PST8PDT":                          true,
 	"Pacific/Apia":                     true,
 	"Pacific/Auckland":                 true,
@@ -1359,21 +1339,14 @@ var icuLocalZones = map[string]bool{
 	"Portugal":                         true,
 	"ROC":                              true,
 	"ROK":                              true,
-	"SST":                              true,
 	"Singapore":                        true,
 	"SystemV/AST4":                     true,
-	"SystemV/AST4ADT":                  true,
 	"SystemV/CST6":                     true,
-	"SystemV/CST6CDT":                  true,
 	"SystemV/EST5":                     true,
-	"SystemV/EST5EDT":                  true,
 	"SystemV/HST10":                    true,
 	"SystemV/MST7":                     true,
-	"SystemV/MST7MDT":                  true,
 	"SystemV/PST8":                     true,
-	"SystemV/PST8PDT":                  true,
 	"SystemV/YST9":                     true,
-	"SystemV/YST9YDT":                  true,
 	"Turkey":                           true,
 	"UCT":                              true,
 	"US/Alaska":                        true,
@@ -1391,7 +1364,6 @@ var icuLocalZones = map[string]bool{
 	"US/Samoa":                         true,
 	"UTC":                              true,
 	"Universal":                        true,
-	"VST":                              true,
 	"W-SU":                             true,
 	"WET":                              true,
 	"Zulu":                             true,

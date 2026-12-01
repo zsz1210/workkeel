@@ -117,6 +117,10 @@ exec node $WORK/draft.mjs t-gw-hex '{"execution":{"runtime":{"kind":"adapter","a
 contract -native -exit 0 task create . --source .workkeel/t-gw-hex.json --request .workkeel/t-gw-hex-request.json
 exec node $WORK/draft.mjs t-gw-empty '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":" https:@API.example.com:0443/v1?#","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 contract -native -exit 0 task create . --source .workkeel/t-gw-empty.json --request .workkeel/t-gw-empty-request.json
+exec node $WORK/draft.mjs t-gw-lone '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com/\ud800/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+contract -native -exit 0 task create . --source .workkeel/t-gw-lone.json --request .workkeel/t-gw-lone-request.json
+contract -native -exit 0 runtime plan . --id t-gw-lone
+stdout '"base_url": "https://api.example.com/%EF%BF%BD/v1"'
 contract -native -exit 0 task show . --id t-gw-pct
 contract -native -exit 0 doctor .
 contract -native -exit 0 runtime plan . --id t-gw-case
@@ -214,10 +218,34 @@ cmp .ai-org/work-items/t-claim-space.json $WORK/claim-before.json
 ! stdout .
 cmp stderr $WORK/golden/space-claim.txt
 
+# A stored record of another task that Workkeel 3 does not read (a gateway
+# host that needs IDNA, the known limitation): task claim reads the whole
+# store and task new reads an existing record of its ID; both stop before
+# they save their retry request. Node claims the task; both reject the
+# repeated ID, but only Node saved the task new request first.
+exec node $WORK/draft.mjs t-claim-ok '{"environment":{"write_paths":["claim-ok"]}}'
+exec node $NODE_ENTRY task create . --source .workkeel/t-claim-ok.json --request .workkeel/t-claim-ok-request.json
+exec node $WORK/draft.mjs t-idna-other '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://exämple.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"write_paths":["idna"],"network":{"mode":"allowlist","hosts":["xn--exmple-cua.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec node $NODE_ENTRY task create . --source .workkeel/t-idna-other.json --request .workkeel/t-idna-other-request.json
+cp .ai-org/work-items/t-claim-ok.json $WORK/claim-ok-before.json
+! contract -native task claim . --id t-claim-ok --actor builder
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+grep '^file only written by node: \.git/workkeel/cli-operations/' $WORK/contract-diff.txt
+! grep '^file only written by go' $WORK/contract-diff.txt
+cmp .ai-org/work-items/t-claim-ok.json $WORK/claim-ok-before.json
+stderr 'Unsupported gateway base_url host \\"exämple.com\\"'
+! contract -native task new . --goal 'Again' --acceptance 'Done' --write again --id t-idna-other --actor builder
+! grep '^exit code' $WORK/contract-diff.txt
+grep '^file only written by node: \.git/workkeel/cli-operations/create/' $WORK/contract-diff.txt
+! grep '^file only written by go' $WORK/contract-diff.txt
+stderr 'Unsupported gateway base_url host'
+exec node $WORK/rm-task.mjs t-idna-other
+
 # Local time (a date and time without an offset) is read with ICU's offsets
 # of the process time zone when TZ names a zone ID exactly (Node = Go, part
-# 1 rules); for a POSIX rule or another spelling, which V8 resolves through
-# the C library, it is an error. Last, since TZ then stays set.
+# 1 rules), for written years 2020 through 2050; for a POSIX rule, another
+# spelling or an ID such as JST, which V8 resolves through the C library, it
+# is an error. Last, since TZ then stays set.
 env TZ=Asia/Tokyo
 exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2026-01-01T09:00:00"}'
 contract -native -exit 0 task observe . --id t-base --request obs.json
@@ -236,6 +264,15 @@ grep '^file only written by node: \.ai-org/observations/t-base/' $WORK/contract-
 ! grep '^file only written by go' $WORK/contract-diff.txt
 cmp stderr $WORK/golden/local-time.txt
 env TZ=asia/tokyo
+! contract -native task observe . --id t-base --request obs.json
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! grep '^file only written by go' $WORK/contract-diff.txt
+stderr 'without Z or an offset'
+env TZ=UTC
+exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2020-01-01T00:00:00","note":"First covered day."}'
+contract -native -exit 0 task observe . --id t-base --request obs.json
+env TZ=JST
+exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2026-01-01T11:00:00"}'
 ! contract -native task observe . --id t-base --request obs.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 ! grep '^file only written by go' $WORK/contract-diff.txt
@@ -287,6 +324,10 @@ fs.writeFileSync(process.argv[2], JSON.stringify({ schema_version: "workkeel.tas
   task_version: item.version, actor: { agent_id: "builder", principal_id: "owner" }, candidate_revision: null,
   observed_at: "2026-01-01T00:00:00.000Z", source: "fixture", sample_kind: "fixture", comparison_group: null,
   checks: [], links: { conversation: null, pull_request: null }, note: "Observed.", ...JSON.parse(process.argv[4]) }));
+-- rm-task.mjs --
+// Removes the record of task argv[2], so later reads of the store work.
+import fs from "node:fs";
+fs.rmSync(`.ai-org/work-items/${process.argv[2]}.json`);
 -- golden/space-claim.txt --
 {"schema_version":"workkeel.operation-error/v1","message":"Unsupported date \"2999-01-01 00:00:00Z\": Workkeel 3 reads ISO 8601 dates only, such as 2026-11-30 or 2026-11-30T09:00:00.000Z","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
 -- golden/local-time.txt --
