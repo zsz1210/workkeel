@@ -33,7 +33,7 @@ The normal integration path retains these requirements on `main`:
 | Pull request before merging | Required |
 | Approving GitHub reviews | Zero required; additional human review remains welcome |
 | Code Owner approval / approval of the latest reviewable push by another person | Not required |
-| Required status check | `Verify (Node.js 24)`, bound to the existing GitHub Actions app |
+| Required status check | `Verify (Go)`, bound to the existing GitHub Actions app |
 | Branch up to date before merging | Required by strict status checks |
 | Review conversations | Must be resolved |
 | Force pushes / branch deletion | Remain disabled |

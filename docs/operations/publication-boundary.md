@@ -87,7 +87,7 @@ planning, task boards, measurements and acceptance records stay in the
 | Issues | Enabled with bug and feature forms; synthetic reproductions only |
 | Wiki and Projects | Disabled; versioned docs are the public documentation source |
 | Discussions | Disabled until there is a maintained support workflow |
-| Pull requests | Required check `Verify (Node.js 24)`, branch up to date, resolved conversations |
+| Pull requests | Required check `Verify (Go)`, branch up to date, resolved conversations |
 | Main branch | No force pushes or deletion; preserve existing protection when editing settings |
 | Merge methods | Merge commits preserve the reviewed candidate in source ancestry; delete merged branches |
 | Actions | Read-only default token; workflows cannot approve PRs |
