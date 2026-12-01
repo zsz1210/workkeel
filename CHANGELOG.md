@@ -95,16 +95,15 @@ repository migration does not republish old tags, archives or npm versions.
   glob syntax, such as character classes (`[ab]`), extglobs (`@(a|b)`,
   `!(a)`, `+(a)`), `|` or `(...)` groups, ranges (`{1..3}`), nested braces or
   `**` inside a segment, is an error: task creation, intake and every
-  lifecycle action except cancel stop before any write, also when another
-  input would otherwise send the command to Node, with a message that
+  lifecycle action except cancel stop before any write, also when the
+  command would otherwise stop on another input, with a message that
   names the tier and the pattern, and `workkeel doctor` reports it for each
   active task. Before 3.0, picomatch matched these patterns. `init --policy`
   and `policy update` refuse a policy with such a pattern with the same error,
   after their own policy checks and before they write anything (the project
   mutation lock, `workkeel.lock`, `workkeelw.mjs` or `WORKKEEL.md`); 2.x
-  stored it. Known limitation: with `PATH` unset or empty, the whole command
-  runs in Node, which still accepts and matches these patterns with picomatch
-  as 2.x did. See the risk_paths section of
+  stored it. This holds with `PATH` unset or empty too. See the risk_paths
+  section of
   docs/operations/team-adoption-and-risk.md.
 - `workkeel task metrics` ignores a `.ai-org/host-usage/` binding that names a
   2.x dispatch ticket: it adds no run and no error for any task, and the
