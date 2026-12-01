@@ -135,7 +135,7 @@ stdout '"src/app/main.go"'
 contract -native -exit 1 task review . --id t-src --actor reviewer --judgment fail --summary 'No report'
 stderr 'workkeel.review-report/v1'
 mkdir .ai-org/reports
-exec node $WORK/review-report.mjs t-src .ai-org/reports/r1.json fail
+exec wkhelper risk-paths:review-report t-src .ai-org/reports/r1.json fail
 contract -native -exit 0 task review . --id t-src --actor reviewer --judgment fail --summary 'Needs tests' --evidence .ai-org/reports/r1.json
 contract -native -exit 0 task rework . --id t-src --actor builder --summary '[tests] Add tests'
 contract -native -exit 0 task claim . --id t-src --actor builder
@@ -146,7 +146,7 @@ exec git commit -q -m 'notes only'
 contract -native -exit 0 task handoff . --id t-src --actor builder --summary 'Notes only' --evidence src/app/notes.txt
 contract -native -exit 0 task show . --id t-src
 stdout '"retained_from_attempts": "high"'
-exec node $WORK/review-report.mjs t-src .ai-org/reports/r2.json pass
+exec wkhelper risk-paths:review-report t-src .ai-org/reports/r2.json pass
 contract -native -exit 0 task review . --id t-src --actor reviewer --judgment pass --summary 'Good' --evidence .ai-org/reports/r2.json
 contract -native -exit 0 task close . --id t-src --actor builder --summary 'Accepted' --rollback 'Revert the notes'
 stdout '"state": "done"'
@@ -239,42 +239,42 @@ cp $WORK/brief.json brief.json
 exec git add -A
 exec git commit -q -m baseline
 
-exec node $WORK/unsupported.mjs 'src/[ab]/**'
+exec wkhelper risk-paths:unsupported 'src/[ab]/**'
 stderr 'in the high tier: character classes \[\.\.\.\] are not supported'
 stderr '\\"src/\[ab\]/\*\*\\"'
-exec node $WORK/unsupported.mjs 'src/@(a|b)/**'
+exec wkhelper risk-paths:unsupported 'src/@(a|b)/**'
 stderr 'groups and extglobs'
-exec node $WORK/unsupported.mjs 'src/!(a)/**'
+exec wkhelper risk-paths:unsupported 'src/!(a)/**'
 stderr 'negation ! is not supported'
-exec node $WORK/unsupported.mjs 'src/+(a)'
+exec wkhelper risk-paths:unsupported 'src/+(a)'
 stderr '\+ is not supported'
-exec node $WORK/unsupported.mjs 'src/*(a)'
+exec wkhelper risk-paths:unsupported 'src/*(a)'
 stderr 'groups and extglobs'
-exec node $WORK/unsupported.mjs 'src/?(a)'
+exec wkhelper risk-paths:unsupported 'src/?(a)'
 stderr 'groups and extglobs'
-exec node $WORK/unsupported.mjs '(src|lib)/**'
+exec wkhelper risk-paths:unsupported '(src|lib)/**'
 stderr 'groups and extglobs'
-exec node $WORK/unsupported.mjs 'file{1..3}.txt'
+exec wkhelper risk-paths:unsupported 'file{1..3}.txt'
 stderr 'brace ranges'
-exec node $WORK/unsupported.mjs '{src,{lib,bin}}/**'
+exec wkhelper risk-paths:unsupported '{src,{lib,bin}}/**'
 stderr 'nested braces'
-exec node $WORK/unsupported.mjs '{src}/**'
+exec wkhelper risk-paths:unsupported '{src}/**'
 stderr 'braces need at least two comma-separated alternatives'
-exec node $WORK/unsupported.mjs '{src,}/**'
+exec wkhelper risk-paths:unsupported '{src,}/**'
 stderr 'empty brace alternatives'
-exec node $WORK/unsupported.mjs '{src/a,lib}/**'
+exec wkhelper risk-paths:unsupported '{src/a,lib}/**'
 stderr 'an unclosed \{ or a / inside braces'
-exec node $WORK/unsupported.mjs 'src/a}b'
+exec wkhelper risk-paths:unsupported 'src/a}b'
 stderr '\} without \{'
-exec node $WORK/unsupported.mjs 'src/a,b'
+exec wkhelper risk-paths:unsupported 'src/a,b'
 stderr 'a comma outside braces'
-exec node $WORK/unsupported.mjs 'src**'
+exec wkhelper risk-paths:unsupported 'src**'
 stderr '\*\* must be a whole path segment'
-exec node $WORK/unsupported.mjs 'src/***'
+exec wkhelper risk-paths:unsupported 'src/***'
 stderr '\*\* must be a whole path segment'
-exec node $WORK/unsupported.mjs 'src|lib'
+exec wkhelper risk-paths:unsupported 'src|lib'
 stderr '\| is not supported'
-exec node $WORK/unsupported.mjs 'src/"a"'
+exec wkhelper risk-paths:unsupported 'src/"a"'
 stderr 'quotes are not supported'
 
 # The other entry points that match risk_paths stop the same way: task
@@ -282,32 +282,32 @@ stderr 'quotes are not supported'
 # under the unsupported policy (every operation but cancel checks the risk
 # floor; handoff also matches the delivered files), in the flag and request
 # forms. Cancel does not match risk_paths and still works.
-exec node $WORK/set-policy.mjs 'src/[ab]/**'
-exec node $NODE_ENTRY policy update . --policy policy-u.json --actor builder
+exec wkhelper risk-paths:set-policy 'src/[ab]/**'
+exec wkhelper risk-paths:standin policy update . --policy policy-u.json --actor builder
 exec git add -A
 exec git commit -q -m 'unsupported policy'
 cp $WORK/draft.json draft.json
-exec node $WORK/snap.mjs $WORK/before.txt
+exec wkhelper risk-paths:snap $WORK/before.txt
 ! contract -native task create . --source draft.json --actor builder
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier'
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 ! contract -native intake preview . --request brief.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported risk_paths pattern'
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 # An input that the Go entry otherwise leaves to Node (here a lowercase ISO
 # timestamp in authorization.expires_at) does not let the command reach Node
 # either: the unsupported pattern stops it first, with nothing written.
 cp $WORK/draft-late.json draft-late.json
 cp $WORK/brief-late.json brief-late.json
-exec node $WORK/snap.mjs $WORK/before.txt
+exec wkhelper risk-paths:snap $WORK/before.txt
 ! contract -native task create . --source draft-late.json --actor builder
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier'
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 ! contract -native intake preview . --request brief-late.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
@@ -315,58 +315,58 @@ stderr 'Unsupported risk_paths pattern'
 # start stops at its instructions stage before it previews the brief, so
 # it matches no risk_paths here and both entries agree.
 contract -native -exit 0 start . --request brief-late.json
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 # A lock the Go entry otherwise leaves to Node (JSON nested deeper than it
 # parses, in metadata Workkeel ignores) does not let the command reach Node
 # either: the policy is read on its own and the pattern stops the command.
-exec node $WORK/deep-lock.mjs
-exec node $WORK/snap.mjs $WORK/before.txt
+exec wkhelper risk-paths:deep-lock
+exec wkhelper risk-paths:snap $WORK/before.txt
 ! contract -native task new . --goal 'Deep' --acceptance 'Done' --write tools --risk standard --id u-deep --actor builder
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier'
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 exec git checkout -q -- workkeel.lock
 # The same with a byte order mark before the lock's JSON.
-exec node $WORK/deep-lock.mjs bom
-exec node $WORK/snap.mjs $WORK/before.txt
+exec wkhelper risk-paths:deep-lock bom
+exec wkhelper risk-paths:snap $WORK/before.txt
 ! contract -native task new . --goal 'Deep' --acceptance 'Done' --write tools --risk standard --id u-deep --actor builder
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier'
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 exec git checkout -q -- workkeel.lock
 
-exec node $NODE_ENTRY task new . --goal 'Lib' --acceptance 'Done' --write lib --risk standard --id u-lib --actor builder
-exec node $WORK/snap.mjs $WORK/before.txt
+exec wkhelper risk-paths:standin task new . --goal 'Lib' --acceptance 'Done' --write lib --risk standard --id u-lib --actor builder
+exec wkhelper risk-paths:snap $WORK/before.txt
 ! contract -native task claim . --id u-lib --actor builder
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier'
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
-exec node $NODE_ENTRY task claim . --id u-lib --actor builder
+exec wkhelper risk-paths:standin task claim . --id u-lib --actor builder
 mkdir lib
 cp $WORK/code.txt lib/a.txt
 exec git add lib
 exec git commit -q -m lib
-exec node $WORK/snap.mjs $WORK/before.txt
+exec wkhelper risk-paths:snap $WORK/before.txt
 ! contract -native task handoff . --id u-lib --actor builder --summary 'Lib' --evidence lib/a.txt
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier'
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
-exec node $WORK/handoff-request.mjs u-lib handoff.json
-exec node $WORK/snap.mjs $WORK/before.txt
+exec wkhelper risk-paths:handoff-request u-lib handoff.json
+exec wkhelper risk-paths:snap $WORK/before.txt
 ! contract -native task handoff . --id u-lib --request handoff.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier'
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 ! contract -native doctor .
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stdout 'Unsupported risk_paths pattern'
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 contract -native -exit 0 task cancel . --id u-lib --actor builder --summary 'Stopped' --evidence lib/a.txt
 stdout '"state": "cancelled"'

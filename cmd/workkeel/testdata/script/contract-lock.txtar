@@ -22,14 +22,14 @@ cp $WORK/gitignore .gitignore
 cp $WORK/policy-b.json policy-b.json
 exec git add -A
 exec git commit -q -m baseline
-exec node $WORK/lock-path.mjs
+exec wkhelper lock:lock-path
 stdout-env LOCK
 
 # A second writer: a Node process holds the project lock with Node's own lock
 # code while both runs try to create a task. Each waits and then fails with
 # the same error; the holder's lock is still there afterwards.
-exec node $WORK/hold.mjs $WORK/ready 12000 &
-exec node $WORK/wait-file.mjs $WORK/ready
+exec wkhelper lock:hold $WORK/ready 12000 &
+exec wkhelper lock:wait-file $WORK/ready
 contract -native -exit 1 task new . --goal 'Blocked' --acceptance 'Waits' --id blocked --actor builder
 stderr '"message":"Another Workkeel mutation is still active: .*workkeel-mutation-[0-9a-f]{20}\.lock"'
 exists $LOCK
@@ -44,10 +44,10 @@ contract -native -exit 0 task claim . --id blocked --actor builder
 
 # A lock file left by a writer that did not exit cleanly blocks until it is
 # five minutes old; then it is stale and removed, and the write proceeds.
-exec node $WORK/lock-file.mjs $LOCK 0
+exec wkhelper lock:lock-file $LOCK 0
 contract -native -exit 1 upgrade . --actor builder
 exists $LOCK
-exec node $WORK/lock-file.mjs $LOCK 600
+exec wkhelper lock:lock-file $LOCK 600
 contract -native -exit 0 policy update . --policy policy-b.json --actor builder
 stdout '"updated": true'
 ! exists $LOCK
@@ -57,9 +57,9 @@ cd $WORK
 mkdir fresh
 cd fresh
 exec git init -q -b main
-exec node $WORK/lock-path.mjs
+exec wkhelper lock:lock-path
 stdout-env FRESH
-exec node $WORK/lock-file.mjs $FRESH 0
+exec wkhelper lock:lock-file $FRESH 0
 contract -native -exit 1 init .
 ! exists workkeel.lock
 rm $FRESH

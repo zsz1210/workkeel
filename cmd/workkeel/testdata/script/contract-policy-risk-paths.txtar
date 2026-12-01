@@ -40,7 +40,7 @@ exec git add -A
 exec git commit -q -m baseline
 contract -native -exit 0 policy update . --policy policy.json --actor builder
 stdout '"mutation_status": "already-applied"'
-exec node $WORK/set-policy.mjs 'lib/{a,b}/*.?s'
+exec wkhelper policy-risk-paths:set-policy 'lib/{a,b}/*.?s'
 contract -native -exit 0 policy update . --policy policy-u.json --actor builder
 stdout '"mutation_status": "applied"'
 exec git add -A
@@ -49,78 +49,78 @@ contract -native -exit 0 policy show .
 stdout 'lib/\{a,b\}/\*\.\?s'
 # Node's validation first: a pattern validRiskPattern refuses, and a policy
 # the schema refuses, here also holding an unsupported pattern.
-exec node $WORK/set-policy.mjs '../outside/**'
+exec wkhelper policy-risk-paths:set-policy '../outside/**'
 contract -native -exit 1 policy update . --policy policy-u.json --actor builder
 stderr 'Invalid risk path pattern; use repository-relative globs without negation'
-exec node $WORK/set-policy.mjs '!src/**'
+exec wkhelper policy-risk-paths:set-policy '!src/**'
 contract -native -exit 1 policy update . --policy policy-u.json --actor builder
 stderr 'Invalid risk path pattern'
-exec node $WORK/set-policy.mjs 'src/[ab]/**' extra
+exec wkhelper policy-risk-paths:set-policy 'src/[ab]/**' extra
 contract -native -exit 1 policy update . --policy policy-u.json --actor builder
 stderr 'Invalid task policy'
-exec node $WORK/set-policy.mjs 'src/[ab]/**' non-string
+exec wkhelper policy-risk-paths:set-policy 'src/[ab]/**' non-string
 contract -native -exit 1 policy update . --policy policy-u.json --actor builder
 stderr 'Invalid task policy'
 cd $WORK
 mkdir fresh-node
 cd fresh-node
 exec git init -q -b main
-exec node $WORK/set-policy.mjs '../outside/**'
+exec wkhelper policy-risk-paths:set-policy '../outside/**'
 contract -native -exit 1 init . --policy policy-u.json
 stderr 'Invalid risk path pattern'
-exec node $WORK/set-policy.mjs 'src/[ab]/**' extra
+exec wkhelper policy-risk-paths:set-policy 'src/[ab]/**' extra
 contract -native -exit 1 init . --policy policy-u.json
 stderr 'Invalid task policy'
 ! exists workkeel.lock
 
 # Part 2: Go-only. Each class from 9a-2 in both entries.
 cd $WORK/project
-exec node $WORK/refuse.mjs 'src/[ab]/**'
+exec wkhelper policy-risk-paths:refuse 'src/[ab]/**'
 stderr -count=2 'Unsupported risk_paths pattern \\"src/\[ab\]/\*\*\\" in the high tier: character classes \[\.\.\.\] are not supported'
-exec node $WORK/refuse.mjs 'src/@(a|b)/**'
+exec wkhelper policy-risk-paths:refuse 'src/@(a|b)/**'
 stderr -count=2 'groups and extglobs'
-exec node $WORK/refuse.mjs 'src/!(a)/**'
+exec wkhelper policy-risk-paths:refuse 'src/!(a)/**'
 stderr -count=2 'negation ! is not supported'
-exec node $WORK/refuse.mjs 'src/+(a)'
+exec wkhelper policy-risk-paths:refuse 'src/+(a)'
 stderr -count=2 '\+ is not supported'
-exec node $WORK/refuse.mjs 'src/*(a)'
+exec wkhelper policy-risk-paths:refuse 'src/*(a)'
 stderr -count=2 'groups and extglobs'
-exec node $WORK/refuse.mjs 'src/?(a)'
+exec wkhelper policy-risk-paths:refuse 'src/?(a)'
 stderr -count=2 'groups and extglobs'
-exec node $WORK/refuse.mjs '(src|lib)/**'
+exec wkhelper policy-risk-paths:refuse '(src|lib)/**'
 stderr -count=2 'groups and extglobs'
-exec node $WORK/refuse.mjs 'file{1..3}.txt'
+exec wkhelper policy-risk-paths:refuse 'file{1..3}.txt'
 stderr -count=2 'brace ranges'
-exec node $WORK/refuse.mjs '{src,{lib,bin}}/**'
+exec wkhelper policy-risk-paths:refuse '{src,{lib,bin}}/**'
 stderr -count=2 'nested braces'
-exec node $WORK/refuse.mjs '{src}/**'
+exec wkhelper policy-risk-paths:refuse '{src}/**'
 stderr -count=2 'braces need at least two comma-separated alternatives'
-exec node $WORK/refuse.mjs '{src,}/**'
+exec wkhelper policy-risk-paths:refuse '{src,}/**'
 stderr -count=2 'empty brace alternatives'
-exec node $WORK/refuse.mjs '{src/a,lib}/**'
+exec wkhelper policy-risk-paths:refuse '{src/a,lib}/**'
 stderr -count=2 'an unclosed \{ or a / inside braces'
-exec node $WORK/refuse.mjs 'src/a}b'
+exec wkhelper policy-risk-paths:refuse 'src/a}b'
 stderr -count=2 '\} without \{'
-exec node $WORK/refuse.mjs 'src/a,b'
+exec wkhelper policy-risk-paths:refuse 'src/a,b'
 stderr -count=2 'a comma outside braces'
-exec node $WORK/refuse.mjs 'src**'
+exec wkhelper policy-risk-paths:refuse 'src**'
 stderr -count=2 '\*\* must be a whole path segment'
-exec node $WORK/refuse.mjs 'src/***'
+exec wkhelper policy-risk-paths:refuse 'src/***'
 stderr -count=2 '\*\* must be a whole path segment'
-exec node $WORK/refuse.mjs 'src|lib'
+exec wkhelper policy-risk-paths:refuse 'src|lib'
 stderr -count=2 '\| is not supported'
-exec node $WORK/refuse.mjs 'src/"a"'
+exec wkhelper policy-risk-paths:refuse 'src/"a"'
 stderr -count=2 'quotes are not supported'
 
 # The exact error, through the contract harness, in both entries. The
 # project's own policy is unchanged (policy-u.json is never stored).
-exec node $WORK/set-policy.mjs 'src/[ab]/**'
-exec node $WORK/snap.mjs $WORK/before.txt
+exec wkhelper policy-risk-paths:set-policy 'src/[ab]/**'
+exec wkhelper policy-risk-paths:snap $WORK/before.txt
 ! contract -native policy update . --policy policy-u.json --actor builder
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 ! stdout .
 cmp stderr $WORK/refused.err
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper policy-risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 # The check comes before the approver check and the unchanged-policy answer:
 # an actor who may not approve gets the same error.
@@ -130,13 +130,13 @@ cd $WORK
 mkdir fresh-go
 cd fresh-go
 exec git init -q -b main
-exec node $WORK/set-policy.mjs 'src/[ab]/**'
-exec node $WORK/snap.mjs $WORK/before.txt
+exec wkhelper policy-risk-paths:set-policy 'src/[ab]/**'
+exec wkhelper policy-risk-paths:snap $WORK/before.txt
 ! contract -native init . --policy policy-u.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 ! stdout .
 cmp stderr $WORK/refused.err
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper policy-risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 ! exists workkeel.lock
 ! exists workkeelw.mjs
@@ -150,19 +150,19 @@ env HOME=
 ! contract -native init . --policy policy-u.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 cmp stderr $WORK/refused.err
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper policy-risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 env HOME=$SAVED_HOME
 # A lock nested deeper than the Go entry reads (cli.extension, which Workkeel
 # ignores) leaves policy update to Node; the new policy is still checked.
 cd $WORK/project
-exec node $WORK/deep-lock.mjs
-exec node $WORK/set-policy.mjs 'src/[ab]/**'
-exec node $WORK/snap.mjs $WORK/before.txt
+exec wkhelper policy-risk-paths:deep-lock
+exec wkhelper policy-risk-paths:set-policy 'src/[ab]/**'
+exec wkhelper policy-risk-paths:snap $WORK/before.txt
 ! contract -native policy update . --policy policy-u.json --actor builder
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 cmp stderr $WORK/refused.err
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper policy-risk-paths:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 exec git checkout -q -- workkeel.lock
 
