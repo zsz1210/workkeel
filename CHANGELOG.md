@@ -101,7 +101,7 @@ repository migration does not republish old tags, archives or npm versions.
   active task. Before 3.0, picomatch matched these patterns. `init --policy`
   and `policy update` refuse a policy with such a pattern with the same error,
   after their own policy checks and before they write anything (the project
-  mutation lock, `workkeel.lock`, `workkeelw.mjs` or `WORKKEEL.md`); 2.x
+  mutation lock, `workkeel.lock` or `WORKKEEL.md`); 2.x
   stored it. This holds with `PATH` unset or empty too. See the risk_paths
   section of
   docs/operations/team-adoption-and-risk.md.
@@ -202,6 +202,30 @@ repository migration does not republish old tags, archives or npm versions.
   in Git history) for these dates and gateway URLs before they save their
   retry request under `.git/workkeel/`, so such an error leaves nothing
   behind.
+- Workkeel is now the Go `workkeel` command only. The Node implementation is
+  gone from the repository: `src/`, `bin/workkeel.mjs`, the Node tests
+  (`test/`), the Node scripts (`scripts/*.mjs`), `package.json`,
+  `package-lock.json` and `tsconfig.json`. There is no npm package for 3.0;
+  build the command from a source checkout with Go (`go build -o workkeel
+  ./cmd/workkeel`) until the release packaging of 3.0. Workkeel 2.1.0 on npm
+  stays the Node CLI for 2.x. The repository checks are Go programs
+  (`go test ./...` runs the documentation checks; `go run
+  ./internal/repocheck/cmd/repocheck publication|source-checkout` runs the
+  publication allowlist and the source-checkout boundary), CI runs Go only,
+  and the pre-push hook runs the Go checks. The npm release workflow is kept
+  but disabled until the 3.0 release packaging. The npm package publication
+  audit and the manual Node generators of the time zone table and the docs
+  diagrams moved to the private tools archive.
+- `workkeel init` no longer writes the `workkeelw.mjs` launcher, which ran
+  the Node CLI: it writes `workkeel.lock` and `WORKKEEL.md`, and lists only
+  those two to commit. `WORKKEEL.md` now tells agents to run the `workkeel`
+  command at the version `workkeel.lock` pins. `workkeel upgrade` no longer
+  writes or rewrites a launcher: one that Workkeel 2.x wrote is left
+  unchanged and reported on stderr with a `workkeel.warning/v1` warning
+  (`"code":"stale-launcher"`, `"path":"workkeelw.mjs"`); `updated` never lists
+  it. `workkeel start` no longer needs the launcher in an initialized
+  project. A `workkeelw.mjs` left without a `workkeel.lock` still stops
+  `init` and is reported by `start`, as an earlier setup to inspect.
 - The Go `workkeel` entry no longer hands any input to the Node
   implementation: it no longer starts `bin/workkeel.mjs`, and
   `WORKKEEL_NODE` and `WORKKEEL_NODE_ENTRY` are no longer read. The inputs it

@@ -1,8 +1,12 @@
-name: Publish npm package
+# DISABLED. This workflow published the Workkeel 2.x Node package to npm.
+# Workkeel 3 has no Node code or npm package; the job below never runs
+# (if: false) and only a manual dispatch could even be requested. Release
+# publishing returns with the goreleaser batch (WOR-12 9b), which replaces
+# this workflow. Kept unchanged otherwise for that batch to read.
+name: Publish npm package (disabled)
 
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
 
 concurrency:
   group: npm-release-${{ github.event.release.tag_name }}
@@ -15,7 +19,8 @@ permissions:
 jobs:
   publish:
     name: Publish verified Release asset
-    if: ${{ github.event.release.draft == false }}
+    # Disabled until the goreleaser batch (WOR-12 9b); see the header.
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
