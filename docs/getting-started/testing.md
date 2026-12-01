@@ -75,7 +75,9 @@ verification, so no real-browser case runs here.
 Ordinary GitHub Actions is a remote consistency check, not Workkeel's complete
 test environment. CI runs only Go checks: every pull request and every push to
 `main` or a `workkeel/*` branch runs the Go vet, test, race and lint checks and the
-repository publication and source-checkout checks on a clean checkout. It uses
+repository publication and source-checkout checks on a clean checkout, then
+runs the source-checkout check again so a test cannot leave private state
+behind. It uses
 immutable Action revisions and read-only repository permission, and cancels an
 older in-progress run when the same pull request receives a newer commit.
 

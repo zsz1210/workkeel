@@ -56,6 +56,10 @@ jobs:
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: v2.15.0
+      - id: post-verify
+        name: Source checkout after verification (tests leave no private state)
+        if: ${{ always() && steps.setup-go.outcome == 'success' }}
+        run: go run ./internal/repocheck/cmd/repocheck source-checkout
       - name: Report verification results
         if: ${{ always() }}
         env:
@@ -65,6 +69,7 @@ jobs:
           GO_TEST_OUTCOME: ${{ steps.go-test.outcome }}
           GO_RACE_OUTCOME: ${{ steps.go-race.outcome }}
           GO_LINT_OUTCOME: ${{ steps.go-lint.outcome }}
+          POST_VERIFY_OUTCOME: ${{ steps.post-verify.outcome }}
         run: |
           {
             echo "### CI verification"
@@ -75,6 +80,7 @@ jobs:
             echo "- go test: \`$GO_TEST_OUTCOME\`"
             echo "- go test -race: \`$GO_RACE_OUTCOME\`"
             echo "- golangci-lint: \`$GO_LINT_OUTCOME\`"
+            echo "- Source checkout after verification: \`$POST_VERIFY_OUTCOME\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Enforce aggregated verification result
         if: ${{ always() }}
@@ -85,6 +91,7 @@ jobs:
           GO_TEST_OUTCOME: ${{ steps.go-test.outcome }}
           GO_RACE_OUTCOME: ${{ steps.go-race.outcome }}
           GO_LINT_OUTCOME: ${{ steps.go-lint.outcome }}
+          POST_VERIFY_OUTCOME: ${{ steps.post-verify.outcome }}
         run: |
           failed=0
           require_success() {
@@ -99,4 +106,5 @@ jobs:
           require_success "go test" "$GO_TEST_OUTCOME"
           require_success "go test -race" "$GO_RACE_OUTCOME"
           require_success "golangci-lint" "$GO_LINT_OUTCOME"
+          require_success "Source checkout after verification" "$POST_VERIFY_OUTCOME"
           exit "$failed"

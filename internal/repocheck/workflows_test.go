@@ -125,6 +125,18 @@ func TestCIWorkflowRunsTheGoChecks(t *testing.T) {
 			t.Errorf("ci.yml lacks %q", want)
 		}
 	}
+	// The source checkout is scanned again after every verification step, so
+	// a test that leaves private state (an ignored .ai-org/ or output) fails
+	// CI, and that scan counts in the aggregated result.
+	at := strings.Index(ci, "      - id: post-verify\n")
+	if at < 0 || at < strings.Index(ci, "go test -race") || at < strings.Index(ci, "id: go-lint") {
+		t.Error("ci.yml does not scan the source checkout after the tests and the linter")
+	} else if step := ci[at:]; !strings.Contains(step[:strings.Index(step[1:], "      - ")+1], "repocheck source-checkout") {
+		t.Error("the post-verify step does not run repocheck source-checkout")
+	}
+	if !strings.Contains(ci, `require_success "Source checkout after verification" "$POST_VERIFY_OUTCOME"`) {
+		t.Error("ci.yml does not require the post-verification scan")
+	}
 	for _, word := range []string{"setup-node", "npm ", "node ", "package.json", "package-lock.json"} {
 		if strings.Contains(ci, word) {
 			t.Errorf("ci.yml still names %q", word)
