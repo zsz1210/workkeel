@@ -14,12 +14,12 @@ env GIT_COMMITTER_EMAIL=fixture@example.invalid
 mkdir project
 cd project
 exec git init -q -b main
-exec node $NODE_ENTRY init .
+exec workkeel init .
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline
-exec node $NODE_ENTRY task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
-exec node $NODE_ENTRY task new . --goal 'Second' --acceptance 'Done' --write docs --id other-task --actor builder
+exec workkeel task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+exec workkeel task new . --goal 'Second' --acceptance 'Done' --write docs --id other-task --actor builder
 cp .ai-org/work-items/demo-task.json $WORK/demo-task.json
 now-env CUTOFF 1h
 
@@ -55,7 +55,7 @@ rm .ai-org/work-items/notes.txt
 
 # A record edited by hand: its hashes no longer match. Reads that isolate
 # errors report it; the others stop.
-exec node $WORK/tamper.mjs .ai-org/work-items/demo-task.json
+exec wkhelper errors:tamper .ai-org/work-items/demo-task.json
 contract -native -exit 1 task show . --id demo-task
 contract -native -exit 1 task summary . --id demo-task
 contract -native -exit 1 task metrics . --id demo-task
@@ -72,7 +72,7 @@ cp $WORK/demo-task.json .ai-org/work-items/demo-task.json
 
 # The policy changed after approval: doctor reports each open task.
 cp workkeel.lock $WORK/workkeel.lock
-exec node $WORK/add-principal.mjs
+exec wkhelper errors:add-principal
 contract -native -exit 1 doctor .
 stdout 'Task policy changed after approval'
 contract -native -exit 0 task summary . --id demo-task
@@ -101,10 +101,10 @@ mkdir .workkeel
 cp $WORK/gateway-plain.json .workkeel/gateway-plain.json
 cp $WORK/gateway-short.json .workkeel/gateway-short.json
 cp $WORK/gateway-request.json .workkeel/gateway-request.json
-exec node $NODE_ENTRY task create . --source .workkeel/gateway-plain.json --request .workkeel/gateway-request.json
+exec workkeel task create . --source .workkeel/gateway-plain.json --request .workkeel/gateway-request.json
 contract -native -exit 0 task show . --id gw-plain
 contract -native -exit 0 status .
-exec node $NODE_ENTRY task create . --source .workkeel/gateway-short.json --request .workkeel/gateway-request.json
+exec workkeel task create . --source .workkeel/gateway-short.json --request .workkeel/gateway-request.json
 contract -native -exit 0 task show . --id gw-short
 stdout '"base_url": "http://127.1:4000"'
 contract -native -exit 0 status .

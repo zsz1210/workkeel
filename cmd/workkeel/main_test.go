@@ -20,6 +20,7 @@ import (
 func TestMain(m *testing.M) {
 	testscript.Main(m, map[string]func(){
 		"workkeel": func() { os.Exit(cli.Main(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)) },
+		"wkhelper": func() { os.Exit(helperMain(os.Args[1:])) },
 	})
 }
 
@@ -52,6 +53,11 @@ func TestScripts(t *testing.T) {
 		Setup: func(env *testscript.Env) error {
 			env.Setenv("NODE_ENTRY", entry)
 			env.Setenv("WORKKEEL_NODE_ENTRY", entry)
+			for _, name := range []string{"WORKKEEL_HELPER_CROSSCHECK", "WORKKEEL_HELPER_CROSSCHECK_LOG"} {
+				if v := os.Getenv(name); v != "" {
+					env.Setenv(name, v)
+				}
+			}
 			// The contract command's golden files (contract_golden_test.go).
 			return setupGolden(env, scriptDir, goldenDir)
 		},
