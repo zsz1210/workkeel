@@ -28,7 +28,7 @@ cp $WORK/approval.md approval.md
 mkdir docs
 cp $WORK/approval.md docs/skill.md
 cp $WORK/decision.md decision.md
-exec node $WORK/make-requirements.mjs decision.md requirements.json
+exec wkhelper intake:make-requirements decision.md requirements.json
 exec git add -A
 exec git commit -q -m baseline
 
@@ -62,13 +62,13 @@ stderr 'ENOENT: no such file or directory, lstat'
 cp $WORK/malformed.json malformed.json
 contract -native -exit 1 intake preview . --request malformed.json
 stderr 'Contract input is not valid JSON'
-exec node $WORK/write.mjs empty.json ''
+exec wkhelper intake:write empty.json ''
 contract -native -exit 1 intake preview . --request empty.json
 stderr 'Contract input is not valid JSON'
-exec node $WORK/raw.mjs raw.json
+exec wkhelper intake:raw raw.json
 contract -native -exit 1 intake preview . --request raw.json
 stderr 'Contract input is not valid UTF-8'
-exec node $WORK/bom.mjs bom.json brief.json
+exec wkhelper intake:bom bom.json brief.json
 contract -native -exit 0 intake preview . --request bom.json
 symlink link.json -> brief.json
 contract -native -exit 1 intake preview . --request link.json
@@ -88,12 +88,12 @@ contract -native -unquote -exit 1 intake preview . --request 'brief\xff.json'
 contract -native -unquote -exit 1 intake preview '.\xff' --request brief.json
 
 # Briefs that are not objects or have missing or unknown fields.
-exec node $WORK/write.mjs b.json '[]'
+exec wkhelper intake:write b.json '[]'
 contract -native -exit 1 intake preview . --request b.json
 stderr 'Missing or unknown execution fields'
-exec node $WORK/write.mjs b.json 'null'
+exec wkhelper intake:write b.json 'null'
 contract -native -exit 1 intake preview . --request b.json
-exec node $WORK/write.mjs b.json '"brief"'
+exec wkhelper intake:write b.json '"brief"'
 contract -native -exit 1 intake preview . --request b.json
 cp $WORK/briefs/missing-field.json b.json
 contract -native -exit 1 intake preview . --request b.json
@@ -121,7 +121,7 @@ contract -native -exit 1 intake preview . --request b.json
 cp $WORK/briefs/missing-approval.json b.json
 contract -native -exit 1 intake preview . --request b.json
 stderr 'ENOENT'
-exec node $WORK/write.mjs blank.md '  '
+exec wkhelper intake:write blank.md '  '
 cp $WORK/briefs/blank-approval.json b.json
 contract -native -exit 1 intake preview . --request b.json
 stderr 'Approval and policy references must not be empty'
@@ -132,22 +132,22 @@ stderr 'Invalid intake operation ID'
 cp $WORK/briefs/number-operation.json b.json
 contract -native -exit 0 intake preview . --request b.json
 stdout '"operation_id": 12.5'
-exec node $WORK/set-field.mjs b.json operation_id -3
+exec wkhelper intake:set-field b.json operation_id -3
 contract -native -exit 1 intake preview . --request b.json
 stderr 'Invalid intake operation ID'
-exec node $WORK/set-field.mjs b.json operation_id '["op-1"]'
+exec wkhelper intake:set-field b.json operation_id '["op-1"]'
 contract -native -exit 0 intake preview . --request b.json
 
 # Operation IDs that String() cannot convert: an object with its own
 # toString key throws Node's TypeError, also inside an array; valueOf alone
 # leaves "[object Object]".
-exec node $WORK/set-field.mjs b.json operation_id '{"toString":null}'
+exec wkhelper intake:set-field b.json operation_id '{"toString":null}'
 contract -native -exit 1 intake preview . --request b.json
 stderr 'Cannot convert object to primitive value'
-exec node $WORK/set-field.mjs b.json operation_id '["op",{"toString":1}]'
+exec wkhelper intake:set-field b.json operation_id '["op",{"toString":1}]'
 contract -native -exit 1 intake preview . --request b.json
 stderr 'Cannot convert object to primitive value'
-exec node $WORK/set-field.mjs b.json operation_id '{"valueOf":1}'
+exec wkhelper intake:set-field b.json operation_id '{"valueOf":1}'
 contract -native -exit 1 intake preview . --request b.json
 stderr 'Invalid intake operation ID'
 
@@ -177,23 +177,23 @@ exec git checkout -q -- decision.md
 # A policy reference whose schema_version is an object with a startsWith
 # key: Node's optional call throws; a null startsWith is skipped.
 cp $WORK/briefs/requirements.json b.json
-exec node $WORK/write.mjs requirements.json '{"schema_version":{"startsWith":true}}'
+exec wkhelper intake:write requirements.json '{"schema_version":{"startsWith":true}}'
 contract -native -exit 1 intake preview . --request b.json
 stderr 'document\?\.schema_version\?\.startsWith is not a function'
-exec node $WORK/write.mjs requirements.json '{"schema_version":{"startsWith":null}}'
+exec wkhelper intake:write requirements.json '{"schema_version":{"startsWith":null}}'
 contract -native -exit 0 intake preview . --request b.json
-exec node $WORK/write.mjs requirements.json '{"schema_version":["workkeel.requirements/v1"]}'
+exec wkhelper intake:write requirements.json '{"schema_version":["workkeel.requirements/v1"]}'
 contract -native -exit 0 intake preview . --request b.json
 exec git checkout -q -- requirements.json
 
 # Quotes are matched on UTF-16 code units, as String.prototype.includes
 # does: a lone surrogate matches half of an emoji in the decision source.
 cp $WORK/briefs/requirements.json b.json
-exec node $WORK/quote-requirements.mjs 'Ship the 😀 guide.' '"\ud83d"'
+exec wkhelper intake:quote-requirements 'Ship the 😀 guide.' '"\ud83d"'
 contract -native -exit 0 intake preview . --request b.json
-exec node $WORK/quote-requirements.mjs 'Ship the 😀 guide.' '"\ude00 guide"'
+exec wkhelper intake:quote-requirements 'Ship the 😀 guide.' '"\ude00 guide"'
 contract -native -exit 0 intake preview . --request b.json
-exec node $WORK/quote-requirements.mjs 'Ship the guide.' '"\ud83d"'
+exec wkhelper intake:quote-requirements 'Ship the guide.' '"\ud83d"'
 contract -native -exit 1 intake preview . --request b.json
 stderr 'Requirements: original decision source changed or quote is missing'
 exec git checkout -q -- decision.md requirements.json
@@ -201,7 +201,7 @@ exec git checkout -q -- decision.md requirements.json
 # A project policy with a non-approving Principal and a required decision
 # source.
 cp $WORK/policy-guest.json policy-guest.json
-exec node $NODE_ENTRY policy update . --policy policy-guest.json --actor builder
+exec workkeel policy update . --policy policy-guest.json --actor builder
 exec git add -A
 exec git commit -q -m 'guest policy'
 cp $WORK/briefs/guest.json b.json
@@ -226,16 +226,16 @@ cmp .ai-org/learning/native/lesson.json $WORK/lesson.json
 # A policy with risk_paths globs: the Go entry matches the supported glob
 # grammar itself since WOR-12 9a-2 (the docs/** floor is high).
 cp $WORK/policy-risk.json policy-risk.json
-exec node $NODE_ENTRY policy update . --policy policy-risk.json --actor builder
+exec workkeel policy update . --policy policy-risk.json --actor builder
 contract -native -exit 1 intake preview . --request b.json
 stderr 'Task risk_tier standard is below the high tier'
-exec node $WORK/set-field.mjs b.json risk_tier '"high"'
+exec wkhelper intake:set-field b.json risk_tier '"high"'
 contract -native -exit 0 intake preview . --request b.json
 exec git checkout -q -- workkeel.lock
 
 # With risk_paths globs in the policy, intake apply is native like intake
 # preview.
-exec node $WORK/field.mjs fingerprint intake preview . --request b.json
+exec wkhelper intake:field fingerprint intake preview . --request b.json
 stdout-env FP
 contract -native -exit 0 intake apply . --request b.json --fingerprint $FP
 stdout '"mutation_status": "applied"'

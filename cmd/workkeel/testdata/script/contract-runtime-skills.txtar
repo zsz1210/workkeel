@@ -25,23 +25,23 @@ stderr 'Initialize the project with workkeel init'
 contract -native -exit 1 skills audit . --request skill-use.json
 stderr 'Initialize the project with workkeel init'
 contract -native -exit 0 init .
-exec node $WORK/tree.mjs $WORK/files .
+exec wkhelper runtime-skills:tree $WORK/files .
 exec git add -A
 exec git commit -q -m baseline
 contract -native -exit 0 task new . --goal 'Write the guide' --acceptance 'The guide exists' --write docs --id t-native --actor builder
 
 # Every model connection kind.
-exec node $WORK/make-task.mjs t-gw '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://localhost:0080/./v1/x/../v2/.","model":"local-model","selection":"fixed","credential_env":"GATEWAY_KEY"}},"environment":{"network":{"mode":"allowlist","hosts":["localhost"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
-exec node $WORK/make-task.mjs t-gw-https '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"selection":"fixed","kind":"gateway","provider":"openai-compatible","base_url":"https://api.example.com:443/v1/","model":" spaced model ","credential_env":"_KEY_2"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
-exec node $WORK/make-task.mjs t-gw-port '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com:8443","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
-exec node $WORK/make-task.mjs t-gw-dots '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://127.0.0.1:4000/a/..","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["127.0.0.1"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
-exec node $WORK/make-task.mjs t-gw-lite '{"execution":{"runtime":{"kind":"adapter","adapter_id":"litellm","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://127.0.0.1:4000","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["127.0.0.1"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
-exec node $WORK/make-task.mjs t-gw-short '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://127.1:4000","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["127.0.0.1"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
-exec node $WORK/make-task.mjs t-sub '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":["resume"]},"model_connection":{"kind":"codex-subscription","model":"gpt-5.5","effort":"xhigh"}},"environment":{"data":{"model_access":"approved-connection"}}}'
-exec node $WORK/make-task.mjs t-policy '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"policy","policy_ref":"model-policy.json"}},"environment":{"data":{"policy_refs":["model-policy.json"]}}}'
-exec node $WORK/make-task.mjs t-policy-other '{"execution":{"runtime":{"kind":"adapter","adapter_id":"other-runtime","required_features":[]},"model_connection":{"kind":"policy","policy_ref":"model-policy.json"}},"environment":{"data":{"policy_refs":["model-policy.json"]}}}'
-exec node $WORK/make-task.mjs t-native-adapter '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"native"}}}'
-exec node $WORK/make-task.mjs t-expiring '{"authorization":{"expires_at":"@SOON@"}}'
+exec wkhelper runtime-skills:make-task t-gw '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://localhost:0080/./v1/x/../v2/.","model":"local-model","selection":"fixed","credential_env":"GATEWAY_KEY"}},"environment":{"network":{"mode":"allowlist","hosts":["localhost"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper runtime-skills:make-task t-gw-https '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"selection":"fixed","kind":"gateway","provider":"openai-compatible","base_url":"https://api.example.com:443/v1/","model":" spaced model ","credential_env":"_KEY_2"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper runtime-skills:make-task t-gw-port '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com:8443","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper runtime-skills:make-task t-gw-dots '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://127.0.0.1:4000/a/..","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["127.0.0.1"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper runtime-skills:make-task t-gw-lite '{"execution":{"runtime":{"kind":"adapter","adapter_id":"litellm","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://127.0.0.1:4000","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["127.0.0.1"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper runtime-skills:make-task t-gw-short '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://127.1:4000","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["127.0.0.1"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper runtime-skills:make-task t-sub '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":["resume"]},"model_connection":{"kind":"codex-subscription","model":"gpt-5.5","effort":"xhigh"}},"environment":{"data":{"model_access":"approved-connection"}}}'
+exec wkhelper runtime-skills:make-task t-policy '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"policy","policy_ref":"model-policy.json"}},"environment":{"data":{"policy_refs":["model-policy.json"]}}}'
+exec wkhelper runtime-skills:make-task t-policy-other '{"execution":{"runtime":{"kind":"adapter","adapter_id":"other-runtime","required_features":[]},"model_connection":{"kind":"policy","policy_ref":"model-policy.json"}},"environment":{"data":{"policy_refs":["model-policy.json"]}}}'
+exec wkhelper runtime-skills:make-task t-native-adapter '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"native"}}}'
+exec wkhelper runtime-skills:make-task t-expiring '{"authorization":{"expires_at":"@SOON@"}}'
 
 contract -native -exit 0 runtime plan . --id t-native
 stdout '"thread_start_overrides": \{\}'
@@ -72,7 +72,7 @@ stdout '"base_url": "http://127.0.0.1:4000"'
 
 # An expired authorization leaves the contract incomplete (task create
 # accepts only complete contracts).
-exec node $WORK/wait-expired.mjs
+exec wkhelper runtime-skills:wait-expired
 contract -native -exit 1 runtime plan . --id t-expiring
 stderr 'Runtime planning requires a complete current task contract'
 
@@ -95,7 +95,7 @@ contract -exit 1 runtime other . --id t-native
 stderr 'Unsupported Workkeel command'
 # A task record that fails its integrity check.
 cp .ai-org/work-items/t-native.json $WORK/t-native.json
-exec node $WORK/edit-record.mjs t-native
+exec wkhelper runtime-skills:edit-record t-native
 contract -native -exit 1 runtime plan . --id t-native
 stderr 'Task state differs from its recorded operation'
 cp $WORK/t-native.json .ai-org/work-items/t-native.json
@@ -106,9 +106,9 @@ stdout '"records_complete": true'
 stdout '"issues": \[\]'
 
 # Every issue class.
-exec node $WORK/write.mjs r.json '{"expected":["skills/a/SKILL.md","skills/missing/SKILL.md"],"selected":["skills/a/SKILL.md","skills/b/SKILL.md","skills/gone/SKILL.md","skills/link/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":["notes/applied.md","notes/empty.md","notes/blank.md","notes/missing.md","../x.md","notes/link.md"],"verification_evidence":[]},{"skill":"skills/b/SKILL.md","read_complete":false,"application_evidence":["notes/applied.md"],"verification_evidence":["notes/verified.md","notes/bom.md","notes/raw.md"]}]}'
-exec node $WORK/raw.mjs notes/raw.md
-exec node $WORK/bom.mjs notes/bom.md
+exec wkhelper runtime-skills:write r.json '{"expected":["skills/a/SKILL.md","skills/missing/SKILL.md"],"selected":["skills/a/SKILL.md","skills/b/SKILL.md","skills/gone/SKILL.md","skills/link/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":["notes/applied.md","notes/empty.md","notes/blank.md","notes/missing.md","../x.md","notes/link.md"],"verification_evidence":[]},{"skill":"skills/b/SKILL.md","read_complete":false,"application_evidence":["notes/applied.md"],"verification_evidence":["notes/verified.md","notes/bom.md","notes/raw.md"]}]}'
+exec wkhelper runtime-skills:raw notes/raw.md
+exec wkhelper runtime-skills:bom notes/bom.md
 symlink notes/link.md -> applied.md
 mkdir skills/link
 symlink skills/link/SKILL.md -> ../a/SKILL.md
@@ -121,68 +121,68 @@ stdout '"code": "application-not-evidenced"'
 stdout '"code": "verification-not-evidenced"'
 stdout '"records_complete": false'
 # A Skill path or evidence path with a lone surrogate never reads.
-exec node $WORK/write.mjs r.json '{"expected":["\ud800/SKILL.md"],"selected":["\ud800/SKILL.md"],"records":[{"skill":"\ud800/SKILL.md","read_complete":true,"application_evidence":["notes/\udc00.md"],"verification_evidence":["notes/verified.md"]}]}'
+exec wkhelper runtime-skills:write r.json '{"expected":["\ud800/SKILL.md"],"selected":["\ud800/SKILL.md"],"records":[{"skill":"\ud800/SKILL.md","read_complete":true,"application_evidence":["notes/\udc00.md"],"verification_evidence":["notes/verified.md"]}]}'
 contract -native -exit 0 skills audit . --request r.json
 stdout '"code": "source-unavailable"'
 
 # Request shape errors.
-exec node $WORK/write.mjs r.json '[]'
+exec wkhelper runtime-skills:write r.json '[]'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Missing or unknown execution fields'
-exec node $WORK/write.mjs r.json '{"expected":[],"selected":[]}'
+exec wkhelper runtime-skills:write r.json '{"expected":[],"selected":[]}'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Missing or unknown execution fields'
-exec node $WORK/write.mjs r.json '{"expected":[],"selected":[],"records":[],"extra":1}'
+exec wkhelper runtime-skills:write r.json '{"expected":[],"selected":[],"records":[],"extra":1}'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Missing or unknown execution fields'
-exec node $WORK/write.mjs r.json '{"expected":[],"selected":[],"records":[]}'
+exec wkhelper runtime-skills:write r.json '{"expected":[],"selected":[],"records":[]}'
 contract -native -exit 0 skills audit . --request r.json
 stdout '"records_complete": true'
-exec node $WORK/write.mjs r.json '{"expected":"skills/a/SKILL.md","selected":[],"records":[]}'
+exec wkhelper runtime-skills:write r.json '{"expected":"skills/a/SKILL.md","selected":[],"records":[]}'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Skill audit needs bounded distinct Skill paths'
-exec node $WORK/write.mjs r.json '{"expected":["skills/a/SKILL.md","skills/a/SKILL.md"],"selected":[],"records":[]}'
+exec wkhelper runtime-skills:write r.json '{"expected":["skills/a/SKILL.md","skills/a/SKILL.md"],"selected":[],"records":[]}'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Skill audit needs bounded distinct Skill paths'
-exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/skill.md"],"records":[]}'
+exec wkhelper runtime-skills:write r.json '{"expected":[],"selected":["skills/a/skill.md"],"records":[]}'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Skill audit needs bounded distinct Skill paths'
-exec node $WORK/write.mjs r.json '{"expected":[],"selected":[1],"records":[]}'
+exec wkhelper runtime-skills:write r.json '{"expected":[],"selected":[1],"records":[]}'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Skill audit needs bounded distinct Skill paths'
-exec node $WORK/write.mjs r.json '{"expected":[],"selected":[{},{}],"records":[]}'
+exec wkhelper runtime-skills:write r.json '{"expected":[],"selected":[{},{}],"records":[]}'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Skill audit needs bounded distinct Skill paths'
-exec node $WORK/sized.mjs r.json expected 32
+exec wkhelper runtime-skills:sized r.json expected 32
 contract -native -exit 0 skills audit . --request r.json
-exec node $WORK/sized.mjs r.json expected 33
+exec wkhelper runtime-skills:sized r.json expected 33
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Skill audit needs bounded distinct Skill paths'
-exec node $WORK/sized.mjs r.json records 33
+exec wkhelper runtime-skills:sized r.json records 33
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Skill audit needs bounded distinct Skill paths'
-exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[null]}'
+exec wkhelper runtime-skills:write r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[null]}'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Missing or unknown execution fields'
-exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/b/SKILL.md","read_complete":true,"application_evidence":[],"verification_evidence":[]}]}'
+exec wkhelper runtime-skills:write r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/b/SKILL.md","read_complete":true,"application_evidence":[],"verification_evidence":[]}]}'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Invalid Skill application record'
-exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":[],"verification_evidence":[]},{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":[],"verification_evidence":[]}]}'
+exec wkhelper runtime-skills:write r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":[],"verification_evidence":[]},{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":[],"verification_evidence":[]}]}'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Invalid Skill application record'
-exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":1,"application_evidence":[],"verification_evidence":[]}]}'
+exec wkhelper runtime-skills:write r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":1,"application_evidence":[],"verification_evidence":[]}]}'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Invalid Skill application record'
-exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":[2],"verification_evidence":[]}]}'
+exec wkhelper runtime-skills:write r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":[2],"verification_evidence":[]}]}'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Invalid Skill application record'
-exec node $WORK/write.mjs r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":"notes/applied.md","verification_evidence":[]}]}'
+exec wkhelper runtime-skills:write r.json '{"expected":[],"selected":["skills/a/SKILL.md"],"records":[{"skill":"skills/a/SKILL.md","read_complete":true,"application_evidence":"notes/applied.md","verification_evidence":[]}]}'
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Invalid Skill application record'
-exec node $WORK/sized.mjs r.json evidence 17
+exec wkhelper runtime-skills:sized r.json evidence 17
 contract -native -exit 1 skills audit . --request r.json
 stderr 'Invalid Skill application record'
-exec node $WORK/sized.mjs r.json evidence 16
+exec wkhelper runtime-skills:sized r.json evidence 16
 contract -native -exit 0 skills audit . --request r.json
 
 # Options and the request file.
@@ -194,7 +194,7 @@ contract -native -exit 1 skills audit . --request missing.json
 stderr 'ENOENT: no such file or directory, lstat'
 contract -native -exit 1 skills audit . --request malformed.json
 stderr 'Contract input is not valid JSON'
-exec node $WORK/raw.mjs raw.json
+exec wkhelper runtime-skills:raw raw.json
 contract -native -exit 1 skills audit . --request raw.json
 stderr 'Contract input is not valid UTF-8'
 symlink link.json -> skill-use.json
@@ -225,7 +225,7 @@ contract -native -exit 1 policy other . --nope
 stderr 'Unknown option'
 
 # An incompatible pin warns on these reads.
-exec node $WORK/pin-lock.mjs 2.9.0
+exec wkhelper runtime-skills:pin-lock 2.9.0
 contract -native -exit 0 skills audit . --request skill-use.json
 stderr 'cli-cli-older'
 contract -native -exit 0 runtime plan . --id t-native

@@ -32,9 +32,9 @@ cd project
 exec git init -q -b main
 cp $WORK/approval.md approval.md
 contract -native -exit 0 init .
-exec node $WORK/field.mjs fingerprint instructions preview .
+exec wkhelper schema-errors:field fingerprint instructions preview .
 stdout-env IFP
-exec node $NODE_ENTRY instructions apply . --fingerprint $IFP
+exec workkeel instructions apply . --fingerprint $IFP
 exec git add -A
 exec git commit -q -m baseline
 
@@ -47,82 +47,82 @@ contract -native -exit 0 task create . --source c.json --request create.json
 stdout '"mutation_status": "applied"'
 
 # required: an environment without cwd.
-exec node $WORK/set.mjs $WORK/brief.json x.json environment.cwd 'DELETE'
+exec wkhelper schema-errors:set $WORK/brief.json x.json environment.cwd 'DELETE'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-required.stderr
 
 # additionalProperties: an unknown environment field.
-exec node $WORK/set.mjs $WORK/brief.json x.json environment.extra '1'
+exec wkhelper schema-errors:set $WORK/brief.json x.json environment.extra '1'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-additional.stderr
 
 # type: a numeric goal (scope.include defaults to [goal], so it fails twice).
-exec node $WORK/set.mjs $WORK/brief.json x.json goal '7'
+exec wkhelper schema-errors:set $WORK/brief.json x.json goal '7'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-type.stderr
 
 # minLength and the non-blank pattern: an empty and a white-space goal.
-exec node $WORK/set.mjs $WORK/brief.json x.json goal '""' include '["docs", " \u3000"]'
+exec wkhelper schema-errors:set $WORK/brief.json x.json goal '""' include '["docs", " \u3000"]'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-blank.stderr
 
 # the identifier pattern: a dependency and a tool.
-exec node $WORK/set.mjs $WORK/brief.json x.json dependencies '["-x", "ok.1"]' environment.tools '["git", "a b"]'
+exec wkhelper schema-errors:set $WORK/brief.json x.json dependencies '["-x", "ok.1"]' environment.tools '["git", "a b"]'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-identifier.stderr
 
 # enum: risk tier, network mode and data classification.
-exec node $WORK/set.mjs $WORK/brief.json x.json risk_tier '"extreme"' environment.network.mode '"open"' environment.data.classification '"secret"'
+exec wkhelper schema-errors:set $WORK/brief.json x.json risk_tier '"extreme"' environment.network.mode '"open"' environment.data.classification '"secret"'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-enum.stderr
 
 # const and the variable-name pattern: a gateway connection.
-exec node $WORK/set.mjs $WORK/brief.json x.json execution '{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com/v1","model":"m","selection":"auto","credential_env":"api_key"}}'
+exec wkhelper schema-errors:set $WORK/brief.json x.json execution '{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com/v1","model":"m","selection":"auto","credential_env":"api_key"}}'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-const.stderr
 
 # oneOf: a model connection of an unknown kind.
-exec node $WORK/set.mjs $WORK/brief.json x.json execution '{"runtime":{"kind":"host-owned","adapter_id":null,"required_features":[]},"model_connection":{"kind":"warp"}}'
+exec wkhelper schema-errors:set $WORK/brief.json x.json execution '{"runtime":{"kind":"host-owned","adapter_id":null,"required_features":[]},"model_connection":{"kind":"warp"}}'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-oneof.stderr
 
 # oneOf: a model connection with no kind.
-exec node $WORK/set.mjs $WORK/brief.json x.json execution '{"runtime":{"kind":"host-owned","adapter_id":null,"required_features":[]},"model_connection":{"provider":"litellm"}}'
+exec wkhelper schema-errors:set $WORK/brief.json x.json execution '{"runtime":{"kind":"host-owned","adapter_id":null,"required_features":[]},"model_connection":{"provider":"litellm"}}'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-oneof-missing.stderr
 
 # oneOf: a codex-subscription connection with a bad effort and an extra field.
-exec node $WORK/set.mjs $WORK/brief.json x.json execution '{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"codex-subscription","model":"gpt","effort":"huge","x":1}}'
+exec wkhelper schema-errors:set $WORK/brief.json x.json execution '{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"codex-subscription","model":"gpt","effort":"huge","x":1}}'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-oneof-branch.stderr
 
 # the nullable anyOf: an environment that is a string, a blank approval reference.
-exec node $WORK/set.mjs $WORK/brief.json x.json environment '"docs"' authorization.approval_ref '""'
+exec wkhelper schema-errors:set $WORK/brief.json x.json environment '"docs"' authorization.approval_ref '""'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-nullable.stderr
 
 # minItems: no acceptance criteria, no operations.
-exec node $WORK/set.mjs $WORK/brief.json x.json acceptance '[]' authorization.operations '[]'
+exec wkhelper schema-errors:set $WORK/brief.json x.json acceptance '[]' authorization.operations '[]'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-minitems.stderr
 
 # uniqueItems: repeated criteria and operations.
-exec node $WORK/set.mjs $WORK/brief.json x.json acceptance '["a", "b", "a"]' authorization.operations '["read", "write", "read"]'
+exec wkhelper schema-errors:set $WORK/brief.json x.json acceptance '["a", "b", "a"]' authorization.operations '["read", "write", "read"]'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-unique.stderr
 
 # format date-time: an expiry that is not an RFC 3339 date-time.
-exec node $WORK/set.mjs $WORK/brief.json x.json authorization.expires_at '"tomorrow"'
+exec wkhelper schema-errors:set $WORK/brief.json x.json authorization.expires_at '"tomorrow"'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-format.stderr
 
 # format date-time: a day that does not exist.
-exec node $WORK/set.mjs $WORK/brief.json x.json authorization.expires_at '"2027-02-30T00:00:00Z"'
+exec wkhelper schema-errors:set $WORK/brief.json x.json authorization.expires_at '"2027-02-30T00:00:00Z"'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-format-date.stderr
 
 # Several problems at once, apply and start: the same verdict on every path.
-exec node $WORK/set.mjs $WORK/brief.json x.json goal '" "' environment.extra 'true' authorization.operations '["fly"]'
+exec wkhelper schema-errors:set $WORK/brief.json x.json goal '" "' environment.extra 'true' authorization.operations '["fly"]'
 contract -native -verdict -exit 1 intake preview . --request x.json
 cmp stderr $WORK/golden/brief-many-preview.stderr
 contract -native -verdict -exit 1 intake apply . --request x.json --fingerprint 00
@@ -131,49 +131,49 @@ contract -native -verdict -exit 1 start . --request x.json
 cmp stdout $WORK/golden/brief-many-start.stdout
 
 # Contract: an older schema_version keeps Workkeel's message.
-exec node $WORK/set.mjs $WORK/contract.json x.json id '"t-x"' schema_version '"workkeel.task-contract/v1"'
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' schema_version '"workkeel.task-contract/v1"'
 contract -native -verdict -exit 1 task create . --source x.json --request create.json
 cmp stderr $WORK/golden/contract-version.stderr
 
 # Contract: a schema_version that is not a string.
-exec node $WORK/set.mjs $WORK/contract.json x.json id '"t-x"' schema_version '{"v":1}'
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' schema_version '{"v":1}'
 contract -native -verdict -exit 1 task create . --source x.json --request create.json
 cmp stderr $WORK/golden/contract-version-object.stderr
 
 # Contract: the revision pattern, a state outside the enum and an extra root field.
-exec node $WORK/set.mjs $WORK/contract.json x.json id '"t-x"' verification.candidate_revision '"abc"' state '"later"' extra '1'
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' verification.candidate_revision '"abc"' state '"later"' extra '1'
 contract -native -verdict -exit 1 task create . --source x.json --request create.json
 cmp stderr $WORK/golden/contract-revision.stderr
 
 # Contract: an empty handoff object (every field required).
-exec node $WORK/set.mjs $WORK/contract.json x.json id '"t-x"' handoff '{}'
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' handoff '{}'
 contract -native -verdict -exit 1 task create . --source x.json --request create.json
 cmp stderr $WORK/golden/contract-handoff.stderr
 
 # Contract: an actor that is a string, an implementer without principal_id.
-exec node $WORK/set.mjs $WORK/contract.json x.json id '"t-x"' actor '"builder"' verification.implementer '{"agent_id":"builder"}'
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' actor '"builder"' verification.implementer '{"agent_id":"builder"}'
 contract -native -verdict -exit 1 task create . --source x.json --request create.json
 cmp stderr $WORK/golden/contract-actor.stderr
 
 # Contract: type errors in scope, dependencies and skills.
-exec node $WORK/set.mjs $WORK/contract.json x.json id '"t-x"' scope.include '"docs"' dependencies '{}' skills '[1, null]'
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' scope.include '"docs"' dependencies '{}' skills '[1, null]'
 contract -native -verdict -exit 1 task create . --source x.json --request create.json
 cmp stderr $WORK/golden/contract-types.stderr
 
 # Contract: runtime kind and adapter identifier.
-exec node $WORK/set.mjs $WORK/contract.json x.json id '"t-x"' execution.runtime '{"kind":"remote","adapter_id":"-a","required_features":["ok","ok"]}'
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' execution.runtime '{"kind":"remote","adapter_id":"-a","required_features":["ok","ok"]}'
 contract -native -verdict -exit 1 task create . --source x.json --request create.json
 cmp stderr $WORK/golden/contract-runtime.stderr
 
 # Contract: a leap-second expiry in the wrong zone, and the CLI create form.
-exec node $WORK/set.mjs $WORK/contract.json x.json id '"t-x"' authorization.expires_at '"2027-06-30T23:59:60+09:00"'
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' authorization.expires_at '"2027-06-30T23:59:60+09:00"'
 contract -native -verdict -exit 1 task create . --source x.json --request create.json
 cmp stderr $WORK/golden/contract-format-create.stderr
 contract -native -verdict -exit 1 task create . --source x.json --actor builder
 cmp stderr $WORK/golden/contract-format-cli.stderr
 
 # Contract: unknown field names with JSON Pointer escapes and a long name.
-exec node $WORK/set.mjs $WORK/contract.json x.json id '"t-x"' scope.a/b~c '1' verification.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk '1'
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' scope.a/b~c '1' verification.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk '1'
 contract -native -verdict -exit 1 task create . --source x.json --request create.json
 cmp stderr $WORK/golden/contract-unknown-name.stderr
 
@@ -182,15 +182,15 @@ cmp stderr $WORK/golden/contract-unknown-name.stderr
 # .git/workkeel/cli-operations/create/<key>/1.json, as Workkeel 2.x does
 # (user decision A, 9a-4 review 1): that retry record is the only file a
 # rejected task new leaves. Every project file outside .git stays as it was.
-exec node $WORK/snapshot.mjs $WORK/before-new.txt
+exec wkhelper schema-errors:snapshot $WORK/before-new.txt
 ! exists .git/workkeel/cli-operations/create
 contract -native -verdict -exit 1 task new . --goal 'Write' --acceptance ' ' --write docs --id t-flags --actor builder
 cmp stderr $WORK/golden/new-blank.stderr
 contract -native -verdict -exit 1 task new . --goal 'Write' --acceptance 'Same' --acceptance 'Same' --write docs --id t-flags --actor builder
 cmp stderr $WORK/golden/new-unique.stderr
-exec node $WORK/snapshot.mjs $WORK/after-new.txt
+exec wkhelper schema-errors:snapshot $WORK/after-new.txt
 cmp $WORK/before-new.txt $WORK/after-new.txt
-exec node $WORK/saved.mjs
+exec wkhelper schema-errors:saved
 stdout -count=2 '^create/[0-9a-f]{32}/1\.json$'
 ! stdout '^create/[0-9a-f]{32}/(?:[02-9]|1[0-9])'
 stdout -count=2 '^ +draft .*"id":"t-flags"'
@@ -199,14 +199,14 @@ stdout '^ +draft .*"criteria":\["Same","Same"\]'
 
 # Without -verdict the texts differ (Ajv's against Go's), and -verdict refuses
 # a step whose Node run has no schema error.
-exec node $WORK/set.mjs $WORK/brief.json x.json goal 7
+exec wkhelper schema-errors:set $WORK/brief.json x.json goal 7
 ! contract -native intake preview . --request x.json
 grep '^stderr \(normalized\):' $WORK/contract-diff.txt
 ! contract -native -verdict intake preview . --request b.json
 grep '^-verdict: the Node run printed no schema error message$' $WORK/contract-diff.txt
 
 # Nothing was written by any rejected step: only the valid task exists.
-exec node $WORK/list.mjs .ai-org/work-items
+exec wkhelper schema-errors:list .ai-org/work-items
 stdout '^t-valid.json$'
 ! stdout 't-flags'
 

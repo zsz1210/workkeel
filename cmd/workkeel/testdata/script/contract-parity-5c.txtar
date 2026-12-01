@@ -25,11 +25,11 @@ env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
 mkdir project
 cd project
 exec git init -q -b main
-exec node $WORK/tree.mjs $WORK/files .
+exec wkhelper parity-5c:tree $WORK/files .
 contract -native -exit 0 init .
-exec node $WORK/field.mjs fingerprint instructions preview .
+exec wkhelper parity-5c:field fingerprint instructions preview .
 stdout-env IFP
-exec node $NODE_ENTRY instructions apply . --fingerprint $IFP
+exec workkeel instructions apply . --fingerprint $IFP
 exec git add -A
 exec git commit -q -m baseline
 
@@ -39,7 +39,7 @@ exec git commit -q -m baseline
 contract -native -exit 0 task new . --goal 'Deep' --acceptance 'Done' --write deep --id t-deep --actor builder
 contract -native -exit 0 task claim . --id t-deep --actor builder
 cp .ai-org/work-items/t-deep.json $WORK/t-deep.json
-exec node $WORK/deep.mjs record t-deep 9000
+exec wkhelper parity-5c:deep record t-deep 9000
 contract -exit 1 task show . --id t-deep
 stderr 'Maximum call stack size exceeded'
 ! contract -native task show . --id t-deep
@@ -48,72 +48,72 @@ contract -exit 1 status .
 contract -exit 1 task release . --id t-deep --actor builder --summary 'Stop'
 stderr 'Maximum call stack size exceeded'
 ! contract -native task release . --id t-deep --actor builder --summary 'Stop'
-exec node $WORK/req.mjs r.json '{"operation_id":"release-deep","expected_version":"@VERSION:t-deep@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-deep@","summary":"Stop"}'
+exec wkhelper parity-5c:req r.json '{"operation_id":"release-deep","expected_version":"@VERSION:t-deep@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-deep@","summary":"Stop"}'
 contract -exit 1 task release . --id t-deep --request r.json
 stderr 'Maximum call stack size exceeded'
 ! contract -native task release . --id t-deep --request r.json
 # 300 levels: Node reads the record; Go still hands it over.
-exec node $WORK/deep.mjs record t-deep 300
+exec wkhelper parity-5c:deep record t-deep 300
 contract -exit 0 task show . --id t-deep
 ! contract -native task show . --id t-deep
 cp $WORK/t-deep.json .ai-org/work-items/t-deep.json
 contract -native -exit 0 task show . --id t-deep
 # A request file nested 300 levels deep in a field Node ignores.
-exec node $WORK/deep.mjs request r.json 300 '{"operation_id":"release-deep","expected_version":"@VERSION:t-deep@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-deep@","summary":"Stop"}'
+exec wkhelper parity-5c:deep request r.json 300 '{"operation_id":"release-deep","expected_version":"@VERSION:t-deep@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-deep@","summary":"Stop"}'
 contract -exit 0 task release . --id t-deep --request r.json
 stderr 'unknown-fields-ignored'
 contract -native -exit 0 task claim . --id t-deep --actor builder
 # A host usage measurement with 9000 nested arrays and a matching checksum:
 # Node cannot verify it, so the binding is unavailable.
-exec node $WORK/deep.mjs measurement t-deep 9000
+exec wkhelper parity-5c:deep measurement t-deep 9000
 contract -exit 1 task metrics . --id t-deep
 ! contract -native task metrics . --id t-deep
-exec node $WORK/deep.mjs measurement t-deep 300
+exec wkhelper parity-5c:deep measurement t-deep 300
 contract -exit 0 task metrics . --id t-deep
 ! contract -native task metrics . --id t-deep
-exec node $WORK/deep.mjs measurement t-deep 0
+exec wkhelper parity-5c:deep measurement t-deep 0
 contract -native -exit 0 task metrics . --id t-deep
 rm .ai-org/host-usage
 
 # 2. Lone surrogates in paths from JSON: Node looks the file up as U+FFFD and
 # names that path; a file that exists under that name never reads, since its
 # real path differs from the requested one. Go answers each itself.
-exec node $WORK/brief.mjs b.json '{"skills":["\ud800.md"]}'
+exec wkhelper parity-5c:brief b.json '{"skills":["\ud800.md"]}'
 contract -native -exit 1 intake preview . --request b.json
 stderr 'ENOENT: no such file or directory, lstat'
 stderr '\x{FFFD}\.md'
 contract -native -exit 1 start . --request b.json
 stdout '\x{FFFD}\.md'
-exec node $WORK/brief.mjs b.json '{"skills":["skills/\udc00/SKILL.md"]}'
+exec wkhelper parity-5c:brief b.json '{"skills":["skills/\udc00/SKILL.md"]}'
 contract -native -exit 1 intake preview . --request b.json
 stderr 'skills/\x{FFFD}'
-exec node $WORK/brief.mjs b.json '{"authorization":{"approved_by":"owner","approval_ref":"\ud800.md","operations":["read","write"],"expires_at":null}}'
+exec wkhelper parity-5c:brief b.json '{"authorization":{"approved_by":"owner","approval_ref":"\ud800.md","operations":["read","write"],"expires_at":null}}'
 contract -native -exit 1 intake preview . --request b.json
 stderr '\x{FFFD}\.md'
-exec node $WORK/brief.mjs b.json '{"environment":{"cwd":".","read_paths":["."],"write_paths":["docs"],"tools":[],"resources":[],"network":{"mode":"none","hosts":[]},"external_actions":[],"data":{"classification":"internal","model_access":"none","policy_refs":["\ud800.md"]}}}'
+exec wkhelper parity-5c:brief b.json '{"environment":{"cwd":".","read_paths":["."],"write_paths":["docs"],"tools":[],"resources":[],"network":{"mode":"none","hosts":[]},"external_actions":[],"data":{"classification":"internal","model_access":"none","policy_refs":["\ud800.md"]}}}'
 contract -native -exit 1 intake preview . --request b.json
 stderr '\x{FFFD}\.md'
 contract -native -exit 1 start . --request b.json
-exec node $WORK/write.mjs '�.md' 'Replacement character'
-exec node $WORK/brief.mjs b.json '{"skills":["\ud800.md"]}'
+exec wkhelper parity-5c:write '�.md' 'Replacement character'
+exec wkhelper parity-5c:brief b.json '{"skills":["\ud800.md"]}'
 contract -native -exit 1 intake preview . --request b.json
 stderr 'Contract input changed while reading'
 contract -native -exit 1 start . --request b.json
 stdout 'Contract input changed while reading'
-exec node $WORK/brief.mjs b.json '{"authorization":{"approved_by":"owner","approval_ref":"\ud800.md","operations":["read","write"],"expires_at":null}}'
+exec wkhelper parity-5c:brief b.json '{"authorization":{"approved_by":"owner","approval_ref":"\ud800.md","operations":["read","write"],"expires_at":null}}'
 contract -native -exit 1 intake preview . --request b.json
 stderr 'Contract input changed while reading'
 contract -native -exit 0 task new . --goal 'Material' --acceptance 'Done' --write docs --read . --id t-mat --actor builder
 cp .ai-org/work-items/t-mat.json $WORK/t-mat.json
-exec node $WORK/contract.mjs t-mat '{"skills":["\ud800.md"]}'
-exec node $WORK/write.mjs m.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[]}'
+exec wkhelper parity-5c:contract t-mat '{"skills":["\ud800.md"]}'
+exec wkhelper parity-5c:write m.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[]}'
 contract -native -exit 1 context prepare . --id t-mat --request m.json
 stderr 'Contract input changed while reading'
 rm '�.md'
 contract -native -exit 1 context prepare . --id t-mat --request m.json
 stderr 'ENOENT: no such file or directory, lstat'
 stderr '\x{FFFD}\.md'
-exec node $WORK/contract.mjs t-mat '{"skills":[],"environment":{"cwd":".","read_paths":["."],"write_paths":["docs"],"tools":[],"resources":[],"network":{"mode":"none","hosts":[]},"external_actions":[],"data":{"classification":"internal","model_access":"none","policy_refs":["docs/\udc00.md"]}}}'
+exec wkhelper parity-5c:contract t-mat '{"skills":[],"environment":{"cwd":".","read_paths":["."],"write_paths":["docs"],"tools":[],"resources":[],"network":{"mode":"none","hosts":[]},"external_actions":[],"data":{"classification":"internal","model_access":"none","policy_refs":["docs/\udc00.md"]}}}'
 contract -native -exit 1 context prepare . --id t-mat --request m.json
 stderr 'docs/\x{FFFD}\.md'
 cp $WORK/t-mat.json .ai-org/work-items/t-mat.json
@@ -124,16 +124,16 @@ contract -native -exit 0 context prepare . --id t-mat --request m.json
 contract -native -exit 0 task new . --goal 'Evidence' --acceptance 'Done' --write evd --id t-ev --actor builder
 contract -native -exit 0 task claim . --id t-ev --actor builder
 mkdir evd
-exec node $WORK/write.mjs 'evd/�.md' 'Evidence'
+exec wkhelper parity-5c:write 'evd/�.md' 'Evidence'
 exec git add evd
 exec git commit -q -m evidence
-exec node $WORK/req.mjs r.json '{"operation_id":"handoff-ev","expected_version":"@VERSION:t-ev@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-ev@","revision":"@HEAD@","summary":"Evidence","evidence":["evd/\ud800.md"],"unresolved":[]}'
+exec wkhelper parity-5c:req r.json '{"operation_id":"handoff-ev","expected_version":"@VERSION:t-ev@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-ev@","revision":"@HEAD@","summary":"Evidence","evidence":["evd/\ud800.md"],"unresolved":[]}'
 contract -native -exit 0 task handoff . --id t-ev --request r.json
 stdout '"mutation_status": "applied"'
 contract -native -exit 0 task show . --id t-ev
 stdout 'evd/\\ud800\.md'
 contract -native -exit 0 task summary . --id t-ev
-exec node $WORK/req.mjs r.json '{"operation_id":"review-ev","expected_version":"@VERSION:t-ev@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":["evd/\ud800.md"]}'
+exec wkhelper parity-5c:req r.json '{"operation_id":"review-ev","expected_version":"@VERSION:t-ev@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":["evd/\ud800.md"]}'
 contract -native -exit 0 task review . --id t-ev --request r.json
 contract -native -exit 0 task metrics . --id t-ev
 
@@ -141,7 +141,7 @@ contract -native -exit 0 task metrics . --id t-ev
 # hands the command over before it starts, with WORKKEEL_NODE to find node.
 exec git add -A
 exec git commit -q -m tasks
-exec node $WORK/req.mjs review.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[{"path":"approval.md","use":"required","purpose":"source"},{"path":"notes/diff.md","use":"required","purpose":"diff"}],"candidate_revision":"@HEAD@"}'
+exec wkhelper parity-5c:req review.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[{"path":"approval.md","use":"required","purpose":"source"},{"path":"notes/diff.md","use":"required","purpose":"diff"}],"candidate_revision":"@HEAD@"}'
 contract -nopath -exit 0 start .
 contract -nopath -exit 0 status .
 contract -nopath -exit 0 context prepare . --id t-mat --request review.json
@@ -159,11 +159,11 @@ contract -native -exit 0 task release . --id t-mat --actor builder --summary 'Pa
 contract -native -exit 0 task new . --goal 'Other' --acceptance 'Done' --write other --id t-other --actor builder
 contract -native -exit 0 task new . --goal 'Claimed' --acceptance 'Done' --write claimed --id t-claim --actor builder
 cp .ai-org/work-items/t-other.json $WORK/t-other.json
-exec node $WORK/rehash.mjs t-other '{"attempts":{}}'
+exec wkhelper parity-5c:rehash t-other '{"attempts":{}}'
 contract -exit 1 task claim . --id t-claim --actor builder
 stderr 'item.attempts.filter is not a function'
 ! contract -native task claim . --id t-claim --actor builder
-exec node $WORK/req.mjs r.json '{"operation_id":"claim-c1","expected_version":"@VERSION:t-claim@","actor":{"agent_id":"builder","principal_id":"owner"},"base_revision":"@HEAD@"}'
+exec wkhelper parity-5c:req r.json '{"operation_id":"claim-c1","expected_version":"@VERSION:t-claim@","actor":{"agent_id":"builder","principal_id":"owner"},"base_revision":"@HEAD@"}'
 contract -exit 1 task claim . --id t-claim --request r.json
 stderr 'item.attempts.filter is not a function'
 ! contract -native task claim . --id t-claim --request r.json
@@ -177,8 +177,8 @@ contract -native -exit 0 task claim . --id t-claim --request r.json
 # (b) State "test" with no delivery or review: no writer records it, and a
 # request-file review fails on it in Node.
 cp .ai-org/work-items/t-claim.json $WORK/t-claim.json
-exec node $WORK/rehash.mjs t-claim '{"state":"test","claim":null}'
-exec node $WORK/req.mjs r.json '{"operation_id":"review-c1","expected_version":"@VERSION:t-claim@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":[]}'
+exec wkhelper parity-5c:rehash t-claim '{"state":"test","claim":null}'
+exec wkhelper parity-5c:req r.json '{"operation_id":"review-c1","expected_version":"@VERSION:t-claim@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":[]}'
 contract -exit 1 task review . --id t-claim --request r.json
 stderr 'Cannot read properties of null \(reading ''implementer''\)'
 ! contract -native task review . --id t-claim --request r.json
@@ -190,15 +190,15 @@ cp $WORK/t-claim.json .ai-org/work-items/t-claim.json
 # (c) A delivery whose claim_id cannot become text, no recovery directory and
 # a loop ledger: Node fails building the chain path, before the ledger stop.
 mkdir claimed
-exec node $WORK/write.mjs claimed/c.md 'c'
+exec wkhelper parity-5c:write claimed/c.md 'c'
 exec git add claimed
 exec git commit -q -m claimed
 contract -native -exit 0 task handoff . --id t-claim --actor builder --summary 'Claimed done' --evidence claimed/c.md
 cp .ai-org/work-items/t-claim.json $WORK/t-claim.json
-exec node $WORK/set-field.mjs t-claim delivery.claim_id '{"toString":null}'
+exec wkhelper parity-5c:set-field t-claim delivery.claim_id '{"toString":null}'
 mkdir .ai-org/loop
-exec node $WORK/write.mjs .ai-org/loop/run.json '{}'
-exec node $WORK/req.mjs r.json '{"operation_id":"review-c2","expected_version":"@VERSION:t-claim@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":[]}'
+exec wkhelper parity-5c:write .ai-org/loop/run.json '{}'
+exec wkhelper parity-5c:req r.json '{"operation_id":"review-c2","expected_version":"@VERSION:t-claim@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":[]}'
 contract -exit 1 task review . --id t-claim --request r.json
 stderr 'Cannot convert object to primitive value'
 ! contract -native task review . --id t-claim --request r.json
@@ -220,13 +220,13 @@ contract -native -exit 0 task claim . --id t-rel --actor builder
 contract -native -exit 0 task release . --id t-rel --actor builder --summary 'Again'
 contract -native -exit 0 task claim . --id t-rel --actor builder
 mkdir reldir
-exec node $WORK/write.mjs reldir/r.md 'r'
+exec wkhelper parity-5c:write reldir/r.md 'r'
 exec git add reldir
 exec git commit -q -m rel
 contract -native -exit 0 task handoff . --id t-rel --actor builder --summary 'Rel done' --evidence reldir/r.md
 cp .ai-org/work-items/t-rel.json $WORK/t-rel.json
-exec node $WORK/set-field.mjs t-rel attempts.0.delivery '{"evidence":[null]}'
-exec node $WORK/req.mjs r.json '{"operation_id":"review-rel","expected_version":"@VERSION:t-rel@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":["reldir/r.md"]}'
+exec wkhelper parity-5c:set-field t-rel attempts.0.delivery '{"evidence":[null]}'
+exec wkhelper parity-5c:req r.json '{"operation_id":"review-rel","expected_version":"@VERSION:t-rel@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":["reldir/r.md"]}'
 contract -exit 1 task review . --id t-rel --request r.json
 stderr 'Cannot read properties of null \(reading ''path''\)'
 ! contract -native task review . --id t-rel --request r.json

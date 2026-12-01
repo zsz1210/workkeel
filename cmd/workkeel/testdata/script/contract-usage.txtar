@@ -40,7 +40,7 @@ contract -native -exit 0 task metrics . --id demo-task
 stdout '"coverage": "unobserved"'
 
 # A normal 2.x host-report binding: one run, projected from the binding.
-exec node $WORK/host.mjs normal
+exec wkhelper usage:host normal
 contract -native -exit 0 task metrics . --id demo-task
 stdout '"coverage": "bound-host-operations-only"'
 stdout '"run_id": "binding"'
@@ -52,40 +52,40 @@ cmp .ai-org/host-usage/binding/measurement.json $WORK/saved/measurement.json
 
 # A codex-rollout binding with a turn reference, and partial data: usage keys
 # missing and a closed collector.
-exec node $WORK/host.mjs rollout
+exec wkhelper usage:host rollout
 contract -native -exit 0 task metrics . --id demo-task
 stdout '"status": "stopped"'
-exec node $WORK/host.mjs partial
+exec wkhelper usage:host partial
 contract -native -exit 0 task metrics . --id demo-task
 stdout '"observed_operations": 1'
-exec node $WORK/host.mjs two-runs
+exec wkhelper usage:host two-runs
 contract -native -exit 0 task metrics . --id demo-task
 
 # Malformed data: a binding that does not load stops every task's metrics; a
 # broken binding of another task stops only that task.
-exec node $WORK/host.mjs other-broken
+exec wkhelper usage:host other-broken
 contract -native -exit 0 task metrics . --id demo-task
 contract -native -exit 1 task metrics . --id other-task
 stderr 'Native host measurement journal unavailable'
-exec node $WORK/host.mjs integrity
+exec wkhelper usage:host integrity
 contract -native -exit 1 task metrics . --id demo-task
 stderr 'Native host measurement journal unavailable'
 contract -native -exit 1 task metrics . --id other-task
-exec node $WORK/host.mjs stale-projection
+exec wkhelper usage:host stale-projection
 contract -native -exit 1 task metrics . --id demo-task
-exec node $WORK/host.mjs error-code
+exec wkhelper usage:host error-code
 contract -native -exit 1 task metrics . --id demo-task
-exec node $WORK/host.mjs ignore-policy
+exec wkhelper usage:host ignore-policy
 contract -native -exit 1 task metrics . --id demo-task
-exec node $WORK/host.mjs stray
+exec wkhelper usage:host stray
 contract -native -exit 1 task metrics . --id demo-task
-exec node $WORK/host.mjs truncated
+exec wkhelper usage:host truncated
 contract -native -exit 1 task metrics . --id demo-task
 
 # A binding with a dispatch ticket: Node validates the ticket, which this
 # project does not have, and fails; Go ignores the binding (D7 P9). Another
 # task's metrics are the same in both.
-exec node $WORK/host.mjs dispatch
+exec wkhelper usage:host dispatch
 ! contract -native task metrics . --id demo-task
 grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
 cp stdout $WORK/metrics-go.json
@@ -95,12 +95,12 @@ stdout '"run_id": "other"'
 rm .ai-org/host-usage/binding
 contract -native -exit 0 task metrics . --id demo-task
 cp stdout $WORK/metrics-clean.json
-exec node $WORK/same.mjs $WORK/metrics-clean.json $WORK/metrics-go.json
+exec wkhelper usage:same $WORK/metrics-clean.json $WORK/metrics-go.json
 
 # Host usage together with a 2.0 workflow execution journal: Node reads the
 # journal (here it fails on its missing run record); Go ignores it (D7 R3)
 # and reads the host usage.
-exec node $WORK/host.mjs normal
+exec wkhelper usage:host normal
 contract -native -exit 0 task metrics . --id demo-task
 cp stdout $WORK/metrics-clean.json
 mkdir .ai-org/execution/leftover-run
@@ -108,17 +108,17 @@ mkdir .ai-org/execution/leftover-run
 grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
 stdout '"run_id": "binding"'
 cp stdout $WORK/metrics-go.json
-exec node $WORK/same.mjs $WORK/metrics-clean.json $WORK/metrics-go.json
+exec wkhelper usage:same $WORK/metrics-clean.json $WORK/metrics-go.json
 rm .ai-org/execution
-exec node $WORK/host.mjs clear
+exec wkhelper usage:host clear
 
 # Review and close stop before any write while a recovery chain exists.
 cp $WORK/README.md README.md
 exec git add README.md
 exec git commit -q -m greeting
 contract -native -exit 0 task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence README.md
-exec node $WORK/review-report.mjs .ai-org/artifacts/demo-task/review-r1.json
-exec node $WORK/chain.mjs add demo-task
+exec wkhelper usage:review-report .ai-org/artifacts/demo-task/review-r1.json
+exec wkhelper usage:chain add demo-task
 cp .ai-org/work-items/demo-task.json $WORK/before.json
 contract -native -exit 1 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
 cmp stderr $WORK/recovery.err
@@ -131,14 +131,14 @@ contract -native -exit 1 task review . --id demo-task --actor reviewer --judgmen
 cmp stderr $WORK/recovery.err
 cmp .ai-org/loop/run.json $WORK/loop-run.json
 rm .ai-org/loop
-exec node $WORK/chain.mjs temporary demo-task
+exec wkhelper usage:chain temporary demo-task
 contract -native -exit 0 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
-exec node $WORK/chain.mjs add demo-task
+exec wkhelper usage:chain add demo-task
 cp .ai-org/work-items/demo-task.json $WORK/before.json
 contract -native -exit 1 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
 cmp stderr $WORK/recovery.err
 cmp .ai-org/work-items/demo-task.json $WORK/before.json
-exec node $WORK/chain.mjs remove demo-task
+exec wkhelper usage:chain remove demo-task
 contract -native -exit 0 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
 stdout '"state": "done"'
 
@@ -151,7 +151,7 @@ cp $WORK/README.md docs/notes.md
 exec git add docs
 exec git commit -q -m notes
 contract -native -exit 0 task handoff . --id other-task --actor builder --summary 'Docs' --evidence docs/notes.md
-exec node $WORK/chain.mjs add other-task
+exec wkhelper usage:chain add other-task
 contract -native -exit 1 task review . --id other-task --actor reviewer --judgment fail --summary 'Not yet'
 cmp stderr $WORK/recovery.err
 contract -native -exit 0 task cancel . --id other-task --actor builder --summary 'Finish with Workkeel 2.1.0'
@@ -168,14 +168,14 @@ mkdir docs
 cp $WORK/dispatch-policy.json docs/dispatch-policy.json
 exec git add -A
 exec git commit -q -m baseline
-exec node $WORK/ticket-task.mjs
+exec wkhelper usage:ticket-task
 exec git add -A
 exec git commit -q -m tasks
 contract -native -exit 0 task claim . --id ticket-task --actor builder
 contract -native -exit 0 task claim . --id plain-task --actor builder
 # Without a layered selection the ticket binds in Node, as at a5c151ae; Go
 # ignores the dispatch-bound binding (D7 P9).
-exec node $WORK/ticket.mjs plain
+exec wkhelper usage:ticket plain
 ! contract -native task metrics . --id ticket-task
 ! grep '^exit code' $WORK/contract-diff.txt
 grep 'bound-host-operations-only' $WORK/contract-diff.txt
@@ -186,7 +186,7 @@ cmp .ai-org/dispatch/22222222-2222-4222-8222-222222222222-f0c00bf2a3d1fff0cf8bfb
 # A layered ticket: in Node the binding is unavailable and task metrics stop
 # for that task only, with the error of any other binding failure; Go ignores
 # the binding.
-exec node $WORK/ticket.mjs layered
+exec wkhelper usage:ticket layered
 ! contract -native task metrics . --id ticket-task
 grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
 stdout '"coverage": "unobserved"'
@@ -200,8 +200,8 @@ cmp .ai-org/host-usage/binding/binding.json $WORK/saved-ticket/binding.json
 rm .ai-org/host-usage/binding
 contract -native -exit 0 task metrics . --id ticket-task
 cp stdout $WORK/metrics-clean.json
-exec node $WORK/same.mjs $WORK/metrics-clean.json $WORK/metrics-plain-go.json
-exec node $WORK/same.mjs $WORK/metrics-clean.json $WORK/metrics-layered-go.json
+exec wkhelper usage:same $WORK/metrics-clean.json $WORK/metrics-plain-go.json
+exec wkhelper usage:same $WORK/metrics-clean.json $WORK/metrics-layered-go.json
 
 -- same.mjs --
 // Exits 1 unless the JSON documents argv[2] and argv[3] are equal, key order

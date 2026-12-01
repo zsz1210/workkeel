@@ -54,7 +54,7 @@ stdout '"mutation_status": "no-write"'
 contract -native -exit 1 instructions apply . --fingerprint 0000000000000000000000000000000000000000000000000000000000000000
 stderr 'Instruction preview changed; inspect a fresh preview'
 ! exists AGENTS.md
-exec node $WORK/fingerprint.mjs
+exec wkhelper instructions:fingerprint
 stdout-env FP
 contract -native -exit 0 instructions apply . --fingerprint $FP
 stdout '"mutation_status": "applied"'
@@ -66,7 +66,7 @@ cmp CLAUDE.md $WORK/want/CLAUDE-new.md
 # Applied: preview has nothing to add and apply reports already-applied.
 contract -native -exit 0 instructions preview .
 stdout '"files": \[\]'
-exec node $WORK/fingerprint.mjs
+exec wkhelper instructions:fingerprint
 stdout-env FP
 contract -native -exit 0 instructions apply . --fingerprint $FP
 stdout '"mutation_status": "already-applied"'
@@ -76,26 +76,26 @@ exec git commit -q -m bridged
 # Existing files without a block: the block is appended and every existing
 # byte is kept, with and without a final newline, and with a byte order mark.
 cp $WORK/AGENTS-plain.md AGENTS.md
-exec node $WORK/write.mjs CLAUDE.md 'Claude notes'
+exec wkhelper instructions:write CLAUDE.md 'Claude notes'
 contract -native -exit 0 instructions preview .
-exec node $WORK/fingerprint.mjs
+exec wkhelper instructions:fingerprint
 stdout-env FP
 contract -native -exit 0 instructions apply . --fingerprint $FP
 cmp AGENTS.md $WORK/want/AGENTS-plain.md
 cmp CLAUDE.md $WORK/want/CLAUDE-no-newline.md
-exec node $WORK/bom.mjs AGENTS.md $WORK/AGENTS-plain.md
+exec wkhelper instructions:bom AGENTS.md $WORK/AGENTS-plain.md
 contract -native -exit 0 instructions preview .
-exec node $WORK/fingerprint.mjs
+exec wkhelper instructions:fingerprint
 stdout-env FP
 contract -native -exit 0 instructions apply . --fingerprint $FP
 stdout '"applied": \[\n    "AGENTS.md"\n  \]'
-exec node $WORK/bom-check.mjs AGENTS.md
+exec wkhelper instructions:bom-check AGENTS.md
 
 # An earlier generated CLAUDE.md block is upgraded in place.
 cp $WORK/CLAUDE-old.md CLAUDE.md
 contract -native -exit 0 instructions preview .
 stdout 'replaces-previous-workkeel-block'
-exec node $WORK/fingerprint.mjs
+exec wkhelper instructions:fingerprint
 stdout-env FP
 contract -native -exit 0 instructions apply . --fingerprint $FP
 cmp CLAUDE.md $WORK/want/CLAUDE-upgraded.md
@@ -114,7 +114,7 @@ contract -native -exit 1 instructions preview .
 
 # Files that cannot be read as instructions: not UTF-8, a symlink, a
 # directory, a symlink to a file outside the project and an oversized file.
-exec node $WORK/raw.mjs AGENTS.md
+exec wkhelper instructions:raw AGENTS.md
 contract -native -exit 1 instructions preview .
 stderr 'Contract input is not valid UTF-8'
 contract -native -exit 1 instructions apply . --fingerprint $FP
@@ -133,7 +133,7 @@ mkdir AGENTS.md
 contract -native -exit 1 instructions apply . --fingerprint $FP
 stderr 'Contract input must be a regular file with no symlink components'
 rm AGENTS.md
-exec node $WORK/big.mjs AGENTS.md
+exec wkhelper instructions:big AGENTS.md
 contract -native -exit 1 instructions preview .
 stderr 'at most 1 MiB'
 rm AGENTS.md
@@ -153,36 +153,36 @@ rm sub
 # change the result; the next apply writes whole files.
 rm CLAUDE.md
 cp $WORK/AGENTS-plain.md AGENTS.md
-exec node $WORK/leftover.mjs AGENTS.md CLAUDE.md
-exec node $WORK/fingerprint.mjs
+exec wkhelper instructions:leftover AGENTS.md CLAUDE.md
+exec wkhelper instructions:fingerprint
 stdout-env FP
 contract -native -exit 0 instructions apply . --fingerprint $FP
 stdout '"mutation_status": "applied"'
 cmp AGENTS.md $WORK/want/AGENTS-plain.md
 cmp CLAUDE.md $WORK/want/CLAUDE-new.md
-exec node $WORK/clean.mjs .
+exec wkhelper instructions:clean .
 exec git add -A
 exec git commit -q -m 'plain agents'
 
 # The project mutation lock: a Node holder makes both runs wait and fail
 # with the same error and no file changes; a stale lock is removed.
 rm CLAUDE.md
-exec node $WORK/fingerprint.mjs
+exec wkhelper instructions:fingerprint
 stdout-env FP
-exec node $WORK/lock-path.mjs
+exec wkhelper instructions:lock-path
 stdout-env LOCK
-exec node $WORK/hold.mjs $WORK/ready 12000 &
-exec node $WORK/wait-file.mjs $WORK/ready
+exec wkhelper instructions:hold $WORK/ready 12000 &
+exec wkhelper instructions:wait-file $WORK/ready
 contract -native -exit 1 instructions apply . --fingerprint $FP
 stderr '"message":"Another Workkeel mutation is still active: .*workkeel-mutation-[0-9a-f]{20}\.lock"'
 ! exists CLAUDE.md
 contract -native -exit 0 instructions preview .
 wait
 ! exists $LOCK
-exec node $WORK/lock-file.mjs $LOCK 0
+exec wkhelper instructions:lock-file $LOCK 0
 contract -native -exit 1 instructions apply . --fingerprint $FP
 ! exists CLAUDE.md
-exec node $WORK/lock-file.mjs $LOCK 600
+exec wkhelper instructions:lock-file $LOCK 600
 contract -native -exit 0 instructions apply . --fingerprint $FP
 ! exists $LOCK
 cmp CLAUDE.md $WORK/want/CLAUDE-new.md
@@ -199,7 +199,7 @@ env TMPDIR=$SAVED_TMPDIR
 
 # A project pinned to a newer CLI: preview warns and continues, apply is a
 # mutation and stops before it takes the lock.
-exec node $WORK/pin-lock.mjs 9.0.0
+exec wkhelper instructions:pin-lock 9.0.0
 contract -native -exit 0 instructions preview .
 stderr '"code":"cli-cli-older"'
 contract -native -exit 1 instructions apply . --fingerprint $FP
