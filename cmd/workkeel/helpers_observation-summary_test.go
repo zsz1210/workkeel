@@ -18,7 +18,7 @@ func observationSummaryCand() string {
 func init() {
 	// obs OUT ID JSON: writes an observation of task ID at its current
 	// version to OUT, with JSON merged in. "@CAND@" is $CAND.
-	register("observation-summary:obs", "obs.mjs", func(h *hctx) error {
+	register("observation-summary:obs", func(h *hctx) error {
 		id := h.arg(1)
 		item, err := readObject(".ai-org/work-items/" + id + ".json")
 		if err != nil {
@@ -32,7 +32,7 @@ func init() {
 	})
 	// iter OUT ID DAY ITERATION KIND GROUP FAILURE METRICS: writes an
 	// iteration observation of task ID on $CAND to OUT.
-	register("observation-summary:iter", "iter.mjs", func(h *hctx) error {
+	register("observation-summary:iter", func(h *hctx) error {
 		id, day, iteration := h.arg(1), h.arg(2), h.arg(3)
 		item, err := readObject(".ai-org/work-items/" + id + ".json")
 		if err != nil {
@@ -42,7 +42,7 @@ func init() {
 		if err != nil {
 			return err
 		}
-		var cand jsv.Value = jsv.Undefined
+		var cand = jsv.Value(jsv.Undefined)
 		if v, ok := os.LookupEnv("CAND"); ok {
 			cand = v
 		}
@@ -63,7 +63,7 @@ func init() {
 	// computed from the check files ("nopins" stores none) and its correct
 	// digest name ("rename" stores it under another valid name). "clear"
 	// removes every record stored this way.
-	register("observation-summary:rec", "rec.mjs", func(h *hctx) error {
+	register("observation-summary:rec", func(h *hctx) error {
 		id, arg, mode := h.arg(0), h.arg(1), h.arg(2)
 		dir := ".ai-org/observations/" + id
 		marker := os.Getenv("WORK") + "/records-" + id + ".json"
@@ -144,10 +144,10 @@ func init() {
 		}
 		return writeText(marker, compactJSON(append(stored, name)))
 	})
-	register("observation-summary:tamper", "tamper.mjs", observeTamper)
+	register("observation-summary:tamper", observeTamper)
 	// drop-agent AGENT: removes AGENT from the project policy in
 	// workkeel.lock.
-	register("observation-summary:drop-agent", "drop-agent.mjs", func(h *hctx) error {
+	register("observation-summary:drop-agent", func(h *hctx) error {
 		lock, err := readObject("workkeel.lock")
 		if err != nil {
 			return err

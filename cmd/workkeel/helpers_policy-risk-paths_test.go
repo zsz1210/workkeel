@@ -37,7 +37,7 @@ func init() {
 		}
 		return writeText("policy-u.json", formatJSON(policy))
 	}
-	register("policy-risk-paths:set-policy", "set-policy.mjs", func(h *hctx) error { return setPolicy(h.arg(0), h.arg(1)) })
+	register("policy-risk-paths:set-policy", func(h *hctx) error { return setPolicy(h.arg(0), h.arg(1)) })
 
 	// refuse PATTERN: one Go-only golden step for the risk_paths pattern
 	// PATTERN in both entries, init --policy in a new repository and policy
@@ -45,7 +45,7 @@ func init() {
 	// on, refuses each with exit 1 and no stdout, and leaves every file (and
 	// saved CLI request) and the mutation locks in $TMPDIR as they were. Its
 	// stderr is copied to this helper's stderr.
-	register("policy-risk-paths:refuse", "refuse.mjs", func(h *hctx) error {
+	register("policy-risk-paths:refuse", func(h *hctx) error {
 		pattern, work, tmp := h.arg(0), os.Getenv("WORK"), os.Getenv("TMPDIR")
 		locks := func() (string, error) {
 			entries, err := os.ReadDir(tmp)
@@ -107,7 +107,6 @@ func init() {
 					return err
 				}
 				cmd := execCommand("workkeel", c.args...)
-				cmd.Env = append(os.Environ(), "WORKKEEL_NODE_ENTRY="+work+"/no-node-entry.mjs", "WORKKEEL_NODE="+work+"/no-node")
 				var out, errOut bytes.Buffer
 				cmd.Stdout, cmd.Stderr = &out, &errOut
 				status := 0
@@ -147,7 +146,7 @@ func init() {
 	})
 
 	// deep-lock: adds 257 nested arrays to cli.extension in workkeel.lock.
-	register("policy-risk-paths:deep-lock", "deep-lock.mjs", func(h *hctx) error {
+	register("policy-risk-paths:deep-lock", func(h *hctx) error {
 		lock, err := readObject("workkeel.lock")
 		if err != nil {
 			return err

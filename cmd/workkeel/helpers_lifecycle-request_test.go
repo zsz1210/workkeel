@@ -37,7 +37,7 @@ func init() {
 	// req FILE JSON: writes JSON to FILE, "@HEAD@" being Git HEAD, "@BASE@"
 	// $BASE, "@VERSION:id@" (with its quotes) the task's version and
 	// "@CLAIM:id@" its claim ID.
-	register("lifecycle-request:req", "req.mjs", func(h *hctx) error {
+	register("lifecycle-request:req", func(h *hctx) error {
 		text := h.arg(1)
 		if strings.Contains(text, "@HEAD@") {
 			head, err := gitOutput("rev-parse", "HEAD")
@@ -80,7 +80,7 @@ func init() {
 
 	// set-field ID PATH JSON: sets the dotted PATH of task ID's record to
 	// JSON and recomputes the last event's record digest and hash.
-	register("lifecycle-request:set-field", "set-field.mjs", func(h *hctx) error {
+	register("lifecycle-request:set-field", func(h *hctx) error {
 		file := ".ai-org/work-items/" + h.arg(0) + ".json"
 		item, err := readObject(file)
 		if err != nil {
@@ -119,7 +119,7 @@ func init() {
 	})
 
 	// field-of ID FIELD: prints field FIELD of task ID's record as JSON.
-	register("lifecycle-request:field-of", "field-of.mjs", func(h *hctx) error {
+	register("lifecycle-request:field-of", func(h *hctx) error {
 		item, err := record(h.arg(0))
 		if err != nil {
 			return err
@@ -134,7 +134,7 @@ func init() {
 	})
 
 	// many-commits N: makes N commits under lib/.
-	register("lifecycle-request:many-commits", "many-commits.mjs", func(h *hctx) error {
+	register("lifecycle-request:many-commits", func(h *hctx) error {
 		n, err := strconv.Atoi(h.arg(0))
 		if err != nil {
 			return err
@@ -155,7 +155,7 @@ func init() {
 
 	// chain add|remove ID: adds or removes a leftover 2.x review recovery
 	// chain for the task's delivery.
-	register("lifecycle-request:chain", "chain.mjs", func(h *hctx) error {
+	register("lifecycle-request:chain", func(h *hctx) error {
 		item, err := record(h.arg(1))
 		if err != nil {
 			return err
@@ -179,7 +179,7 @@ func init() {
 
 	// leftover DIR NAMES...: plants what a crash before the rename leaves
 	// next to each name in DIR.
-	register("lifecycle-request:leftover", "leftover.mjs", func(h *hctx) error {
+	register("lifecycle-request:leftover", func(h *hctx) error {
 		dir := h.arg(0)
 		for i, name := range h.args[1:] {
 			units := utf16.Encode([]rune(prettyJSON(jsv.O("schema_version", "partial", "name", name))))

@@ -106,7 +106,7 @@ func usageWithoutReadAt(v jsv.Value) jsv.Value {
 func init() {
 	// usage:same A B exits 1 unless the JSON documents A and B are equal,
 	// key order included, once every read_at value is removed.
-	register("usage:same", "same.mjs", func(h *hctx) error {
+	register("usage:same", func(h *hctx) error {
 		read := func(file string) (string, error) {
 			v, err := readJSON(file)
 			if err != nil {
@@ -132,7 +132,7 @@ func init() {
 	// ticket-task pins the dispatch policy. The brief is passed in a file
 	// that is removed again. The cross-check skips it: the created records
 	// hold the creation time, so two runs never write the same bytes.
-	registerNoCross("usage:ticket-task", "ticket-task.mjs", func(h *hctx) error {
+	register("usage:ticket-task", func(h *hctx) error {
 		actor := jsv.O("agent_id", "builder", "principal_id", "owner")
 		for _, task := range []struct {
 			id, write string
@@ -168,7 +168,7 @@ func init() {
 	// usage:ticket plain|layered writes a 2.1.0 dispatch ticket for
 	// ticket-task's claim and a host-report binding that names it, and saves
 	// both under $WORK/saved-ticket.
-	register("usage:ticket", "ticket.mjs", func(h *hctx) error {
+	register("usage:ticket", func(h *hctx) error {
 		layered := h.arg(0) == "layered"
 		t, err := usageTask("ticket-task")
 		if err != nil {
@@ -255,7 +255,7 @@ func init() {
 		return usageCopyFile(".ai-org/dispatch/"+name, saved+"/ticket.json")
 	})
 	// usage:review-report FILE writes the reviewer's review report for HEAD.
-	register("usage:review-report", "review-report.mjs", func(h *hctx) error {
+	register("usage:review-report", func(h *hctx) error {
 		revision, err := gitOutput("rev-parse", "HEAD")
 		if err != nil {
 			return err
@@ -268,7 +268,7 @@ func init() {
 	})
 	// usage:chain add|temporary|remove ID adds or removes a leftover 2.x
 	// review recovery chain for task ID's delivery.
-	register("usage:chain", "chain.mjs", func(h *hctx) error {
+	register("usage:chain", func(h *hctx) error {
 		action, id := h.arg(0), h.arg(1)
 		t, err := usageTask(id)
 		if err != nil {
@@ -298,7 +298,7 @@ func init() {
 	})
 	// usage:host MODE writes leftover 2.1.0 host usage records for the
 	// claimed tasks.
-	register("usage:host", "host.mjs", func(h *hctx) error {
+	register("usage:host", func(h *hctx) error {
 		const root = ".ai-org/host-usage"
 		builder := jsv.O("agent_id", "builder", "principal_id", "owner")
 		binding := func(id, bindingID string, fields *jsv.Object) (*jsv.Object, error) {

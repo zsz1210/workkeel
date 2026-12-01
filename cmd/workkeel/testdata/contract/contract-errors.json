@@ -6,56 +6,56 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 1 status $WORK/missing",
+      "command": "contract -exit 1 status $WORK/missing",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 2,
-      "command": "contract -native -exit 1 status workkeel.lock",
+      "command": "contract -exit 1 status workkeel.lock",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOTDIR: not a directory, lstat '$WORK/project/workkeel.lock/workkeel.lock'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 3,
-      "command": "contract -native -exit 1 doctor workkeel.lock",
+      "command": "contract -exit 1 doctor workkeel.lock",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOTDIR: not a directory, lstat '$WORK/project/workkeel.lock/workkeel.lock'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 4,
-      "command": "contract -native -exit 1 start workkeel.lock",
+      "command": "contract -exit 1 start workkeel.lock",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOTDIR: not a directory, lstat '$WORK/project/workkeel.lock/workkeel.lock'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 5,
-      "command": "contract -native -exit 1 start $WORK/missing",
+      "command": "contract -exit 1 start $WORK/missing",
       "exit": 1,
       "stdout": "{\n  \"schema_version\": \"workkeel.start/v1\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"ready\": false,\n  \"stage\": \"project\",\n  \"required\": [],\n  \"next_action\": \"Resolve the reported input or project error, then rerun start. Existing files have not been changed.\",\n  \"next_command\": null,\n  \"errors\": [\n    {\n      \"stage\": \"project\",\n      \"message\": \"ENOENT: no such file or directory, realpath '$WORK/missing'\"\n    }\n  ],\n  \"limitation\": \"Readiness is an intake preview, not a claim, model dispatch or acceptance. Commands are argv relative to this project; inspect before running.\",\n  \"valid\": false\n}\n",
       "stderr": ""
     },
     {
       "step": 6,
-      "command": "contract -native -exit 1 task show $WORK/missing --id demo-task",
+      "command": "contract -exit 1 task show $WORK/missing --id demo-task",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 7,
-      "command": "contract -native -exit 1 task show . --id ../demo-task",
+      "command": "contract -exit 1 task show . --id ../demo-task",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 8,
-      "command": "contract -native -exit 0 status .",
+      "command": "contract -exit 0 status .",
       "if": "darwin",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.status/v1\",\n  \"tasks\": [\n    {\n      \"id\": \"demo-task\",\n      \"state\": \"intake\",\n      \"title\": \"Add a greeting\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"other-task\",\n      \"state\": \"intake\",\n      \"title\": \"Second\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    }\n  ],\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\"\n}\n",
@@ -63,7 +63,7 @@
     },
     {
       "step": 9,
-      "command": "contract -native -exit 0 start .",
+      "command": "contract -exit 0 start .",
       "if": "darwin",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.start/v1\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"ready\": false,\n  \"stage\": \"instructions\",\n  \"required\": [],\n  \"next_action\": \"Inspect the additive instruction preview, then apply its fingerprint. Existing instructions are preserved.\",\n  \"next_command\": [\n    \"instructions\",\n    \"apply\",\n    \".\",\n    \"--fingerprint\",\n    \"fc3f4804c77abd2ba90d0e045b07744f7c7d92f6b435d9b119cd4916a4e558a4\"\n  ],\n  \"errors\": [],\n  \"limitation\": \"Readiness is an intake preview, not a claim, model dispatch or acceptance. Commands are argv relative to this project; inspect before running.\",\n  \"identity_choices\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  },\n  \"instruction_preview\": {\n    \"schema_version\": \"workkeel.instructions-preview/v1\",\n    \"files\": [\n      {\n        \"path\": \"AGENTS.md\",\n        \"before_sha256\": null,\n        \"after_sha256\": \"2ea7026192c869e238d2ca77bcdf1eaa7fbfffac7c57244f436f27b065ce8f65\",\n        \"content\": \"# Project instructions\\n\\n<!-- workkeel:begin -->\\nRead [WORKKEEL.md](WORKKEEL.md) for this project's task and verification workflow. Before acting, match the task to the available Skills, read the applicable Skill instructions, and report what was applied and verified. Read only task-relevant material; do not load the whole catalog.\\n<!-- workkeel:end -->\\n\"\n      },\n      {\n        \"path\": \"CLAUDE.md\",\n        \"before_sha256\": null,\n        \"after_sha256\": \"f81ed3bcc585312d39d25833686b9362929077c4b3fa764a4eda751305ffe8d2\",\n        \"content\": \"# Project instructions\\n\\n<!-- workkeel:begin -->\\n@AGENTS.md\\n<!-- workkeel:end -->\\n\"\n      }\n    ],\n    \"fingerprint\": \"fc3f4804c77abd2ba90d0e045b07744f7c7d92f6b435d9b119cd4916a4e558a4\",\n    \"mutation_status\": \"no-write\",\n    \"limitation\": \"Discovery does not prove that an agent followed the instructions or applied a Skill.\"\n  }\n}\n",
@@ -71,7 +71,7 @@
     },
     {
       "step": 10,
-      "command": "contract -native -exit 0 doctor $WORK/Project",
+      "command": "contract -exit 0 doctor $WORK/Project",
       "if": "darwin",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.diagnostics/v1\",\n  \"valid\": true,\n  \"errors\": [],\n  \"tasks\": [\n    {\n      \"id\": \"demo-task\",\n      \"state\": \"intake\",\n      \"title\": \"Add a greeting\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"other-task\",\n      \"state\": \"intake\",\n      \"title\": \"Second\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    }\n  ],\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
@@ -79,224 +79,224 @@
     },
     {
       "step": 11,
-      "command": "contract -native -exit 1 status .",
+      "command": "contract -exit 1 status .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unexpected file in task store\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 12,
-      "command": "contract -native -exit 1 doctor .",
+      "command": "contract -exit 1 doctor .",
       "exit": 1,
       "stdout": "{\n  \"schema_version\": \"workkeel.diagnostics/v1\",\n  \"valid\": false,\n  \"errors\": [\n    {\n      \"message\": \"Unexpected file in task store\"\n    }\n  ],\n  \"tasks\": [],\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": ""
     },
     {
       "step": 13,
-      "command": "contract -native -exit 1 stats .",
+      "command": "contract -exit 1 stats .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unexpected file in task store\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 14,
-      "command": "contract -native -exit 0 stats . --report --cutoff <now-env:CUTOFF> --timezone UTC --json",
+      "command": "contract -exit 0 stats . --report --cutoff <now-env:CUTOFF> --timezone UTC --json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.stats-report/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"model_called\": false,\n  \"rules_version\": \"workkeel.stats-report-rules/3\",\n  \"rules\": {\n    \"repeat_min\": 2,\n    \"wall_ms\": 7200000,\n    \"rework_unit\": \"one correction iteration; findings do not multiply rounds\",\n    \"first_pass_denominator\": \"tasks whose first independent review happened in this period; pending first reviews excluded\",\n    \"tokens\": \"recorded only\",\n    \"task_types\": \"code and unknown; explicit non-code excluded\"\n  },\n  \"period\": {\n    \"days\": 7,\n    \"since\": \"<now-env:CUTOFF-7d>\",\n    \"until\": \"<now-env:CUTOFF>\",\n    \"timezone\": \"UTC\",\n    \"interval\": \"[since, until)\",\n    \"cutoff_local\": \"<now-env:CUTOFF local@UTC> UTC\"\n  },\n  \"input\": {\n    \"fingerprint\": \"<volatile-1>\",\n    \"sources\": [\n      {\n        \"task_id\": \"demo-task\",\n        \"task_sha256\": \"<stored-history-hash-2>\",\n        \"evidence_sha256\": \"<volatile-2>\"\n      },\n      {\n        \"task_id\": \"other-task\",\n        \"task_sha256\": \"<stored-history-hash-4>\",\n        \"evidence_sha256\": \"<volatile-3>\"\n      }\n    ],\n    \"excluded\": [\n      {\n        \"path\": \".ai-org/work-items/demo-task.json.bak\",\n        \"rule\": \"backup-suffix\"\n      }\n    ]\n  },\n  \"by_risk\": {\n    \"low\": {\n      \"tasks\": 2,\n      \"entered_first_review\": 0,\n      \"first_review_passed\": 0,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [\n        \"demo-task\",\n        \"other-task\"\n      ],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [\n        \"demo-task\",\n        \"other-task\"\n      ],\n      \"rework\": {\n        \"total_rounds\": null,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": 0,\n        \"recorded_average_rounds\": 0,\n        \"recorded_max_rounds\": 0,\n        \"coverage\": \"partial\"\n      }\n    },\n    \"standard\": {\n      \"tasks\": 0,\n      \"entered_first_review\": 0,\n      \"first_review_passed\": 0,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [],\n      \"rework\": {\n        \"total_rounds\": 0,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": 0,\n        \"recorded_average_rounds\": null,\n        \"recorded_max_rounds\": null,\n        \"coverage\": \"recorded-only\"\n      }\n    },\n    \"high\": {\n      \"tasks\": 0,\n      \"entered_first_review\": 0,\n      \"first_review_passed\": 0,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [],\n      \"rework\": {\n        \"total_rounds\": 0,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": 0,\n        \"recorded_average_rounds\": null,\n        \"recorded_max_rounds\": null,\n        \"coverage\": \"recorded-only\"\n      }\n    },\n    \"critical\": {\n      \"tasks\": 0,\n      \"entered_first_review\": 0,\n      \"first_review_passed\": 0,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [],\n      \"rework\": {\n        \"total_rounds\": 0,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": 0,\n        \"recorded_average_rounds\": null,\n        \"recorded_max_rounds\": null,\n        \"coverage\": \"recorded-only\"\n      }\n    }\n  },\n  \"tasks\": [\n    {\n      \"task_id\": \"demo-task\",\n      \"risk\": \"low\",\n      \"reviews\": [],\n      \"type\": \"unknown\",\n      \"state\": \"intake\",\n      \"first_review_entry\": null,\n      \"first_review\": null,\n      \"last_review\": null,\n      \"first_pass\": null,\n      \"entered_first_review\": false,\n      \"not_yet_reviewed\": true,\n      \"pending_first_review\": false,\n      \"rework\": {\n        \"rounds\": null,\n        \"recorded_rounds\": 0,\n        \"coverage\": \"partial\",\n        \"iterations\": []\n      },\n      \"tokens\": {\n        \"optimization_target\": false,\n        \"records\": [],\n        \"coverage\": \"missing\"\n      },\n      \"events\": [\n        {\n          \"sequence\": 1,\n          \"action\": \"create\",\n          \"operation_id\": \"cli-create-8e222e8766049b82d81f00f9\",\n          \"request_sha256\": \"a952c7987f791492b9ef1e5e680557ce3b24da5da3b566b4a48651a1c6ed55d8\",\n          \"actor\": {\n            \"agent_id\": \"builder\",\n            \"principal_id\": \"owner\"\n          },\n          \"at\": \"<time@t:.ai-org/work-items/demo-task.json#0|t:.ai-org/work-items/demo-task.json.bak#0>\",\n          \"state\": \"intake\",\n          \"revision\": null,\n          \"previous_hash\": null,\n          \"record_sha256\": \"<stored-history-hash-1>\",\n          \"hash\": \"<stored-history-hash-2>\"\n        }\n      ],\n      \"goal_operations\": [],\n      \"gaps\": [\n        \"Task type is not recorded; included conservatively as unknown\",\n        \"Check history unavailable; unrecorded check repairs are unknown\"\n      ]\n    },\n    {\n      \"task_id\": \"other-task\",\n      \"risk\": \"low\",\n      \"reviews\": [],\n      \"type\": \"unknown\",\n      \"state\": \"intake\",\n      \"first_review_entry\": null,\n      \"first_review\": null,\n      \"last_review\": null,\n      \"first_pass\": null,\n      \"entered_first_review\": false,\n      \"not_yet_reviewed\": true,\n      \"pending_first_review\": false,\n      \"rework\": {\n        \"rounds\": null,\n        \"recorded_rounds\": 0,\n        \"coverage\": \"partial\",\n        \"iterations\": []\n      },\n      \"tokens\": {\n        \"optimization_target\": false,\n        \"records\": [],\n        \"coverage\": \"missing\"\n      },\n      \"events\": [\n        {\n          \"sequence\": 1,\n          \"action\": \"create\",\n          \"operation_id\": \"cli-create-222e57d53f96e1309838b090\",\n          \"request_sha256\": \"853265b7447829f51a01cd90ef1d2341ebac656a0db9c96b3769d86cf3ff9ea5\",\n          \"actor\": {\n            \"agent_id\": \"builder\",\n            \"principal_id\": \"owner\"\n          },\n          \"at\": \"<time@t:.ai-org/work-items/other-task.json#0>\",\n          \"state\": \"intake\",\n          \"revision\": null,\n          \"previous_hash\": null,\n          \"record_sha256\": \"<stored-history-hash-3>\",\n          \"hash\": \"<stored-history-hash-4>\"\n        }\n      ],\n      \"goal_operations\": [],\n      \"gaps\": [\n        \"Task type is not recorded; included conservatively as unknown\",\n        \"Check history unavailable; unrecorded check repairs are unknown\"\n      ]\n    }\n  ],\n  \"reasons\": {\n    \"requirements\": [],\n    \"code-error\": [],\n    \"tests\": [],\n    \"evidence\": [],\n    \"scope\": [],\n    \"false-block\": [],\n    \"unknown\": []\n  },\n  \"suggestions\": [],\n  \"coverage\": {\n    \"tasks\": 2,\n    \"review_rounds\": 0,\n    \"scored_rounds\": 0,\n    \"missing\": [\n      {\n        \"task_id\": \"demo-task\",\n        \"message\": \"Task type is not recorded; included conservatively as unknown\"\n      },\n      {\n        \"task_id\": \"demo-task\",\n        \"message\": \"Check history unavailable; unrecorded check repairs are unknown\"\n      },\n      {\n        \"task_id\": \"other-task\",\n        \"message\": \"Task type is not recorded; included conservatively as unknown\"\n      },\n      {\n        \"task_id\": \"other-task\",\n        \"message\": \"Check history unavailable; unrecorded check repairs are unknown\"\n      }\n    ],\n    \"errors\": []\n  },\n  \"stop_reason\": \"no-candidate\",\n  \"next_steps\": [],\n  \"limitations\": [\n    \"Counts cover recorded events only; unavailable history is not zero.\",\n    \"No model calls, task creation or automatic follow-up.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 15,
-      "command": "contract -native -exit 1 status .",
+      "command": "contract -exit 1 status .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unexpected file in task store\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 16,
-      "command": "contract -native -exit 0 stats . --report --cutoff <now-env:CUTOFF> --timezone UTC --json",
+      "command": "contract -exit 0 stats . --report --cutoff <now-env:CUTOFF> --timezone UTC --json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.stats-report/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"model_called\": false,\n  \"rules_version\": \"workkeel.stats-report-rules/3\",\n  \"rules\": {\n    \"repeat_min\": 2,\n    \"wall_ms\": 7200000,\n    \"rework_unit\": \"one correction iteration; findings do not multiply rounds\",\n    \"first_pass_denominator\": \"tasks whose first independent review happened in this period; pending first reviews excluded\",\n    \"tokens\": \"recorded only\",\n    \"task_types\": \"code and unknown; explicit non-code excluded\"\n  },\n  \"period\": {\n    \"days\": 7,\n    \"since\": \"<now-env:CUTOFF-7d>\",\n    \"until\": \"<now-env:CUTOFF>\",\n    \"timezone\": \"UTC\",\n    \"interval\": \"[since, until)\",\n    \"cutoff_local\": \"<now-env:CUTOFF local@UTC> UTC\"\n  },\n  \"input\": {\n    \"fingerprint\": \"<volatile-1>\",\n    \"sources\": []\n  },\n  \"by_risk\": {\n    \"low\": {\n      \"tasks\": null,\n      \"entered_first_review\": null,\n      \"first_review_passed\": null,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [],\n      \"rework\": {\n        \"total_rounds\": null,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": null,\n        \"recorded_average_rounds\": null,\n        \"recorded_max_rounds\": null,\n        \"coverage\": \"partial\"\n      }\n    },\n    \"standard\": {\n      \"tasks\": null,\n      \"entered_first_review\": null,\n      \"first_review_passed\": null,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [],\n      \"rework\": {\n        \"total_rounds\": null,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": null,\n        \"recorded_average_rounds\": null,\n        \"recorded_max_rounds\": null,\n        \"coverage\": \"partial\"\n      }\n    },\n    \"high\": {\n      \"tasks\": null,\n      \"entered_first_review\": null,\n      \"first_review_passed\": null,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [],\n      \"rework\": {\n        \"total_rounds\": null,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": null,\n        \"recorded_average_rounds\": null,\n        \"recorded_max_rounds\": null,\n        \"coverage\": \"partial\"\n      }\n    },\n    \"critical\": {\n      \"tasks\": null,\n      \"entered_first_review\": null,\n      \"first_review_passed\": null,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [],\n      \"rework\": {\n        \"total_rounds\": null,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": null,\n        \"recorded_average_rounds\": null,\n        \"recorded_max_rounds\": null,\n        \"coverage\": \"partial\"\n      }\n    }\n  },\n  \"tasks\": [],\n  \"reasons\": {\n    \"requirements\": [],\n    \"code-error\": [],\n    \"tests\": [],\n    \"evidence\": [],\n    \"scope\": [],\n    \"false-block\": [],\n    \"unknown\": []\n  },\n  \"suggestions\": [],\n  \"coverage\": {\n    \"tasks\": 0,\n    \"review_rounds\": 0,\n    \"scored_rounds\": 0,\n    \"missing\": [],\n    \"errors\": [\n      {\n        \"message\": \"Unexpected file in task store\"\n      }\n    ]\n  },\n  \"stop_reason\": \"source-error\",\n  \"next_steps\": [],\n  \"limitations\": [\n    \"Counts cover recorded events only; unavailable history is not zero.\",\n    \"No model calls, task creation or automatic follow-up.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 17,
-      "command": "contract -native -exit 1 task show . --id demo-task",
+      "command": "contract -exit 1 task show . --id demo-task",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid canonical task record\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 18,
-      "command": "contract -native -exit 1 task summary . --id demo-task",
+      "command": "contract -exit 1 task summary . --id demo-task",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid canonical task record\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 19,
-      "command": "contract -native -exit 1 task metrics . --id demo-task",
+      "command": "contract -exit 1 task metrics . --id demo-task",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid canonical task record\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 20,
-      "command": "contract -native -exit 1 status .",
+      "command": "contract -exit 1 status .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid canonical task record\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 21,
-      "command": "contract -native -exit 1 doctor .",
+      "command": "contract -exit 1 doctor .",
       "exit": 1,
       "stdout": "{\n  \"schema_version\": \"workkeel.diagnostics/v1\",\n  \"valid\": false,\n  \"errors\": [\n    {\n      \"message\": \"Invalid canonical task record\"\n    }\n  ],\n  \"tasks\": [],\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": ""
     },
     {
       "step": 22,
-      "command": "contract -native -exit 0 stats .",
+      "command": "contract -exit 0 stats .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.stats/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"by_risk\": {},\n  \"records\": [],\n  \"errors\": [\n    {\n      \"task_id\": \"demo-task\",\n      \"message\": \"Task record unavailable\"\n    }\n  ],\n  \"limitations\": [\n    \"Scores are statistics only. They never trigger rework or block acceptance; the risk-tier review rules decide that.\",\n    \"Only the actual reviewer's own workkeel.review-report/v1 file for that candidate and judgment is scored; author or delivered reports are ignored. Rework reasons without P-level findings use the rework summary.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 23,
-      "command": "contract -native -exit 0 stats . --report --cutoff <now-env:CUTOFF> --timezone UTC",
+      "command": "contract -exit 0 stats . --report --cutoff <now-env:CUTOFF> --timezone UTC",
       "exit": 0,
       "stdout": "# Workkeel stats report\n\nPeriod: <now-env:CUTOFF-7d> to <now-env:CUTOFF> (UTC; start included, cutoff excluded).\n\nRules: workkeel.stats-report-rules/3. Input fingerprint: `<volatile-1>`.\n\nStop reason: no-candidate.\n\n## Weekly metrics\n\n| Risk | Tasks | First passes / entered | First-pass rate | Rework total / average / max | Recorded rounds |\n| --- | ---: | ---: | ---: | --- | ---: |\n| low | 1 | 0 / 0 | unknown | unknown / unknown / unknown | 0 |\n| standard | 0 | 0 / 0 | unknown | 0 / unknown / unknown | 0 |\n| high | 0 | 0 / 0 | unknown | 0 / unknown / unknown | 0 |\n| critical | 0 | 0 / 0 | unknown | 0 / unknown / unknown | 0 |\n\n## Coverage and candidates\n\nScored review rounds: 0 / 0. Missing-data records: 2. Source errors: 1.\n\nNo qualifying candidate.\n\n\n\n## Complete observation record\n\n```json\n{\n  \"schema_version\": \"workkeel.stats-report/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"model_called\": false,\n  \"rules_version\": \"workkeel.stats-report-rules/3\",\n  \"rules\": {\n    \"repeat_min\": 2,\n    \"wall_ms\": 7200000,\n    \"rework_unit\": \"one correction iteration; findings do not multiply rounds\",\n    \"first_pass_denominator\": \"tasks whose first independent review happened in this period; pending first reviews excluded\",\n    \"tokens\": \"recorded only\",\n    \"task_types\": \"code and unknown; explicit non-code excluded\"\n  },\n  \"period\": {\n    \"days\": 7,\n    \"since\": \"<now-env:CUTOFF-7d>\",\n    \"until\": \"<now-env:CUTOFF>\",\n    \"timezone\": \"UTC\",\n    \"interval\": \"[since, until)\",\n    \"cutoff_local\": \"<now-env:CUTOFF local@UTC> UTC\"\n  },\n  \"input\": {\n    \"fingerprint\": \"<volatile-1>\",\n    \"sources\": [\n      {\n        \"task_id\": \"other-task\",\n        \"task_sha256\": \"<stored-history-hash-4>\",\n        \"evidence_sha256\": \"<volatile-2>\"\n      }\n    ]\n  },\n  \"by_risk\": {\n    \"low\": {\n      \"tasks\": 1,\n      \"entered_first_review\": 0,\n      \"first_review_passed\": 0,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [\n        \"other-task\"\n      ],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [\n        \"other-task\"\n      ],\n      \"rework\": {\n        \"total_rounds\": null,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": 0,\n        \"recorded_average_rounds\": 0,\n        \"recorded_max_rounds\": 0,\n        \"coverage\": \"partial\"\n      }\n    },\n    \"standard\": {\n      \"tasks\": 0,\n      \"entered_first_review\": 0,\n      \"first_review_passed\": 0,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [],\n      \"rework\": {\n        \"total_rounds\": 0,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": 0,\n        \"recorded_average_rounds\": null,\n        \"recorded_max_rounds\": null,\n        \"coverage\": \"recorded-only\"\n      }\n    },\n    \"high\": {\n      \"tasks\": 0,\n      \"entered_first_review\": 0,\n      \"first_review_passed\": 0,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [],\n      \"rework\": {\n        \"total_rounds\": 0,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": 0,\n        \"recorded_average_rounds\": null,\n        \"recorded_max_rounds\": null,\n        \"coverage\": \"recorded-only\"\n      }\n    },\n    \"critical\": {\n      \"tasks\": 0,\n      \"entered_first_review\": 0,\n      \"first_review_passed\": 0,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [],\n      \"rework\": {\n        \"total_rounds\": 0,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": 0,\n        \"recorded_average_rounds\": null,\n        \"recorded_max_rounds\": null,\n        \"coverage\": \"recorded-only\"\n      }\n    }\n  },\n  \"tasks\": [\n    {\n      \"task_id\": \"other-task\",\n      \"risk\": \"low\",\n      \"reviews\": [],\n      \"type\": \"unknown\",\n      \"state\": \"intake\",\n      \"first_review_entry\": null,\n      \"first_review\": null,\n      \"last_review\": null,\n      \"first_pass\": null,\n      \"entered_first_review\": false,\n      \"not_yet_reviewed\": true,\n      \"pending_first_review\": false,\n      \"rework\": {\n        \"rounds\": null,\n        \"recorded_rounds\": 0,\n        \"coverage\": \"partial\",\n        \"iterations\": []\n      },\n      \"tokens\": {\n        \"optimization_target\": false,\n        \"records\": [],\n        \"coverage\": \"missing\"\n      },\n      \"events\": [\n        {\n          \"sequence\": 1,\n          \"action\": \"create\",\n          \"operation_id\": \"cli-create-222e57d53f96e1309838b090\",\n          \"request_sha256\": \"853265b7447829f51a01cd90ef1d2341ebac656a0db9c96b3769d86cf3ff9ea5\",\n          \"actor\": {\n            \"agent_id\": \"builder\",\n            \"principal_id\": \"owner\"\n          },\n          \"at\": \"<time@t:.ai-org/work-items/other-task.json#0>\",\n          \"state\": \"intake\",\n          \"revision\": null,\n          \"previous_hash\": null,\n          \"record_sha256\": \"<stored-history-hash-3>\",\n          \"hash\": \"<stored-history-hash-4>\"\n        }\n      ],\n      \"goal_operations\": [],\n      \"gaps\": [\n        \"Task type is not recorded; included conservatively as unknown\",\n        \"Check history unavailable; unrecorded check repairs are unknown\"\n      ]\n    }\n  ],\n  \"reasons\": {\n    \"requirements\": [],\n    \"code-error\": [],\n    \"tests\": [],\n    \"evidence\": [],\n    \"scope\": [],\n    \"false-block\": [],\n    \"unknown\": []\n  },\n  \"suggestions\": [],\n  \"coverage\": {\n    \"tasks\": 1,\n    \"review_rounds\": 0,\n    \"scored_rounds\": 0,\n    \"missing\": [\n      {\n        \"task_id\": \"other-task\",\n        \"message\": \"Task type is not recorded; included conservatively as unknown\"\n      },\n      {\n        \"task_id\": \"other-task\",\n        \"message\": \"Check history unavailable; unrecorded check repairs are unknown\"\n      }\n    ],\n    \"errors\": [\n      {\n        \"task_id\": \"demo-task\",\n        \"message\": \"Task record unavailable; period and type unknown\"\n      }\n    ]\n  },\n  \"stop_reason\": \"no-candidate\",\n  \"next_steps\": [],\n  \"limitations\": [\n    \"Counts cover recorded events only; unavailable history is not zero.\",\n    \"No model calls, task creation or automatic follow-up.\"\n  ]\n}\n```\n",
       "stderr": ""
     },
     {
       "step": 24,
-      "command": "contract -native -exit 3 stats . --report --cutoff <now-env:CUTOFF> --timezone UTC --strict",
+      "command": "contract -exit 3 stats . --report --cutoff <now-env:CUTOFF> --timezone UTC --strict",
       "exit": 3,
       "stdout": "# Workkeel stats report\n\nPeriod: <now-env:CUTOFF-7d> to <now-env:CUTOFF> (UTC; start included, cutoff excluded).\n\nRules: workkeel.stats-report-rules/3. Input fingerprint: `<volatile-1>`.\n\nStop reason: no-candidate.\n\n## Weekly metrics\n\n| Risk | Tasks | First passes / entered | First-pass rate | Rework total / average / max | Recorded rounds |\n| --- | ---: | ---: | ---: | --- | ---: |\n| low | 1 | 0 / 0 | unknown | unknown / unknown / unknown | 0 |\n| standard | 0 | 0 / 0 | unknown | 0 / unknown / unknown | 0 |\n| high | 0 | 0 / 0 | unknown | 0 / unknown / unknown | 0 |\n| critical | 0 | 0 / 0 | unknown | 0 / unknown / unknown | 0 |\n\n## Coverage and candidates\n\nScored review rounds: 0 / 0. Missing-data records: 2. Source errors: 1.\n\nNo qualifying candidate.\n\n\n\n## Complete observation record\n\n```json\n{\n  \"schema_version\": \"workkeel.stats-report/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"model_called\": false,\n  \"rules_version\": \"workkeel.stats-report-rules/3\",\n  \"rules\": {\n    \"repeat_min\": 2,\n    \"wall_ms\": 7200000,\n    \"rework_unit\": \"one correction iteration; findings do not multiply rounds\",\n    \"first_pass_denominator\": \"tasks whose first independent review happened in this period; pending first reviews excluded\",\n    \"tokens\": \"recorded only\",\n    \"task_types\": \"code and unknown; explicit non-code excluded\"\n  },\n  \"period\": {\n    \"days\": 7,\n    \"since\": \"<now-env:CUTOFF-7d>\",\n    \"until\": \"<now-env:CUTOFF>\",\n    \"timezone\": \"UTC\",\n    \"interval\": \"[since, until)\",\n    \"cutoff_local\": \"<now-env:CUTOFF local@UTC> UTC\"\n  },\n  \"input\": {\n    \"fingerprint\": \"<volatile-1>\",\n    \"sources\": [\n      {\n        \"task_id\": \"other-task\",\n        \"task_sha256\": \"<stored-history-hash-4>\",\n        \"evidence_sha256\": \"<volatile-2>\"\n      }\n    ]\n  },\n  \"by_risk\": {\n    \"low\": {\n      \"tasks\": 1,\n      \"entered_first_review\": 0,\n      \"first_review_passed\": 0,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [\n        \"other-task\"\n      ],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [\n        \"other-task\"\n      ],\n      \"rework\": {\n        \"total_rounds\": null,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": 0,\n        \"recorded_average_rounds\": 0,\n        \"recorded_max_rounds\": 0,\n        \"coverage\": \"partial\"\n      }\n    },\n    \"standard\": {\n      \"tasks\": 0,\n      \"entered_first_review\": 0,\n      \"first_review_passed\": 0,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [],\n      \"rework\": {\n        \"total_rounds\": 0,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": 0,\n        \"recorded_average_rounds\": null,\n        \"recorded_max_rounds\": null,\n        \"coverage\": \"recorded-only\"\n      }\n    },\n    \"high\": {\n      \"tasks\": 0,\n      \"entered_first_review\": 0,\n      \"first_review_passed\": 0,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [],\n      \"rework\": {\n        \"total_rounds\": 0,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": 0,\n        \"recorded_average_rounds\": null,\n        \"recorded_max_rounds\": null,\n        \"coverage\": \"recorded-only\"\n      }\n    },\n    \"critical\": {\n      \"tasks\": 0,\n      \"entered_first_review\": 0,\n      \"first_review_passed\": 0,\n      \"first_pass_rate\": null,\n      \"not_yet_reviewed\": [],\n      \"pending_first_review\": [],\n      \"failed\": [],\n      \"stopped\": [],\n      \"unfinished\": [],\n      \"rework\": {\n        \"total_rounds\": 0,\n        \"average_rounds\": null,\n        \"max_rounds\": null,\n        \"recorded_total_rounds\": 0,\n        \"recorded_average_rounds\": null,\n        \"recorded_max_rounds\": null,\n        \"coverage\": \"recorded-only\"\n      }\n    }\n  },\n  \"tasks\": [\n    {\n      \"task_id\": \"other-task\",\n      \"risk\": \"low\",\n      \"reviews\": [],\n      \"type\": \"unknown\",\n      \"state\": \"intake\",\n      \"first_review_entry\": null,\n      \"first_review\": null,\n      \"last_review\": null,\n      \"first_pass\": null,\n      \"entered_first_review\": false,\n      \"not_yet_reviewed\": true,\n      \"pending_first_review\": false,\n      \"rework\": {\n        \"rounds\": null,\n        \"recorded_rounds\": 0,\n        \"coverage\": \"partial\",\n        \"iterations\": []\n      },\n      \"tokens\": {\n        \"optimization_target\": false,\n        \"records\": [],\n        \"coverage\": \"missing\"\n      },\n      \"events\": [\n        {\n          \"sequence\": 1,\n          \"action\": \"create\",\n          \"operation_id\": \"cli-create-222e57d53f96e1309838b090\",\n          \"request_sha256\": \"853265b7447829f51a01cd90ef1d2341ebac656a0db9c96b3769d86cf3ff9ea5\",\n          \"actor\": {\n            \"agent_id\": \"builder\",\n            \"principal_id\": \"owner\"\n          },\n          \"at\": \"<time@t:.ai-org/work-items/other-task.json#0>\",\n          \"state\": \"intake\",\n          \"revision\": null,\n          \"previous_hash\": null,\n          \"record_sha256\": \"<stored-history-hash-3>\",\n          \"hash\": \"<stored-history-hash-4>\"\n        }\n      ],\n      \"goal_operations\": [],\n      \"gaps\": [\n        \"Task type is not recorded; included conservatively as unknown\",\n        \"Check history unavailable; unrecorded check repairs are unknown\"\n      ]\n    }\n  ],\n  \"reasons\": {\n    \"requirements\": [],\n    \"code-error\": [],\n    \"tests\": [],\n    \"evidence\": [],\n    \"scope\": [],\n    \"false-block\": [],\n    \"unknown\": []\n  },\n  \"suggestions\": [],\n  \"coverage\": {\n    \"tasks\": 1,\n    \"review_rounds\": 0,\n    \"scored_rounds\": 0,\n    \"missing\": [\n      {\n        \"task_id\": \"other-task\",\n        \"message\": \"Task type is not recorded; included conservatively as unknown\"\n      },\n      {\n        \"task_id\": \"other-task\",\n        \"message\": \"Check history unavailable; unrecorded check repairs are unknown\"\n      }\n    ],\n    \"errors\": [\n      {\n        \"task_id\": \"demo-task\",\n        \"message\": \"Task record unavailable; period and type unknown\"\n      }\n    ]\n  },\n  \"stop_reason\": \"no-candidate\",\n  \"next_steps\": [],\n  \"limitations\": [\n    \"Counts cover recorded events only; unavailable history is not zero.\",\n    \"No model calls, task creation or automatic follow-up.\"\n  ]\n}\n```\n",
       "stderr": ""
     },
     {
       "step": 25,
-      "command": "contract -native -exit 1 task show . --id demo-task",
+      "command": "contract -exit 1 task show . --id demo-task",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid JSON\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 26,
-      "command": "contract -native -exit 0 stats . --json",
+      "command": "contract -exit 0 stats . --json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.stats/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"by_risk\": {},\n  \"records\": [],\n  \"errors\": [\n    {\n      \"task_id\": \"demo-task\",\n      \"message\": \"Task record unavailable\"\n    }\n  ],\n  \"limitations\": [\n    \"Scores are statistics only. They never trigger rework or block acceptance; the risk-tier review rules decide that.\",\n    \"Only the actual reviewer's own workkeel.review-report/v1 file for that candidate and judgment is scored; author or delivered reports are ignored. Rework reasons without P-level findings use the rework summary.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 27,
-      "command": "contract -native -exit 1 doctor .",
+      "command": "contract -exit 1 doctor .",
       "exit": 1,
       "stdout": "{\n  \"schema_version\": \"workkeel.diagnostics/v1\",\n  \"valid\": false,\n  \"errors\": [\n    {\n      \"id\": \"demo-task\",\n      \"message\": \"Task policy changed after approval\"\n    },\n    {\n      \"id\": \"other-task\",\n      \"message\": \"Task policy changed after approval\"\n    }\n  ],\n  \"tasks\": [\n    {\n      \"id\": \"demo-task\",\n      \"state\": \"intake\",\n      \"title\": \"Add a greeting\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"other-task\",\n      \"state\": \"intake\",\n      \"title\": \"Second\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    }\n  ],\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": ""
     },
     {
       "step": 28,
-      "command": "contract -native -exit 0 task summary . --id demo-task",
+      "command": "contract -exit 0 task summary . --id demo-task",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-summary/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"task_id\": \"demo-task\",\n  \"title\": \"Add a greeting\",\n  \"goal\": \"Add a greeting\",\n  \"scope\": {\n    \"include\": [\n      \"Add a greeting\"\n    ],\n    \"exclude\": []\n  },\n  \"execution_scope\": {\n    \"read_paths\": [\n      \".\"\n    ],\n    \"write_paths\": [\n      \"README.md\"\n    ],\n    \"tools\": [],\n    \"network\": {\n      \"mode\": \"none\",\n      \"hosts\": []\n    }\n  },\n  \"task_state\": \"intake\",\n  \"version\": 1,\n  \"display_state\": \"ready\",\n  \"needs_attention\": true,\n  \"next_action\": \"Inspect the project policy change and re-establish task authority before continuing.\",\n  \"attention_reasons\": [\n    \"policy-changed\"\n  ],\n  \"lifecycle\": {\n    \"coverage\": \"complete-history\",\n    \"reason\": null,\n    \"as_of\": \"<timestamp>\",\n    \"ongoing\": true,\n    \"elapsed_ms\": <since:<time@t:.ai-org/work-items/demo-task.json#0>>,\n    \"phases\": {\n      \"waiting\": <phase-since:<volatile-1>>,\n      \"implementation\": 0,\n      \"review\": 0,\n      \"rework\": 0,\n      \"acceptance\": 0\n    },\n    \"human_effort_ms\": null,\n    \"baseline_elapsed_ms\": null,\n    \"saved_time_ms\": null,\n    \"meaning\": \"Disjoint lifecycle stage elapsed time, including waits and downtime. Not active effort. Adapter calls may overlap these intervals.\"\n  },\n  \"updated_at\": \"<time@t:.ai-org/work-items/demo-task.json#0>\",\n  \"created_at\": \"<time@t:.ai-org/work-items/demo-task.json#0>\",\n  \"actor\": {\n    \"agent_id\": \"builder\",\n    \"principal_id\": \"owner\"\n  },\n  \"acceptance_criteria\": [\n    \"README says hello\"\n  ],\n  \"candidate_revision\": null,\n  \"candidate_head\": {\n    \"head\": \"<volatile-2@w:.ai-org/work-items/demo-task.json#4|w:.ai-org/work-items/other-task.json#4>\",\n    \"delivered\": null,\n    \"matches\": false,\n    \"later_in_scope_paths\": []\n  },\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"evidence\": [],\n  \"observation\": {\n    \"status\": \"unobserved\",\n    \"value\": null\n  },\n  \"quality\": {\n    \"rework_count\": 0,\n    \"review_judgment\": null,\n    \"first_review_pass\": null,\n    \"formal_rework_count\": 0,\n    \"formal_first_review_pass\": null,\n    \"metric_scope\": \"formal-task-review\",\n    \"pre_delivery_review\": {\n      \"status\": \"unobserved\",\n      \"metric_scope\": \"pre-delivery-source-review\",\n      \"coverage\": \"recorded-only\",\n      \"independence\": \"not-asserted\",\n      \"recorded_count\": null,\n      \"failures_count\": null,\n      \"findings_count\": null,\n      \"events\": []\n    },\n    \"delivery_progress\": {\n      \"status\": \"unobserved\",\n      \"authority\": \"attributed-observation-only\",\n      \"acceptance_granted\": false,\n      \"progress\": null,\n      \"iterations\": [],\n      \"recorded_rounds\": null,\n      \"environment_reruns\": null,\n      \"three_iteration_window\": {\n        \"comparison_group\": null,\n        \"target\": 3,\n        \"recorded\": 0,\n        \"pending\": 3,\n        \"complete\": false,\n        \"metric_coverage\": {\n          \"ai_active_ms\": {\n            \"known\": 0,\n            \"total\": 0\n          },\n          \"input_tokens\": {\n            \"known\": 0,\n            \"total\": 0\n          },\n          \"output_tokens\": {\n            \"known\": 0,\n            \"total\": 0\n          },\n          \"generated_bytes\": {\n            \"known\": 0,\n            \"total\": 0\n          },\n          \"retained_bytes\": {\n            \"known\": 0,\n            \"total\": 0\n          }\n        }\n      }\n    },\n    \"approval_status\": \"current\",\n    \"locally_accepted\": false,\n    \"evidence_current\": false,\n    \"policy_current\": false,\n    \"lifecycle_elapsed_ms\": null\n  },\n  \"timeline\": [\n    {\n      \"action\": \"create\",\n      \"at\": \"<time@t:.ai-org/work-items/demo-task.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"reason\": null,\n      \"outcome\": null,\n      \"reason_source\": \"unknown\"\n    }\n  ],\n  \"limitations\": [\n    \"Recorded task state is not process liveness.\",\n    \"Attribution is not provider authentication.\",\n    \"Check and PR observations never satisfy acceptance gates.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 29,
-      "command": "contract -native -exit 0 policy show .",
+      "command": "contract -exit 0 policy show .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-policy/v1\",\n  \"principals\": [\n    \"owner\",\n    \"second-owner\"\n  ],\n  \"agents\": [\n    {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\",\n      \"model_family\": \"claude\"\n    },\n    {\n      \"agent_id\": \"reviewer\",\n      \"principal_id\": \"owner\",\n      \"model_family\": \"codex\"\n    }\n  ],\n  \"approvers\": [\n    \"owner\"\n  ],\n  \"review_separation\": \"distinct-agent\"\n}\n",
       "stderr": ""
     },
     {
       "step": 30,
-      "command": "contract -native -exit 1 status .",
+      "command": "contract -exit 1 status .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid JSON\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 31,
-      "command": "contract -native -exit 1 start .",
+      "command": "contract -exit 1 start .",
       "exit": 1,
       "stdout": "{\n  \"schema_version\": \"workkeel.start/v1\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"ready\": false,\n  \"stage\": \"project\",\n  \"required\": [],\n  \"next_action\": \"Resolve the reported input or project error, then rerun start. Existing files have not been changed.\",\n  \"next_command\": null,\n  \"errors\": [\n    {\n      \"stage\": \"project\",\n      \"message\": \"Contract input is not valid JSON\"\n    }\n  ],\n  \"limitation\": \"Readiness is an intake preview, not a claim, model dispatch or acceptance. Commands are argv relative to this project; inspect before running.\",\n  \"valid\": false\n}\n",
       "stderr": ""
     },
     {
       "step": 32,
-      "command": "contract -native -exit 1 policy show .",
+      "command": "contract -exit 1 policy show .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid JSON\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 33,
-      "command": "contract -native -exit 1 status .",
+      "command": "contract -exit 1 status .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Task-first project pin is unsupported; use the recorded Workkeel version\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 34,
-      "command": "contract -native -exit 1 doctor .",
+      "command": "contract -exit 1 doctor .",
       "exit": 1,
       "stdout": "{\n  \"schema_version\": \"workkeel.diagnostics/v1\",\n  \"valid\": false,\n  \"errors\": [\n    {\n      \"message\": \"Task-first project pin is unsupported; use the recorded Workkeel version\"\n    }\n  ],\n  \"tasks\": [],\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": ""
     },
     {
       "step": 35,
-      "command": "contract -native -exit 1 policy show .",
+      "command": "contract -exit 1 policy show .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Policy identities must be unique and reference registered Principals\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 36,
-      "command": "contract -native -exit 0 task show . --id demo-task",
+      "command": "contract -exit 0 task show . --id demo-task",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"demo-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"demo-task\",\n    \"goal\": \"Add a greeting\",\n    \"scope\": {\n      \"include\": [\n        \"Add a greeting\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"README says hello\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"README.md\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"39e03a99a54185b0a6005b9ff53fd65b6aa525e5e0ac6a79a9f9e6e8bbbb3caa\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"<volatile-1@w:.ai-org/work-items/demo-task.json#4|w:.ai-org/work-items/other-task.json#4>\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-8e222e8766049b82d81f00f9\",\n      \"request_sha256\": \"a952c7987f791492b9ef1e5e680557ce3b24da5da3b566b4a48651a1c6ed55d8\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/demo-task.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-1>\",\n      \"hash\": \"<stored-history-hash-2>\"\n    }\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 37,
-      "command": "contract -native -exit 0 status .",
+      "command": "contract -exit 0 status .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.status/v1\",\n  \"tasks\": [\n    {\n      \"id\": \"demo-task\",\n      \"state\": \"intake\",\n      \"title\": \"Add a greeting\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"other-task\",\n      \"state\": \"intake\",\n      \"title\": \"Second\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    }\n  ],\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\"\n}\n",
       "stderr": ""
     },
     {
       "step": 38,
-      "command": "contract -native -exit 0 task show . --id gw-plain",
+      "command": "contract -exit 0 task show . --id gw-plain",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"gw-plain\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"gw-plain\",\n    \"goal\": \"Call the local gateway\",\n    \"scope\": {\n      \"include\": [\n        \"Call the local gateway\"\n      ],\n      \"exclude\": []\n    },\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The gateway answers\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"gateway\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"allowlist\",\n        \"hosts\": [\n          \"127.0.0.1\"\n        ]\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"approved-connection\",\n        \"policy_refs\": []\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\",\n        \"network\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"adapter\",\n        \"adapter_id\": \"litellm\",\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"gateway\",\n        \"provider\": \"litellm\",\n        \"base_url\": \"http://127.0.0.1:4000\",\n        \"model\": \"local-model\",\n        \"selection\": \"fixed\",\n        \"credential_env\": \"GATEWAY_KEY\"\n      }\n    }\n  },\n  \"contract_sha256\": \"5e93b2ac66786460be035d667ead65502bce8b5e45a8d692d31557f5479d1430\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"<volatile-1@w:.ai-org/work-items/demo-task.json#4|w:.ai-org/work-items/gw-plain.json#4>\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"create-gateway-task\",\n      \"request_sha256\": \"2ae4b18c63e483a26a53853be458405075e2a77a5367eb73da823b9d30b4e324\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/gw-plain.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-3>\",\n      \"hash\": \"<stored-history-hash-4>\"\n    }\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 39,
-      "command": "contract -native -exit 0 status .",
+      "command": "contract -exit 0 status .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.status/v1\",\n  \"tasks\": [\n    {\n      \"id\": \"demo-task\",\n      \"state\": \"intake\",\n      \"title\": \"Add a greeting\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"gw-plain\",\n      \"state\": \"intake\",\n      \"title\": \"Call the local gateway\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"standard\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"other-task\",\n      \"state\": \"intake\",\n      \"title\": \"Second\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    }\n  ],\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\"\n}\n",
       "stderr": ""
     },
     {
       "step": 40,
-      "command": "contract -native -exit 0 task show . --id gw-short",
+      "command": "contract -exit 0 task show . --id gw-short",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"gw-short\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"gw-short\",\n    \"goal\": \"Call the local gateway\",\n    \"scope\": {\n      \"include\": [\n        \"Call the local gateway\"\n      ],\n      \"exclude\": []\n    },\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The gateway answers\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"gateway\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"allowlist\",\n        \"hosts\": [\n          \"127.0.0.1\"\n        ]\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"approved-connection\",\n        \"policy_refs\": []\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\",\n        \"network\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"adapter\",\n        \"adapter_id\": \"litellm\",\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"gateway\",\n        \"provider\": \"litellm\",\n        \"base_url\": \"http://127.1:4000\",\n        \"model\": \"local-model\",\n        \"selection\": \"fixed\",\n        \"credential_env\": \"GATEWAY_KEY\"\n      }\n    }\n  },\n  \"contract_sha256\": \"7492e70f3ca3a8c74140ecf36afed9126cad87b08e05ed1ceb7a54326c68ee20\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"<volatile-1@w:.ai-org/work-items/demo-task.json#4|w:.ai-org/work-items/gw-plain.json#4>\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"create-gateway-task\",\n      \"request_sha256\": \"2ae4b18c63e483a26a53853be458405075e2a77a5367eb73da823b9d30b4e324\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/gw-short.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-5>\",\n      \"hash\": \"<stored-history-hash-6>\"\n    }\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 41,
-      "command": "contract -native -exit 0 status .",
+      "command": "contract -exit 0 status .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.status/v1\",\n  \"tasks\": [\n    {\n      \"id\": \"demo-task\",\n      \"state\": \"intake\",\n      \"title\": \"Add a greeting\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"gw-plain\",\n      \"state\": \"intake\",\n      \"title\": \"Call the local gateway\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"standard\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"gw-short\",\n      \"state\": \"intake\",\n      \"title\": \"Call the local gateway\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"standard\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"other-task\",\n      \"state\": \"intake\",\n      \"title\": \"Second\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    }\n  ],\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\"\n}\n",
       "stderr": ""
     },
     {
       "step": 42,
-      "command": "contract -native -exit 0 doctor .",
+      "command": "contract -exit 0 doctor .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.diagnostics/v1\",\n  \"valid\": true,\n  \"errors\": [],\n  \"tasks\": [\n    {\n      \"id\": \"demo-task\",\n      \"state\": \"intake\",\n      \"title\": \"Add a greeting\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"gw-plain\",\n      \"state\": \"intake\",\n      \"title\": \"Call the local gateway\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"standard\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"gw-short\",\n      \"state\": \"intake\",\n      \"title\": \"Call the local gateway\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"standard\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"other-task\",\n      \"state\": \"intake\",\n      \"title\": \"Second\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    }\n  ],\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": ""

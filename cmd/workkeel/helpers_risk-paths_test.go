@@ -26,15 +26,15 @@ func init() {
 		policy.Set("risk_paths", jsv.O("low", jsv.A("src/gen/**"), "high", jsv.A("deploy/**", pattern)))
 		return writeText("policy-u.json", formatJSON(policy))
 	}
-	register("risk-paths:set-policy", "set-policy.mjs", func(h *hctx) error { return setPolicy(h.arg(0)) })
+	register("risk-paths:set-policy", func(h *hctx) error { return setPolicy(h.arg(0)) })
 
 	// unsupported PATTERN: one Go-only golden step for PATTERN. The policy
 	// with PATTERN is stored as Node 2.x stored it (see standin) and
-	// committed; the Go entry, with no Node to fall back on, refuses task new
+	// committed; the Go entry refuses task new
 	// with exit 1, no stdout and every file (and saved CLI request) as it
 	// was. Its stderr is copied to this helper's stderr.
-	register("risk-paths:unsupported", "unsupported.mjs", func(h *hctx) error {
-		pattern, work := h.arg(0), os.Getenv("WORK")
+	register("risk-paths:unsupported", func(h *hctx) error {
+		pattern := h.arg(0)
 		if err := setPolicy(pattern); err != nil {
 			return err
 		}
@@ -57,7 +57,6 @@ func init() {
 		}
 		cmd := execCommand("workkeel", "task", "new", ".", "--goal", "Golden", "--acceptance", "Done", "--write", "tools", "--risk", "standard",
 			"--id", "golden", "--actor", "builder")
-		cmd.Env = append(os.Environ(), "WORKKEEL_NODE_ENTRY="+work+"/no-node-entry.mjs", "WORKKEEL_NODE="+work+"/no-node")
 		var out, errOut bytes.Buffer
 		cmd.Stdout, cmd.Stderr = &out, &errOut
 		status := 0
@@ -87,7 +86,7 @@ func init() {
 
 	// deep-lock [bom]: adds 257 nested arrays to cli.extension in
 	// workkeel.lock; with "bom" the file starts with a byte order mark.
-	register("risk-paths:deep-lock", "deep-lock.mjs", func(h *hctx) error {
+	register("risk-paths:deep-lock", func(h *hctx) error {
 		lock, err := readObject("workkeel.lock")
 		if err != nil {
 			return err
@@ -110,7 +109,7 @@ func init() {
 
 	// handoff-request ID FILE: writes the request form of a handoff of task
 	// ID to FILE.
-	register("risk-paths:handoff-request", "handoff-request.mjs", func(h *hctx) error {
+	register("risk-paths:handoff-request", func(h *hctx) error {
 		item, err := readObject(".ai-org/work-items/" + h.arg(0) + ".json")
 		if err != nil {
 			return err
@@ -130,7 +129,7 @@ func init() {
 
 	// review-report ID FILE JUDGMENT: writes the reviewer's report for the
 	// candidate at HEAD.
-	register("risk-paths:review-report", "review-report.mjs", func(h *hctx) error {
+	register("risk-paths:review-report", func(h *hctx) error {
 		head, err := gitOutput("rev-parse", "HEAD")
 		if err != nil {
 			return err
@@ -142,10 +141,8 @@ func init() {
 
 	// standin ARGS...: runs workkeel ARGS where Node 2.x ran it on a policy
 	// whose risk_paths hold patterns that only Node accepts (the Go entry
-	// refuses them). See riskPathsStandin. Not cross-checked: it replaces
-	// "node $NODE_ENTRY ARGS", not a Node helper, and Node's run stores its
-	// own times and claim IDs.
-	registerNoCross("risk-paths:standin", "", func(h *hctx) error {
+	// refuses them). See riskPathsStandin.
+	register("risk-paths:standin", func(h *hctx) error {
 		code, err := riskPathsStandin(h.args, h.stdout, h.stderr)
 		h.code = code
 		return err

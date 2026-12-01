@@ -7,7 +7,7 @@ import "github.com/zsz1210/workkeel/internal/jsv"
 func init() {
 	// contract:review-report FILE writes the reviewer's scored review report
 	// for the delivered candidate (HEAD).
-	register("contract:review-report", "review-report.mjs", func(h *hctx) error {
+	register("contract:review-report", func(h *hctx) error {
 		revision, err := gitOutput("rev-parse", "HEAD")
 		if err != nil {
 			return err
@@ -21,7 +21,7 @@ func init() {
 	})
 	// contract:fail-report ID FILE NOTE writes the reviewer's failing scored
 	// review report for task ID with the finding NOTE.
-	register("contract:fail-report", "fail-report.mjs", func(h *hctx) error {
+	register("contract:fail-report", func(h *hctx) error {
 		revision, err := gitOutput("rev-parse", "HEAD")
 		if err != nil {
 			return err

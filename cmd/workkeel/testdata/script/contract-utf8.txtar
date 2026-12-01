@@ -1,8 +1,9 @@
-# File names that are not valid UTF-8 are decoded as Node decodes Git output:
-# one U+FFFD per invalid byte sequence. The committed name ff fe ".txt" is
-# then two replacement characters, outside a task approved for "�.txt"
-# (one), so handoff is refused the same way by Node and Go. The name is put
-# into Git with update-index from stdin, so no such file is needed on disk.
+# File names that are not valid UTF-8 are decoded as Workkeel 2.x decoded Git
+# output: one U+FFFD per invalid byte sequence. The committed name ff fe
+# ".txt" is then two replacement characters, outside a task approved for
+# "�.txt" (one), so Go refuses the handoff as Workkeel 2.x did. The name is
+# put into Git with update-index from stdin, so no such file is needed on
+# disk.
 # Read commands and a projects file with invalid bytes are checked too.
 [!exec:git] skip 'needs git'
 
@@ -18,36 +19,26 @@ env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
 mkdir project
 cd project
 exec git init -q -b main
-contract -native -exit 0 init .
+contract -exit 0 init .
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline
-contract -native -exit 0 task new . --goal 'Raw name' --acceptance 'Done' --write '�.txt' --id raw-task --actor builder
-contract -native -exit 0 task claim . --id raw-task --actor builder
+contract -exit 0 task new . --goal 'Raw name' --acceptance 'Done' --write '�.txt' --id raw-task --actor builder
+contract -exit 0 task claim . --id raw-task --actor builder
 exec wkhelper utf8:raw-name
 exec git commit -q -m 'raw name'
-contract -native -exit 1 task handoff . --id raw-task --actor builder --summary 'Raw name added' --evidence .gitignore
+contract -exit 1 task handoff . --id raw-task --actor builder --summary 'Raw name added' --evidence .gitignore
 stderr 'Candidate changes paths outside approved write roots: \\"��.txt\\"'
 
 # Read commands decode the same way: start reads Git with the raw name in the
-# index, and a projects file with invalid bytes names its sources as Node
-# decodes them.
-contract -native -exit 0 start .
-contract -native -exit 0 task show . --id raw-task
+# index, and a projects file with invalid bytes names its sources as
+# Workkeel 2.x decoded them.
+contract -exit 0 start .
+contract -exit 0 task show . --id raw-task
 exec wkhelper utf8:raw-list $WORK/raw-projects.txt
-contract -native stats --report --projects-file $WORK/raw-projects.txt --cutoff 2030-01-01T00:00:00Z --timezone UTC --json
+contract stats --report --projects-file $WORK/raw-projects.txt --cutoff 2030-01-01T00:00:00Z --timezone UTC --json
 stdout '��'
 
 -- gitconfig --
 -- gitignore --
 .workkeel/
--- raw-name.mjs --
-// Stages a blob under the raw file name ff fe 2e 74 78 74 (not UTF-8).
-import { execFileSync } from "node:child_process";
-const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], { input: "raw\n", encoding: "utf8" }).trim();
-const name = Buffer.from([0xff, 0xfe, 0x2e, 0x74, 0x78, 0x74]);
-execFileSync("git", ["update-index", "--index-info"], { input: Buffer.concat([Buffer.from(`100644 blob ${blob}\t`), name, Buffer.from("\n")]) });
--- raw-list.mjs --
-// Writes a projects file naming the project and a path with raw bytes ff fe.
-import fs from "node:fs";
-fs.writeFileSync(process.argv[2], Buffer.concat([Buffer.from("project\n"), Buffer.from([0xff, 0xfe]), Buffer.from("-missing\n")]));

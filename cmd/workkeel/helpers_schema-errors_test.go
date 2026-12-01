@@ -28,7 +28,7 @@ func init() {
 	// schema-errors:set SRC DST [PATH VALUE]... copies the JSON file SRC to
 	// DST with edits: each dotted PATH is set to the JSON VALUE, or removed
 	// for DELETE.
-	register("schema-errors:set", "set.mjs", func(h *hctx) error {
+	register("schema-errors:set", func(h *hctx) error {
 		doc, err := readJSON(h.arg(0))
 		if err != nil {
 			return err
@@ -64,7 +64,7 @@ func init() {
 	})
 	// schema-errors:snapshot OUT writes every project file outside .git,
 	// with its mode and SHA-256, and every directory, sorted, to OUT.
-	register("schema-errors:snapshot", "snapshot.mjs", func(h *hctx) error {
+	register("schema-errors:snapshot", func(h *hctx) error {
 		var rows []string
 		var walk func(dir string) error
 		walk = func(dir string) error {
@@ -104,7 +104,7 @@ func init() {
 	})
 	// schema-errors:saved lists the saved CLI requests under
 	// .git/workkeel/cli-operations, each file followed by its compact draft.
-	register("schema-errors:saved", "saved.mjs", func(h *hctx) error {
+	register("schema-errors:saved", func(h *hctx) error {
 		const root = ".git/workkeel/cli-operations"
 		var names []string
 		err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
@@ -150,7 +150,7 @@ func init() {
 		return err
 	})
 	// schema-errors:list DIR lists the entries of DIR, one per line, sorted.
-	register("schema-errors:list", "list.mjs", func(h *hctx) error {
+	register("schema-errors:list", func(h *hctx) error {
 		entries, err := os.ReadDir(h.arg(0))
 		if err != nil {
 			return err

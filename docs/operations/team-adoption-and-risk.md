@@ -129,10 +129,8 @@ the same error, after their own policy checks (an invalid policy keeps its
 error) and before they write anything: no project mutation lock,
 `workkeel.lock`, `workkeelw.mjs` or `WORKKEEL.md`. Workkeel 2.x stored it.
 
-Known limitation: when `PATH` is unset or empty, the Go entry hands the whole
-command to the Node implementation, which still accepts and matches every
-pattern with picomatch as Workkeel 2.x did, so such a pattern is not refused
-there. The Node hand-off is being removed in a later release.
+Such a pattern is refused in every case, also when `PATH` is unset or empty
+(a command that then needs Git stops with its own error after this check).
 
 ## Choosing a tier
 

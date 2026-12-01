@@ -268,7 +268,7 @@ func TestMutationLockFileSystemFailures(t *testing.T) {
 }
 
 // runProject makes a Git repository initialized by the Go entry and returns
-// its path. Delegation is pointed at nothing, so a handover to Node fails.
+// its path.
 func runProject(t *testing.T) string {
 	t.Helper()
 	return runProjectIn(t, "")
@@ -365,17 +365,16 @@ func TestRunFailsNativelyOnLockBodyWrite(t *testing.T) {
 	}
 }
 
-// A request for Node that comes after a project file was written is a
-// failure, never a handover: here upgrade has written the launcher when its
-// lock write stops. A project whose path contains the saved-request
+// A stop that comes after a project file was written is an ordinary failure:
+// here upgrade has written the launcher when its lock write stops. A project whose path contains the saved-request
 // directory name counts its writes too.
-func TestRunNeverHandsOverAfterAWrite(t *testing.T) {
+func TestRunStopAfterAWriteFails(t *testing.T) {
 	for _, sub := range []string{"", "workkeel/cli-operations/project"} {
-		t.Run("project="+sub, func(t *testing.T) { neverHandsOverAfterAWrite(t, sub) })
+		t.Run("project="+sub, func(t *testing.T) { stopAfterAWriteFails(t, sub) })
 	}
 }
 
-func neverHandsOverAfterAWrite(t *testing.T, sub string) {
+func stopAfterAWriteFails(t *testing.T, sub string) {
 	dir := runProjectIn(t, sub)
 	lock := filepath.Join(dir, "workkeel.lock")
 	text := strings.Replace(readText(t, lock), `"version": "`+TemplateVersion+`"`, `"version": "2.0.0"`, 1)

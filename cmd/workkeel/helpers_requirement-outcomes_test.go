@@ -27,7 +27,7 @@ var requirementOutcomesZlib = map[string]string{
 	"raw":         "636060e7139551d632b46060e4e0179355d136b20400",               // deflateRawSync(rows(3, 2, 3))
 }
 
-// requirementOutcomesWrite is outcome.mjs: it writes a
+// requirementOutcomesWrite is the outcome helper: it writes a
 // workkeel.requirement-outcomes/v1 report (see the outcome helper).
 func requirementOutcomesWrite(task, phase, out, agent, modsText string) error {
 	decisionData, err := os.ReadFile("decision.md")
@@ -183,7 +183,7 @@ var (
 func init() {
 	// make-requirements: writes requirements.json: R1 (docs), V1 (ui,
 	// visual) and R0 (superseded by R1), each quoting decision.md.
-	register("requirement-outcomes:make-requirements", "make-requirements.mjs", func(h *hctx) error {
+	register("requirement-outcomes:make-requirements", func(h *hctx) error {
 		sum, err := fileSHA256("decision.md")
 		if err != nil {
 			return err
@@ -210,7 +210,7 @@ func init() {
 	// arrays. "#DEEP#" / "#DEEPSHA#" string values become 300 nested arrays
 	// (around the digest of docs/guide.md); "#DEEP:N#" and "#DEEPSHA:N#" nest
 	// N levels. @NAME@ is $NAME, and @DECISION@ the digest of decision.md.
-	register("requirement-outcomes:outcome", "outcome.mjs", func(h *hctx) error {
+	register("requirement-outcomes:outcome", func(h *hctx) error {
 		mods := "{}"
 		if h.hasArg(4) {
 			mods = h.arg(4)
@@ -219,13 +219,13 @@ func init() {
 	})
 	// shot NAME: writes .ai-org/reports/u.json for t-ui: V1 passing with the
 	// screenshot pin shots/NAME.png.
-	register("requirement-outcomes:shot", "shot.mjs", func(h *hctx) error {
+	register("requirement-outcomes:shot", func(h *hctx) error {
 		mods := compactJSON(jsv.O("row", jsv.O("id", "V1"), "pins", jsv.A(jsv.A("ui/index.html", "observation"),
 			jsv.A("shots/"+h.arg(0)+".png", "screenshot"))))
 		return requirementOutcomesWrite("t-ui", "delivery", ".ai-org/reports/u.json", "builder", mods)
 	})
 	// png DIR: writes the PNG corpus into DIR.
-	register("requirement-outcomes:png", "png.mjs", func(h *hctx) error {
+	register("requirement-outcomes:png", func(h *hctx) error {
 		dir := h.arg(0)
 		if err := os.MkdirAll(dir, 0o777); err != nil {
 			return err
@@ -292,7 +292,7 @@ func init() {
 	})
 	// deep FILE N [TEXT]: writes N nested arrays to FILE; with TEXT, TEXT
 	// with its first @@ replaced by the nested arrays.
-	register("requirement-outcomes:deep", "deep.mjs", func(h *hctx) error {
+	register("requirement-outcomes:deep", func(h *hctx) error {
 		n, err := strconv.Atoi(h.arg(1))
 		if err != nil {
 			return err
@@ -305,12 +305,12 @@ func init() {
 		return writeText(h.arg(0), strings.Replace(text, "@@", deep, 1))
 	})
 	// link TARGET PATH: creates the symlink PATH pointing at TARGET.
-	register("requirement-outcomes:link", "link.mjs", func(h *hctx) error {
+	register("requirement-outcomes:link", func(h *hctx) error {
 		return os.Symlink(h.arg(0), h.arg(1))
 	})
 	// handoff-request ID OUT EVIDENCE: writes the request form of a handoff
 	// of task ID to OUT with the JSON EVIDENCE as its evidence.
-	register("requirement-outcomes:handoff-request", "handoff-request.mjs", func(h *hctx) error {
+	register("requirement-outcomes:handoff-request", func(h *hctx) error {
 		record, err := readObject(".ai-org/work-items/" + h.arg(0) + ".json")
 		if err != nil {
 			return err

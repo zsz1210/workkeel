@@ -2,25 +2,21 @@ package native
 
 import (
 	"encoding/json"
-	"os/exec"
-	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// node returns the stdout of an ES module snippet with `input` parsed from
-// stdin and `src` the checkout's src/ directory URL. The Node modules are the
-// specification these tests compare with; their answers are stored (see
-// nodeAnswer), so Node runs only in check and record mode.
+// node returns Node's stored answer to an ES module snippet that read `input`
+// from stdin and imported the Workkeel 2.x Node modules, the specification
+// these tests compare with (see nodeAnswer).
 func node(t *testing.T, script string, input any) []byte {
 	t.Helper()
 	data, err := json.Marshal(input)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return nodeAnswer(t, script, data, "", func() []byte { return runNode(t, script, data) })
+	return nodeAnswer(t, script, data, "")
 }
 
 // nodeIn is node for a snippet whose input and answer name the directory
@@ -31,29 +27,7 @@ func nodeIn(t *testing.T, dir, script string, input any) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return nodeAnswer(t, script, data, "", func() []byte { return runNode(t, script, data) }, hiddenDir{dir, "$TEMP"})
-}
-
-// runNode runs the snippet with Node.
-func runNode(t *testing.T, script string, data []byte) []byte {
-	t.Helper()
-	if _, err := exec.LookPath("node"); err != nil {
-		t.Fatalf("these tests compare with Node and need node on PATH: %v", err)
-	}
-	src, err := filepath.Abs(filepath.Join("..", "..", "src"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	prelude := "import fs from 'node:fs';\nimport { pathToFileURL } from 'node:url';\n" +
-		"const src = pathToFileURL(" + jsv.QuoteString(src) + ").href;\n" +
-		"const input = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
-	cmd := exec.Command("node", "--input-type=module", "-e", prelude+script)
-	cmd.Stdin = strings.NewReader(string(data))
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("node: %v", err)
-	}
-	return out
+	return nodeAnswer(t, script, data, "", hiddenDir{dir, "$TEMP"})
 }
 
 func TestParseCommandLineMatchesNode(t *testing.T) {

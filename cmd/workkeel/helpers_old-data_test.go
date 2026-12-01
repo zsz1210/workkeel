@@ -47,7 +47,7 @@ func init() {
 
 	// old-data:same A B exits 1 unless the JSON documents A and B are equal,
 	// key order included, once every read_at and as_of value is removed.
-	register("old-data:same", "same.mjs", func(h *hctx) error {
+	register("old-data:same", func(h *hctx) error {
 		read := func(file string) (string, error) {
 			v, err := readJSON(file)
 			if err != nil {
@@ -72,7 +72,7 @@ func init() {
 	// old-data:timeline NODE GO compares Node's task summary with Go's and
 	// prints the reason, outcome and reason_source of each timeline event,
 	// Node's then Go's.
-	register("old-data:timeline", "timeline.mjs", func(h *hctx) error {
+	register("old-data:timeline", func(h *hctx) error {
 		read := func(file string) (jsv.Value, error) {
 			text, err := readText(file)
 			if err != nil {
@@ -142,7 +142,7 @@ func init() {
 	// old-data:old-history ID [recover] rewrites task ID as an older or
 	// integration-form record reads it, and with "recover" copies each such
 	// event's saved CLI request to .ai-org/artifacts/ID/ACTION-N.json.
-	register("old-data:old-history", "old-history.mjs", func(h *hctx) error {
+	register("old-data:old-history", func(h *hctx) error {
 		id := h.arg(0)
 		file := ".ai-org/work-items/" + id + ".json"
 		task, err := readObject(file)
@@ -251,7 +251,7 @@ func init() {
 	// old-data:goals valid|broken ID writes a leftover Workkeel 2.x goal with
 	// one completed verification operation for task ID a minute ago; "broken"
 	// gives it a digest that does not match. It depends on the time.
-	registerNoCross("old-data:goals", "goals.mjs", func(h *hctx) error {
+	register("old-data:goals", func(h *hctx) error {
 		at := time.Now().Add(-time.Minute).UTC().Format("2006-01-02T15:04:05.000Z")
 		goal := jsv.O("id", "leftover-goal", "operations", jsv.A(jsv.O("id", "verify-a", "at", at,
 			"input", jsv.O("task_id", h.arg(1), "phase", "verification", "cycle", 0, "candidate", nil),
@@ -271,7 +271,7 @@ func init() {
 	})
 	// old-data:legacy-lock LOCK writes a 0.1.0-beta.1 workkeel.lock
 	// (workkeel.project/v1) with the policy of LOCK.
-	register("old-data:legacy-lock", "legacy-lock.mjs", func(h *hctx) error {
+	register("old-data:legacy-lock", func(h *hctx) error {
 		lock, err := readJSON(h.arg(0))
 		if err != nil {
 			return err

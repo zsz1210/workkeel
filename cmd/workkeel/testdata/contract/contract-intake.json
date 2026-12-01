@@ -6,14 +6,14 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 1 intake preview . --request brief.json",
+      "command": "contract -exit 1 intake preview . --request brief.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 2,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -34,287 +34,287 @@
     },
     {
       "step": 3,
-      "command": "contract -native -exit 0 intake preview . --request brief.json",
+      "command": "contract -exit 0 intake preview . --request brief.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"brief-task\",\n    \"goal\": \"Write the guide\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"intake-6ca861ae17ca5de510c48ccb\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [],\n  \"policy_digest\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"fingerprint\": \"1c04cebd9a65617caf9985e702a59d27c157d45e16155f264898aa631970c4a9\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 4,
-      "command": "contract -native -exit 0 intake preview . --request full.json",
+      "command": "contract -exit 0 intake preview . --request full.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"full-task\",\n    \"goal\": \"Write the full guide\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"docs/guide.md\"\n      ],\n      \"exclude\": [\n        \"docs/old.md\"\n      ]\n    },\n    \"dependencies\": [\n      \"brief-task\"\n    ],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\",\n        \"The guide is linked\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"high\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"approval.md\"\n        ]\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": \"approval.md\",\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": \"2999-01-01T00:00:00Z\"\n    },\n    \"skills\": [\n      \"docs/skill.md\"\n    ],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"full-op.1\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [\n    {\n      \"path\": \"approval.md\",\n      \"sha256\": \"f67530a3e8ac00fe36de4965869966311f9060701a8f2b21fb2231bc6c44ac68\"\n    },\n    {\n      \"path\": \"docs/skill.md\",\n      \"sha256\": \"f67530a3e8ac00fe36de4965869966311f9060701a8f2b21fb2231bc6c44ac68\"\n    }\n  ],\n  \"policy_digest\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"fingerprint\": \"02670836a7152250bafd8aada6c72814af506e6a6c1bf1ad2c51449eacce99b5\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 5,
-      "command": "contract -native -exit 1 intake preview . --request brief.json --id x",
+      "command": "contract -exit 1 intake preview . --request brief.json --id x",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 6,
-      "command": "contract -native -exit 1 intake preview . --request brief.json --fingerprint 00",
+      "command": "contract -exit 1 intake preview . --request brief.json --fingerprint 00",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 7,
-      "command": "contract -native -exit 1 intake preview .",
+      "command": "contract -exit 1 intake preview .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 8,
-      "command": "contract -native -exit 1 intake preview . --request=",
+      "command": "contract -exit 1 intake preview . --request=",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 9,
-      "command": "contract -native -exit 1 intake preview . --request brief.json --request full.json",
+      "command": "contract -exit 1 intake preview . --request brief.json --request full.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown, repeated or incomplete Workkeel option: --request is repeated\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 10,
-      "command": "contract -native -exit 1 intake preview . --request missing.json",
+      "command": "contract -exit 1 intake preview . --request missing.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/missing.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 11,
-      "command": "contract -native -exit 1 intake preview . --request malformed.json",
+      "command": "contract -exit 1 intake preview . --request malformed.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid JSON\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 12,
-      "command": "contract -native -exit 1 intake preview . --request empty.json",
+      "command": "contract -exit 1 intake preview . --request empty.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid JSON\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 13,
-      "command": "contract -native -exit 1 intake preview . --request raw.json",
+      "command": "contract -exit 1 intake preview . --request raw.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid UTF-8\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 14,
-      "command": "contract -native -exit 0 intake preview . --request bom.json",
+      "command": "contract -exit 0 intake preview . --request bom.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"brief-task\",\n    \"goal\": \"Write the guide\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"intake-6ca861ae17ca5de510c48ccb\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [],\n  \"policy_digest\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"fingerprint\": \"1c04cebd9a65617caf9985e702a59d27c157d45e16155f264898aa631970c4a9\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 15,
-      "command": "contract -native -exit 1 intake preview . --request link.json",
+      "command": "contract -exit 1 intake preview . --request link.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 16,
-      "command": "contract -native -exit 1 intake preview . --request sub/up/brief.json",
+      "command": "contract -exit 1 intake preview . --request sub/up/brief.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 17,
-      "command": "contract -native -exit 1 intake preview . --request sub",
+      "command": "contract -exit 1 intake preview . --request sub",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 18,
-      "command": "contract -native -exit 1 intake preview . --request ../brief.json",
+      "command": "contract -exit 1 intake preview . --request ../brief.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a normalized repository-relative file path\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 19,
-      "command": "contract -native -exit 1 intake preview . --request $WORK/project/brief.json",
+      "command": "contract -exit 1 intake preview . --request $WORK/project/brief.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a normalized repository-relative file path\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 20,
-      "command": "contract -native -exit 1 intake preview . --request ./brief.json",
+      "command": "contract -exit 1 intake preview . --request ./brief.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a normalized repository-relative file path\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 21,
-      "command": "contract -native -unquote -exit 1 intake preview . --request brief\\xff.json",
+      "command": "contract -unquote -exit 1 intake preview . --request brief\\xff.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/brief�.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 22,
-      "command": "contract -native -unquote -exit 1 intake preview .\\xff --request brief.json",
+      "command": "contract -unquote -exit 1 intake preview .\\xff --request brief.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 23,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 24,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 25,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 26,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 27,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 28,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported task brief\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 29,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Actor must match a registered Agent and Principal; attribution is not authentication\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 30,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Incomplete brief: /dependencies must not include the task itself\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 31,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Incomplete brief: authorization.expired\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 32,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Task risk_tier low is below the standard tier required by its write paths or data classification; risk can only be raised\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 33,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Brief actor must be its registered approving Principal\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 34,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/approvals'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 35,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Approval and policy references must not be empty\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 36,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid intake operation ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 37,
-      "command": "contract -native -exit 0 intake preview . --request b.json",
+      "command": "contract -exit 0 intake preview . --request b.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"brief-task\",\n    \"goal\": \"Write the guide\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": 12.5,\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [],\n  \"policy_digest\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"fingerprint\": \"dceddee18c965e2a0fada74b577bd808bdf148aba04332eca87eaccd88c7534e\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 38,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid intake operation ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 39,
-      "command": "contract -native -exit 0 intake preview . --request b.json",
+      "command": "contract -exit 0 intake preview . --request b.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"brief-task\",\n    \"goal\": \"Write the guide\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": [\n      \"op-1\"\n    ],\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [],\n  \"policy_digest\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"fingerprint\": \"4af0e5b7cd2912f61f934d700efe5703bdbd958e1c1443bdcd9469b59285ccd8\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 40,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Cannot convert object to primitive value\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 41,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Cannot convert object to primitive value\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 42,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid intake operation ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 43,
-      "command": "contract -native -verdict -exit 1 intake preview . --request b.json",
+      "command": "contract -verdict -exit 1 intake preview . --request b.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -322,126 +322,126 @@
     },
     {
       "step": 44,
-      "command": "contract -native -exit 0 intake preview . --request b.json",
+      "command": "contract -exit 0 intake preview . --request b.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"req-task\",\n    \"goal\": \"Write the guide\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"intake-5a0acc94b89716f1e43b91e5\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"a14d2d045d10c8385d07d15a6f11dad5ba3d3a2552146c96bc90401dd6b09175\"\n    }\n  ],\n  \"policy_digest\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"fingerprint\": \"2a7b8253dbb4f37ada3ad59b2a8dce6a6af0b1bb4ae52ac67fbde46a4d4690b2\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 45,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: approved requirement omitted: R1\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 46,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid or duplicate requirement\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 47,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: original decision source changed or quote is missing\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 48,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"document?.schema_version?.startsWith is not a function\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 49,
-      "command": "contract -native -exit 0 intake preview . --request b.json",
+      "command": "contract -exit 0 intake preview . --request b.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"req-task\",\n    \"goal\": \"Write the guide\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"intake-5a0acc94b89716f1e43b91e5\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"ba85670d0d0b0426aec893d6bb2f6013f94414653985bc1432bf25d0fb677afe\"\n    }\n  ],\n  \"policy_digest\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"fingerprint\": \"bfb2d4deb0acd1b3aa76516e00e8ccc8a94bc4d091b0de657efd0c0d2f358e16\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 50,
-      "command": "contract -native -exit 0 intake preview . --request b.json",
+      "command": "contract -exit 0 intake preview . --request b.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"req-task\",\n    \"goal\": \"Write the guide\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"intake-5a0acc94b89716f1e43b91e5\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"0e9e4eb382eeee0de7c7262816469d4b84fe41895e908c4956fb6d057825acdd\"\n    }\n  ],\n  \"policy_digest\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"fingerprint\": \"314210a0f9f496a0aa636a2e2cd6386b97836aa01c4dd86f482f81276f4359d6\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 51,
-      "command": "contract -native -exit 0 intake preview . --request b.json",
+      "command": "contract -exit 0 intake preview . --request b.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"req-task\",\n    \"goal\": \"Write the guide\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"intake-5a0acc94b89716f1e43b91e5\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"0011207da26bef35dd4f5125879d3bcf653d809176c2c298b2fe7c9dc1c34beb\"\n    }\n  ],\n  \"policy_digest\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"fingerprint\": \"e583c5b3d2e503560c8953c17bdcbfb71e9b7cd7bb904b0b8fc269dc6dd98397\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 52,
-      "command": "contract -native -exit 0 intake preview . --request b.json",
+      "command": "contract -exit 0 intake preview . --request b.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"req-task\",\n    \"goal\": \"Write the guide\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"intake-5a0acc94b89716f1e43b91e5\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"b11e2ca7931238528278aed01fb591ea12f919edb54703d90578e5be3d3cfe93\"\n    }\n  ],\n  \"policy_digest\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"fingerprint\": \"dcd8c6c673b98ab2f684958006cd0e6e84dd39844f61f36fd7c109eff8e99218\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 53,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: original decision source changed or quote is missing\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 54,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Operation requires an explicitly registered approving Principal\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 55,
-      "command": "contract -native -exit 1 intake preview . --request brief.json",
+      "command": "contract -exit 1 intake preview . --request brief.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Required project decision source omitted from task\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 56,
-      "command": "contract -native -exit 0 intake preview . --request b.json",
+      "command": "contract -exit 0 intake preview . --request b.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"req-task\",\n    \"goal\": \"Write the guide\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"intake-5a0acc94b89716f1e43b91e5\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"a14d2d045d10c8385d07d15a6f11dad5ba3d3a2552146c96bc90401dd6b09175\"\n    }\n  ],\n  \"policy_digest\": \"628ae6749c5a3703af3fa3e120b2e441e89d0e65c669cb336f90ae6f0591941d\",\n  \"fingerprint\": \"6c3d33bd8c1fe6f85cbc274719bc9260919df0a854e556d101931c21d88687e6\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 57,
-      "command": "contract -native -exit 0 intake preview . --request b.json",
+      "command": "contract -exit 0 intake preview . --request b.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"req-task\",\n    \"goal\": \"Write the guide \\ud800 — ガイド\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide \\ud800 — ガイド\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"intake-99445aaaff051a87fd74043d\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"a14d2d045d10c8385d07d15a6f11dad5ba3d3a2552146c96bc90401dd6b09175\"\n    }\n  ],\n  \"policy_digest\": \"628ae6749c5a3703af3fa3e120b2e441e89d0e65c669cb336f90ae6f0591941d\",\n  \"fingerprint\": \"6fa74b12f9c0e122b98094f368dc725c7873a6a8af220f05fafb355f4c893ca8\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 58,
-      "command": "contract -native -exit 0 intake preview . --request b.json",
+      "command": "contract -exit 0 intake preview . --request b.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"req-task\",\n    \"goal\": \"Write the guide \\ud800 — ガイド\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide \\ud800 — ガイド\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"intake-99445aaaff051a87fd74043d\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"a14d2d045d10c8385d07d15a6f11dad5ba3d3a2552146c96bc90401dd6b09175\"\n    }\n  ],\n  \"policy_digest\": \"628ae6749c5a3703af3fa3e120b2e441e89d0e65c669cb336f90ae6f0591941d\",\n  \"fingerprint\": \"6fa74b12f9c0e122b98094f368dc725c7873a6a8af220f05fafb355f4c893ca8\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 59,
-      "command": "contract -native -exit 1 intake preview . --request b.json",
+      "command": "contract -exit 1 intake preview . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Task risk_tier standard is below the high tier required by its write paths or data classification; risk can only be raised\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 60,
-      "command": "contract -native -exit 0 intake preview . --request b.json",
+      "command": "contract -exit 0 intake preview . --request b.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"req-task\",\n    \"goal\": \"Write the guide \\ud800 — ガイド\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide \\ud800 — ガイド\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"high\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"intake-b861cff6c2e485318a398294\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"a14d2d045d10c8385d07d15a6f11dad5ba3d3a2552146c96bc90401dd6b09175\"\n    }\n  ],\n  \"policy_digest\": \"939068cb9c29da377564bd7db1657cb5d9ec888690abb7fc0919026bdd74e39e\",\n  \"fingerprint\": \"5d22364c232a319ec5899e3a9de88792c408170bcf54abd517d8ec613133fb00\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 61,
-      "command": "contract -native -exit 0 intake apply . --request b.json --fingerprint b642f436ffa3c0da1220d8270c1369a71a423fff09574e413cda9aa777d9834e",
+      "command": "contract -exit 0 intake apply . --request b.json --fingerprint b642f436ffa3c0da1220d8270c1369a71a423fff09574e413cda9aa777d9834e",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"req-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -454,14 +454,14 @@
     },
     {
       "step": 62,
-      "command": "contract -native -exit 1 intake apply . --request b.json --fingerprint 00",
+      "command": "contract -exit 1 intake apply . --request b.json --fingerprint 00",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Stale intake preview; inspect a fresh preview before applying\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 63,
-      "command": "contract -native -exit 1 intake other . --request b.json",
+      "command": "contract -exit 1 intake other . --request b.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Intake requires preview or apply\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"

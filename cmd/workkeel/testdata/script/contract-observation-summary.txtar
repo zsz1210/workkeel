@@ -1,15 +1,16 @@
-# Node-vs-Go contract for workkeel task summary of observed tasks (WOR-12
-# 9a-4, P6): the observation records under .ai-org/observations/<id> are
-# read, ordered and summarized as Node does. It covers no directory and an
+# Contract for workkeel task summary of observed tasks (WOR-12 9a-4, P6):
+# the observation records under .ai-org/observations/<id> are read, ordered
+# and summarized as Workkeel 2.x did. It covers no directory and an
 # empty one; one and many observations; newest-first ordering by observed_at
 # with ties kept in file order; checks and links; pre-delivery reviews and
 # their findings total (also past Number.MAX_SAFE_INTEGER); delivery progress
 # with pinned evidence; iterations and the three-iteration window; the
 # observation status before and after delivery and for an array candidate;
 # done and cancelled tasks; and every way the history can be unavailable.
-# Every step is "contract -native" (byte-identical, no hand-off), except the
-# last section: a stored observed_at that is not ISO 8601 is an explicit
-# error in Go (user decision D6, WOR-12 9a-5a), where Node reads it.
+# Every step must match its golden (the Workkeel 2.x answer) byte for byte,
+# except the last section: a stored observed_at that is not ISO 8601 is an
+# explicit error in Go (user decision D6, WOR-12 9a-5a), where Workkeel 2.x
+# read it.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -25,23 +26,23 @@ mkdir project
 cd project
 exec git init -q -b main
 exec wkhelper observation-summary:tree $WORK/files .
-contract -native -exit 0 init .
+contract -exit 0 init .
 exec git add -A
 exec git commit -q -m baseline
 exec workkeel task new . --goal 'Write the guide' --acceptance 'The guide exists' --write docs --id t-sum --actor builder
 
 # No observation directory, then an empty one: unobserved.
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 stdout '"status": "unobserved"'
 mkdir .ai-org/observations/t-sum
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 stdout '"status": "unobserved"'
 ! stdout '"status": "unavailable"'
 
 # One observation at intake: unbound (no candidate).
 exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-02T00:00:00.000Z","note":"First."}'
 exec workkeel task observe . --id t-sum --request obs.json
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 stdout '"status": "unbound"'
 stdout '"note": "First."'
 
@@ -54,7 +55,7 @@ exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-05
 exec workkeel task observe . --id t-sum --request obs.json
 exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-03T00:00:00.000+09:00","note":"Offset."}'
 exec workkeel task observe . --id t-sum --request obs.json
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 stdout '"status": "unbound"'
 
 # The claim moves the task to build. Pre-delivery reviews, delivery progress
@@ -70,7 +71,7 @@ exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-06
 exec workkeel task observe . --id t-sum --request obs.json
 exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-07T00:00:00.000Z","candidate_revision":"@CAND@","pre_delivery_review":{"findings_count":0,"review_id":"pr-2","judgment":"pass","evidence_ref":"notes/review.md"}}'
 exec workkeel task observe . --id t-sum --request obs.json
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 stdout '"status": "stale"'
 stdout '"recorded_count": 2'
 stdout '"failures_count": 1'
@@ -79,7 +80,7 @@ exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-08
 exec workkeel task observe . --id t-sum --request obs.json
 exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-09T00:00:00.000Z","candidate_revision":"@CAND@","delivery_progress":{"total":12,"produced":{"count":12,"evidence_ref":"notes/log.md"},"functionally_verified":{"count":0,"evidence_ref":"notes/log.md"},"quality_accepted":{"count":null,"evidence_ref":null},"quality_authority":null}}'
 exec workkeel task observe . --id t-sum --request obs.json
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 stdout '"revision_status": "not-delivered"'
 stdout '"evidence_status": "verified"'
 stdout '"evidence_status": "unreported"'
@@ -91,7 +92,7 @@ exec wkhelper observation-summary:iter obs.json t-sum 2026-01-10 it-1 real-task 
 exec workkeel task observe . --id t-sum --request obs.json
 exec wkhelper observation-summary:iter obs.json t-sum 2026-01-11 it-2 real-task g1 environment '{"ai_active_ms":null,"input_tokens":null,"output_tokens":null,"generated_bytes":null,"retained_bytes":null}'
 exec workkeel task observe . --id t-sum --request obs.json
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 stdout '"recorded_rounds": 2'
 stdout '"environment_reruns": 1'
 stdout '"pending": 1'
@@ -103,7 +104,7 @@ exec wkhelper observation-summary:iter obs.json t-sum 2026-01-14 it-5 real-task 
 exec workkeel task observe . --id t-sum --request obs.json
 exec wkhelper observation-summary:iter obs.json t-sum 2026-01-10 it-6 real-task g3 product '{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}'
 exec workkeel task observe . --id t-sum --request obs.json
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 stdout '"complete": true'
 stdout '"comparison_group": "g1"'
 
@@ -111,36 +112,36 @@ stdout '"comparison_group": "g1"'
 exec workkeel task handoff . --id t-sum --actor builder --summary 'Guide written' --evidence docs/guide.md
 exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-16T00:00:00.000Z","candidate_revision":"@CAND@","note":"Delivered."}'
 exec workkeel task observe . --id t-sum --request obs.json
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 stdout '"status": "candidate-matched"'
 stdout '"revision_status": "candidate-matched"'
 # A candidate in a one-element array passes the pattern (RegExp test converts
 # it), but is not the delivered string: stale.
 exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-17T00:00:00.000Z","candidate_revision":["@CAND@"],"note":"Array candidate."}'
 exec workkeel task observe . --id t-sum --request obs.json
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 stdout '"status": "stale"'
 # An unbound newest observation.
 exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-18T00:00:00.000Z","note":"Unbound again."}'
 exec workkeel task observe . --id t-sum --request obs.json
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 stdout '"status": "unbound"'
 
 # Review and close: a done task keeps its observation summary.
 exec workkeel task review . --id t-sum --actor reviewer --judgment pass --summary 'Fine' --evidence docs/guide.md
 exec workkeel task close . --id t-sum --actor builder --summary 'Accepted' --rollback 'Revert guide' --evidence docs/guide.md
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 stdout '"task_state": "done"'
 stdout '"status": "unbound"'
 # Its evidence file changes after close: the history is unavailable.
 cp notes/log.md $WORK/log.md
 exec wkhelper observation-summary:write notes/log.md 'changed log'
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 stdout '"status": "unavailable"'
 stdout 'observation-unavailable'
 stdout '"next_action": "Inspect the observation record and its referenced evidence."'
 cp $WORK/log.md notes/log.md
-contract -native -exit 0 task summary . --id t-sum
+contract -exit 0 task summary . --id t-sum
 ! stdout '"status": "unavailable"'
 
 # A cancelled task with an observation.
@@ -149,7 +150,7 @@ exec wkhelper observation-summary:obs obs.json t-cancel '{"note":"Before cancel.
 exec workkeel task observe . --id t-cancel --request obs.json
 exec workkeel task claim . --id t-cancel --actor builder
 exec workkeel task cancel . --id t-cancel --actor builder --summary 'Not needed' --evidence notes/log.md
-contract -native -exit 0 task summary . --id t-cancel
+contract -exit 0 task summary . --id t-cancel
 stdout '"task_state": "cancelled"'
 stdout '"status": "unbound"'
 
@@ -158,11 +159,11 @@ exec workkeel task new . --goal 'Big findings' --acceptance 'Counted' --write bi
 exec workkeel task claim . --id t-big --actor builder
 exec wkhelper observation-summary:obs obs.json t-big '{"observed_at":"2026-01-02T00:00:00.000Z","candidate_revision":"@CAND@","pre_delivery_review":{"review_id":"big-1","judgment":"fail","findings_count":9007199254740991,"evidence_ref":"notes/review.md"}}'
 exec workkeel task observe . --id t-big --request obs.json
-contract -native -exit 0 task summary . --id t-big
+contract -exit 0 task summary . --id t-big
 stdout '"findings_count": 9007199254740991'
 exec wkhelper observation-summary:obs obs.json t-big '{"observed_at":"2026-01-03T00:00:00.000Z","candidate_revision":"@CAND@","pre_delivery_review":{"review_id":"big-2","judgment":"fail","findings_count":1,"evidence_ref":"notes/review.md"}}'
 exec workkeel task observe . --id t-big --request obs.json
-contract -native -exit 0 task summary . --id t-big
+contract -exit 0 task summary . --id t-big
 stdout '"findings_count": null'
 stdout '"failures_count": 2'
 
@@ -171,28 +172,28 @@ stdout '"failures_count": 2'
 exec workkeel task new . --goal 'Broken history' --acceptance 'Reported' --write docs --id t-bad --actor builder
 exec wkhelper observation-summary:obs obs.json t-bad '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/log.md"}]}'
 exec workkeel task observe . --id t-bad --request obs.json
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unbound"'
 # A file that is not <sha256>.json, a leftover temporary file, a directory.
 exec wkhelper observation-summary:write .ai-org/observations/t-bad/notes.txt 'x'
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 rm .ai-org/observations/t-bad/notes.txt
 mkdir .ai-org/observations/t-bad/0000000000000000000000000000000000000000000000000000000000000000.json
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 rm .ai-org/observations/t-bad/0000000000000000000000000000000000000000000000000000000000000000.json
 # A tampered record, a record under the wrong name, unparsable JSON.
 exec wkhelper observation-summary:tamper t-bad
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:tamper t-bad undo
 exec wkhelper observation-summary:rec t-bad '{"note":"Renamed."}' rename
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:rec t-bad clear
 exec wkhelper observation-summary:write .ai-org/observations/t-bad/1111111111111111111111111111111111111111111111111111111111111111.json '{"record":'
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 rm .ai-org/observations/t-bad/1111111111111111111111111111111111111111111111111111111111111111.json
 # Records that are well formed but fail validation: unknown keys, a future
@@ -201,70 +202,70 @@ rm .ai-org/observations/t-bad/11111111111111111111111111111111111111111111111111
 # duplicate review ID, a duplicate iteration ID, an evidence pin list that
 # no longer matches.
 exec wkhelper observation-summary:rec t-bad '{"extra":1}'
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:rec t-bad clear
 exec wkhelper observation-summary:rec t-bad '{"observed_at":"2999-01-01T00:00:00.000Z"}'
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:rec t-bad clear
 exec wkhelper observation-summary:rec t-bad '{"actor":{"agent_id":"ghost","principal_id":"owner"}}'
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:rec t-bad clear
 exec wkhelper observation-summary:rec t-bad '{"task_version":2}'
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:rec t-bad clear
 exec wkhelper observation-summary:rec t-bad '{"candidate_revision":"@CAND@","pre_delivery_review":{"review_id":"r","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:rec t-bad clear
 exec wkhelper observation-summary:rec t-bad '{"candidate_revision":{"toString":null}}'
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:rec t-bad clear
 exec wkhelper observation-summary:rec t-bad '{"candidate_revision":{"a":1}}'
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:rec t-bad clear
 exec wkhelper observation-summary:rec t-bad '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/log.md"}]}' nopins
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:rec t-bad clear
 exec wkhelper observation-summary:rec t-bad '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/empty.md"}]}'
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:rec t-bad clear
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unbound"'
 # 65 records exceed the history limit; 64 are read.
 exec wkhelper observation-summary:fill t-bad 64
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unbound"'
 exec wkhelper observation-summary:fill t-bad 65
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:fill t-bad 0
 # The observation path is a file, a symlink to a directory, or behind a
 # symlinked observations directory.
 mv .ai-org/observations/t-bad $WORK/t-bad-dir
 exec wkhelper observation-summary:write .ai-org/observations/t-bad 'x'
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 rm .ai-org/observations/t-bad
 symlink .ai-org/observations/t-bad -> $WORK/t-bad-dir
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 rm .ai-org/observations/t-bad
 mv $WORK/t-bad-dir .ai-org/observations/t-bad
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unbound"'
 # A project policy that no longer registers the actor: the task's policy
 # changed and its observation is unavailable.
 cp workkeel.lock $WORK/policy.lock
 exec wkhelper observation-summary:drop-agent builder
-contract -native -exit 0 task summary . --id t-bad
+contract -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 stdout 'policy-changed'
 cp $WORK/policy.lock workkeel.lock
@@ -274,36 +275,36 @@ exec workkeel task new . --goal 'Duplicates' --acceptance 'Reported' --write dup
 exec workkeel task claim . --id t-dup --actor builder
 exec wkhelper observation-summary:rec t-dup '{"task_version":2,"candidate_revision":"@CAND@","note":"One.","pre_delivery_review":{"review_id":"same","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
 exec wkhelper observation-summary:rec t-dup '{"task_version":2,"candidate_revision":"@CAND@","note":"Two.","pre_delivery_review":{"review_id":"same","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
-contract -native -exit 0 task summary . --id t-dup
+contract -exit 0 task summary . --id t-dup
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:rec t-dup clear
 exec wkhelper observation-summary:iter it1.json t-dup 2026-01-02 same real-task g1 product '{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}'
 exec wkhelper observation-summary:rec t-dup @it1.json
 exec wkhelper observation-summary:iter it2.json t-dup 2026-01-03 same real-task g1 none '{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}'
 exec wkhelper observation-summary:rec t-dup @it2.json
-contract -native -exit 0 task summary . --id t-dup
+contract -exit 0 task summary . --id t-dup
 stdout '"status": "unavailable"'
 exec wkhelper observation-summary:rec t-dup clear
-contract -native -exit 0 task summary . --id t-dup
+contract -exit 0 task summary . --id t-dup
 stdout '"status": "unobserved"'
 
 # Stored observed_at values in ISO 8601 variants that Date.parse reads (a
-# short or long fraction, an offset without a colon) are read
-# and ordered as Node does (row P10, user decision D6).
+# short or long fraction, an offset without a colon) are read and ordered as
+# Workkeel 2.x did (row P10, user decision D6).
 exec wkhelper observation-summary:rec t-dup '{"task_version":2,"observed_at":"2026-01-02T00:00:00.1Z"}'
 exec wkhelper observation-summary:rec t-dup '{"task_version":2,"observed_at":"2026-01-02T09:00:00.05+0900","note":"Earlier."}'
 exec wkhelper observation-summary:rec t-dup '{"task_version":2,"observed_at":"2026-01-02T00:00:00.0999999999Z","note":"Later."}'
-contract -native -exit 0 task summary . --id t-dup
+contract -exit 0 task summary . --id t-dup
 stdout '"status": "unbound"'
 stdout '"note": "Later."'
 exec wkhelper observation-summary:rec t-dup clear
 
 # Go-only: a stored observed_at that is not a valid ISO 8601 date but that
 # Date.parse reads (February 30 rolls over to March 2) is an explicit error,
-# never "unavailable" (Node shows it).
+# never "unavailable" (Workkeel 2.x showed it).
 exec wkhelper observation-summary:rec t-dup '{"task_version":2,"observed_at":"2026-02-30T00:00:00Z"}'
-! contract -native task summary . --id t-dup
-grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! contract task summary . --id t-dup
+grep '^exit code: golden 0, go 1$' $WORK/contract-diff.txt
 ! grep '^file' $WORK/contract-diff.txt
 ! stdout .
 stderr '"message":"Unsupported date \\"2026-02-30T00:00:00Z\\": Workkeel 3 reads ISO 8601 dates only'
@@ -321,111 +322,3 @@ tests passed
 -- files/notes/review.md --
 review notes
 -- files/notes/empty.md --
--- tree.mjs --
-// Copies the directory tree argv[2] into argv[3].
-import fs from "node:fs";
-fs.cpSync(process.argv[2], process.argv[3], { recursive: true });
--- obs.mjs --
-// Writes an observation of task argv[3] at its current version to argv[2],
-// with the JSON argv[4] merged in. "@CAND@" is $CAND.
-import fs from "node:fs";
-const id = process.argv[3];
-const item = JSON.parse(fs.readFileSync(`.ai-org/work-items/${id}.json`, "utf8"));
-const text = process.argv[4].replaceAll("@CAND@", process.env.CAND ?? "");
-fs.writeFileSync(process.argv[2], JSON.stringify({ schema_version: "workkeel.task-observation/v1", task_id: id,
-  task_version: item.version, actor: { agent_id: "builder", principal_id: "owner" }, candidate_revision: null,
-  observed_at: "2026-01-01T00:00:00.000Z", source: "fixture", sample_kind: "fixture", comparison_group: null,
-  checks: [], links: { conversation: null, pull_request: null }, note: "Observed.", ...JSON.parse(text) }));
--- iter.mjs --
-// Writes an iteration observation of task argv[3] on $CAND to argv[2]:
-// day argv[4], id argv[5], sample kind argv[6], group argv[7], failure kind
-// argv[8], metrics JSON argv[9].
-import fs from "node:fs";
-const [out, id, day, iteration, kind, group, failure, metrics] = process.argv.slice(2);
-const item = JSON.parse(fs.readFileSync(`.ai-org/work-items/${id}.json`, "utf8"));
-fs.writeFileSync(out, JSON.stringify({ schema_version: "workkeel.task-observation/v1", task_id: id,
-  task_version: item.version, actor: { agent_id: "builder", principal_id: "owner" }, candidate_revision: process.env.CAND,
-  observed_at: `${day}T00:00:00.000Z`, source: "fixture", sample_kind: kind, comparison_group: group,
-  checks: [], links: { conversation: null, pull_request: null }, note: `Iteration ${iteration}.`,
-  iteration: { id: iteration, issue_id: "bug-1", hypothesis: "Cache", change: "Clear it", conditions_sha256: "a".repeat(64),
-    baseline_ref: "notes/log.md", result_ref: "notes/review.md", resolution: "improved", failure_kind: failure, metrics: JSON.parse(metrics) } }));
--- rec.mjs --
-// Stores an observation record of task argv[2] directly, bypassing task
-// observe: the base observation (version 1) with the JSON argv[3] merged in
-// ("@file" reads it from a file), its evidence pins computed from the check
-// files ("nopins" stores none) and its correct digest name ("rename" stores
-// it under another valid name). "clear" removes every record stored this way.
-import fs from "node:fs";
-import crypto from "node:crypto";
-const [id, arg, mode] = process.argv.slice(2);
-const dir = `.ai-org/observations/${id}`;
-const marker = `${process.env.WORK}/records-${id}.json`;
-const stored = fs.existsSync(marker) ? JSON.parse(fs.readFileSync(marker, "utf8")) : [];
-if (arg === "clear") {
-  for (const name of stored) fs.rmSync(`${dir}/${name}`, { force: true });
-  fs.rmSync(marker, { force: true });
-  process.exit(0);
-}
-const text = (arg.startsWith("@") ? fs.readFileSync(arg.slice(1), "utf8") : arg).replaceAll("@CAND@", process.env.CAND ?? "");
-const value = { schema_version: "workkeel.task-observation/v1", task_id: id, task_version: 1,
-  actor: { agent_id: "builder", principal_id: "owner" }, candidate_revision: null, observed_at: "2026-01-01T00:00:00.000Z",
-  source: "fixture", sample_kind: "fixture", comparison_group: null, checks: [], links: { conversation: null, pull_request: null },
-  note: "Stored.", ...JSON.parse(text) };
-const hash = data => crypto.createHash("sha256").update(data).digest("hex");
-const refs = [...(Array.isArray(value.checks) ? value.checks : []).map(c => c.evidence_ref),
-  value.pre_delivery_review?.evidence_ref, value.iteration?.baseline_ref, value.iteration?.result_ref].filter(ref => typeof ref === "string");
-const evidence = mode === "nopins" ? [] : refs.map(path => ({ path, sha256: hash(fs.readFileSync(path)) }));
-const format = v => JSON.stringify(v, null, 2) + "\n";
-const record = { value, evidence };
-const sha256 = hash(format(record));
-const name = mode === "rename" ? `${"f".repeat(64)}.json` : `${sha256}.json`;
-fs.mkdirSync(dir, { recursive: true });
-fs.writeFileSync(`${dir}/${name}`, format({ record, sha256 }));
-fs.writeFileSync(marker, JSON.stringify([...stored, name]));
--- tamper.mjs --
-// Changes the note of the first stored observation of task argv[2] in place
-// (keeping its name and digest), or restores it with "undo".
-import fs from "node:fs";
-const dir = `.ai-org/observations/${process.argv[2]}`;
-const name = fs.readdirSync(dir).sort().find(n => n.endsWith(".json"));
-const saved = `${process.env.WORK}/tampered.json`;
-if (process.argv[3] === "undo") fs.copyFileSync(saved, `${dir}/${name}`);
-else {
-  fs.copyFileSync(`${dir}/${name}`, saved);
-  const doc = JSON.parse(fs.readFileSync(`${dir}/${name}`, "utf8"));
-  doc.record.value.note = "Tampered.";
-  fs.writeFileSync(`${dir}/${name}`, JSON.stringify(doc, null, 2) + "\n");
-}
--- fill.mjs --
-// Keeps the real observations of task argv[2] and adds valid filler records
-// until argv[3] files exist; 0 removes the fillers again.
-import fs from "node:fs";
-import crypto from "node:crypto";
-const dir = `.ai-org/observations/${process.argv[2]}`;
-const want = Number(process.argv[3]);
-const marker = `${process.env.WORK}/fillers.json`;
-const fillers = fs.existsSync(marker) ? JSON.parse(fs.readFileSync(marker, "utf8")) : [];
-for (const name of fillers) fs.rmSync(`${dir}/${name}`, { force: true });
-const added = [];
-const item = JSON.parse(fs.readFileSync(`.ai-org/work-items/${process.argv[2]}.json`, "utf8"));
-const format = v => JSON.stringify(v, null, 2) + "\n";
-for (let i = 0; want && fs.readdirSync(dir).length < want; i++) {
-  const value = { schema_version: "workkeel.task-observation/v1", task_id: item.id, task_version: 1,
-    actor: { agent_id: "builder", principal_id: "owner" }, candidate_revision: null, observed_at: "2026-01-01T00:00:00.000Z",
-    source: "filler", sample_kind: "fixture", comparison_group: null, checks: [], links: { conversation: null, pull_request: null }, note: `Filler ${i}.` };
-  const record = { value, evidence: [] };
-  const sha256 = crypto.createHash("sha256").update(format(record)).digest("hex");
-  fs.writeFileSync(`${dir}/${sha256}.json`, format({ record, sha256 }));
-  added.push(`${sha256}.json`);
-}
-fs.writeFileSync(marker, JSON.stringify(added));
--- drop-agent.mjs --
-// Removes Agent argv[2] from the project policy in workkeel.lock.
-import fs from "node:fs";
-const lock = JSON.parse(fs.readFileSync("workkeel.lock", "utf8"));
-lock.policy.agents = lock.policy.agents.filter(agent => agent.agent_id !== process.argv[2]);
-fs.writeFileSync("workkeel.lock", JSON.stringify(lock, null, 2) + "\n");
--- write.mjs --
-// Writes argv[3] to argv[2] with no final newline, \n unescaped.
-import fs from "node:fs";
-fs.writeFileSync(process.argv[2], process.argv[3].replace(/\\n/g, "\n"));

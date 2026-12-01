@@ -2,61 +2,13 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 )
 
 func newEnv() *slotEnv { return &slotEnv{values: map[string]string{}} }
-
-func TestTemplateOfMarksDifferingWords(t *testing.T) {
-	ids := &slotIDs{ids: map[string]int{}}
-	none := []map[string][]string{nil, nil, nil}
-	got, err := templateOf(ids, [][]byte{
-		[]byte(`{"revision": "aaaa", "head": "aaaa", "n": 1}`),
-		[]byte(`{"revision": "bbbb", "head": "bbbb", "n": 1}`),
-		[]byte(`{"revision": "cccc", "head": "cccc", "n": 1}`),
-	}, none)
-	if err != nil {
-		t.Fatal(err)
-	}
-	// One value in every recording: one slot number, kept text exact.
-	if want := `{"revision": "<volatile-1>", "head": "<volatile-1>", "n": 1}`; string(got) != want {
-		t.Fatalf("template %s, want %s", got, want)
-	}
-	// Recordings that differ in more than single words are refused.
-	if _, err := templateOf(ids, [][]byte{[]byte(`["a"]`), []byte(`["a", "b"]`)}, none); err == nil {
-		t.Fatal("a structural difference was turned into a template")
-	}
-	if _, err := templateOf(ids, [][]byte{[]byte(`a-b`), []byte(`a.b`)}, none); err == nil {
-		t.Fatal("a different separator was turned into a template")
-	}
-}
-
-// A differing word the starting files held at the same place in every
-// recording is bound to that place; time slots keep the places they share.
-func TestTemplateOfBindsToStartingFiles(t *testing.T) {
-	ids := &slotIDs{ids: map[string]int{}}
-	locs := []map[string][]string{
-		{"aaaa1111": {"w:item.json#0", "w:item.json#3"}},
-		{"bbbb2222": {"w:item.json#0"}},
-	}
-	got, err := templateOf(ids, [][]byte{
-		[]byte(`{"rev": "aaaa1111", "at": "<time@t:a.json#0|t:a.json#1>", "seen": "<run-time>", "n": "x1"}`),
-		[]byte(`{"rev": "bbbb2222", "at": "<time@t:a.json#1>", "seen": "<time@t:a.json#2>", "n": "x2"}`),
-	}, locs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := `{"rev": "<volatile-1@w:item.json#0>", "at": "<time@t:a.json#1>", "seen": "<run-time>", "n": "<volatile-2>"}`
-	if string(got) != want {
-		t.Fatalf("template %s\nwant     %s", got, want)
-	}
-	// A time slot against a literal is a structural difference.
-	if _, err := templateOf(ids, [][]byte{[]byte(`"<run-time>"`), []byte(`"x"`)}, locs); err == nil {
-		t.Fatal("a time slot was merged with a word")
-	}
-}
 
 func TestMatchTemplate(t *testing.T) {
 	tmpl := []byte(`{"revision": "<volatile-1>", "head": "<volatile-1>", "id": "<volatile-2>"}`)
@@ -123,7 +75,6 @@ func TestRunTimes(t *testing.T) {
 	stored := iso(now.Add(-30 * time.Second))
 	l := newLayer(st, nil)
 	l.before = map[string]contractFile{"item.json": {mode: 0o644, data: []byte(`{"at": "` + stored + `"}`)}}
-	rec := l.withBind()
 	cases := map[string]string{
 		iso(now.Add(time.Hour)):                  "<now-env:CUTOFF>",
 		iso(now.Add(time.Hour - 7*24*time.Hour)): "<now-env:CUTOFF-7d>",
@@ -134,9 +85,6 @@ func TestRunTimes(t *testing.T) {
 		iso(now.Add(-time.Hour)):                 iso(now.Add(-time.Hour)), // before the script
 	}
 	for in, want := range cases {
-		if got := string(rec.runTimes([]byte(in))); got != want {
-			t.Errorf("%s: got %s, want %s", in, got, want)
-		}
 		// The replay form keeps run times as they are for the slots.
 		if want == "<run-time>" || strings.HasPrefix(want, "<time@") {
 			want = in
@@ -204,7 +152,7 @@ func TestTimezoneArg(t *testing.T) {
 		"stats . --report --timezone Asia/Tokyo --json": "Asia/Tokyo",
 		"stats --timezone=UTC":                          "UTC",
 		"stats --timezone UTC --timezone Europe/London": "Europe/London",
-		"stats --json":                                  "",
+		"stats --json": "",
 	} {
 		if got := timezoneArg(strings.Fields(in)); got != want {
 			t.Errorf("%s: got %q, want %q", in, got, want)
@@ -223,6 +171,13 @@ func TestGoldenTextKeepsBytes(t *testing.T) {
 			t.Errorf("%q: round trip %q (%v) via %s", in, out, err, b)
 		}
 	}
+}
+
+// summaryDoc renders the parts of a task summary the lifecycle rule reads,
+// in the layout of the task summary.
+func summaryDoc(state string, reworks int, asOf string, ongoing bool, elapsed, phases string) string {
+	return fmt.Sprintf(`{"task_state": "%s", "lifecycle": {"coverage": "complete-history", "as_of": "%s", "ongoing": %t, "elapsed_ms": %s, "phases": {%s}}, "quality": {"rework_count": %d}}`,
+		state, asOf, ongoing, elapsed, phases, reworks)
 }
 
 func TestSinceText(t *testing.T) {

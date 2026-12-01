@@ -1,17 +1,19 @@
-# Node-vs-Go contract for the read-only seams Workkeel 3.0.0 keeps after the
-# dispatch, usage and review recovery commands left (batch 4 of phase 4.5).
+# Contract for the read-only seams Workkeel 3.0.0 keeps after the dispatch,
+# usage and review recovery commands left (batch 4 of phase 4.5).
 # - task metrics read leftover 2.x .ai-org/host-usage records through the core
-#   usage reader. Nothing writes the host usage store. In Node a 2.x dispatch
-#   ticket without a layered model selection still binds; a layered one
-#   (model_policy set) cannot be re-resolved since model routing left in batch
-#   5, so its binding reads as unavailable, like any other failed ticket check.
-#   The Go entry ignores a binding with a dispatch ticket and a 2.0 workflow
-#   execution journal (WOR-12 9a-5b, user decision D7 P9 and R3 = A): those
-#   steps are Go-only, and Go's answer is the Node = Go answer for the same
-#   project without that binding or journal (same.mjs; read_at aside).
+#   usage reader. Nothing writes the host usage store. In Workkeel 2.x a
+#   dispatch ticket without a layered model selection still bound; a layered
+#   one (model_policy set) could not be re-resolved since model routing left
+#   in batch 5, so its binding read as unavailable, like any other failed
+#   ticket check. Go ignores a binding with a dispatch ticket and a 2.0
+#   workflow execution journal (WOR-12 9a-5b, user decision D7 P9 and R3 =
+#   A): those steps are Go-only, and Go's answer is the Workkeel 2.x = Go
+#   answer for the same project without that binding or journal (the
+#   usage:same helper; read_at aside).
 # - task review and task close stop before any write when a 2.x review
 #   recovery chain exists for the current delivery; cancel stays available.
-# Each contract line compares exit code, stdout, stderr and the project tree.
+# Each contract line compares exit code, stdout, stderr and the project tree
+# with its golden (the Workkeel 2.x answer).
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -26,25 +28,25 @@ env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
 mkdir project
 cd project
 exec git init -q -b main
-contract -native -exit 0 init .
+contract -exit 0 init .
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline
-contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --write .ai-org/artifacts --id demo-task --actor builder
-contract -native -exit 0 task new . --goal 'Other work' --acceptance 'Docs updated' --write docs --id other-task --actor builder
-contract -native -exit 0 task claim . --id demo-task --actor builder
-contract -native -exit 0 task claim . --id other-task --actor builder
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --write .ai-org/artifacts --id demo-task --actor builder
+contract -exit 0 task new . --goal 'Other work' --acceptance 'Docs updated' --write docs --id other-task --actor builder
+contract -exit 0 task claim . --id demo-task --actor builder
+contract -exit 0 task claim . --id other-task --actor builder
 
 # No host usage store: no runs.
-contract -native -exit 0 task metrics . --id demo-task
+contract -exit 0 task metrics . --id demo-task
 stdout '"coverage": "unobserved"'
 
 # A normal 2.x host-report binding: one run, projected from the binding.
 exec wkhelper usage:host normal
-contract -native -exit 0 task metrics . --id demo-task
+contract -exit 0 task metrics . --id demo-task
 stdout '"coverage": "bound-host-operations-only"'
 stdout '"run_id": "binding"'
-contract -native -exit 0 task metrics . --id other-task
+contract -exit 0 task metrics . --id other-task
 stdout '"coverage": "unobserved"'
 ! exists .ai-org/host-usage/.locks
 cmp .ai-org/host-usage/binding/binding.json $WORK/saved/binding.json
@@ -53,59 +55,59 @@ cmp .ai-org/host-usage/binding/measurement.json $WORK/saved/measurement.json
 # A codex-rollout binding with a turn reference, and partial data: usage keys
 # missing and a closed collector.
 exec wkhelper usage:host rollout
-contract -native -exit 0 task metrics . --id demo-task
+contract -exit 0 task metrics . --id demo-task
 stdout '"status": "stopped"'
 exec wkhelper usage:host partial
-contract -native -exit 0 task metrics . --id demo-task
+contract -exit 0 task metrics . --id demo-task
 stdout '"observed_operations": 1'
 exec wkhelper usage:host two-runs
-contract -native -exit 0 task metrics . --id demo-task
+contract -exit 0 task metrics . --id demo-task
 
 # Malformed data: a binding that does not load stops every task's metrics; a
 # broken binding of another task stops only that task.
 exec wkhelper usage:host other-broken
-contract -native -exit 0 task metrics . --id demo-task
-contract -native -exit 1 task metrics . --id other-task
+contract -exit 0 task metrics . --id demo-task
+contract -exit 1 task metrics . --id other-task
 stderr 'Native host measurement journal unavailable'
 exec wkhelper usage:host integrity
-contract -native -exit 1 task metrics . --id demo-task
+contract -exit 1 task metrics . --id demo-task
 stderr 'Native host measurement journal unavailable'
-contract -native -exit 1 task metrics . --id other-task
+contract -exit 1 task metrics . --id other-task
 exec wkhelper usage:host stale-projection
-contract -native -exit 1 task metrics . --id demo-task
+contract -exit 1 task metrics . --id demo-task
 exec wkhelper usage:host error-code
-contract -native -exit 1 task metrics . --id demo-task
+contract -exit 1 task metrics . --id demo-task
 exec wkhelper usage:host ignore-policy
-contract -native -exit 1 task metrics . --id demo-task
+contract -exit 1 task metrics . --id demo-task
 exec wkhelper usage:host stray
-contract -native -exit 1 task metrics . --id demo-task
+contract -exit 1 task metrics . --id demo-task
 exec wkhelper usage:host truncated
-contract -native -exit 1 task metrics . --id demo-task
+contract -exit 1 task metrics . --id demo-task
 
-# A binding with a dispatch ticket: Node validates the ticket, which this
-# project does not have, and fails; Go ignores the binding (D7 P9). Another
-# task's metrics are the same in both.
+# A binding with a dispatch ticket: Workkeel 2.x validated the ticket, which
+# this project does not have, and failed; Go ignores the binding (D7 P9).
+# Another task's metrics match the golden.
 exec wkhelper usage:host dispatch
-! contract -native task metrics . --id demo-task
-grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
+! contract task metrics . --id demo-task
+grep '^exit code: golden 1, go 0$' $WORK/contract-diff.txt
 cp stdout $WORK/metrics-go.json
 stdout '"coverage": "unobserved"'
-contract -native -exit 0 task metrics . --id other-task
+contract -exit 0 task metrics . --id other-task
 stdout '"run_id": "other"'
 rm .ai-org/host-usage/binding
-contract -native -exit 0 task metrics . --id demo-task
+contract -exit 0 task metrics . --id demo-task
 cp stdout $WORK/metrics-clean.json
 exec wkhelper usage:same $WORK/metrics-clean.json $WORK/metrics-go.json
 
-# Host usage together with a 2.0 workflow execution journal: Node reads the
-# journal (here it fails on its missing run record); Go ignores it (D7 R3)
-# and reads the host usage.
+# Host usage together with a 2.0 workflow execution journal: Workkeel 2.x
+# read the journal (here it failed on its missing run record); Go ignores it
+# (D7 R3) and reads the host usage.
 exec wkhelper usage:host normal
-contract -native -exit 0 task metrics . --id demo-task
+contract -exit 0 task metrics . --id demo-task
 cp stdout $WORK/metrics-clean.json
 mkdir .ai-org/execution/leftover-run
-! contract -native task metrics . --id demo-task
-grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
+! contract task metrics . --id demo-task
+grep '^exit code: golden 1, go 0$' $WORK/contract-diff.txt
 stdout '"run_id": "binding"'
 cp stdout $WORK/metrics-go.json
 exec wkhelper usage:same $WORK/metrics-clean.json $WORK/metrics-go.json
@@ -116,45 +118,45 @@ exec wkhelper usage:host clear
 cp $WORK/README.md README.md
 exec git add README.md
 exec git commit -q -m greeting
-contract -native -exit 0 task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence README.md
+contract -exit 0 task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence README.md
 exec wkhelper usage:review-report .ai-org/artifacts/demo-task/review-r1.json
 exec wkhelper usage:chain add demo-task
 cp .ai-org/work-items/demo-task.json $WORK/before.json
-contract -native -exit 1 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
+contract -exit 1 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
 cmp stderr $WORK/recovery.err
 cmp .ai-org/work-items/demo-task.json $WORK/before.json
 # With a 2.x Workkeel Loop ledger as well, the chain stop comes first, and the
 # ledger is left as it is.
 mkdir .ai-org/loop
 cp $WORK/loop-run.json .ai-org/loop/run.json
-contract -native -exit 1 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
+contract -exit 1 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
 cmp stderr $WORK/recovery.err
 cmp .ai-org/loop/run.json $WORK/loop-run.json
 rm .ai-org/loop
 exec wkhelper usage:chain temporary demo-task
-contract -native -exit 0 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
+contract -exit 0 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
 exec wkhelper usage:chain add demo-task
 cp .ai-org/work-items/demo-task.json $WORK/before.json
-contract -native -exit 1 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
+contract -exit 1 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
 cmp stderr $WORK/recovery.err
 cmp .ai-org/work-items/demo-task.json $WORK/before.json
 exec wkhelper usage:chain remove demo-task
-contract -native -exit 0 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
+contract -exit 0 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
 stdout '"state": "done"'
 
 # Cancel stays available while a chain exists. other-task claims again at
 # the current HEAD so its candidate holds only its own change.
-contract -native -exit 0 task release . --id other-task --actor builder --summary 'Claim again after the greeting'
-contract -native -exit 0 task claim . --id other-task --actor builder
+contract -exit 0 task release . --id other-task --actor builder --summary 'Claim again after the greeting'
+contract -exit 0 task claim . --id other-task --actor builder
 mkdir docs
 cp $WORK/README.md docs/notes.md
 exec git add docs
 exec git commit -q -m notes
-contract -native -exit 0 task handoff . --id other-task --actor builder --summary 'Docs' --evidence docs/notes.md
+contract -exit 0 task handoff . --id other-task --actor builder --summary 'Docs' --evidence docs/notes.md
 exec wkhelper usage:chain add other-task
-contract -native -exit 1 task review . --id other-task --actor reviewer --judgment fail --summary 'Not yet'
+contract -exit 1 task review . --id other-task --actor reviewer --judgment fail --summary 'Not yet'
 cmp stderr $WORK/recovery.err
-contract -native -exit 0 task cancel . --id other-task --actor builder --summary 'Finish with Workkeel 2.1.0'
+contract -exit 0 task cancel . --id other-task --actor builder --summary 'Finish with Workkeel 2.1.0'
 stdout '"state": "cancelled"'
 
 # Dispatch tickets: a task whose data policy refs pin a dispatch policy.
@@ -162,7 +164,7 @@ cd $WORK
 mkdir tickets
 cd tickets
 exec git init -q -b main
-contract -native -exit 0 init .
+contract -exit 0 init .
 cp $WORK/gitignore .gitignore
 mkdir docs
 cp $WORK/dispatch-policy.json docs/dispatch-policy.json
@@ -171,110 +173,40 @@ exec git commit -q -m baseline
 exec wkhelper usage:ticket-task
 exec git add -A
 exec git commit -q -m tasks
-contract -native -exit 0 task claim . --id ticket-task --actor builder
-contract -native -exit 0 task claim . --id plain-task --actor builder
-# Without a layered selection the ticket binds in Node, as at a5c151ae; Go
-# ignores the dispatch-bound binding (D7 P9).
+contract -exit 0 task claim . --id ticket-task --actor builder
+contract -exit 0 task claim . --id plain-task --actor builder
+# Without a layered selection the ticket bound in Workkeel 2.x, as at
+# a5c151ae; Go ignores the dispatch-bound binding (D7 P9).
 exec wkhelper usage:ticket plain
-! contract -native task metrics . --id ticket-task
+! contract task metrics . --id ticket-task
 ! grep '^exit code' $WORK/contract-diff.txt
 grep 'bound-host-operations-only' $WORK/contract-diff.txt
 stdout '"coverage": "unobserved"'
 cp stdout $WORK/metrics-plain-go.json
 cmp .ai-org/host-usage/binding/binding.json $WORK/saved-ticket/binding.json
 cmp .ai-org/dispatch/22222222-2222-4222-8222-222222222222-f0c00bf2a3d1fff0cf8bfba77061434bb828527a910e1e0f86aa85876ce0a373.json $WORK/saved-ticket/ticket.json
-# A layered ticket: in Node the binding is unavailable and task metrics stop
-# for that task only, with the error of any other binding failure; Go ignores
-# the binding.
+# A layered ticket: in Workkeel 2.x the binding was unavailable and task
+# metrics stopped for that task only, with the error of any other binding
+# failure; Go ignores the binding.
 exec wkhelper usage:ticket layered
-! contract -native task metrics . --id ticket-task
-grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
+! contract task metrics . --id ticket-task
+grep '^exit code: golden 1, go 0$' $WORK/contract-diff.txt
 stdout '"coverage": "unobserved"'
 cp stdout $WORK/metrics-layered-go.json
-contract -native -exit 0 task metrics . --id plain-task
+contract -exit 0 task metrics . --id plain-task
 stdout '"coverage": "unobserved"'
 cmp .ai-org/host-usage/binding/binding.json $WORK/saved-ticket/binding.json
 ! exists .ai-org/host-usage/.locks
 ! exists .ai-org/model-routing
-# Go's answers are the Node = Go answer without the binding.
+# Go's answers are the Workkeel 2.x = Go answer without the binding.
 rm .ai-org/host-usage/binding
-contract -native -exit 0 task metrics . --id ticket-task
+contract -exit 0 task metrics . --id ticket-task
 cp stdout $WORK/metrics-clean.json
 exec wkhelper usage:same $WORK/metrics-clean.json $WORK/metrics-plain-go.json
 exec wkhelper usage:same $WORK/metrics-clean.json $WORK/metrics-layered-go.json
 
--- same.mjs --
-// Exits 1 unless the JSON documents argv[2] and argv[3] are equal, key order
-// included, once every read_at value (the time of the read) is removed.
-import fs from "node:fs";
-const read = file => JSON.stringify(JSON.parse(fs.readFileSync(file, "utf8")), (key, value) => key === "read_at" ? undefined : value);
-if (read(process.argv[2]) !== read(process.argv[3])) {
-  console.error(`${process.argv[2]} and ${process.argv[3]} differ`);
-  process.exit(1);
-}
 -- dispatch-policy.json --
 {"schema_version":"workkeel.dispatch-policy/v1","models":[{"alias":"m1","provider":"local","model":"m1","reasoning":"high","data_classes":["public"]}],"default_alias":"m1","conservative_alias":"m1","parallelism":1}
--- ticket-task.mjs --
-// Creates two tasks through the core intake; ticket-task pins the dispatch policy.
-const src = new URL("../src/", "file://" + process.env.NODE_ENTRY);
-const { previewTaskIntake, applyTaskIntake } = await import(new URL("workkeel-intake.mjs", src));
-const actor = { agent_id: "builder", principal_id: "owner" };
-for (const [id, write, refs] of [["ticket-task", "src", ["docs/dispatch-policy.json"]], ["plain-task", "docs", []]]) {
-  const brief = { schema_version: "workkeel.task-brief/v1", id, goal: "Synthetic dispatch", actor, acceptance: ["Bound usage"],
-    environment: { cwd: ".", read_paths: ["."], write_paths: [write], tools: [], resources: [], network: { mode: "none", hosts: [] }, external_actions: [],
-      data: { classification: "public", model_access: "none", policy_refs: refs } },
-    authorization: { approved_by: "owner", approval_ref: null, operations: ["read", "write"], expires_at: null } };
-  const preview = await previewTaskIntake(process.cwd(), brief);
-  await applyTaskIntake(process.cwd(), brief, preview.fingerprint);
-}
-
--- ticket.mjs --
-// Writes a Workkeel 2.1.0 dispatch ticket, plain or layered, for ticket-task's
-// claim, and a host-report binding that names it.
-import crypto from "node:crypto";
-import fs from "node:fs";
-const digest = value => crypto.createHash("sha256").update(JSON.stringify(value, null, 2) + "\n").digest("hex");
-const layered = process.argv[2] === "layered";
-const t = JSON.parse(fs.readFileSync(".ai-org/work-items/ticket-task.json", "utf8")), claim = t.history.at(-1);
-const at = offset => new Date(Date.parse(claim.at) + offset).toISOString();
-const policyText = fs.readFileSync("docs/dispatch-policy.json", "utf8"), policy = JSON.parse(policyText);
-const capabilities = { host: "local-host", models: [{ provider: "local", model: "m1", reasoning: ["high"] }] };
-const execution_id = "22222222-2222-4222-8222-222222222222", operation_id = "op-dispatch";
-const ticket = { schema_version: "workkeel.dispatch-ticket/v1", execution_id, display_label: null, operation_id, request_sha256: "a".repeat(64),
-  task_id: t.id, task_version: t.version, task_hash: claim.hash, contract_sha256: t.contract_sha256, actor: claim.actor, claim_id: t.claim.id,
-  created_at: at(1), cwd: ".", node: { id: "n1", activity_kind: "implementation", depends_on: [], read_paths: ["src"], write_paths: ["src"] }, route: {},
-  selected: { ...policy.models[0], selection_reason: "default", classifier: null, policy_sha256: digest(policy) }, requested_host: "local-host",
-  host_binding_id: null, policy_ref: "docs/dispatch-policy.json", policy_file_sha256: crypto.createHash("sha256").update(policyText).digest("hex"),
-  policy_parallelism: 1, status: "prepared", usage: { input_tokens: null, output_tokens: null, execution_duration_ms: null }, authority: "task-claim-only",
-  ...(layered ? { model_policy: { id: "leftover-policy", version: 1 }, model_snapshot: { selected: { model: "m1", reasoning: "high", service: null } },
-    capabilities, capability_sha256: digest(capabilities) } : {}) };
-const name = `${execution_id}-${digest({ task_id: t.id, operation_id })}.json`;
-fs.rmSync(".ai-org/dispatch", { recursive: true, force: true });
-fs.rmSync(".ai-org/host-usage", { recursive: true, force: true });
-fs.mkdirSync(".ai-org/dispatch", { recursive: true });
-fs.writeFileSync(`.ai-org/dispatch/${name}`, JSON.stringify({ value: ticket, sha256: digest(ticket) }));
-const b = { schema_version: "workkeel.host-usage/v1", binding_id: "binding", task_id: t.id, contract_sha256: t.contract_sha256,
-  actor: claim.actor, claim_id: t.claim.id, claim_at: claim.at, task_version: t.version, task_hash: claim.hash,
-  created_at: at(1), source: { kind: "host-report", thread_id: "thread-binding", turn_id: "run" }, capture_turn_from_start: false,
-  sample_kind: "fixture", status: "active",
-  usage: { input_tokens: 7, cached_input_tokens: null, cache_write_input_tokens: null, output_tokens: 3, reasoning_output_tokens: null, total_tokens: null },
-  assigned_responses: 1, unassigned_responses: 0, responses: [], reports: [{ id: "report-1", digest: "a".repeat(64) }],
-  last_cumulative: null, last_ordinal: null, checkpoint: null, tool: "node", provider: "local", model: "m1", reasoning: "high",
-  observed_at: at(10), collected_at: at(11), turn_started_at: null, turn_ended_at: null, turn_terminal: null, turn_duration_ms: null,
-  execution_duration_ms: 5, execution_intervals: [{ started_at: at(2), completed_at: at(7) }], error_code: null, model_mixed: false,
-  reasoning_mixed: false, collection_closed: false, activity_reports: [], activity_kind: null, source_status: "reporter-observed",
-  dispatch: { execution_id, display_label: null, model: "m1", reasoning: "high", selection_reason: "default", activity_kind: "implementation", created_at: ticket.created_at,
-    ...(layered ? { model_snapshot: ticket.model_snapshot } : {}) } };
-const dir = ".ai-org/host-usage/binding";
-fs.mkdirSync(dir, { recursive: true });
-fs.writeFileSync(".ai-org/host-usage/.gitignore", "*\n");
-fs.writeFileSync(`${dir}/binding.json`, JSON.stringify({ value: b, sha256: digest(b) }));
-const p = { binding_sha256: digest(b), measurement: { task_id: b.task_id, run_id: "binding" } };
-fs.writeFileSync(`${dir}/measurement.json`, JSON.stringify({ value: p, sha256: digest(p) }));
-const saved = `${process.env.WORK}/saved-ticket`;
-fs.rmSync(saved, { recursive: true, force: true }); fs.mkdirSync(saved);
-fs.copyFileSync(`${dir}/binding.json`, `${saved}/binding.json`);
-fs.copyFileSync(`.ai-org/dispatch/${name}`, `${saved}/ticket.json`);
 -- gitconfig --
 [init]
 	defaultBranch = main
@@ -286,123 +218,3 @@ hello
 {"value":{"note":"a leftover ledger the stop must not read or charge"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
 -- recovery.err --
 {"schema_version":"workkeel.operation-error/v1","message":"This task has a review recovery chain from Workkeel 2.x for its current delivery. Workkeel 3.0.0 cannot review or close it; finish the review and close with Workkeel 2.1.0, or cancel the task.","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
--- review-report.mjs --
-// Writes the reviewer's scored review report for the delivered candidate (HEAD).
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-fs.mkdirSync(".ai-org/artifacts/demo-task", { recursive: true });
-fs.writeFileSync(process.argv[2], JSON.stringify({
-  schema_version: "workkeel.review-report/v1", task_id: "demo-task", revision, judgment: "pass",
-  reviewer: { agent_id: "reviewer", principal_id: "owner" }, summary: "Meets the criterion"
-}, null, 2) + "\n");
--- chain.mjs --
-// Adds or removes a leftover 2.x review recovery chain for the task's delivery.
-import fs from "node:fs";
-const [action, id] = process.argv.slice(2);
-const task = JSON.parse(fs.readFileSync(`.ai-org/work-items/${id}.json`, "utf8"));
-const dir = `.ai-org/review-recovery/${id}/${task.delivery.claim_id}`;
-fs.rmSync(".ai-org/review-recovery", { recursive: true, force: true });
-if (action === "add") {
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(`${dir}/attempt-001.json`, JSON.stringify({ value: { note: "kept as is" }, sha256: "0".repeat(64) }));
-} else if (action === "temporary") {
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(`${dir}/.workkeel-durable-abc123`, "");
-}
--- host.mjs --
-// Writes leftover Workkeel 2.1.0 host usage records for the claimed tasks.
-import crypto from "node:crypto";
-import fs from "node:fs";
-const ROOT = ".ai-org/host-usage";
-const digest = value => crypto.createHash("sha256").update(JSON.stringify(value, null, 2) + "\n").digest("hex");
-const task = id => JSON.parse(fs.readFileSync(`.ai-org/work-items/${id}.json`, "utf8"));
-function binding(id, bindingId, fields = {}) {
-  const t = task(id), claim = t.history.at(-1), at = offset => new Date(Date.parse(claim.at) + offset).toISOString();
-  return { schema_version: "workkeel.host-usage/v1", binding_id: bindingId, task_id: t.id, contract_sha256: t.contract_sha256,
-    actor: { agent_id: "builder", principal_id: "owner" }, claim_id: t.claim.id, claim_at: claim.at, task_version: t.version, task_hash: claim.hash,
-    created_at: at(1), source: { kind: "host-report", thread_id: "thread-" + bindingId, turn_id: "run" }, capture_turn_from_start: false,
-    sample_kind: "fixture", status: "active",
-    usage: { input_tokens: 7, cached_input_tokens: null, cache_write_input_tokens: null, output_tokens: 3, reasoning_output_tokens: null, total_tokens: null },
-    assigned_responses: 1, unassigned_responses: 0, responses: [], reports: [{ id: "report-1", digest: "a".repeat(64) }],
-    last_cumulative: null, last_ordinal: null, checkpoint: null, tool: "node", provider: "local", model: "m1", reasoning: "high",
-    observed_at: at(10), collected_at: at(11), turn_started_at: null, turn_ended_at: null, turn_terminal: null, turn_duration_ms: null,
-    execution_duration_ms: 5, execution_intervals: [{ started_at: at(2), completed_at: at(7) }], error_code: null, model_mixed: false,
-    reasoning_mixed: false, collection_closed: false, activity_reports: [], activity_kind: null, source_status: "reporter-observed", ...fields };
-}
-function write(b, { projection = true } = {}) {
-  const dir = `${ROOT}/${b.binding_id}`;
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(`${dir}/binding.json`, JSON.stringify({ value: b, sha256: digest(b) }));
-  if (projection) {
-    const p = { binding_sha256: digest(b), measurement: { task_id: b.task_id, run_id: b.binding_id } };
-    fs.writeFileSync(`${dir}/measurement.json`, JSON.stringify({ value: p, sha256: digest(p) }));
-  }
-}
-fs.rmSync(ROOT, { recursive: true, force: true });
-const mode = process.argv[2];
-if (mode !== "clear") {
-  fs.mkdirSync(ROOT, { recursive: true });
-  fs.writeFileSync(`${ROOT}/.gitignore`, "*\n");
-}
-const at = (id, offset) => new Date(Date.parse(task(id).history.at(-1).at) + offset).toISOString();
-switch (mode) {
-  case "normal":
-    write(binding("demo-task", "binding"));
-    fs.mkdirSync("../saved", { recursive: true });
-    for (const name of ["binding.json", "measurement.json"]) fs.copyFileSync(`${ROOT}/binding/${name}`, `../saved/${name}`);
-    break;
-  case "rollout":
-    write(binding("demo-task", "binding", { source: { kind: "codex-rollout", path: "/absent/rollout.jsonl", thread_id: "thread", turn_id: "turn" },
-      responses: [{ key: "b".repeat(64), digest: "c".repeat(64) }, { key: "d".repeat(64), digest: "c".repeat(64) }], reports: [], assigned_responses: 1,
-      unassigned_responses: 1, source_status: "observed", turn_started_at: at("demo-task", 1), turn_terminal: "completed", collection_closed: true,
-      capture_turn_from_start: true, last_cumulative: { input_tokens: 30, cached_input_tokens: 40, output_tokens: 5, reasoning_output_tokens: 2 } }));
-    break;
-  case "partial":
-    write(binding("demo-task", "binding", { usage: { output_tokens: 3 }, status: "interrupted", execution_duration_ms: null, execution_intervals: [],
-      observed_at: null, tool: null, reasoning: null, activity_kind: "review", turn_duration_ms: 1200 }));
-    break;
-  case "two-runs":
-    write(binding("demo-task", "binding", { status: "completed" }));
-    write(binding("demo-task", "second", { usage: { input_tokens: 9007199254740990, output_tokens: 1 } }));
-    write(binding("other-task", "other"));
-    break;
-  case "other-broken":
-    write(binding("demo-task", "binding"));
-    write(binding("other-task", "other", { task_hash: "0".repeat(64) }));
-    break;
-  case "integrity": {
-    write(binding("demo-task", "binding"));
-    write(binding("other-task", "other"));
-    const file = `${ROOT}/other/binding.json`, envelope = JSON.parse(fs.readFileSync(file, "utf8"));
-    envelope.sha256 = "0".repeat(64);
-    fs.writeFileSync(file, JSON.stringify(envelope));
-    break;
-  }
-  case "stale-projection": {
-    write(binding("demo-task", "binding"));
-    const b = binding("demo-task", "binding", { observed_at: at("demo-task", 12) });
-    fs.writeFileSync(`${ROOT}/binding/binding.json`, JSON.stringify({ value: b, sha256: digest(b) }));
-    break;
-  }
-  case "error-code":
-    write(binding("demo-task", "binding", { error_code: "host-source-symlink", status: "error" }));
-    break;
-  case "ignore-policy":
-    write(binding("demo-task", "binding"));
-    fs.writeFileSync(`${ROOT}/.gitignore`, "binding\n");
-    break;
-  case "stray":
-    write(binding("demo-task", "binding"));
-    fs.writeFileSync(`${ROOT}/stray`, "x");
-    break;
-  case "truncated":
-    write(binding("demo-task", "binding"));
-    fs.writeFileSync(`${ROOT}/binding/binding.json`, '{"value":');
-    break;
-  case "dispatch":
-    write(binding("demo-task", "binding", { dispatch: { execution_id: "00000000-0000-4000-8000-000000000000", display_label: null, model: "m1",
-      reasoning: "high", selection_reason: "default", activity_kind: "implementation", created_at: at("demo-task", 1) } }));
-    write(binding("other-task", "other"));
-    break;
-}

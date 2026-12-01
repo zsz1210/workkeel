@@ -1,9 +1,9 @@
-# Node-vs-Go contract for `policy update` after model-policy left the core.
-# The repository task policy names agents and their model families; it never
+# Contract for `policy update` after model-policy left the core. The
+# repository task policy names agents and their model families; it never
 # carried a model policy pin or a model routing entry, so those keys are
-# unknown fields and stay rejected. The Go entry answers policy update itself
-# (-native), so both runs must agree on exit code, stdout, stderr and every
-# project file. A refused update leaves workkeel.lock byte-identical.
+# unknown fields and stay rejected. Each step must match its golden (the
+# Workkeel 2.x answer) on exit code, stdout, stderr and every project file.
+# A refused update leaves workkeel.lock byte-identical.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -18,7 +18,7 @@ env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
 mkdir project
 cd project
 exec git init -q -b main
-contract -native -exit 0 init .
+contract -exit 0 init .
 cp $WORK/policy-families.json policy-families.json
 cp $WORK/policy-plain.json policy-plain.json
 cp $WORK/policy-model-policy.json policy-model-policy.json
@@ -28,29 +28,30 @@ exec git add -A
 exec git commit -q -m baseline
 cp workkeel.lock $WORK/lock-before
 
-# With a model policy pin or a routing entry: refused the same way, no write.
-contract -native -exit 1 policy update . --policy policy-model-policy.json --actor builder
+# With a model policy pin or a routing entry: refused as in Workkeel 2.x, no
+# write.
+contract -exit 1 policy update . --policy policy-model-policy.json --actor builder
 stderr 'Invalid task policy'
 cmp workkeel.lock $WORK/lock-before
-contract -native -exit 1 policy update . --policy policy-agent-routing.json --actor builder
+contract -exit 1 policy update . --policy policy-agent-routing.json --actor builder
 stderr 'Invalid task policy'
 cmp workkeel.lock $WORK/lock-before
-contract -native -exit 1 policy update . --policy policy-bad-family.json --actor builder
+contract -exit 1 policy update . --policy policy-bad-family.json --actor builder
 stderr 'Invalid task policy'
 cmp workkeel.lock $WORK/lock-before
 
 # With model families on the agents: applied.
-contract -native -exit 0 policy update . --policy policy-families.json --actor builder
+contract -exit 0 policy update . --policy policy-families.json --actor builder
 stdout '"updated": true'
-contract -native -exit 0 policy show .
+contract -exit 0 policy show .
 stdout '"model_family": "gemini"'
 exec git add -A
 exec git commit -q -m 'policy families'
 
 # Without any model field: applied.
-contract -native -exit 0 policy update . --policy policy-plain.json --actor builder
+contract -exit 0 policy update . --policy policy-plain.json --actor builder
 stdout '"updated": true'
-contract -native -exit 0 policy show .
+contract -exit 0 policy show .
 ! stdout 'model_family'
 
 -- gitconfig --

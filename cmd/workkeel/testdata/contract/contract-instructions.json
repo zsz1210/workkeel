@@ -6,21 +6,21 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 1 instructions preview .",
+      "command": "contract -exit 1 instructions preview .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 2,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint 00",
+      "command": "contract -exit 1 instructions apply . --fingerprint 00",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 3,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -41,70 +41,70 @@
     },
     {
       "step": 4,
-      "command": "contract -native -exit 1 instructions preview . --fingerprint 00",
+      "command": "contract -exit 1 instructions preview . --fingerprint 00",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 5,
-      "command": "contract -native -exit 1 instructions apply . --id x --fingerprint 00",
+      "command": "contract -exit 1 instructions apply . --id x --fingerprint 00",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 6,
-      "command": "contract -native -exit 1 instructions apply .",
+      "command": "contract -exit 1 instructions apply .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --fingerprint\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 7,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint=",
+      "command": "contract -exit 1 instructions apply . --fingerprint=",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --fingerprint\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 8,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint 00 --fingerprint 01",
+      "command": "contract -exit 1 instructions apply . --fingerprint 00 --fingerprint 01",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown, repeated or incomplete Workkeel option: --fingerprint is repeated\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 9,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint",
+      "command": "contract -exit 1 instructions apply . --fingerprint",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown, repeated or incomplete Workkeel option: Option '--fingerprint <value>' argument missing\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 10,
-      "command": "contract -native -unquote -exit 1 instructions apply . --fingerprint ab\\xff\\xfe",
+      "command": "contract -unquote -exit 1 instructions apply . --fingerprint ab\\xff\\xfe",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Instruction preview changed; inspect a fresh preview\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 11,
-      "command": "contract -native -exit 0 instructions preview .",
+      "command": "contract -exit 0 instructions preview .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-preview/v1\",\n  \"files\": [\n    {\n      \"path\": \"AGENTS.md\",\n      \"before_sha256\": null,\n      \"after_sha256\": \"2ea7026192c869e238d2ca77bcdf1eaa7fbfffac7c57244f436f27b065ce8f65\",\n      \"content\": \"# Project instructions\\n\\n<!-- workkeel:begin -->\\nRead [WORKKEEL.md](WORKKEEL.md) for this project's task and verification workflow. Before acting, match the task to the available Skills, read the applicable Skill instructions, and report what was applied and verified. Read only task-relevant material; do not load the whole catalog.\\n<!-- workkeel:end -->\\n\"\n    },\n    {\n      \"path\": \"CLAUDE.md\",\n      \"before_sha256\": null,\n      \"after_sha256\": \"f81ed3bcc585312d39d25833686b9362929077c4b3fa764a4eda751305ffe8d2\",\n      \"content\": \"# Project instructions\\n\\n<!-- workkeel:begin -->\\n@AGENTS.md\\n<!-- workkeel:end -->\\n\"\n    }\n  ],\n  \"fingerprint\": \"fc3f4804c77abd2ba90d0e045b07744f7c7d92f6b435d9b119cd4916a4e558a4\",\n  \"mutation_status\": \"no-write\",\n  \"limitation\": \"Discovery does not prove that an agent followed the instructions or applied a Skill.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 12,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint 0000000000000000000000000000000000000000000000000000000000000000",
+      "command": "contract -exit 1 instructions apply . --fingerprint 0000000000000000000000000000000000000000000000000000000000000000",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Instruction preview changed; inspect a fresh preview\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 13,
-      "command": "contract -native -exit 0 instructions apply . --fingerprint fc3f4804c77abd2ba90d0e045b07744f7c7d92f6b435d9b119cd4916a4e558a4",
+      "command": "contract -exit 0 instructions apply . --fingerprint fc3f4804c77abd2ba90d0e045b07744f7c7d92f6b435d9b119cd4916a4e558a4",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-result/v1\",\n  \"applied\": [\n    \"AGENTS.md\",\n    \"CLAUDE.md\"\n  ],\n  \"mutation_status\": \"applied\",\n  \"originals\": \"preserved-in-place\"\n}\n",
       "stderr": "",
@@ -121,28 +121,28 @@
     },
     {
       "step": 14,
-      "command": "contract -native -exit 0 instructions preview .",
+      "command": "contract -exit 0 instructions preview .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-preview/v1\",\n  \"files\": [],\n  \"fingerprint\": \"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570\",\n  \"mutation_status\": \"no-write\",\n  \"limitation\": \"Discovery does not prove that an agent followed the instructions or applied a Skill.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 15,
-      "command": "contract -native -exit 0 instructions apply . --fingerprint 37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "command": "contract -exit 0 instructions apply . --fingerprint 37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-result/v1\",\n  \"applied\": [],\n  \"mutation_status\": \"already-applied\",\n  \"originals\": \"preserved-in-place\"\n}\n",
       "stderr": ""
     },
     {
       "step": 16,
-      "command": "contract -native -exit 0 instructions preview .",
+      "command": "contract -exit 0 instructions preview .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-preview/v1\",\n  \"files\": [\n    {\n      \"path\": \"AGENTS.md\",\n      \"before_sha256\": \"378cc7b7f2cd3ecd94cce1029d8c149ee4672720c4d078e2ec3edf837fa36e05\",\n      \"after_sha256\": \"dbfb32f19c012b9fb42b6225f48d2dee606dae8dbdae0d71bfab6327b489dd78\",\n      \"content\": \"# Agents\\n\\nFollow the house rules.\\n\\n<!-- workkeel:begin -->\\nRead [WORKKEEL.md](WORKKEEL.md) for this project's task and verification workflow. Before acting, match the task to the available Skills, read the applicable Skill instructions, and report what was applied and verified. Read only task-relevant material; do not load the whole catalog.\\n<!-- workkeel:end -->\\n\"\n    },\n    {\n      \"path\": \"CLAUDE.md\",\n      \"before_sha256\": \"e328aa99abf9d35fed7506992f370544969c96d02d9cdb1b10e2658b7e79528e\",\n      \"after_sha256\": \"123fd817bf12d09b41e98b31a9ba034c2f2a00158c6f5e02fe0b03220f11481a\",\n      \"content\": \"Claude notes\\n\\n<!-- workkeel:begin -->\\n@AGENTS.md\\n<!-- workkeel:end -->\\n\"\n    }\n  ],\n  \"fingerprint\": \"4db44732ac740b999fc5366c8c5e5bdcdc19e9dfdd277e23bc9b9b65a809246d\",\n  \"mutation_status\": \"no-write\",\n  \"limitation\": \"Discovery does not prove that an agent followed the instructions or applied a Skill.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 17,
-      "command": "contract -native -exit 0 instructions apply . --fingerprint 4db44732ac740b999fc5366c8c5e5bdcdc19e9dfdd277e23bc9b9b65a809246d",
+      "command": "contract -exit 0 instructions apply . --fingerprint 4db44732ac740b999fc5366c8c5e5bdcdc19e9dfdd277e23bc9b9b65a809246d",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-result/v1\",\n  \"applied\": [\n    \"AGENTS.md\",\n    \"CLAUDE.md\"\n  ],\n  \"mutation_status\": \"applied\",\n  \"originals\": \"preserved-in-place\"\n}\n",
       "stderr": "",
@@ -159,14 +159,14 @@
     },
     {
       "step": 18,
-      "command": "contract -native -exit 0 instructions preview .",
+      "command": "contract -exit 0 instructions preview .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-preview/v1\",\n  \"files\": [\n    {\n      \"path\": \"AGENTS.md\",\n      \"before_sha256\": \"f9203d83f3275628956f0b919ef90b2e41f3f9f55fc6d82d101199a9f367589a\",\n      \"after_sha256\": \"521a70803206b1143b5dfe4070f262f6f2b7ca65da43406645865899c7cf6a00\",\n      \"content\": \"﻿# Agents\\n\\nFollow the house rules.\\n\\n<!-- workkeel:begin -->\\nRead [WORKKEEL.md](WORKKEEL.md) for this project's task and verification workflow. Before acting, match the task to the available Skills, read the applicable Skill instructions, and report what was applied and verified. Read only task-relevant material; do not load the whole catalog.\\n<!-- workkeel:end -->\\n\"\n    }\n  ],\n  \"fingerprint\": \"f6776171ff59ff34470c3d403a10b2c09cf7d317ff255fe218f423697bea1ae7\",\n  \"mutation_status\": \"no-write\",\n  \"limitation\": \"Discovery does not prove that an agent followed the instructions or applied a Skill.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 19,
-      "command": "contract -native -exit 0 instructions apply . --fingerprint f6776171ff59ff34470c3d403a10b2c09cf7d317ff255fe218f423697bea1ae7",
+      "command": "contract -exit 0 instructions apply . --fingerprint f6776171ff59ff34470c3d403a10b2c09cf7d317ff255fe218f423697bea1ae7",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-result/v1\",\n  \"applied\": [\n    \"AGENTS.md\"\n  ],\n  \"mutation_status\": \"applied\",\n  \"originals\": \"preserved-in-place\"\n}\n",
       "stderr": "",
@@ -179,14 +179,14 @@
     },
     {
       "step": 20,
-      "command": "contract -native -exit 0 instructions preview .",
+      "command": "contract -exit 0 instructions preview .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-preview/v1\",\n  \"files\": [\n    {\n      \"path\": \"CLAUDE.md\",\n      \"before_sha256\": \"b592a8122afa91ea363cf9d9da4bc0db88dd29db3e5c0bd524d78ae99315b0a6\",\n      \"after_sha256\": \"db4dc72427da1d5c1141ab744a4c11d8d443602cd457a3444e332e7d749807fd\",\n      \"content\": \"# Notes\\n\\n<!-- workkeel:begin -->\\n@AGENTS.md\\n<!-- workkeel:end -->\\n\\nKeep this line.\\n\",\n      \"upgrade\": \"replaces-previous-workkeel-block\"\n    }\n  ],\n  \"fingerprint\": \"10dc7bf438ce4ea58e18392a20965e677ff6b2e33433eaf60e903c3c50884361\",\n  \"mutation_status\": \"no-write\",\n  \"limitation\": \"Discovery does not prove that an agent followed the instructions or applied a Skill.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 21,
-      "command": "contract -native -exit 0 instructions apply . --fingerprint 10dc7bf438ce4ea58e18392a20965e677ff6b2e33433eaf60e903c3c50884361",
+      "command": "contract -exit 0 instructions apply . --fingerprint 10dc7bf438ce4ea58e18392a20965e677ff6b2e33433eaf60e903c3c50884361",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-result/v1\",\n  \"applied\": [\n    \"CLAUDE.md\"\n  ],\n  \"mutation_status\": \"applied\",\n  \"originals\": \"preserved-in-place\"\n}\n",
       "stderr": "",
@@ -199,105 +199,105 @@
     },
     {
       "step": 22,
-      "command": "contract -native -exit 1 instructions preview .",
+      "command": "contract -exit 1 instructions preview .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Existing Workkeel instruction block differs; review it manually instead of overwriting\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 23,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint 10dc7bf438ce4ea58e18392a20965e677ff6b2e33433eaf60e903c3c50884361",
+      "command": "contract -exit 1 instructions apply . --fingerprint 10dc7bf438ce4ea58e18392a20965e677ff6b2e33433eaf60e903c3c50884361",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Existing Workkeel instruction block differs; review it manually instead of overwriting\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 24,
-      "command": "contract -native -exit 1 instructions preview .",
+      "command": "contract -exit 1 instructions preview .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Existing Workkeel instruction block differs; review it manually instead of overwriting\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 25,
-      "command": "contract -native -exit 1 instructions preview .",
+      "command": "contract -exit 1 instructions preview .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Existing Workkeel instruction block differs; review it manually instead of overwriting\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 26,
-      "command": "contract -native -exit 1 instructions preview .",
+      "command": "contract -exit 1 instructions preview .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid UTF-8\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 27,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint 10dc7bf438ce4ea58e18392a20965e677ff6b2e33433eaf60e903c3c50884361",
+      "command": "contract -exit 1 instructions apply . --fingerprint 10dc7bf438ce4ea58e18392a20965e677ff6b2e33433eaf60e903c3c50884361",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid UTF-8\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 28,
-      "command": "contract -native -exit 1 instructions preview .",
+      "command": "contract -exit 1 instructions preview .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 29,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint 10dc7bf438ce4ea58e18392a20965e677ff6b2e33433eaf60e903c3c50884361",
+      "command": "contract -exit 1 instructions apply . --fingerprint 10dc7bf438ce4ea58e18392a20965e677ff6b2e33433eaf60e903c3c50884361",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 30,
-      "command": "contract -native -exit 1 instructions preview .",
+      "command": "contract -exit 1 instructions preview .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 31,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint 10dc7bf438ce4ea58e18392a20965e677ff6b2e33433eaf60e903c3c50884361",
+      "command": "contract -exit 1 instructions apply . --fingerprint 10dc7bf438ce4ea58e18392a20965e677ff6b2e33433eaf60e903c3c50884361",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 32,
-      "command": "contract -native -exit 1 instructions preview .",
+      "command": "contract -exit 1 instructions preview .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular JSON file of at most 1 MiB\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 33,
-      "command": "contract -native -exit 0 instructions preview self",
+      "command": "contract -exit 0 instructions preview self",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-preview/v1\",\n  \"files\": [],\n  \"fingerprint\": \"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570\",\n  \"mutation_status\": \"no-write\",\n  \"limitation\": \"Discovery does not prove that an agent followed the instructions or applied a Skill.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 34,
-      "command": "contract -native -exit 0 instructions preview $WORK/project/self",
+      "command": "contract -exit 0 instructions preview $WORK/project/self",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-preview/v1\",\n  \"files\": [],\n  \"fingerprint\": \"37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570\",\n  \"mutation_status\": \"no-write\",\n  \"limitation\": \"Discovery does not prove that an agent followed the instructions or applied a Skill.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 35,
-      "command": "contract -native -exit 1 instructions preview sub",
+      "command": "contract -exit 1 instructions preview sub",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 36,
-      "command": "contract -native -exit 0 instructions apply . --fingerprint 99a96bd16cad1bda05669bab8216cca993fe8b3d607c4feadeff255796b6624c",
+      "command": "contract -exit 0 instructions apply . --fingerprint 99a96bd16cad1bda05669bab8216cca993fe8b3d607c4feadeff255796b6624c",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-result/v1\",\n  \"applied\": [\n    \"AGENTS.md\",\n    \"CLAUDE.md\"\n  ],\n  \"mutation_status\": \"applied\",\n  \"originals\": \"preserved-in-place\"\n}\n",
       "stderr": "",
@@ -314,7 +314,7 @@
     },
     {
       "step": 37,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint 14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70",
+      "command": "contract -exit 1 instructions apply . --fingerprint 14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Another Workkeel mutation is still active: $WORK/.tmp/workkeel-mutation-<lock:project>.lock\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n",
@@ -327,7 +327,7 @@
     },
     {
       "step": 38,
-      "command": "contract -native -exit 0 instructions preview .",
+      "command": "contract -exit 0 instructions preview .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-preview/v1\",\n  \"files\": [\n    {\n      \"path\": \"CLAUDE.md\",\n      \"before_sha256\": null,\n      \"after_sha256\": \"f81ed3bcc585312d39d25833686b9362929077c4b3fa764a4eda751305ffe8d2\",\n      \"content\": \"# Project instructions\\n\\n<!-- workkeel:begin -->\\n@AGENTS.md\\n<!-- workkeel:end -->\\n\"\n    }\n  ],\n  \"fingerprint\": \"14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70\",\n  \"mutation_status\": \"no-write\",\n  \"limitation\": \"Discovery does not prove that an agent followed the instructions or applied a Skill.\"\n}\n",
       "stderr": "",
@@ -340,7 +340,7 @@
     },
     {
       "step": 39,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint 14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70",
+      "command": "contract -exit 1 instructions apply . --fingerprint 14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Another Workkeel mutation is still active: $WORK/.tmp/workkeel-mutation-<lock:project>.lock\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n",
@@ -353,7 +353,7 @@
     },
     {
       "step": 40,
-      "command": "contract -native -exit 0 instructions apply . --fingerprint 14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70",
+      "command": "contract -exit 0 instructions apply . --fingerprint 14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-result/v1\",\n  \"applied\": [\n    \"CLAUDE.md\"\n  ],\n  \"mutation_status\": \"applied\",\n  \"originals\": \"preserved-in-place\"\n}\n",
       "stderr": "",
@@ -369,42 +369,42 @@
     },
     {
       "step": 41,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint 14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70",
+      "command": "contract -exit 1 instructions apply . --fingerprint 14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, open '$WORK/no-such-tmp/workkeel-mutation-<lock:project>.lock'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 42,
-      "command": "contract -native -exit 0 instructions preview .",
+      "command": "contract -exit 0 instructions preview .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-preview/v1\",\n  \"files\": [\n    {\n      \"path\": \"CLAUDE.md\",\n      \"before_sha256\": null,\n      \"after_sha256\": \"f81ed3bcc585312d39d25833686b9362929077c4b3fa764a4eda751305ffe8d2\",\n      \"content\": \"# Project instructions\\n\\n<!-- workkeel:begin -->\\n@AGENTS.md\\n<!-- workkeel:end -->\\n\"\n    }\n  ],\n  \"fingerprint\": \"14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70\",\n  \"mutation_status\": \"no-write\",\n  \"limitation\": \"Discovery does not prove that an agent followed the instructions or applied a Skill.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 43,
-      "command": "contract -native -exit 0 instructions preview .",
+      "command": "contract -exit 0 instructions preview .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-preview/v1\",\n  \"files\": [\n    {\n      \"path\": \"CLAUDE.md\",\n      \"before_sha256\": null,\n      \"after_sha256\": \"f81ed3bcc585312d39d25833686b9362929077c4b3fa764a4eda751305ffe8d2\",\n      \"content\": \"# Project instructions\\n\\n<!-- workkeel:begin -->\\n@AGENTS.md\\n<!-- workkeel:end -->\\n\"\n    }\n  ],\n  \"fingerprint\": \"14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70\",\n  \"mutation_status\": \"no-write\",\n  \"limitation\": \"Discovery does not prove that an agent followed the instructions or applied a Skill.\"\n}\n",
       "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"9.0.0\",\"cli_version\":\"2.1.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 9.0.0 or a newer 9.x release; the project is pinned to 9.0.0.\"}\n"
     },
     {
       "step": 44,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint 14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70",
+      "command": "contract -exit 1 instructions apply . --fingerprint 14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"9.0.0\",\"cli_version\":\"2.1.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 9.0.0 or a newer 9.x release; the project is pinned to 9.0.0.\"}\n{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Workkeel 2.1.0 cannot change a project pinned to 9.0.0. Install Workkeel 9.0.0 or a newer 9.x release; the project is pinned to 9.0.0.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 45,
-      "command": "contract -native -exit 1 instructions preview .",
+      "command": "contract -exit 1 instructions preview .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Task-first project pin is unsupported; use the recorded Workkeel version\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 46,
-      "command": "contract -native -exit 1 instructions apply . --fingerprint 14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70",
+      "command": "contract -exit 1 instructions apply . --fingerprint 14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Task-first project pin is unsupported; use the recorded Workkeel version\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"

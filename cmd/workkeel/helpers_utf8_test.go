@@ -23,7 +23,7 @@ func utf8GitInput(stdin []byte, args ...string) (string, error) {
 func init() {
 	// utf8:raw-name stages a blob under the raw file name ff fe ".txt"
 	// (not UTF-8).
-	register("utf8:raw-name", "raw-name.mjs", func(h *hctx) error {
+	register("utf8:raw-name", func(h *hctx) error {
 		blob, err := utf8GitInput([]byte("raw\n"), "hash-object", "-w", "--stdin")
 		if err != nil {
 			return err
@@ -33,7 +33,7 @@ func init() {
 	})
 	// utf8:raw-list FILE writes a projects file naming the project and a
 	// path with the raw bytes ff fe.
-	register("utf8:raw-list", "raw-list.mjs", func(h *hctx) error {
+	register("utf8:raw-list", func(h *hctx) error {
 		return writeText(h.arg(0), "project\n\xff\xfe-missing\n")
 	})
 }

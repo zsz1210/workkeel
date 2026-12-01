@@ -39,7 +39,7 @@ func removedCommand(w io.Writer, command string) int {
 var (
 	taskWriteActions = []string{"new", "create", "claim", "release", "handoff", "review", "rework", "close", "cancel", "observe"}
 	// taskLifecycleActions name the task commands whose failure envelope
-	// points at the operation history (bin/workkeel.mjs).
+	// points at the operation history (as in the Workkeel 2.x CLI entry).
 	taskLifecycleActions = []string{"new", "create", "claim", "release", "handoff", "review", "rework", "close", "cancel"}
 )
 
@@ -117,7 +117,7 @@ func writeWarnings(w *bytes.Buffer, s *session) {
 }
 
 // writeFailure prints the warnings collected so far and then the operation
-// error envelope bin/workkeel.mjs prints for an uncaught error. command and
+// error envelope the Workkeel 2.x CLI entry printed for an uncaught error. command and
 // action are the parsed ones, or the raw words when the arguments do not parse.
 func writeFailure(w *bytes.Buffer, s *session, command string, action jsv.Value, err error) {
 	writeWarnings(w, s)

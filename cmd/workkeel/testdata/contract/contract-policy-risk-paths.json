@@ -6,7 +6,7 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 0 init . --policy policy.json",
+      "command": "contract -exit 0 init . --policy policy.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -27,14 +27,14 @@
     },
     {
       "step": 2,
-      "command": "contract -native -exit 0 policy update . --policy policy.json --actor builder",
+      "command": "contract -exit 0 policy update . --policy policy.json --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": false,\n  \"mutation_status\": \"already-applied\"\n}\n",
       "stderr": ""
     },
     {
       "step": 3,
-      "command": "contract -native -exit 0 policy update . --policy policy-u.json --actor builder",
+      "command": "contract -exit 0 policy update . --policy policy-u.json --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": true,\n  \"mutation_status\": \"applied\",\n  \"limitations\": [\n    \"Open tasks approved under the previous policy stop at their next operation until they are cancelled and re-created.\"\n  ]\n}\n",
       "stderr": "",
@@ -47,56 +47,56 @@
     },
     {
       "step": 4,
-      "command": "contract -native -exit 0 policy show .",
+      "command": "contract -exit 0 policy show .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-policy/v1\",\n  \"principals\": [\n    \"owner\"\n  ],\n  \"agents\": [\n    {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\",\n      \"model_family\": \"claude\"\n    },\n    {\n      \"agent_id\": \"reviewer\",\n      \"principal_id\": \"owner\",\n      \"model_family\": \"codex\"\n    }\n  ],\n  \"approvers\": [\n    \"owner\"\n  ],\n  \"review_separation\": \"distinct-agent\",\n  \"risk_paths\": {\n    \"critical\": [\n      \"**/.env\",\n      \"secrets/{keys,certs}/**\"\n    ],\n    \"high\": [\n      \"deploy/**\",\n      \"lib/{a,b}/*.?s\"\n    ],\n    \"standard\": [\n      \"docs/api/**\",\n      \".ai-org/notes/**\"\n    ],\n    \"low\": [\n      \"src/gen/**\",\n      \"**/*.md\"\n    ]\n  }\n}\n",
       "stderr": ""
     },
     {
       "step": 5,
-      "command": "contract -native -exit 1 policy update . --policy policy-u.json --actor builder",
+      "command": "contract -exit 1 policy update . --policy policy-u.json --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid risk path pattern; use repository-relative globs without negation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 6,
-      "command": "contract -native -exit 1 policy update . --policy policy-u.json --actor builder",
+      "command": "contract -exit 1 policy update . --policy policy-u.json --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid risk path pattern; use repository-relative globs without negation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 7,
-      "command": "contract -native -exit 1 policy update . --policy policy-u.json --actor builder",
+      "command": "contract -exit 1 policy update . --policy policy-u.json --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task policy; use explicit Principals, Agents, approvers and review separation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 8,
-      "command": "contract -native -exit 1 policy update . --policy policy-u.json --actor builder",
+      "command": "contract -exit 1 policy update . --policy policy-u.json --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task policy; use explicit Principals, Agents, approvers and review separation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 9,
-      "command": "contract -native -exit 1 init . --policy policy-u.json",
+      "command": "contract -exit 1 init . --policy policy-u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid risk path pattern; use repository-relative globs without negation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 10,
-      "command": "contract -native -exit 1 init . --policy policy-u.json",
+      "command": "contract -exit 1 init . --policy policy-u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task policy; use explicit Principals, Agents, approvers and review separation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 11,
-      "command": "contract -native policy update . --policy policy-u.json --actor builder",
+      "command": "contract policy update . --policy policy-u.json --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": true,\n  \"mutation_status\": \"applied\",\n  \"limitations\": [\n    \"Open tasks approved under the previous policy stop at their next operation until they are cancelled and re-created.\"\n  ]\n}\n",
       "stderr": "",
@@ -109,7 +109,7 @@
     },
     {
       "step": 12,
-      "command": "contract -native policy update . --policy policy-u.json --actor reviewer",
+      "command": "contract policy update . --policy policy-u.json --actor reviewer",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": true,\n  \"mutation_status\": \"applied\",\n  \"limitations\": [\n    \"Open tasks approved under the previous policy stop at their next operation until they are cancelled and re-created.\"\n  ]\n}\n",
       "stderr": "",
@@ -122,7 +122,7 @@
     },
     {
       "step": 13,
-      "command": "contract -native init . --policy policy-u.json",
+      "command": "contract init . --policy policy-u.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -143,7 +143,7 @@
     },
     {
       "step": 14,
-      "command": "contract -native init . --policy policy-u.json",
+      "command": "contract init . --policy policy-u.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -164,7 +164,7 @@
     },
     {
       "step": 15,
-      "command": "contract -native policy update . --policy policy-u.json --actor builder",
+      "command": "contract policy update . --policy policy-u.json --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": true,\n  \"mutation_status\": \"applied\",\n  \"limitations\": [\n    \"Open tasks approved under the previous policy stop at their next operation until they are cancelled and re-created.\"\n  ]\n}\n",
       "stderr": "",

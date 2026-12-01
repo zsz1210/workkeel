@@ -3,11 +3,9 @@
 package main
 
 import (
-	"bufio"
 	"errors"
 	"os"
 	"os/exec"
-	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -17,16 +15,16 @@ import (
 
 func init() { platformCmds["interrupt"] = interruptCmd }
 
-// interruptCmd implements "interrupt N program [args...]". It starts the
-// program in a new session, so it has no controlling terminal, waits for a
-// "ready" line on its stdout, sends SIGINT to that process alone, and fails
-// unless the program then exits with exactly N. Its later stdout and its
-// stderr are logged.
+// interruptCmd implements "interrupt DELAY program [args...]". It starts the
+// program in a new session, so it has no controlling terminal, waits DELAY
+// (a Go duration), sends SIGINT to that process alone, and fails unless the
+// program then ends by that signal within 20 seconds without printing
+// anything. A program that ends before the signal fails the command.
 func interruptCmd(ts *testscript.TestScript, neg bool, args []string) {
 	if neg || len(args) < 2 {
-		ts.Fatalf("usage: interrupt N program [args...]")
+		ts.Fatalf("usage: interrupt DELAY program [args...]")
 	}
-	want, err := strconv.Atoi(args[0])
+	delay, err := time.ParseDuration(args[0])
 	if err != nil {
 		ts.Fatalf("interrupt: %v", err)
 	}
@@ -36,70 +34,55 @@ func interruptCmd(ts *testscript.TestScript, neg bool, args []string) {
 	}
 	cmd := exec.Command(path, args[2:]...)
 	cmd.Dir = ts.MkAbs(".")
-	cmd.Env = append(os.Environ(), "WORKKEEL_NODE_ENTRY="+ts.Getenv("WORKKEEL_NODE_ENTRY"))
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
-	var stderr strings.Builder
-	cmd.Stderr = &stderr
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		ts.Fatalf("interrupt: %v", err)
+	// The script's environment, as exec gives it: the same $TMPDIR (and so
+	// the same mutation lock), $HOME and Git configuration.
+	cmd.Env = os.Environ()
+	for _, name := range []string{"PATH", "HOME", "TMPDIR", "WORK", "GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL",
+		"GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"} {
+		cmd.Env = append(cmd.Env, name+"="+ts.Getenv(name))
 	}
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	var stdout, stderr strings.Builder
+	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	if err := cmd.Start(); err != nil {
 		ts.Fatalf("interrupt: %v", err)
 	}
-	// The new session is also a new process group: on every path, kill Node
-	// as well and reap the entry. Once the waiting goroutine below has
-	// started, it owns cmd.Wait, so cleanup waits for it to finish instead.
-	waitDone := make(chan struct{})
-	waiting := false
+	exited := make(chan error, 1)
+	go func() { exited <- cmd.Wait() }()
+	// The new session is also a new process group: kill what is left of it
+	// on every path, and reap the program.
 	defer func() {
 		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-		if waiting {
-			<-waitDone
-		} else {
-			_ = cmd.Wait()
+		select {
+		case err := <-exited:
+			_ = err // the result was read and judged below
+		case <-time.After(20 * time.Second):
 		}
 	}()
-
-	lines := bufio.NewScanner(stdout)
-	ready := make(chan bool, 1)
-	go func() { ready <- lines.Scan() && lines.Text() == "ready" }()
 	select {
-	case ok := <-ready:
-		if !ok {
-			ts.Fatalf("interrupt: %s did not print ready", args[1])
-		}
-	case <-time.After(20 * time.Second):
-		ts.Fatalf("interrupt: timed out waiting for ready")
+	case err := <-exited:
+		ts.Fatalf("interrupt: %s ended before the signal (%v)\n[stdout]\n%s[stderr]\n%s", args[1], err, stdout.String(), stderr.String())
+	case <-time.After(delay):
 	}
 	if err := cmd.Process.Signal(syscall.SIGINT); err != nil {
 		ts.Fatalf("interrupt: %v", err)
 	}
-	var rest strings.Builder
-	exited := make(chan error, 1)
-	waiting = true
-	go func() {
-		defer close(waitDone)
-		for lines.Scan() {
-			rest.WriteString(lines.Text() + "\n")
-		}
-		exited <- cmd.Wait()
-	}()
 	select {
 	case err = <-exited:
+		exited <- err // for the deferred reap
 	case <-time.After(20 * time.Second):
 		ts.Fatalf("interrupt: %s still running after SIGINT", args[1])
 	}
-	got := 0
-	if err != nil {
-		var exitErr *exec.ExitError
-		if !errors.As(err, &exitErr) {
-			ts.Fatalf("interrupt: %v", err)
-		}
-		got = exitErr.ExitCode()
+	ts.Logf("[stdout]\n%s[stderr]\n%s", stdout.String(), stderr.String())
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) {
+		ts.Fatalf("interrupt: %s: %v, want an end by SIGINT", args[1], err)
 	}
-	ts.Logf("[stdout]\n%s[stderr]\n%s", rest.String(), stderr.String())
-	if got != want {
-		ts.Fatalf("%s exited with %d after SIGINT, want %d", args[1], got, want)
+	status, ok := exitErr.Sys().(syscall.WaitStatus)
+	if !ok || !status.Signaled() || status.Signal() != syscall.SIGINT {
+		ts.Fatalf("interrupt: %s ended with %v, want an end by SIGINT", args[1], err)
+	}
+	if stdout.Len() > 0 || stderr.Len() > 0 {
+		ts.Fatalf("interrupt: %s printed output before it ended", args[1])
 	}
 }

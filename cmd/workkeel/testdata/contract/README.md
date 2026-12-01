@@ -1,69 +1,64 @@
 # Contract goldens
 
-`NAME.json` holds the Node result of every `contract` step in
-`../script/NAME.txtar`, so the Go entry can be compared with Node without
-running Node. The goldens were recorded from the Node CLI 2.x at commit
-776ed937 (Workkeel 2.1.0) with Node 24.20.0; each file names the versions in
-its `source` field.
+`NAME.json` holds the expected result of every `contract` step in
+`../script/NAME.txtar`. `go test ./cmd/workkeel/ -run TestScripts` runs each
+step with the Go `workkeel` command and compares it with its golden (see
+`contract_test.go` and `contract_golden_test.go` for the exact rules). No
+other program runs.
 
-## Modes
+## How the goldens were made
 
-`WORKKEEL_CONTRACT_MODE` chooses how `go test ./cmd/workkeel/ -run TestScripts`
-runs a contract step:
+The goldens were recorded in WOR-12 9a-6a from the Workkeel 2.x Node CLI
+(2.1.0, commit 776ed937) with Node 24.20.0; each file names the versions in
+its `source` field. At that time every step ran Node and Go from the same
+starting files and had to agree, and the recording ran each script three
+times: values that differed between the recordings (commit IDs over
+generated records, hashes over records with times, durations) became slots
+such as `<volatile-N>` or `<time@...>`, bound to the starting files where they
+held the value.
 
-| Mode | Runs | Compares |
-| --- | --- | --- |
-| `replay` (default) | Go | Go with the golden |
-| `check` | Node and Go | Node with Go (as before goldens), Go with the golden, live Node with the golden (drift) |
-| `record` | Node and Go | Node with Go, then writes the goldens |
-| `live` | Node and Go | Node with Go only; goldens are not used |
+The goldens are frozen. The Node CLI is no longer in this repository, so they
+cannot be recorded again; a change in Go's answer is a change against
+Workkeel 2.x and must be justified and written into the golden by hand.
 
-Steps that are not `-native` still hand off to Node through the Go entry
-until that hand-off is removed, so `replay` still needs Node for them.
+## Steps that hold Go's own answer
 
-After each step the harness writes `$WORK/contract-node.stdout` and
-`$WORK/contract-go.stdout`, both runs' stdout in golden form, for scripts
-that inspect the two answers (contract-old-data.txtar). Scripts can use the
-`[node-live]` condition, true in every mode but `replay`, to confirm stored
-Node answers against live Node (native.txtar).
+A step with `"answer": "go"` holds Go's answer instead of the recorded
+Workkeel 2.x one (WOR-12 9a-6b1). These are the inputs that the Go entry used
+to hand to the Node implementation (the DROP rows of the 2.x hand-off list)
+and that Go now answers itself, plus one step whose starting state follows
+from such an answer. The step's command, exit code, output and files are the
+Go run's, recorded three times from Go the same way as above.
 
-The Go unit tests that compare with Node modules (`internal/native`,
-`internal/jsv`) keep Node's answers in `testdata/node-answers/TEST.json` of
-their package; `WORKKEEL_NODE_ANSWERS=replay|check|record` works the same way
-(see `nodeanswers_test.go`). `TestMutationLockSharedWithNode` tests Go and a
-running Node together, so it always runs Node.
+| Script | Steps | Workkeel 2.x (Node) | Go |
+| --- | --- | --- | --- |
+| contract-assess | 23 | the impact statement issue quotes V8's `JSON.parse` message | `Impact statement approval/text.md is not valid JSON` (G13) |
+| contract-lifecycle-request | 107, 108, 109, 114, 115, 119 | a TypeError where the operation reads the odd field (`item.attempts.push is not a function`, ...); a null attempt (109) did not stop release; flag forms saved their CLI request first | `Unsupported task record: a field does not have the shape Workkeel writes`, exit 1, nothing written, no saved CLI request (G9) |
+| contract-lifecycle-request | 120 | the CLI request saved by step 119 is reused | step 119 saved nothing, so this run saves it (follows from G9) |
+| contract-parity-5c | 4-8, 10, 12, 13 | `Maximum call stack size exceeded`, or read normally at 300 levels | `Unsupported JSON: nested deeper than 256 levels`, exit 1, nothing written (G3) |
+| contract-parity-5c | 36-42 | with PATH unset or empty, Git ran from libuv's default directories and the commands succeeded | `PATH is unset or empty, so git cannot be found; set PATH`, exit 1, nothing written (G1, 9a-K3) |
+| contract-parity-5c | 46-48, 50, 51, 53, 54, 62 | TypeErrors on the odd record (`item.attempts.filter is not a function`, ...); cancel (51) succeeded | `Unsupported task record: a field does not have the shape Workkeel writes`, exit 1, nothing written (G9) |
+| contract-rawbytes | 12, 13 | a PATH that is not UTF-8 was decoded; the decoded directory held a failing `git`, so no repository was found | the raw PATH is searched, the real `git` is found, and status and task new succeed (G1) |
 
-## Re-recording
+`git` output over the `maxBuffer` limit is not in this list: Go now reports
+it with the same catchable error as Node 2.x (`stdout maxBuffer length
+exceeded`), so those steps keep their Node goldens.
 
-Record only from the Node CLI version the goldens are meant to freeze, with
-the Node version above:
+## Hand-edited goldens
 
-```sh
-WORKKEEL_CONTRACT_MODE=record go test ./cmd/workkeel/ -run 'TestScripts' -count=3
-WORKKEEL_CONTRACT_MODE=check  go test ./cmd/workkeel/ -run 'TestScripts'
-UPDATE_SCRIPTS=1 WORKKEEL_CONTRACT_MODE=record go test ./cmd/workkeel/ -run 'TestScripts/native$'
-WORKKEEL_NODE_ANSWERS=record go test ./internal/native/ ./internal/jsv/
-WORKKEEL_NODE_ANSWERS=check  go test ./internal/native/ ./internal/jsv/
-```
-
-Record mode needs `-count` of at least 2 (3 is the convention): each script
-runs that many times and a golden is written only after all its runs pass.
-Words that differ between the runs (Git commit IDs over generated records,
-hashes over records with times, durations between earlier steps) become
-`<volatile-N>`, bound to the starting files where they held the value;
-everything else is kept exactly. When two stored times happen to be equal in
-every recording, a slot lists both places, so two recording sessions can
-differ in such lists; replay accepts either. Review the
-diff of the goldens before committing; a new `<volatile-N>` needs a reason.
-A single script can be re-recorded with `-run 'TestScripts/NAME$'`.
+`contract-negative.json` shows that the comparison catches a difference. Its
+steps with `"answer": "edited"` are copies of a recorded step changed in one
+place by hand (exit code, stderr, a file only the golden has, a file the
+golden removed, a file's content, its mode, a lock left behind, a stored time
+printed differently); the script expects each `! contract` step to report
+that difference.
 
 ## Golden form
 
 The goldens hold the comparison's own normalization plus what makes them the
-same on every run (see `contract_golden_test.go` for the exact rules):
+same on every run:
 
-- `<timestamp>`, `<claim-id-N>`, `<history-hash-N>`: values the step generated
-  (as in a live comparison).
+- `<timestamp>`, `<claim-id-N>`, `<history-hash-N>`: values the step generated.
 - `<stored-claim-id-N>`, `<stored-history-hash-N>`: values an earlier step
   generated and stored; fixture values from the script stay exact.
 - `<time@t:PATH#K|...>`: a time an earlier step stored: replay requires the
@@ -93,16 +88,16 @@ same on every run (see `contract_golden_test.go` for the exact rules):
   more, with a digit, such as a commit ID) that the starting files held at
   that place in every recording; replay requires that value.
 
+A step stores the exit code, stdout, stderr, the files the recorded run
+changed, added (`files`) or removed (`removed`), and the mutation locks before
+and after the run. Unchanged files are compared with the step's starting
+files. Text that is not UTF-8 is stored as `{"base64": ...}`.
+
 ## Known limit
 
-Go's clock and IDs are not under the test's control, so `replay` checks some
+Go's clock and IDs are not under the test's control, so replay checks some
 time-derived values by form only: a `<volatile-N>` that is not bound (a
 current phase's start, a commit ID or fingerprint over records with times),
 `<phase-since:MS>`, and which of two places a `<time@...|...>` slot copied
-when both held the same millisecond. `check` still compares these exactly
-with live Node, so run it after changes while Node remains.
-
-A step stores the exit code, stdout, stderr, the files the Node run changed,
-added (`files`) or removed (`removed`), and the mutation locks before and after
-the run. Unchanged files are compared with the step's starting files. Text that
-is not UTF-8 is stored as `{"base64": ...}`.
+when both held the same millisecond (9a-K6). In replay the weekday in a long
+local time is not checked (9a-K7).

@@ -1,7 +1,6 @@
 # The read-only commands start, status, doctor, policy show, task
 # show|summary|metrics and every stats form are answered by the Go entry
-# itself. The project is set up with Node; each command is a contract step
-# whose Go run has delegation pointed at nothing.
+# itself. Each command is a contract step, compared with its golden.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -33,27 +32,23 @@ exec workkeel task new . --goal 'Document the greeting' --acceptance 'Docs exist
 exec workkeel task claim . --id doc-task --actor builder
 now-env CUTOFF 1h
 
-# Each read is a contract step: Node's answer (a golden, WOR-12 9a-6a) against
-# the Go entry with delegation pointed at nothing (-native).
-contract -native -exit 0 start .
-contract -native -exit 0 status .
+# Each read is a contract step: the Go run against its golden (the Workkeel
+# 2.x answer, recorded in WOR-12 9a-6a).
+contract -exit 0 start .
+contract -exit 0 status .
 ! stderr .
-contract -native -exit 0 status . --stale-after 1000000
-contract -native -exit 0 doctor .
-contract -native -exit 0 policy show .
-contract -native -exit 0 task show . --id demo-task
-contract -native -exit 0 stats .
-contract -native -exit 0 stats . --json
-contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone Asia/Tokyo
-contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
-contract -native -exit 0 stats --report --project . --project $WORK/missing --cutoff $CUTOFF --timezone UTC --json
-contract -native -exit 0 stats --report --projects-file $WORK/projects.txt --cutoff $CUTOFF --timezone UTC
-contract -native -exit 1 task show . --id missing-task
-contract -native -exit 1 status . --bogus
-
-# Point delegation at nothing: these commands must not need Node.
-env WORKKEEL_NODE_ENTRY=$WORK/missing.mjs
-env WORKKEEL_NODE=$WORK/missing-node
+contract -exit 0 status . --stale-after 1000000
+contract -exit 0 doctor .
+contract -exit 0 policy show .
+contract -exit 0 task show . --id demo-task
+contract -exit 0 stats .
+contract -exit 0 stats . --json
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone Asia/Tokyo
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
+contract -exit 0 stats --report --project . --project $WORK/missing --cutoff $CUTOFF --timezone UTC --json
+contract -exit 0 stats --report --projects-file $WORK/projects.txt --cutoff $CUTOFF --timezone UTC
+contract -exit 1 task show . --id missing-task
+contract -exit 1 status . --bogus
 
 exec workkeel task summary . --id demo-task
 stdout '"schema_version": "workkeel.task-summary/v1"'
@@ -63,9 +58,9 @@ stdout '"ongoing": true'
 exec workkeel task metrics . --id doc-task
 stdout '"schema_version": "workkeel.task-measurements/v1"'
 
-# A command the Go entry does not answer still goes to Node, which is not there.
+# An unknown task action fails as Node 2.x did, after reading the task.
 ! exec workkeel task bogus . --id doc-task --actor builder --summary 'Not now'
-stderr 'start node'
+stderr '"message":"Unknown task operation"'
 
 -- gitconfig --
 -- gitignore --
@@ -76,15 +71,3 @@ hello
 The README says hello.
 -- projects.txt --
 project
--- review-report.mjs --
-// Writes the reviewer's scored review report for the delivered candidate (HEAD).
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-fs.writeFileSync(process.argv[2], JSON.stringify({
-  schema_version: "workkeel.review-report/v1", task_id: "demo-task", revision, judgment: "pass",
-  reviewer: { agent_id: "reviewer", principal_id: "owner" },
-  score: { model: "fixture-model", reasoning_effort: "high", findings: [],
-    external_score: { reviewer_model: "fixture-model", rubric: "code",
-      scores: { requirements: 5, correctness: 4, tests: 4, maintainability: 5 } } }
-}, null, 2) + "\n");

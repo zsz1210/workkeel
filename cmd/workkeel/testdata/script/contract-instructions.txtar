@@ -1,10 +1,9 @@
-# Node-vs-Go contract for workkeel instructions preview and apply. preview is
+# Contract for workkeel instructions preview and apply. preview is
 # read-only; apply writes AGENTS.md and CLAUDE.md under the project mutation
 # lock, each with a durable atomic replace or create, and counts as a
-# mutation (a CLI older than the pin is refused). Every step is "contract
-# -native": the Go run has no Node to fall back on. The bridge files are
-# compared byte for byte by the harness and checked against the expected
-# text with cmp.
+# mutation (a CLI older than the pin is refused). Each step is compared with
+# its golden (the Workkeel 2.x answer). The bridge files are compared byte
+# for byte by the harness and checked against the expected text with cmp.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -16,47 +15,47 @@ env GIT_COMMITTER_EMAIL=fixture@example.invalid
 env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
 env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
 
-# Before init both refuse the same way.
+# Before init Go refuses as Workkeel 2.x did.
 mkdir project
 cd project
 exec git init -q -b main
-contract -native -exit 1 instructions preview .
+contract -exit 1 instructions preview .
 stderr 'Initialize the project with workkeel init'
-contract -native -exit 1 instructions apply . --fingerprint 00
+contract -exit 1 instructions apply . --fingerprint 00
 stderr 'Initialize the project with workkeel init'
 
-contract -native -exit 0 init .
+contract -exit 0 init .
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline
 
 # Options: an unsupported option, a missing or empty fingerprint, a repeated
 # one and one without a value.
-contract -native -exit 1 instructions preview . --fingerprint 00
+contract -exit 1 instructions preview . --fingerprint 00
 stderr 'Option is not supported by this command'
-contract -native -exit 1 instructions apply . --id x --fingerprint 00
+contract -exit 1 instructions apply . --id x --fingerprint 00
 stderr 'Option is not supported by this command'
-contract -native -exit 1 instructions apply .
+contract -exit 1 instructions apply .
 stderr 'Missing --fingerprint'
-contract -native -exit 1 instructions apply . --fingerprint=
+contract -exit 1 instructions apply . --fingerprint=
 stderr 'Missing --fingerprint'
-contract -native -exit 1 instructions apply . --fingerprint 00 --fingerprint 01
+contract -exit 1 instructions apply . --fingerprint 00 --fingerprint 01
 stderr 'is repeated'
-contract -native -exit 1 instructions apply . --fingerprint
+contract -exit 1 instructions apply . --fingerprint
 stderr 'argument missing'
-contract -native -unquote -exit 1 instructions apply . --fingerprint 'ab\xff\xfe'
+contract -unquote -exit 1 instructions apply . --fingerprint 'ab\xff\xfe'
 stderr 'Instruction preview changed'
 
 # A fresh project: both bridge files are new.
-contract -native -exit 0 instructions preview .
+contract -exit 0 instructions preview .
 stdout '"before_sha256": null'
 stdout '"mutation_status": "no-write"'
-contract -native -exit 1 instructions apply . --fingerprint 0000000000000000000000000000000000000000000000000000000000000000
+contract -exit 1 instructions apply . --fingerprint 0000000000000000000000000000000000000000000000000000000000000000
 stderr 'Instruction preview changed; inspect a fresh preview'
 ! exists AGENTS.md
 exec wkhelper instructions:fingerprint
 stdout-env FP
-contract -native -exit 0 instructions apply . --fingerprint $FP
+contract -exit 0 instructions apply . --fingerprint $FP
 stdout '"mutation_status": "applied"'
 stdout '"AGENTS.md"'
 stdout '"CLAUDE.md"'
@@ -64,11 +63,11 @@ cmp AGENTS.md $WORK/want/AGENTS-new.md
 cmp CLAUDE.md $WORK/want/CLAUDE-new.md
 
 # Applied: preview has nothing to add and apply reports already-applied.
-contract -native -exit 0 instructions preview .
+contract -exit 0 instructions preview .
 stdout '"files": \[\]'
 exec wkhelper instructions:fingerprint
 stdout-env FP
-contract -native -exit 0 instructions apply . --fingerprint $FP
+contract -exit 0 instructions apply . --fingerprint $FP
 stdout '"mutation_status": "already-applied"'
 exec git add -A
 exec git commit -q -m bridged
@@ -77,76 +76,76 @@ exec git commit -q -m bridged
 # byte is kept, with and without a final newline, and with a byte order mark.
 cp $WORK/AGENTS-plain.md AGENTS.md
 exec wkhelper instructions:write CLAUDE.md 'Claude notes'
-contract -native -exit 0 instructions preview .
+contract -exit 0 instructions preview .
 exec wkhelper instructions:fingerprint
 stdout-env FP
-contract -native -exit 0 instructions apply . --fingerprint $FP
+contract -exit 0 instructions apply . --fingerprint $FP
 cmp AGENTS.md $WORK/want/AGENTS-plain.md
 cmp CLAUDE.md $WORK/want/CLAUDE-no-newline.md
 exec wkhelper instructions:bom AGENTS.md $WORK/AGENTS-plain.md
-contract -native -exit 0 instructions preview .
+contract -exit 0 instructions preview .
 exec wkhelper instructions:fingerprint
 stdout-env FP
-contract -native -exit 0 instructions apply . --fingerprint $FP
+contract -exit 0 instructions apply . --fingerprint $FP
 stdout '"applied": \[\n    "AGENTS.md"\n  \]'
 exec wkhelper instructions:bom-check AGENTS.md
 
 # An earlier generated CLAUDE.md block is upgraded in place.
 cp $WORK/CLAUDE-old.md CLAUDE.md
-contract -native -exit 0 instructions preview .
+contract -exit 0 instructions preview .
 stdout 'replaces-previous-workkeel-block'
 exec wkhelper instructions:fingerprint
 stdout-env FP
-contract -native -exit 0 instructions apply . --fingerprint $FP
+contract -exit 0 instructions apply . --fingerprint $FP
 cmp CLAUDE.md $WORK/want/CLAUDE-upgraded.md
 
 # Blocks that differ, or that appear twice, are left for manual review.
 cp $WORK/AGENTS-edited.md AGENTS.md
-contract -native -exit 1 instructions preview .
+contract -exit 1 instructions preview .
 stderr 'Existing Workkeel instruction block differs; review it manually instead of overwriting'
-contract -native -exit 1 instructions apply . --fingerprint $FP
+contract -exit 1 instructions apply . --fingerprint $FP
 stderr 'Existing Workkeel instruction block differs'
 cmp AGENTS.md $WORK/AGENTS-edited.md
 cp $WORK/AGENTS-twice.md AGENTS.md
-contract -native -exit 1 instructions preview .
+contract -exit 1 instructions preview .
 cp $WORK/AGENTS-end-only.md AGENTS.md
-contract -native -exit 1 instructions preview .
+contract -exit 1 instructions preview .
 
 # Files that cannot be read as instructions: not UTF-8, a symlink, a
 # directory, a symlink to a file outside the project and an oversized file.
 exec wkhelper instructions:raw AGENTS.md
-contract -native -exit 1 instructions preview .
+contract -exit 1 instructions preview .
 stderr 'Contract input is not valid UTF-8'
-contract -native -exit 1 instructions apply . --fingerprint $FP
+contract -exit 1 instructions apply . --fingerprint $FP
 stderr 'Contract input is not valid UTF-8'
 rm AGENTS.md
 cp $WORK/AGENTS-plain.md $WORK/outside.md
 symlink AGENTS.md -> ../outside.md
-contract -native -exit 1 instructions preview .
+contract -exit 1 instructions preview .
 stderr 'Contract input must be a regular file with no symlink components'
-contract -native -exit 1 instructions apply . --fingerprint $FP
+contract -exit 1 instructions apply . --fingerprint $FP
 rm AGENTS.md
 symlink AGENTS.md -> missing.md
-contract -native -exit 1 instructions preview .
+contract -exit 1 instructions preview .
 rm AGENTS.md
 mkdir AGENTS.md
-contract -native -exit 1 instructions apply . --fingerprint $FP
+contract -exit 1 instructions apply . --fingerprint $FP
 stderr 'Contract input must be a regular file with no symlink components'
 rm AGENTS.md
 exec wkhelper instructions:big AGENTS.md
-contract -native -exit 1 instructions preview .
+contract -exit 1 instructions preview .
 stderr 'at most 1 MiB'
 rm AGENTS.md
 exec git checkout -q -- AGENTS.md CLAUDE.md
 
-# A symlinked target and a target below the project: Node and Go resolve
-# them the same way.
+# A symlinked target and a target below the project: Go resolves them as
+# Workkeel 2.x did.
 symlink self -> .
-contract -native -exit 0 instructions preview self
-contract -native -exit 0 instructions preview $WORK/project/self
+contract -exit 0 instructions preview self
+contract -exit 0 instructions preview $WORK/project/self
 rm self
 mkdir sub
-contract -native -exit 1 instructions preview sub
+contract -exit 1 instructions preview sub
 rm sub
 
 # Leftovers of an apply that crashed before its rename or link do not
@@ -156,7 +155,7 @@ cp $WORK/AGENTS-plain.md AGENTS.md
 exec wkhelper instructions:leftover AGENTS.md CLAUDE.md
 exec wkhelper instructions:fingerprint
 stdout-env FP
-contract -native -exit 0 instructions apply . --fingerprint $FP
+contract -exit 0 instructions apply . --fingerprint $FP
 stdout '"mutation_status": "applied"'
 cmp AGENTS.md $WORK/want/AGENTS-plain.md
 cmp CLAUDE.md $WORK/want/CLAUDE-new.md
@@ -164,8 +163,9 @@ exec wkhelper instructions:clean .
 exec git add -A
 exec git commit -q -m 'plain agents'
 
-# The project mutation lock: a Node holder makes both runs wait and fail
-# with the same error and no file changes; a stale lock is removed.
+# The project mutation lock: another holder (a helper process) makes the run
+# wait and fail with the Workkeel 2.x error and no file changes; a stale lock
+# is removed.
 rm CLAUDE.md
 exec wkhelper instructions:fingerprint
 stdout-env FP
@@ -173,17 +173,17 @@ exec wkhelper instructions:lock-path
 stdout-env LOCK
 exec wkhelper instructions:hold $WORK/ready 12000 &
 exec wkhelper instructions:wait-file $WORK/ready
-contract -native -exit 1 instructions apply . --fingerprint $FP
+contract -exit 1 instructions apply . --fingerprint $FP
 stderr '"message":"Another Workkeel mutation is still active: .*workkeel-mutation-[0-9a-f]{20}\.lock"'
 ! exists CLAUDE.md
-contract -native -exit 0 instructions preview .
+contract -exit 0 instructions preview .
 wait
 ! exists $LOCK
 exec wkhelper instructions:lock-file $LOCK 0
-contract -native -exit 1 instructions apply . --fingerprint $FP
+contract -exit 1 instructions apply . --fingerprint $FP
 ! exists CLAUDE.md
 exec wkhelper instructions:lock-file $LOCK 600
-contract -native -exit 0 instructions apply . --fingerprint $FP
+contract -exit 0 instructions apply . --fingerprint $FP
 ! exists $LOCK
 cmp CLAUDE.md $WORK/want/CLAUDE-new.md
 
@@ -192,28 +192,29 @@ cmp CLAUDE.md $WORK/want/CLAUDE-new.md
 rm CLAUDE.md
 env SAVED_TMPDIR=$TMPDIR
 env TMPDIR=$WORK/no-such-tmp
-contract -native -exit 1 instructions apply . --fingerprint $FP
+contract -exit 1 instructions apply . --fingerprint $FP
 stderr 'ENOENT: no such file or directory, open'
-contract -native -exit 0 instructions preview .
+contract -exit 0 instructions preview .
 env TMPDIR=$SAVED_TMPDIR
 
 # A project pinned to a newer CLI: preview warns and continues, apply is a
 # mutation and stops before it takes the lock.
 exec wkhelper instructions:pin-lock 9.0.0
-contract -native -exit 0 instructions preview .
+contract -exit 0 instructions preview .
 stderr '"code":"cli-cli-older"'
-contract -native -exit 1 instructions apply . --fingerprint $FP
+contract -exit 1 instructions apply . --fingerprint $FP
 stderr 'cannot change a project pinned to 9.0.0'
 ! exists CLAUDE.md
 exec git checkout -q -- workkeel.lock
 
-# A damaged lock file fails both the same way.
+# A damaged lock file fails both actions as in Workkeel 2.x.
 cp $WORK/bad-lock.json workkeel.lock
-contract -native -exit 1 instructions preview .
-contract -native -exit 1 instructions apply . --fingerprint $FP
+contract -exit 1 instructions preview .
+contract -exit 1 instructions apply . --fingerprint $FP
 exec git checkout -q -- workkeel.lock
 
-# Other actions stay with Node.
+# Other actions, and no action, fail as in Workkeel 2.x: instructions
+# requires preview or apply.
 contract -exit 1 instructions remove .
 contract -exit 1 instructions
 
@@ -222,88 +223,10 @@ contract -exit 1 instructions
 .workkeel/
 -- bad-lock.json --
 {"schema_version": "workkeel.project/v1"}
--- fingerprint.mjs --
-// Prints the fingerprint of Node's instruction preview of the current directory.
-import path from "node:path";
-const { previewInstructions } = await import(path.join(path.dirname(process.env.NODE_ENTRY), "..", "src", "workkeel-onboarding.mjs"));
-process.stdout.write((await previewInstructions(path.resolve("."))).fingerprint + "\n");
--- pin-lock.mjs --
-// Pins workkeel.lock to CLI version argv[2].
-import fs from "node:fs";
-const lock = JSON.parse(fs.readFileSync("workkeel.lock", "utf8"));
-lock.cli.version = process.argv[2];
-fs.writeFileSync("workkeel.lock", JSON.stringify(lock, null, 2) + "\n");
--- bom.mjs --
-// Writes argv[3] to argv[2] with a UTF-8 byte order mark in front.
-import fs from "node:fs";
-fs.writeFileSync(process.argv[2], Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), fs.readFileSync(process.argv[3])]));
--- bom-check.mjs --
-// Fails unless argv[2] still starts with the byte order mark.
-import fs from "node:fs";
-const data = fs.readFileSync(process.argv[2]);
-if (data[0] !== 0xef || data[1] !== 0xbb || data[2] !== 0xbf) throw Error("byte order mark lost");
--- raw.mjs --
-// Writes a file that is not UTF-8.
-import fs from "node:fs";
-fs.writeFileSync(process.argv[2], Buffer.from([0x23, 0x20, 0xff, 0xfe, 0x0a]));
--- big.mjs --
-// Writes a file of 1 MiB plus one byte.
-import fs from "node:fs";
-fs.writeFileSync(process.argv[2], "a".repeat(1024 * 1024 + 1));
--- leftover.mjs --
-// Plants what a crash before the rename or link leaves: a partial
-// .workkeel-tmp- and .workkeel-durable- file per name in argv[2..].
-import fs from "node:fs";
-let n = 0;
-for (const name of process.argv.slice(2)) {
-  n += 1;
-  fs.writeFileSync(".workkeel-tmp-4242-" + String(n).padStart(10, "0"), "# Project instr", { mode: 0o600 });
-  fs.writeFileSync(".workkeel-durable-4242-" + String(n).padStart(16, "0"), "# Project instr", { mode: 0o600 });
-}
--- clean.mjs --
-// Removes the planted leftovers from directory argv[2].
-import fs from "node:fs";
-import path from "node:path";
-for (const name of fs.readdirSync(process.argv[2]))
-  if (/^\.workkeel-(?:tmp|durable)-/.test(name)) fs.unlinkSync(path.join(process.argv[2], name));
--- lock-path.mjs --
-// Prints the mutation lock path Node uses for the current directory.
-import fs from "node:fs";
-import path from "node:path";
-const { projectMutationLockPath } = await import(path.join(path.dirname(process.env.NODE_ENTRY), "..", "src", "workkeel-lock.mjs"));
-process.stdout.write(projectMutationLockPath(fs.realpathSync(".")) + "\n");
--- hold.mjs --
-// Holds the current project's mutation lock for argv[3] ms with Node's lock
-// code, after writing the ready file argv[2].
-import fs from "node:fs";
-import path from "node:path";
-const { withProjectMutationLock } = await import(path.join(path.dirname(process.env.NODE_ENTRY), "..", "src", "workkeel-lock.mjs"));
-await withProjectMutationLock(fs.realpathSync("."), async () => {
-  fs.writeFileSync(process.argv[2], "held\n");
-  await new Promise(resolve => setTimeout(resolve, Number(process.argv[3])));
-});
--- wait-file.mjs --
-// Waits up to 20 seconds for a file to exist.
-import fs from "node:fs";
-const until = Date.now() + 20000;
-while (!fs.existsSync(process.argv[2])) {
-  if (Date.now() > until) throw Error("timed out waiting for " + process.argv[2]);
-  await new Promise(resolve => setTimeout(resolve, 20));
-}
--- lock-file.mjs --
-// Writes a lock file as a writer would and backdates it by argv[3] seconds.
-import fs from "node:fs";
-fs.writeFileSync(process.argv[2], JSON.stringify({ pid: 99999, created_at: "2026-01-01T00:00:00.000Z" }) + "\n");
-const at = new Date(Date.now() - Number(process.argv[3]) * 1000);
-fs.utimesSync(process.argv[2], at, at);
 -- AGENTS-plain.md --
 # Agents
 
 Follow the house rules.
--- write.mjs --
-// Writes argv[3] to argv[2] with no final newline.
-import fs from "node:fs";
-fs.writeFileSync(process.argv[2], process.argv[3]);
 -- CLAUDE-old.md --
 # Notes
 

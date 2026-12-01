@@ -1,18 +1,6 @@
-# help, help advanced and version are answered by the Go entry itself and
-# match Node. Node's answers are kept below (WOR-12 9a-6a, from the Node CLI
-# 2.x at 776ed937); with WORKKEEL_CONTRACT_MODE=check, record or live, the
-# script also confirms them against live Node (UPDATE_SCRIPTS=1 rewrites them).
-
-[node-live] exec node $NODE_ENTRY help
-[node-live] cmp stdout node-help.txt
-[node-live] exec node $NODE_ENTRY help advanced
-[node-live] cmp stdout node-advanced.txt
-[node-live] exec node $NODE_ENTRY version
-[node-live] cmp stdout node-version.txt
-
-# Point delegation at nothing: a native command must not need Node.
-env WORKKEEL_NODE_ENTRY=$WORK/missing.mjs
-env WORKKEEL_NODE=$WORK/missing-node
+# help, help advanced and version match the Node CLI 2.x. Its answers are
+# kept below as frozen goldens (WOR-12 9a-6a, recorded from the Node CLI 2.x
+# at 776ed937).
 
 exec workkeel
 cmp stdout node-help.txt
@@ -28,7 +16,7 @@ cmp stdout node-help.txt
 exec workkeel -h
 cmp stdout node-help.txt
 
-# Node routes on the first argument only, so this is help, not version.
+# Node 2.x routed on the first argument only, so this is help, not version.
 exec workkeel -h version
 cmp stdout node-help.txt
 

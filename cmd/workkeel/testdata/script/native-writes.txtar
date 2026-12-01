@@ -1,8 +1,8 @@
 # The write commands init, upgrade, policy update and task
 # new|claim|handoff|review|rework|close|cancel are answered by the Go entry
-# itself. Delegation is pointed at nothing before the first write, so every
-# step below must succeed without Node. Afterwards Node reads the records Go
-# wrote and continues a task Go started, so both write the same store.
+# itself. Afterwards the records it wrote pass Doctor, and a task it claimed
+# is continued and read back, so the store stays consistent from write to
+# write. (Until WOR-12 9a-6b the second half ran the Node CLI.)
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -16,9 +16,6 @@ mkdir project
 cd project
 exec git init -q -b main
 
-# Point delegation at nothing: these commands must not need Node.
-env WORKKEEL_NODE_ENTRY=$WORK/missing.mjs
-env WORKKEEL_NODE=$WORK/missing-node
 
 exec workkeel init .
 stdout '"initialized": true'
@@ -67,23 +64,23 @@ exec workkeel task new . --goal 'Write a guide' --acceptance 'Guide exists' --wr
 stdout '"id": "WK-0003"'
 exec workkeel task claim . --id WK-0003 --actor builder
 
-# A write that fails still fails without Node, with the lifecycle envelope.
+# A write that fails prints the lifecycle envelope.
 exitcode 1 workkeel task claim . --id WK-0003 --actor reviewer
 stderr '"next_action":"Inspect task state and operation history before retrying the same operation ID."'
 
-# Node accepts what Go wrote: the store passes Node's Doctor, and Node
-# continues the task Go claimed; Go then reads Node's record.
-exec node $NODE_ENTRY doctor .
+# The store passes Doctor, and the claimed task continues through handoff
+# and review; its record reads back.
+exec workkeel doctor .
 stdout '"valid": true'
 mkdir guide
 cp $WORK/README.md guide/index.md
 exec git add guide
 exec git commit -q -m guide
-exec node $NODE_ENTRY task handoff . --id WK-0003 --actor builder --summary 'Guide written' --evidence guide/index.md
+exec workkeel task handoff . --id WK-0003 --actor builder --summary 'Guide written' --evidence guide/index.md
 stdout '"state": "test"'
 exec workkeel task review . --id WK-0003 --actor reviewer --judgment pass --summary 'Clear' --evidence guide/index.md
 stdout '"state": "release_gate"'
-exec node $NODE_ENTRY task show . --id WK-0003
+exec workkeel task show . --id WK-0003
 stdout '"judgment": "pass"'
 
 -- gitconfig --

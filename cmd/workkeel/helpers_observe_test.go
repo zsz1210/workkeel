@@ -87,7 +87,7 @@ func init() {
 	// obs OUT JSON: writes an observation of t-obs at its current version to
 	// OUT, with JSON merged in. "@HEAD@" is $HEAD, "@SHA64@" a fixed digest
 	// and "@SHA24@" 24 more hex digits.
-	register("observe:obs", "obs.mjs", func(h *hctx) error {
+	register("observe:obs", func(h *hctx) error {
 		item, err := readObject(".ai-org/work-items/t-obs.json")
 		if err != nil {
 			return err
@@ -107,7 +107,7 @@ func init() {
 	})
 	// sized OUT FIELD N: writes an observation of t-obs to OUT whose FIELD
 	// has size N: characters for source and note, entries for checks.
-	register("observe:sized", "sized.mjs", func(h *hctx) error {
+	register("observe:sized", func(h *hctx) error {
 		item, err := readObject(".ai-org/work-items/t-obs.json")
 		if err != nil {
 			return err
@@ -128,5 +128,5 @@ func init() {
 		}
 		return writeText(h.arg(0), compactJSON(value))
 	})
-	register("observe:tamper", "tamper.mjs", observeTamper)
+	register("observe:tamper", observeTamper)
 }

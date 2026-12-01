@@ -48,8 +48,13 @@ func runGitOutput(args []string, env []string, maxBuffer int, raw bool) ([]byte,
 	if ctx.Err() != nil {
 		return nil, stopInput("git %s timed out", strings.Join(args, " "))
 	}
-	if outputLength(stdout.Bytes(), raw) > maxBuffer || outputLength(stderr.Bytes(), raw) > maxBuffer {
-		return nil, stopInput("git %s printed more than %d bytes", strings.Join(args, " "), maxBuffer)
+	// execFile stops a child whose output passes maxBuffer with this error,
+	// which callers catch like any other Git failure.
+	if outputLength(stdout.Bytes(), raw) > maxBuffer {
+		return nil, &jsError{msg: "stdout maxBuffer length exceeded", code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER"}
+	}
+	if outputLength(stderr.Bytes(), raw) > maxBuffer {
+		return nil, &jsError{msg: "stderr maxBuffer length exceeded", code: "ERR_CHILD_PROCESS_STDIO_MAXBUFFER"}
 	}
 	if err != nil {
 		var exitErr *exec.ExitError

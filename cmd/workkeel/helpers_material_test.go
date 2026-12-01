@@ -13,7 +13,7 @@ import (
 func init() {
 	// material:make-requirements SRC OUT writes a requirements bundle to OUT
 	// that quotes the file SRC.
-	register("material:make-requirements", "make-requirements.mjs", func(h *hctx) error {
+	register("material:make-requirements", func(h *hctx) error {
 		src := h.arg(0)
 		sum, err := fileSHA256(src)
 		if err != nil {
@@ -28,13 +28,13 @@ func init() {
 	})
 	// material:request FILE JSON writes JSON to FILE, each @NAME@ replaced
 	// with $NAME.
-	register("material:request", "request.mjs", func(h *hctx) error {
+	register("material:request", func(h *hctx) error {
 		return writeText(h.arg(0), envReplace(h.arg(1)))
 	})
 	// material:sized FILE instruction TEXT N | FILE materials N writes an
 	// initial request with an instruction of TEXT repeated N times, or N
 	// materials.
-	register("material:sized", "sized.mjs", func(h *hctx) error {
+	register("material:sized", func(h *hctx) error {
 		request := jsv.O("kind", "initial", "instruction", "x", "write_paths", jsv.A(), "materials", jsv.A())
 		if h.arg(1) == "instruction" {
 			n, err := materialCount(h.arg(3))

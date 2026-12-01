@@ -15,7 +15,7 @@ func init() {
 	// leaves: one .workkeel-tmp- and one .workkeel-durable- file per NAME,
 	// each holding the first 20 characters of a JSON document, in ROOT and,
 	// unless it is ".", in every directory below it.
-	register("crash:leftover", "leftover.mjs", func(h *hctx) error {
+	register("crash:leftover", func(h *hctx) error {
 		root, names := h.arg(0), h.args[min(1, len(h.args)):]
 		dirs := []string{root}
 		for i := 0; root != "." && i < len(dirs); i++ {

@@ -1,10 +1,10 @@
-# Node-vs-Go contract for workkeel task assess: options, the task and
-# request files, every input validation error class, the authority, working
-# directory, dependency, evidence, impact, risk and separation checks, the
-# candidate inspection and raw diff, measurement reuse and dimension
-# comparison, and the hand-offs for inputs Go leaves to Node. The command is
-# read-only; every step is "contract -native" except the hand-offs and the
-# Go-only dimension-name errors (user decision D6).
+# Contract for workkeel task assess: options, the task and request files,
+# every input validation error class, the authority, working directory,
+# dependency, evidence, impact, risk and separation checks, the candidate
+# inspection and raw diff, measurement reuse and dimension comparison. Each
+# step is compared with its golden (the Workkeel 2.x answer); the command is
+# read-only. The dimension-name errors differ from Workkeel 2.x on purpose
+# (user decision D6).
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -19,16 +19,16 @@ env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
 mkdir project
 cd project
 exec git init -q -b main
-contract -native -exit 1 task assess . --id t-new
+contract -exit 1 task assess . --id t-new
 stderr 'Initialize the project with workkeel init'
-contract -native -exit 0 init .
+contract -exit 0 init .
 exec wkhelper assess:tree $WORK/files .
 exec git add -A
 exec git commit -q -m baseline
 
 # A new task: no claim base, no impact statement.
 exec wkhelper assess:make-task t-new '{}'
-contract -native -exit 0 task assess . --id t-new
+contract -exit 0 task assess . --id t-new
 stdout '"route": "blocked"'
 stdout '"code": "irreversible-impact-unknown"'
 stdout 'Candidate assessment requires a recorded claim base'
@@ -45,7 +45,7 @@ exec workkeel task review . --id t-dep --actor reviewer --judgment pass --summar
 exec workkeel task close . --id t-dep --actor builder --summary 'Accepted' --rollback 'Revert dep' --evidence docs/dep.md
 exec git add -A
 exec git commit -q -m 'dep records'
-contract -native -exit 0 task assess . --id t-dep
+contract -exit 0 task assess . --id t-dep
 stdout '"route": "blocked"'
 
 # The main task: a dependency, a pinned impact statement, two criteria.
@@ -63,7 +63,7 @@ exec workkeel task handoff . --id t-main --actor builder --summary 'Guide update
 exec git rev-parse HEAD
 stdout-env HEAD
 
-contract -native -exit 0 task assess . --id t-main
+contract -exit 0 task assess . --id t-main
 stdout '"action": "review"'
 stdout '"code": "unresolved-at-delivery"'
 stdout '"code": "prose-semantics-unresolved"'
@@ -72,7 +72,7 @@ stdout '"status": "M"'
 
 # A full input whose measurement can be reused.
 exec wkhelper assess:assess-input in.json t-main '{"impact_ref":"approval/impact.json","current":"@ENV@","measurements":[{"$meas":"m1"}],"blockers":[]}'
-contract -native -exit 0 task assess . --id t-main --request in.json
+contract -exit 0 task assess . --id t-main --request in.json
 stdout '"route": "focused-independent-review"'
 stdout '"reuse": "candidate-for-independent-confirmation"'
 stdout '"basis": "approved-declaration-not-authentication"'
@@ -80,7 +80,7 @@ stdout '"status": "declared-coverage-awaiting-independent-confirmation"'
 
 # Measurements that cannot be reused, for each reason.
 exec wkhelper assess:assess-input in.json t-main '{"impact_ref":"approval/impact.json","current":"@ENV@","measurements":[{"$meas":"m-hist","dimensions":{"candidate_revision":"0000000000000000000000000000000000000000"},"status":"fail"},{"$meas":"m-cur","status":"fail"},{"$meas":"m-inc","status":"incomplete","coverage":[{"criterion":"The guide exists","extent":"partial"}],"provenance":{"kind":"asserted","completed":false,"exit_code":null,"files":[],"actor":{"agent_id":"ghost","principal_id":"owner"}}},{"$meas":"m-exit","provenance":{"exit_code":2}},{"$meas":"m-dims","dimensions":{"contract_sha256":"0000000000000000000000000000000000000000000000000000000000000000","policy_sha256":"1111111111111111111111111111111111111111111111111111111111111111","dependency_snapshot_sha256":"2222222222222222222222222222222222222222222222222222222222222222","command":"npm run other","runtime":[{"name":"node","version":"LATEST"}],"tools":[{"name":"git","version":" Unknown "}],"packages":[{"name":"x","version":"*"}],"tests":[{"path":"tests/a.test.js","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}],"configuration":[{"path":"config/missing.json","sha256":"@sha:config/c.json@"}]}},{"$meas":"m-cap","provenance":{"files":[{"path":"capture/log.txt","sha256":"0000000000000000000000000000000000000000000000000000000000000000"},{"path":"capture/missing.txt","sha256":"@sha:capture/log.txt@"}]}},{"$meas":"m-kelvin","dimensions":{"runtime":[{"name":"node","version":"un\u212anown"}]}},{"$meas":"m-ok"}],"blockers":["Waiting for legal"]}'
-contract -native -exit 0 task assess . --id t-main --request in.json
+contract -exit 0 task assess . --id t-main --request in.json
 stdout '"code": "current-measurement-failed"'
 stdout '"code": "declared-blocker"'
 stdout 'execution-provenance-not-captured'
@@ -93,91 +93,91 @@ stdout '"status": "failure-reported"'
 stdout '"historical_failed_measurements": \[\n\s+"m-hist"'
 # Without current dimensions.
 exec wkhelper assess:assess-input in.json t-main '{"impact_ref":"approval/impact.json","measurements":[{"$meas":"m1"}]}'
-contract -native -exit 0 task assess . --id t-main --request in.json
+contract -exit 0 task assess . --id t-main --request in.json
 stdout 'current-dimensions-missing'
 # Dimension lists in another order still match; different lists do not.
 exec wkhelper assess:assess-input in.json t-main '{"impact_ref":"approval/impact.json","current":{"$env":1,"runtime":[{"name":"node","version":"24"},{"name":"deno","version":"2"}],"tests":[{"path":"tests/a.test.js","sha256":"@sha:tests/a.test.js@"},{"path":"tests/B.test.js","sha256":"@sha:tests/B.test.js@"}]},"measurements":[{"$meas":"m-order","dimensions":{"runtime":[{"name":"deno","version":"2"},{"name":"node","version":"24"}],"tests":[{"path":"tests/B.test.js","sha256":"@sha:tests/B.test.js@"},{"path":"tests/a.test.js","sha256":"@sha:tests/a.test.js@"}]}},{"$meas":"m-keys","dimensions":{"runtime":[{"version":"24","name":"node"},{"name":"deno","version":"2"}]}},{"$meas":"m-fewer","dimensions":{"runtime":[{"name":"node","version":"24"}]}}]}'
-contract -native -exit 0 task assess . --id t-main --request in.json
+contract -exit 0 task assess . --id t-main --request in.json
 stdout '"id": "m-order"'
 stdout 'runtime-mismatch'
 # Go-only (WOR-12 9a-5a, user decision D6): dimension paths and names must be
 # printable ASCII and stay distinct ignoring letter case and punctuation, in
-# any order (Node orders them with localeCompare). The error comes after
-# Node's own input checks and before anything is read.
+# any order (Workkeel 2.x ordered them with localeCompare). The error comes
+# after the input checks Workkeel 2.x made and before anything is read.
 exec wkhelper assess:assess-input in.json t-main '{"impact_ref":"approval/impact.json","current":{"$env":1,"runtime":[{"name":"node","version":"24"},{"name":"nöde","version":"2"}]},"measurements":[{"$meas":"m-coll","dimensions":{"runtime":[{"name":"nöde","version":"2"},{"name":"node","version":"24"}]}}]}'
-! contract -native task assess . --id t-main --request in.json
-grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! contract task assess . --id t-main --request in.json
+grep '^exit code: golden 0, go 1$' $WORK/contract-diff.txt
 ! grep '^file' $WORK/contract-diff.txt
 ! stdout .
 stderr '"message":"Unsupported review assessment dimension runtime: Workkeel 3 reads paths and names that are printable ASCII and stay distinct ignoring letter case and punctuation \(such as \\"a-b\\" and \\"ab\\"\); rename the runtime entries"'
 exec wkhelper assess:assess-input in.json t-main '{"impact_ref":"approval/impact.json","current":{"$env":1,"runtime":[{"name":"node","version":"24"},{"name":"nöde","version":"2"}]},"measurements":[{"$meas":"m-same","dimensions":{"runtime":[{"name":"node","version":"24"},{"name":"nöde","version":"2"}]}}]}'
-! contract -native task assess . --id t-main --request in.json
-grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! contract task assess . --id t-main --request in.json
+grep '^exit code: golden 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported review assessment dimension runtime'
 exec wkhelper assess:assess-input in.json t-main '{"impact_ref":"approval/impact.json","current":{"$env":1,"runtime":[{"name":"a-b","version":"24"},{"name":"ab","version":"2"}]},"measurements":[{"$meas":"m-punct","dimensions":{"runtime":[{"name":"ab","version":"2"},{"name":"a-b","version":"24"}]}}]}'
-! contract -native task assess . --id t-main --request in.json
-grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! contract task assess . --id t-main --request in.json
+grep '^exit code: golden 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported review assessment dimension runtime'
 exec wkhelper assess:assess-input in.json t-main '{"impact_ref":"approval/impact.json","current":{"$env":1,"tests":[{"path":"tests/a.test.js","sha256":"@sha:tests/a.test.js@"},{"path":"tests/A.test.js","sha256":"@sha:tests/a.test.js@"}]},"measurements":[{"$meas":"m-case","dimensions":{"tests":[{"path":"tests/a.test.js","sha256":"@sha:tests/a.test.js@"},{"path":"tests/A.test.js","sha256":"@sha:tests/a.test.js@"}]}}]}'
-! contract -native task assess . --id t-main --request in.json
-grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! contract task assess . --id t-main --request in.json
+grep '^exit code: golden 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported review assessment dimension tests'
-# Node's input errors still come first.
+# The input errors of Workkeel 2.x still come first.
 exec wkhelper assess:assess-input in.json t-main '{"impact_ref":"approval/impact.json","current":{"$env":1,"runtime":[{"name":"nöde","version":"24"},{"name":"nöde","version":"2"}]}}'
-contract -native -exit 1 task assess . --id t-main --request in.json
+contract -exit 1 task assess . --id t-main --request in.json
 stderr 'Dimension entries must have unique paths or names'
 
 # At most 1024 distinct files are observed; later reads are failures.
 exec wkhelper assess:bulk 1100 bulk.json
 exec wkhelper assess:assess-input in.json t-main @file:bulk.json
-contract -native -exit 0 task assess . --id t-main --request in.json
+contract -exit 0 task assess . --id t-main --request in.json
 stdout 'Assessment exceeds 1024 observed files'
 rm bulk
 
 # Coverage that names an unapproved or repeated criterion stops the command.
 exec wkhelper assess:assess-input in.json t-main '{"measurements":[{"$meas":"m1","coverage":[{"criterion":"Something else","extent":"complete"}]}]}'
-contract -native -exit 1 task assess . --id t-main --request in.json
+contract -exit 1 task assess . --id t-main --request in.json
 stderr 'Coverage must name unique exact approved criteria'
 exec wkhelper assess:assess-input in.json t-main '{"measurements":[{"$meas":"m1","coverage":[{"criterion":"Tests pass","extent":"complete"},{"criterion":"Tests pass","extent":"partial"}]}]}'
-contract -native -exit 1 task assess . --id t-main --request in.json
+contract -exit 1 task assess . --id t-main --request in.json
 stderr 'Coverage must name unique exact approved criteria'
 
 # Impact statements.
 # A valid statement that is not pinned by this task.
 exec wkhelper assess:assess-input in.json t-main '{"impact_ref":"approval/material.json"}'
-contract -native -exit 0 task assess . --id t-main --request in.json
+contract -exit 0 task assess . --id t-main --request in.json
 stdout 'Impact statement must match a current pinned task authority file and approving Principal'
 exec wkhelper assess:assess-input in.json t-main '{"impact_ref":"approval/missing.json"}'
-contract -native -exit 0 task assess . --id t-main --request in.json
+contract -exit 0 task assess . --id t-main --request in.json
 stdout '"code": "impact-authority-unresolved"'
 stdout 'ENOENT'
 exec wkhelper assess:make-task t-material '{"authorization":{"approval_ref":"approval/material.json"}}'
 exec wkhelper assess:assess-input in.json t-material '{"impact_ref":"approval/material.json"}'
-contract -native -exit 0 task assess . --id t-material --request in.json
+contract -exit 0 task assess . --id t-material --request in.json
 stdout '"route": "blocked"'
 stdout '"value": "material"'
 stdout '"code": "elevated-review-required"'
 exec wkhelper assess:make-task t-wrong '{"authorization":{"approval_ref":"approval/wrong-task.json"}}'
 exec wkhelper assess:assess-input in.json t-wrong '{"impact_ref":"approval/wrong-task.json"}'
-contract -native -exit 0 task assess . --id t-wrong --request in.json
+contract -exit 0 task assess . --id t-wrong --request in.json
 stdout 'Impact statement must match'
 exec wkhelper assess:make-task t-shape '{"authorization":{"approval_ref":"approval/bad-shape.json"}}'
 exec wkhelper assess:assess-input in.json t-shape '{"impact_ref":"approval/bad-shape.json"}'
-contract -native -exit 0 task assess . --id t-shape --request in.json
+contract -exit 0 task assess . --id t-shape --request in.json
 stdout 'Impact statement must match'
-# An impact file that is not JSON: Node prints the JSON.parse message.
+# An impact file that is not JSON: Node 2.x printed the JSON.parse message,
+# Go its own (Go-only golden).
 exec wkhelper assess:make-task t-text '{"authorization":{"approval_ref":"approval/text.md"}}'
 exec wkhelper assess:assess-input in.json t-text '{"impact_ref":"approval/text.md"}'
 contract -exit 0 task assess . --id t-text --request in.json
 stdout 'is not valid JSON'
-! contract -native task assess . --id t-text --request in.json
 
 # Review, failure and rework.
 exec workkeel task review . --id t-main --actor reviewer --judgment fail --summary 'Needs work' --evidence docs/guide.md
-contract -native -exit 0 task assess . --id t-main
+contract -exit 0 task assess . --id t-main
 stdout '"code": "failed-independent-review"'
 exec workkeel task rework . --id t-main --actor builder --summary '[code-error] Fix it' --mode source
-contract -native -exit 0 task assess . --id t-main
+contract -exit 0 task assess . --id t-main
 stdout '"action": "handoff"'
 exec workkeel task claim . --id t-main --actor builder
 exec wkhelper assess:write docs/guide.md 'guide v3'
@@ -185,9 +185,9 @@ exec git add docs
 exec git commit -q -m 'guide v3'
 exec workkeel task handoff . --id t-main --actor builder --summary 'Fixed' --evidence docs/guide.md
 exec workkeel task review . --id t-main --actor reviewer --judgment pass --summary 'Good' --evidence docs/guide.md
-contract -native -exit 0 task assess . --id t-main
+contract -exit 0 task assess . --id t-main
 exec workkeel task close . --id t-main --actor builder --summary 'Accepted' --rollback 'Revert' --evidence docs/guide.md
-contract -native -exit 0 task assess . --id t-main
+contract -exit 0 task assess . --id t-main
 stdout '"route": "blocked"'
 
 # An undelivered claim: the handoff inspection against HEAD, product drift,
@@ -204,7 +204,7 @@ exec git rev-parse HEAD
 stdout-env SCOPE
 exec wkhelper assess:write docs/untracked.md 'drift'
 exec wkhelper assess:write .ai-org/artifacts/loose.md 'admin'
-contract -native -exit 0 task assess . --id t-scope
+contract -exit 0 task assess . --id t-scope
 stdout '"code": "outside-write-scope"'
 stdout '"code": "product-drift"'
 stdout '"code": "unsupported-candidate-file-type"'
@@ -212,45 +212,45 @@ stdout '"\.ai-org/artifacts/loose\.md"'
 stdout '"new_mode": "120000"'
 rm docs/untracked.md .ai-org/artifacts/loose.md
 exec wkhelper assess:assess-input in.json t-scope '{"candidate_revision":"@BASE@"}'
-contract -native -exit 0 task assess . --id t-scope --request in.json
+contract -exit 0 task assess . --id t-scope --request in.json
 stdout 'Handoff candidate must be the current commit'
 exec wkhelper assess:assess-input in.json t-scope '{"candidate_revision":"1234567890123456789012345678901234567890"}'
-contract -native -exit 0 task assess . --id t-scope --request in.json
+contract -exit 0 task assess . --id t-scope --request in.json
 stdout 'Git candidate check failed'
 
 # Risk, data classification and separation.
 exec wkhelper assess:make-task t-high '{"verification":{"risk_tier":"high"}}'
-contract -native -exit 0 task assess . --id t-high
+contract -exit 0 task assess . --id t-high
 stdout '"distinct_model_family_required": true'
 stdout '"code": "elevated-review-required"'
 exec wkhelper assess:make-task t-sens '{"verification":{"risk_tier":"high"},"environment":{"data":{"classification":"sensitive"}}}'
-contract -native -exit 0 task assess . --id t-sens
+contract -exit 0 task assess . --id t-sens
 stdout '"route": "blocked"'
 stdout '"data_classification": "sensitive"'
 exec wkhelper assess:make-task t-dp '{"verification":{"separation":"distinct-principal"}}'
-contract -native -exit 0 task assess . --id t-dp
+contract -exit 0 task assess . --id t-dp
 stdout '"separation": "distinct-principal"'
 
 # Cancelled work, a dependency without an accepted candidate, a missing
 # working directory and a missing authority file.
 exec wkhelper assess:make-task t-cancel '{}'
 exec workkeel task cancel . --id t-cancel --actor builder --summary 'Not needed' --evidence docs/guide.md
-contract -native -exit 0 task assess . --id t-cancel
+contract -exit 0 task assess . --id t-cancel
 stdout '"code": "cancelled-task"'
 exec wkhelper assess:make-task t-wait '{"dependencies":["t-new"]}'
-contract -native -exit 0 task assess . --id t-wait
+contract -exit 0 task assess . --id t-wait
 stdout 'Dependency t-new has no accepted native candidate'
 mkdir work/sub
 exec wkhelper assess:write work/sub/keep.md 'keep'
 exec wkhelper assess:make-task t-cwd '{"environment":{"cwd":"work/sub"}}'
 rm work/sub
-contract -native -exit 0 task assess . --id t-cwd
+contract -exit 0 task assess . --id t-cwd
 stdout '"code": "working-directory-unavailable"'
 mkdir work/sub
 symlink work/sub/inner -> ..
 exec wkhelper assess:make-task t-pin '{"authorization":{"approval_ref":"approval/plain.md"}}'
 rm approval/plain.md
-contract -native -exit 0 task assess . --id t-pin
+contract -exit 0 task assess . --id t-pin
 stdout '"code": "authority-unavailable"'
 stdout 'approval/plain.md: ENOENT'
 exec wkhelper assess:write approval/plain.md 'Approved again'
@@ -265,136 +265,136 @@ mkdir .ai-org/artifacts/t-ev
 exec wkhelper assess:write .ai-org/artifacts/t-ev/report.md 'report'
 exec workkeel task handoff . --id t-ev --actor builder --summary 'Ev' --evidence evd/ev.md --evidence .ai-org/artifacts/t-ev/report.md
 rm .ai-org/artifacts/t-ev/report.md
-contract -native -exit 0 task assess . --id t-ev
+contract -exit 0 task assess . --id t-ev
 stdout '"code": "delivery-evidence-unavailable"'
 stdout 'report.md: ENOENT'
 # A changed project policy.
 exec wkhelper assess:policy
 exec workkeel policy update . --policy policy.json --actor builder
-contract -native -exit 0 task assess . --id t-dep
+contract -exit 0 task assess . --id t-dep
 stdout '"code": "policy-changed"'
 stdout '"code": "review-floor-unresolved"'
 stdout '"separation": "distinct-principal"'
 
 # Input validation errors.
 exec wkhelper assess:write bad.json '[]'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 stderr 'Invalid bounded review assessment input or unsupported version'
 exec wkhelper assess:write bad.json 'null'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 stderr 'Invalid bounded review assessment input or unsupported version'
 exec wkhelper assess:write bad.json '{}'
-contract -native -exit 0 task assess . --id t-main --request bad.json
+contract -exit 0 task assess . --id t-main --request bad.json
 exec wkhelper assess:write bad.json '{"blockers":[]}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 stderr 'Invalid bounded review assessment input or unsupported version'
 exec wkhelper assess:write bad.json '{"schema_version":"workkeel.review-assessment-input/v2"}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:write bad.json '{"schema_version":"workkeel.review-assessment-input/v1","extra":1}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:write bad.json '{"schema_version":"workkeel.review-assessment-input/v1","candidate_revision":"abc"}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:write bad.json '{"schema_version":"workkeel.review-assessment-input/v1","blockers":["a","a"]}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:write bad.json '{"schema_version":"workkeel.review-assessment-input/v1","blockers":["　"]}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:write bad.json '{"schema_version":"workkeel.review-assessment-input/v1","blockers":["﻿"]}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:write bad.json '{"schema_version":"workkeel.review-assessment-input/v1","blockers":["\ud800"]}'
-contract -native -exit 0 task assess . --id t-main --request bad.json
+contract -exit 0 task assess . --id t-main --request bad.json
 exec wkhelper assess:write bad.json '{"schema_version":"workkeel.review-assessment-input/v1","impact_ref":""}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:sized bad.json blocker 2000 a
-contract -native -exit 0 task assess . --id t-main --request bad.json
+contract -exit 0 task assess . --id t-main --request bad.json
 exec wkhelper assess:sized bad.json blocker 2001 a
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:sized bad.json blocker 2000 😀
-contract -native -exit 0 task assess . --id t-main --request bad.json
+contract -exit 0 task assess . --id t-main --request bad.json
 exec wkhelper assess:sized bad.json blocker 2001 😀
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:sized bad.json blockers 64
-contract -native -exit 0 task assess . --id t-main --request bad.json
+contract -exit 0 task assess . --id t-main --request bad.json
 exec wkhelper assess:sized bad.json blockers 65
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:assess-input bad.json t-main '{"current":{"$env":1,"tests":[]}}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:assess-input bad.json t-main '{"current":{"$env":1,"packages":[{"name":"x"}]}}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:assess-input bad.json t-main '{"current":{"$env":1,"tests":[{"path":"tests/a.test.js","sha256":"@sha:tests/a.test.js@","extra":1}]}}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:assess-input bad.json t-main '{"current":{"$env":1,"tests":[{"path":"tests/a.test.js","sha256":"ABC"}]}}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:assess-input bad.json t-main '{"current":{"$env":1,"command":7}}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:assess-input bad.json t-main '{"current":{"$env":1,"tests":[{"path":"tests/a.test.js","sha256":"@sha:tests/a.test.js@"},{"sha256":"@sha:tests/a.test.js@","path":"tests/a.test.js"}]}}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:assess-input bad.json t-main '{"current":{"$env":1,"tests":[{"path":"tests/a.test.js","sha256":"@sha:tests/a.test.js@"},{"path":"tests/a.test.js","sha256":"0000000000000000000000000000000000000000000000000000000000000000"}]}}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 stderr 'Dimension entries must have unique paths or names'
 exec wkhelper assess:assess-input bad.json t-main '{"measurements":[{"$meas":"m1"},{"$meas":"m1","status":"fail"}]}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 stderr 'Measurement IDs must be unique'
 exec wkhelper assess:assess-input bad.json t-main '{"measurements":[{"$meas":"m1","provenance":{"exit_code":1.5}}]}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:write bad.json '{"schema_version":"workkeel.review-assessment-input/v1","measurements":[{"exit_code":1e400}]}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:assess-input bad.json t-main '{"measurements":[{"$meas":"m1","provenance":{"exit_code":1e400}}]}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:assess-input bad.json t-main '{"measurements":[{"$meas":"m1","provenance":{"exit_code":1E2}}]}'
-contract -native -exit 0 task assess . --id t-main --request bad.json
+contract -exit 0 task assess . --id t-main --request bad.json
 exec wkhelper assess:assess-input bad.json t-main '{"measurements":[{"$meas":"m1","provenance":{"completed":"yes"}}]}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:assess-input bad.json t-main '{"measurements":[{"$meas":"m1","coverage":[]}]}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:assess-input bad.json t-main '{"measurements":[{"$meas":"m1","status":"skipped"}]}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 exec wkhelper assess:assess-input bad.json t-main '{"measurements":[{"$meas":"m1","dimensions":{"dependency_snapshot_sha256":null}}]}'
-contract -native -exit 1 task assess . --id t-main --request bad.json
+contract -exit 1 task assess . --id t-main --request bad.json
 # A lone surrogate in a dimension path is not printable ASCII: Go-only
 # error (user decision D6; before 9a-5a it went to Node).
 exec wkhelper assess:assess-input bad.json t-main '{"current":{"$env":1,"configuration":[{"path":"config/\ud800.json","sha256":"@sha:config/c.json@"}]}}'
-! contract -native task assess . --id t-main --request bad.json
-grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! contract task assess . --id t-main --request bad.json
+grep '^exit code: golden 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported review assessment dimension configuration'
 
 # Options, the task and the request file.
-contract -native -exit 1 task assess . --id t-main --actor builder
+contract -exit 1 task assess . --id t-main --actor builder
 stderr 'Option is not supported by this command'
-contract -native -exit 1 task assess .
+contract -exit 1 task assess .
 stderr 'Missing --id'
-contract -native -exit 0 task assess . --id t-main --request ''
-contract -native -exit 1 task assess . --id nope
+contract -exit 0 task assess . --id t-main --request ''
+contract -exit 1 task assess . --id nope
 stderr 'ENOENT'
-contract -native -exit 1 task assess . --id ../t-main
+contract -exit 1 task assess . --id ../t-main
 stderr 'normalized repository-relative file path'
-contract -native -exit 1 task assess . --id 'bad id'
-contract -native -unquote -exit 1 task assess . --id 't-main\xff'
-contract -native -exit 1 task assess . --id t-main --request missing.json
+contract -exit 1 task assess . --id 'bad id'
+contract -unquote -exit 1 task assess . --id 't-main\xff'
+contract -exit 1 task assess . --id t-main --request missing.json
 stderr 'ENOENT: no such file or directory, lstat'
-contract -native -exit 1 task assess . --id t-main --request malformed.json
+contract -exit 1 task assess . --id t-main --request malformed.json
 stderr 'Contract input is not valid JSON'
 exec wkhelper assess:raw raw.json
-contract -native -exit 1 task assess . --id t-main --request raw.json
+contract -exit 1 task assess . --id t-main --request raw.json
 stderr 'Contract input is not valid UTF-8'
 symlink link.json -> bad.json
-contract -native -exit 1 task assess . --id t-main --request link.json
+contract -exit 1 task assess . --id t-main --request link.json
 stderr 'Contract input must be a regular file with no symlink components'
 rm link.json
-contract -native -exit 1 task assess . --id t-main --request ../bad.json
-contract -native -exit 1 task assess $WORK/missing --id t-main
+contract -exit 1 task assess . --id t-main --request ../bad.json
+contract -exit 1 task assess $WORK/missing --id t-main
 cp .ai-org/work-items/t-new.json $WORK/t-new.json
 exec wkhelper assess:write .ai-org/work-items/t-new.json '{"schema_version":"workkeel.work-item/v1"}'
-contract -native -exit 1 task assess . --id t-new
+contract -exit 1 task assess . --id t-new
 stderr 'Invalid canonical task record'
 cp $WORK/t-new.json .ai-org/work-items/t-new.json
 exec wkhelper assess:pin-lock 2.9.0
-contract -native -exit 0 task assess . --id t-new
+contract -exit 0 task assess . --id t-new
 stderr 'cli-cli-older'
 
-# Git output that is under 1 MiB as bytes but over it once decoded: Node
-# counts the decoded text, where each invalid byte is the 3-byte U+FFFD
-# (review 1). The raw diff's safety probe then fails in Node, which reports
-# it; Go hands the command to Node.
+# Git output that is under 1 MiB as bytes but over it once decoded: Workkeel
+# 2.x counted the decoded text, where each invalid byte is the 3-byte U+FFFD
+# (review 1). The raw diff's safety probe then fails with execFile's
+# maxBuffer error, which Go reports as the golden does.
 cd $WORK
 mkdir buffer
 cd buffer
@@ -408,20 +408,9 @@ exec workkeel task claim . --id t-buf --actor builder
 exec wkhelper assess:stage-raw 1700 200
 contract -exit 0 task assess . --id t-buf
 stdout 'maxBuffer length exceeded'
-! contract -native task assess . --id t-buf
 exec wkhelper assess:stage-raw 1700 50
-contract -native -exit 0 task assess . --id t-buf
+contract -exit 0 task assess . --id t-buf
 
--- stage-raw.mjs --
-// Replaces the index entries under raw/ with argv[2] entries whose names hold
-// argv[3] 0xff bytes each (names that are not UTF-8; no files on disk).
-import { execFileSync } from "node:child_process";
-const blob = execFileSync("git", ["hash-object", "-w", "--stdin"], { input: "" }).toString().trim();
-execFileSync("git", ["rm", "-q", "--cached", "-r", "--ignore-unmatch", "raw"]);
-const n = Number(process.argv[2]), width = Number(process.argv[3]);
-const lines = [];
-for (let i = 0; i < n; i++) lines.push(Buffer.concat([Buffer.from(`100644 ${blob}\traw/${i}-`), Buffer.alloc(width, 0xff), Buffer.from("\n")]));
-execFileSync("git", ["update-index", "--index-info"], { input: Buffer.concat(lines) });
 -- gitconfig --
 -- files/.gitignore --
 /in.json
@@ -462,126 +451,3 @@ all tests passed
 Approved, with no JSON.
 -- files/approval/plain.md --
 Approved by the owner.
--- tree.mjs --
-// Copies the directory tree argv[2] into argv[3].
-import fs from "node:fs";
-fs.cpSync(process.argv[2], process.argv[3], { recursive: true });
--- make-task.mjs --
-// Creates task argv[2] with Node's task create from a base contract deeply
-// merged with the JSON argv[3].
-import fs from "node:fs";
-import { execFileSync } from "node:child_process";
-const id = process.argv[2];
-const merge = (base, over) => {
-  if (!over || typeof over !== "object" || Array.isArray(over)) return over;
-  const out = { ...base };
-  for (const [k, v] of Object.entries(over)) out[k] = merge(base?.[k], v);
-  return out;
-};
-const contract = merge({
-  schema_version: "workkeel.task-contract/v2", id, goal: "Assess the work",
-  scope: { include: ["Assess the work"], exclude: [] },
-  actor: { agent_id: "builder", principal_id: "owner" }, state: "intake", dependencies: [],
-  acceptance: { criteria: ["The guide exists"], evidence: [] },
-  verification: { risk_tier: "standard", separation: "distinct-agent", implementer: null, reviewer: null, candidate_revision: null },
-  handoff: null,
-  environment: { cwd: ".", read_paths: ["."], write_paths: ["docs"], tools: [], resources: [],
-    network: { mode: "none", hosts: [] }, external_actions: [],
-    data: { classification: "internal", model_access: "none", policy_refs: [] } },
-  authorization: { approved_by: "owner", approval_ref: null, operations: ["read", "write"], expires_at: null },
-  skills: [],
-  execution: { runtime: { kind: "host-owned", adapter_id: null, required_features: [] }, model_connection: { kind: "native" } }
-}, JSON.parse(process.argv[3]));
-fs.mkdirSync(".workkeel", { recursive: true });
-fs.writeFileSync(`.workkeel/${id}.json`, JSON.stringify(contract, null, 2));
-fs.writeFileSync(`.workkeel/${id}-request.json`, JSON.stringify({ operation_id: `create-${id}`, expected_version: 0, actor: { agent_id: "builder", principal_id: "owner" } }));
-execFileSync("node", [process.env.NODE_ENTRY, "task", "create", ".", "--source", `.workkeel/${id}.json`, "--request", `.workkeel/${id}-request.json`], { stdio: ["ignore", "ignore", "inherit"] });
--- assess-input.mjs --
-// Writes an assessment input for task argv[3] to argv[2] from the JSON
-// argv[4]. "@sha:path@" is the SHA-256 of that file, "@HEAD@" and "@BASE@"
-// are $HEAD and $BASE, "@ENV@" is the default measurement environment, an
-// object with "$env" is that environment merged with the object, and an
-// object with "$meas": id is a compatible complete measurement with that ID
-// merged with the object. Observed dimensions come from Node's task assess.
-import fs from "node:fs";
-import crypto from "node:crypto";
-import { execFileSync } from "node:child_process";
-const [out, id, given] = process.argv.slice(2);
-// "@file:path" reads the template from that file.
-const template = given.startsWith("@file:") ? fs.readFileSync(given.slice(6), "utf8") : given;
-const sha = file => crypto.createHash("sha256").update(fs.readFileSync(file)).digest("hex");
-const observed = JSON.parse(execFileSync("node", [process.env.NODE_ENTRY, "task", "assess", ".", "--id", id], { encoding: "utf8" })).repository_observed.dimensions;
-const merge = (base, over) => {
-  if (!over || typeof over !== "object" || Array.isArray(over)) return over;
-  const result = { ...base };
-  for (const [k, v] of Object.entries(over)) result[k] = merge(base?.[k], v);
-  return result;
-};
-const env = () => ({ tests: [{ path: "tests/a.test.js", sha256: sha("tests/a.test.js") }], oracles: [{ path: "oracle/o.json", sha256: sha("oracle/o.json") }],
-  inputs: [{ path: "inputs/i.json", sha256: sha("inputs/i.json") }], runtime: [{ name: "node", version: "24" }], tools: [{ name: "git", version: "2" }],
-  packages: [], command: "npm test", configuration: [{ path: "config/c.json", sha256: sha("config/c.json") }] });
-const record = JSON.parse(fs.readFileSync(`.ai-org/work-items/${id}.json`, "utf8"));
-const measurement = mid => ({ id: mid, dimensions: { ...observed, ...env() },
-  coverage: record.contract.acceptance.criteria.map(criterion => ({ criterion, extent: "complete" })), status: "pass",
-  provenance: { kind: "captured", source: "npm test", actor: { agent_id: "builder", principal_id: "owner" },
-    files: [{ path: "capture/log.txt", sha256: sha("capture/log.txt") }], completed: true, exit_code: 0 } });
-const expand = value => {
-  if (value === "@ENV@") return env();
-  if (typeof value === "string") return value.replace(/^@sha:(.+)@$/, (_, f) => sha(f)).replace("@HEAD@", process.env.HEAD).replace("@BASE@", process.env.BASE);
-  if (Array.isArray(value)) return value.map(expand);
-  if (value && typeof value === "object") {
-    const fields = Object.fromEntries(Object.entries(value).map(([k, v]) => [k, expand(v)]));
-    if ("$meas" in value) { const { $meas, ...rest } = fields; return merge(measurement($meas), rest); }
-    if ("$env" in value) { const { $env, ...rest } = fields; return { ...env(), ...rest }; }
-    return fields;
-  }
-  return value;
-};
-const text = template.replace(/1e400/g, '"@INF@"').replace(/1E2/g, '"@HUNDRED@"');
-let json = JSON.stringify({ schema_version: "workkeel.review-assessment-input/v1", ...expand(JSON.parse(text)) });
-json = json.replace('"@INF@"', "1e400").replace('"@HUNDRED@"', "1E2");
-fs.writeFileSync(out, json);
--- bulk.mjs --
-// Writes argv[2] small files under bulk/ and, to argv[3], an input template
-// whose measurements pin them 64 at a time as tests.
-import fs from "node:fs";
-import crypto from "node:crypto";
-const n = Number(process.argv[2]);
-fs.mkdirSync("bulk", { recursive: true });
-const pins = Array.from({ length: n }, (_, i) => {
-  const file = `bulk/f${i}.txt`;
-  fs.writeFileSync(file, `file ${i}`);
-  return { path: file, sha256: crypto.createHash("sha256").update(`file ${i}`).digest("hex") };
-});
-const measurements = [];
-for (let i = 0; i < n; i += 64) measurements.push({ $meas: `bulk-${i}`, dimensions: { tests: pins.slice(i, i + 64) } });
-fs.writeFileSync(process.argv[3], JSON.stringify({ impact_ref: "approval/impact.json", measurements }));
--- sized.mjs --
-// Writes an input to argv[2]: "blocker" holds one blocker of argv[5]
-// repeated argv[4] times; "blockers" holds argv[4] distinct blockers.
-import fs from "node:fs";
-const n = Number(process.argv[4]);
-const blockers = process.argv[3] === "blocker" ? [process.argv[5].repeat(n)] : Array.from({ length: n }, (_, i) => `b${i}`);
-fs.writeFileSync(process.argv[2], JSON.stringify({ schema_version: "workkeel.review-assessment-input/v1", blockers }));
--- policy.mjs --
-// Writes the current policy with one more agent and distinct-principal
-// review separation to policy.json.
-import fs from "node:fs";
-const policy = JSON.parse(fs.readFileSync("workkeel.lock", "utf8")).policy;
-policy.agents.push({ agent_id: "helper", principal_id: "owner", model_family: "gemini" });
-policy.review_separation = "distinct-principal";
-fs.writeFileSync("policy.json", JSON.stringify(policy, null, 2));
--- write.mjs --
-// Writes argv[3] to argv[2] with no final newline.
-import fs from "node:fs";
-fs.writeFileSync(process.argv[2], process.argv[3]);
--- raw.mjs --
-// Writes a file that is not UTF-8.
-import fs from "node:fs";
-fs.writeFileSync(process.argv[2], Buffer.from([0x7b, 0x22, 0xff, 0xfe, 0x22, 0x7d]));
--- pin-lock.mjs --
-// Pins workkeel.lock to CLI version argv[2].
-import fs from "node:fs";
-const lock = JSON.parse(fs.readFileSync("workkeel.lock", "utf8"));
-lock.cli.version = process.argv[2];
-fs.writeFileSync("workkeel.lock", JSON.stringify(lock, null, 2) + "\n");

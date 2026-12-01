@@ -15,9 +15,9 @@ import (
 
 // Unit tests for the batch 5b-2 writes: task observe, the request-file form,
 // task release and the intake apply expectations. The contract scripts
-// compare whole commands with Node; these cover the write rules the CLI
-// cannot reach: the lock, the write count, the no-hand-over-after-write rule
-// and crash-like failures.
+// compare whole commands with the Workkeel 2.x goldens; these cover the write
+// rules the CLI cannot reach: the lock, the write count, the
+// stop-after-write rule and crash-like failures.
 
 // observeProject is a committed project with task t-obs and an observation
 // request obs.json for its current version.
@@ -104,7 +104,7 @@ func TestObserveWritesUnderTheLock(t *testing.T) {
 
 // A stop after the ignore file is published is an ordinary failure; before
 // any write it is the command's error. No record is written either way.
-func TestObserveNeverHandsOverAfterAWrite(t *testing.T) {
+func TestObserveStopAfterAWriteFails(t *testing.T) {
 	dir := observeProject(t)
 	traceOps(t)
 	ops.beforePublish = func(_, target string) error {

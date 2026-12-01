@@ -6,7 +6,7 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -27,28 +27,28 @@
     },
     {
       "step": 2,
-      "command": "contract -native -exit 1 policy update . --policy policy-model-policy.json --actor builder",
+      "command": "contract -exit 1 policy update . --policy policy-model-policy.json --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task policy; use explicit Principals, Agents, approvers and review separation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 3,
-      "command": "contract -native -exit 1 policy update . --policy policy-agent-routing.json --actor builder",
+      "command": "contract -exit 1 policy update . --policy policy-agent-routing.json --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task policy; use explicit Principals, Agents, approvers and review separation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 4,
-      "command": "contract -native -exit 1 policy update . --policy policy-bad-family.json --actor builder",
+      "command": "contract -exit 1 policy update . --policy policy-bad-family.json --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task policy; use explicit Principals, Agents, approvers and review separation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 5,
-      "command": "contract -native -exit 0 policy update . --policy policy-families.json --actor builder",
+      "command": "contract -exit 0 policy update . --policy policy-families.json --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": true,\n  \"mutation_status\": \"applied\",\n  \"limitations\": [\n    \"Open tasks approved under the previous policy stop at their next operation until they are cancelled and re-created.\"\n  ]\n}\n",
       "stderr": "",
@@ -61,14 +61,14 @@
     },
     {
       "step": 6,
-      "command": "contract -native -exit 0 policy show .",
+      "command": "contract -exit 0 policy show .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-policy/v1\",\n  \"principals\": [\n    \"owner\"\n  ],\n  \"agents\": [\n    {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\",\n      \"model_family\": \"claude\"\n    },\n    {\n      \"agent_id\": \"reviewer\",\n      \"principal_id\": \"owner\",\n      \"model_family\": \"codex\"\n    },\n    {\n      \"agent_id\": \"auditor\",\n      \"principal_id\": \"owner\",\n      \"model_family\": \"gemini\"\n    }\n  ],\n  \"approvers\": [\n    \"owner\"\n  ],\n  \"review_separation\": \"distinct-agent\"\n}\n",
       "stderr": ""
     },
     {
       "step": 7,
-      "command": "contract -native -exit 0 policy update . --policy policy-plain.json --actor builder",
+      "command": "contract -exit 0 policy update . --policy policy-plain.json --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": true,\n  \"mutation_status\": \"applied\",\n  \"limitations\": [\n    \"Open tasks approved under the previous policy stop at their next operation until they are cancelled and re-created.\"\n  ]\n}\n",
       "stderr": "",
@@ -81,7 +81,7 @@
     },
     {
       "step": 8,
-      "command": "contract -native -exit 0 policy show .",
+      "command": "contract -exit 0 policy show .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-policy/v1\",\n  \"principals\": [\n    \"owner\"\n  ],\n  \"agents\": [\n    {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    {\n      \"agent_id\": \"reviewer\",\n      \"principal_id\": \"owner\"\n    }\n  ],\n  \"approvers\": [\n    \"owner\"\n  ],\n  \"review_separation\": \"distinct-agent\"\n}\n",
       "stderr": ""

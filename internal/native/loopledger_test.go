@@ -3,8 +3,6 @@ package native
 import (
 	"os"
 	"path/filepath"
-	"regexp"
-	"strconv"
 	"testing"
 )
 
@@ -123,25 +121,11 @@ func TestAssertNoLoopLedger(t *testing.T) {
 	}
 }
 
-// The Go message is LOOP_LEDGER_STOP in src/workkeel-tasks.mjs, byte for byte.
-// Node's value is a stored answer (see nodeAnswer); check and record mode
-// read it from src/.
+// The Go message is LOOP_LEDGER_STOP of the Workkeel 2.x tasks module, byte
+// for byte. Node's value is a stored answer (see nodeAnswer); the key names
+// where it was read when it was recorded.
 func TestLoopLedgerStopMatchesNode(t *testing.T) {
-	node := string(nodeAnswer(t, "LOOP_LEDGER_STOP in src/workkeel-tasks.mjs", nil, "", func() []byte {
-		src, err := os.ReadFile(filepath.Join("..", "..", "src", "workkeel-tasks.mjs"))
-		if err != nil {
-			t.Fatal(err)
-		}
-		m := regexp.MustCompile(`(?m)^export const LOOP_LEDGER_STOP = ("[^"\n]*");$`).FindSubmatch(src)
-		if m == nil {
-			t.Fatal("LOOP_LEDGER_STOP not found")
-		}
-		value, err := strconv.Unquote(string(m[1]))
-		if err != nil {
-			t.Fatal(err)
-		}
-		return []byte(value)
-	}))
+	node := string(nodeAnswer(t, "LOOP_LEDGER_STOP in src/workkeel-tasks.mjs", nil, ""))
 	if node != loopLedgerStop {
 		t.Errorf("go %q, node %q", loopLedgerStop, node)
 	}

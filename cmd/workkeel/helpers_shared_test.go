@@ -18,23 +18,16 @@ import (
 // script as "SCRIPT:NAME", SCRIPT being the script name without "contract-".
 
 // registerFor registers run as name in every listed script.
-func registerFor(scripts []string, name, mjs string, run func(h *hctx) error) {
+func registerFor(scripts []string, name string, run func(h *hctx) error) {
 	for _, s := range scripts {
-		register(s+":"+name, mjs, run)
-	}
-}
-
-// registerNoCrossFor is registerFor for helpers the cross-check skips.
-func registerNoCrossFor(scripts []string, name, mjs string, run func(h *hctx) error) {
-	for _, s := range scripts {
-		registerNoCross(s+":"+name, mjs, run)
+		register(s+":"+name, run)
 	}
 }
 
 func init() {
 	// field FIELD ARGS...: runs workkeel ARGS and prints the top-level field
 	// FIELD of its JSON output (String(value)).
-	registerFor([]string{"intake", "lifecycle-request", "material", "parity-5c", "schema-errors"}, "field", "field.mjs", func(h *hctx) error {
+	registerFor([]string{"intake", "lifecycle-request", "material", "parity-5c", "schema-errors"}, "field", func(h *hctx) error {
 		out, err := runWorkkeel(h.args[1:]...)
 		if err != nil {
 			return err
@@ -48,11 +41,11 @@ func init() {
 	})
 	// tree SRC DST: copies the directory tree SRC into DST.
 	registerFor([]string{"assess", "evidence-check", "lifecycle-request", "material", "observation-summary", "observe",
-		"parity-5c", "requirement-outcomes", "runtime-skills"}, "tree", "tree.mjs", func(h *hctx) error {
+		"parity-5c", "requirement-outcomes", "runtime-skills"}, "tree", func(h *hctx) error {
 		return copyInto(h.arg(0), h.arg(1))
 	})
 	// wait-file PATH: waits up to 20 seconds for PATH to exist.
-	registerNoCrossFor([]string{"instructions", "lifecycle-request", "lock", "observe", "rawbytes"}, "wait-file", "wait-file.mjs", func(h *hctx) error {
+	registerFor([]string{"instructions", "interrupt", "lifecycle-request", "lock", "observe", "rawbytes"}, "wait-file", func(h *hctx) error {
 		until := time.Now().Add(20 * time.Second)
 		for {
 			if _, err := os.Stat(h.arg(0)); err == nil {
@@ -65,7 +58,7 @@ func init() {
 		}
 	})
 	// lock-path: prints the mutation lock path of the current directory.
-	registerFor([]string{"instructions", "lifecycle-request", "lock", "observe"}, "lock-path", "lock-path.mjs", func(h *hctx) error {
+	registerFor([]string{"instructions", "interrupt", "lifecycle-request", "lock", "observe"}, "lock-path", func(h *hctx) error {
 		dir, err := filepath.EvalSymlinks(".")
 		if err != nil {
 			return err
@@ -83,7 +76,7 @@ func init() {
 	})
 	// lock-file PATH SECONDS: writes a lock file as a writer would and
 	// backdates it by SECONDS.
-	registerNoCrossFor([]string{"instructions", "lock"}, "lock-file", "lock-file.mjs", func(h *hctx) error {
+	registerFor([]string{"instructions", "lock"}, "lock-file", func(h *hctx) error {
 		if err := writeText(h.arg(0), compactJSON(jsv.O("pid", float64(99999), "created_at", "2026-01-01T00:00:00.000Z"))+"\n"); err != nil {
 			return err
 		}
@@ -97,7 +90,7 @@ func init() {
 	// clean DIR: removes the planted .workkeel-tmp-* and .workkeel-durable-*
 	// leftovers from DIR.
 	leftover := regexp.MustCompile(`^\.workkeel-(?:tmp|durable)-`)
-	registerFor([]string{"crash", "instructions", "lifecycle-request"}, "clean", "clean.mjs", func(h *hctx) error {
+	registerFor([]string{"crash", "instructions", "lifecycle-request"}, "clean", func(h *hctx) error {
 		entries, err := os.ReadDir(h.arg(0))
 		if err != nil {
 			return err
@@ -113,7 +106,7 @@ func init() {
 	})
 	// fill ID N: keeps the real observations of task ID and adds valid
 	// filler records until N files exist; 0 removes the fillers again.
-	registerFor([]string{"observation-summary", "observe"}, "fill", "fill.mjs", func(h *hctx) error {
+	registerFor([]string{"observation-summary", "observe"}, "fill", func(h *hctx) error {
 		dir := ".ai-org/observations/" + h.arg(0)
 		want, err := strconv.Atoi(h.arg(1))
 		if err != nil {
@@ -162,7 +155,7 @@ func init() {
 	// quote-requirements TEXT QUOTE: writes TEXT to decision.md and a
 	// requirements bundle whose single requirement quotes the JSON string
 	// QUOTE.
-	registerFor([]string{"intake", "material"}, "quote-requirements", "quote-requirements.mjs", func(h *hctx) error {
+	registerFor([]string{"intake", "material"}, "quote-requirements", func(h *hctx) error {
 		if err := writeText("decision.md", h.arg(0)+"\n"); err != nil {
 			return err
 		}
@@ -181,7 +174,7 @@ func init() {
 	})
 	// rehash ID JSON: merges JSON into task ID's record and recomputes the
 	// last event's record digest and hash.
-	registerFor([]string{"lifecycle-request", "parity-5c"}, "rehash", "rehash.mjs", func(h *hctx) error {
+	registerFor([]string{"lifecycle-request", "parity-5c"}, "rehash", func(h *hctx) error {
 		file := ".ai-org/work-items/" + h.arg(0) + ".json"
 		item, err := readObject(file)
 		if err != nil {
@@ -209,7 +202,7 @@ func init() {
 	})
 	// snap OUT: writes every file outside .git and every file under
 	// .git/workkeel with its SHA-256, sorted, to OUT ("-" for stdout).
-	registerFor([]string{"old-data", "policy-risk-paths", "risk-paths"}, "snap", "snap.mjs", func(h *hctx) error {
+	registerFor([]string{"old-data", "policy-risk-paths", "risk-paths"}, "snap", func(h *hctx) error {
 		text, err := snapText()
 		if err != nil {
 			return err
@@ -221,7 +214,7 @@ func init() {
 		return writeText(h.arg(0), text)
 	})
 	// whole FILE: fails unless FILE is complete JSON.
-	registerFor([]string{"crash", "lifecycle-request"}, "whole", "whole.mjs", func(h *hctx) error {
+	registerFor([]string{"crash", "lifecycle-request"}, "whole", func(h *hctx) error {
 		_, err := readJSON(h.arg(0))
 		return err
 	})
@@ -255,23 +248,23 @@ func init() {
 			})
 		}
 	}
-	registerNoCrossFor([]string{"instructions", "lock", "rawbytes"}, "hold", "hold.mjs", holdLock(false))
-	registerNoCrossFor([]string{"lifecycle-request", "observe"}, "hold", "hold.mjs", holdLock(true))
+	registerFor([]string{"instructions", "lock", "rawbytes"}, "hold", holdLock(false))
+	registerFor([]string{"interrupt", "lifecycle-request", "observe"}, "hold", holdLock(true))
 	// write FILE TEXT: writes TEXT to FILE with no final newline.
 	registerFor([]string{"assess", "evidence-check", "instructions", "intake", "lifecycle-request", "parity-5c", "runtime-skills"},
-		"write", "write.mjs", func(h *hctx) error { return writeText(h.arg(0), h.arg(1)) })
+		"write", func(h *hctx) error { return writeText(h.arg(0), h.arg(1)) })
 	// write FILE TEXT: as above, with each \n (backslash, n) a newline.
-	registerFor([]string{"observation-summary", "observe", "requirement-outcomes"}, "write", "write.mjs", func(h *hctx) error {
+	registerFor([]string{"observation-summary", "observe", "requirement-outcomes"}, "write", func(h *hctx) error {
 		return writeText(h.arg(0), strings.ReplaceAll(h.arg(1), `\n`, "\n"))
 	})
 	// write FILE TEXT: as above, with \n and \t unescaped.
-	registerFor([]string{"material"}, "write", "write.mjs", func(h *hctx) error {
+	registerFor([]string{"material"}, "write", func(h *hctx) error {
 		return writeText(h.arg(0), strings.ReplaceAll(strings.ReplaceAll(h.arg(1), `\n`, "\n"), `\t`, "\t"))
 	})
 	// raw FILE: writes a file that is not UTF-8.
 	registerFor([]string{"assess", "evidence-check", "intake", "lifecycle-request", "material", "observe", "runtime-skills"},
-		"raw", "raw.mjs", func(h *hctx) error { return writeText(h.arg(0), "{\"\xff\xfe\"}") })
-	registerFor([]string{"instructions"}, "raw", "raw.mjs", func(h *hctx) error { return writeText(h.arg(0), "# \xff\xfe\n") })
+		"raw", func(h *hctx) error { return writeText(h.arg(0), "{\"\xff\xfe\"}") })
+	registerFor([]string{"instructions"}, "raw", func(h *hctx) error { return writeText(h.arg(0), "# \xff\xfe\n") })
 	// pin-lock VERSION: pins workkeel.lock to CLI version VERSION.
 	pinLock := func(note bool) func(h *hctx) error {
 		return func(h *hctx) error {
@@ -291,11 +284,11 @@ func init() {
 		}
 	}
 	registerFor([]string{"assess", "evidence-check", "instructions", "lifecycle-request", "material", "observe", "runtime-skills",
-		"static", "writes"}, "pin-lock", "pin-lock.mjs", pinLock(false))
+		"static", "writes"}, "pin-lock", pinLock(false))
 	// contract:pin-lock VERSION also adds a field this CLI ignores.
-	registerFor([]string{"contract"}, "pin-lock", "pin-lock.mjs", pinLock(true))
+	registerFor([]string{"contract"}, "pin-lock", pinLock(true))
 	// big FILE N: writes N bytes of text to FILE.
-	registerFor([]string{"evidence-check", "material", "requirement-outcomes"}, "big", "big.mjs", func(h *hctx) error {
+	registerFor([]string{"evidence-check", "material", "requirement-outcomes"}, "big", func(h *hctx) error {
 		n, err := strconv.Atoi(h.arg(1))
 		if err != nil {
 			return err
@@ -303,15 +296,15 @@ func init() {
 		return writeText(h.arg(0), strings.Repeat("a", n))
 	})
 	// instructions:big FILE writes 1 MiB plus one byte.
-	registerFor([]string{"instructions"}, "big", "big.mjs", func(h *hctx) error {
+	registerFor([]string{"instructions"}, "big", func(h *hctx) error {
 		return writeText(h.arg(0), strings.Repeat("a", 1024*1024+1))
 	})
 	// bom FILE: writes only a UTF-8 byte order mark and a newline.
-	registerFor([]string{"material", "runtime-skills"}, "bom", "bom.mjs", func(h *hctx) error {
+	registerFor([]string{"material", "runtime-skills"}, "bom", func(h *hctx) error {
 		return writeText(h.arg(0), "\xef\xbb\xbf\n")
 	})
 	// bom FILE SRC: writes SRC's bytes to FILE with a byte order mark in front.
-	registerFor([]string{"instructions", "intake"}, "bom", "bom.mjs", func(h *hctx) error {
+	registerFor([]string{"instructions", "intake"}, "bom", func(h *hctx) error {
 		data, err := os.ReadFile(h.arg(1))
 		if err != nil {
 			return err

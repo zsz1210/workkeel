@@ -30,7 +30,7 @@ func inputsContract(id string) *jsv.Object {
 func init() {
 	// inputs:draft ID JSON writes .workkeel/ID.json, a complete task
 	// contract deeply merged with JSON, and its create request.
-	register("inputs:draft", "draft.mjs", func(h *hctx) error {
+	register("inputs:draft", func(h *hctx) error {
 		id := h.arg(0)
 		over, err := parseJSON(h.arg(1))
 		if err != nil {
@@ -48,7 +48,7 @@ func init() {
 	})
 	// inputs:obs OUT ID JSON writes an observation of task ID at its
 	// current version to OUT, with JSON merged in.
-	register("inputs:obs", "obs.mjs", func(h *hctx) error {
+	register("inputs:obs", func(h *hctx) error {
 		id := h.arg(1)
 		item, err := readObject(".ai-org/work-items/" + id + ".json")
 		if err != nil {
@@ -73,7 +73,7 @@ func init() {
 	// recomputed. Node's record differs from Go's for the merged contract in
 	// exactly those values. The record holds the time of the create, so
 	// the cross-check cannot compare it.
-	registerNoCross("inputs:node-create", "node-create.mjs", func(h *hctx) error {
+	register("inputs:node-create", func(h *hctx) error {
 		id := h.arg(0)
 		drafted, err := readJSON(".workkeel/" + id + ".json")
 		if err != nil {
@@ -116,7 +116,7 @@ func init() {
 		return writeText(file, formatJSON(item))
 	})
 	// inputs:rm-task ID removes the record of task ID.
-	register("inputs:rm-task", "rm-task.mjs", func(h *hctx) error {
+	register("inputs:rm-task", func(h *hctx) error {
 		return os.Remove(".ai-org/work-items/" + h.arg(0) + ".json")
 	})
 }

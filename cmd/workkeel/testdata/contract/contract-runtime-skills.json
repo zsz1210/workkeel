@@ -6,21 +6,21 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 1 runtime plan . --id t-native",
+      "command": "contract -exit 1 runtime plan . --id t-native",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 2,
-      "command": "contract -native -exit 1 skills audit . --request skill-use.json",
+      "command": "contract -exit 1 skills audit . --request skill-use.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 3,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -41,7 +41,7 @@
     },
     {
       "step": 4,
-      "command": "contract -native -exit 0 task new . --goal Write the guide --acceptance The guide exists --write docs --id t-native --actor builder",
+      "command": "contract -exit 0 task new . --goal Write the guide --acceptance The guide exists --write docs --id t-native --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-native\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -58,133 +58,133 @@
     },
     {
       "step": 5,
-      "command": "contract -native -exit 0 runtime plan . --id t-native",
+      "command": "contract -exit 0 runtime plan . --id t-native",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.runtime-plan/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"runtime\": {\n    \"kind\": \"host-owned\",\n    \"adapter_id\": null,\n    \"required_features\": []\n  },\n  \"model_connection\": {\n    \"kind\": \"native\"\n  },\n  \"connection_fingerprint\": \"4c3fe5333fdf913256b7fc67956bfb3bea95242d3199450138b6ed436310e7ff\",\n  \"thread_start_overrides\": {},\n  \"thread_resume_overrides\": {},\n  \"operations\": {\n    \"start\": \"thread/start then turn/start\",\n    \"resume\": \"thread/resume\",\n    \"cancel\": \"turn/interrupt\",\n    \"result\": \"turn/completed\"\n  },\n  \"transport_implementation\": \"src/codex-app-server-provider.mjs\",\n  \"execution_authorized\": false,\n  \"automatic_launch_supported\": false,\n  \"provider_contact\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"limitations\": [\n    \"This is per-thread configuration, not a launched or accepted task.\",\n    \"Keep the same connection fingerprint on resume; never silently switch providers.\",\n    \"The existing provider uses broader filesystem/network controls than this contract; host enforcement must be reviewed before launch.\",\n    \"Responses API, tool behavior, model alias and gateway routing require live qualification.\",\n    \"A fixed requested alias does not prove the gateway has disabled server-side fallbacks.\",\n    \"Credentials are read only by the selected runtime; no global configuration is modified.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 6,
-      "command": "contract -native -exit 0 runtime plan . --id t-gw",
+      "command": "contract -exit 0 runtime plan . --id t-gw",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.runtime-plan/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"runtime\": {\n    \"kind\": \"adapter\",\n    \"adapter_id\": \"codex-app-server\",\n    \"required_features\": []\n  },\n  \"model_connection\": {\n    \"kind\": \"gateway\",\n    \"provider\": \"litellm\",\n    \"base_url\": \"http://localhost:0080/./v1/x/../v2/.\",\n    \"model\": \"local-model\",\n    \"selection\": \"fixed\",\n    \"credential_env\": \"GATEWAY_KEY\"\n  },\n  \"connection_fingerprint\": \"10f12c80fdca8492ecc3894273f8fab61afd1793f7ec6493b192a91acdb91374\",\n  \"thread_start_overrides\": {\n    \"model\": \"local-model\",\n    \"modelProvider\": \"workkeel_10f12c80fdca8492\",\n    \"config\": {\n      \"model_providers.workkeel_10f12c80fdca8492\": {\n        \"name\": \"Workkeel fixed gateway\",\n        \"base_url\": \"http://localhost/v1/v2\",\n        \"env_key\": \"GATEWAY_KEY\",\n        \"wire_api\": \"responses\",\n        \"requires_openai_auth\": false\n      }\n    }\n  },\n  \"thread_resume_overrides\": {\n    \"model\": \"local-model\",\n    \"modelProvider\": \"workkeel_10f12c80fdca8492\",\n    \"config\": {\n      \"model_providers.workkeel_10f12c80fdca8492\": {\n        \"name\": \"Workkeel fixed gateway\",\n        \"base_url\": \"http://localhost/v1/v2\",\n        \"env_key\": \"GATEWAY_KEY\",\n        \"wire_api\": \"responses\",\n        \"requires_openai_auth\": false\n      }\n    }\n  },\n  \"operations\": {\n    \"start\": \"thread/start then turn/start\",\n    \"resume\": \"thread/resume\",\n    \"cancel\": \"turn/interrupt\",\n    \"result\": \"turn/completed\"\n  },\n  \"transport_implementation\": \"src/codex-app-server-provider.mjs\",\n  \"execution_authorized\": false,\n  \"automatic_launch_supported\": false,\n  \"provider_contact\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"limitations\": [\n    \"This is per-thread configuration, not a launched or accepted task.\",\n    \"Keep the same connection fingerprint on resume; never silently switch providers.\",\n    \"The existing provider uses broader filesystem/network controls than this contract; host enforcement must be reviewed before launch.\",\n    \"Responses API, tool behavior, model alias and gateway routing require live qualification.\",\n    \"A fixed requested alias does not prove the gateway has disabled server-side fallbacks.\",\n    \"Credentials are read only by the selected runtime; no global configuration is modified.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 7,
-      "command": "contract -native -exit 0 runtime plan . --id t-gw-https",
+      "command": "contract -exit 0 runtime plan . --id t-gw-https",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.runtime-plan/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"runtime\": {\n    \"kind\": \"adapter\",\n    \"adapter_id\": \"codex-app-server\",\n    \"required_features\": []\n  },\n  \"model_connection\": {\n    \"kind\": \"gateway\",\n    \"selection\": \"fixed\",\n    \"provider\": \"openai-compatible\",\n    \"base_url\": \"https://api.example.com:443/v1/\",\n    \"model\": \" spaced model \",\n    \"credential_env\": \"_KEY_2\"\n  },\n  \"connection_fingerprint\": \"316251bf2cc3d757a30a895a3b6056f59fc14fae6080908fd77a28719e1043bd\",\n  \"thread_start_overrides\": {\n    \"model\": \" spaced model \",\n    \"modelProvider\": \"workkeel_316251bf2cc3d757\",\n    \"config\": {\n      \"model_providers.workkeel_316251bf2cc3d757\": {\n        \"name\": \"Workkeel fixed gateway\",\n        \"base_url\": \"https://api.example.com/v1\",\n        \"env_key\": \"_KEY_2\",\n        \"wire_api\": \"responses\",\n        \"requires_openai_auth\": false\n      }\n    }\n  },\n  \"thread_resume_overrides\": {\n    \"model\": \" spaced model \",\n    \"modelProvider\": \"workkeel_316251bf2cc3d757\",\n    \"config\": {\n      \"model_providers.workkeel_316251bf2cc3d757\": {\n        \"name\": \"Workkeel fixed gateway\",\n        \"base_url\": \"https://api.example.com/v1\",\n        \"env_key\": \"_KEY_2\",\n        \"wire_api\": \"responses\",\n        \"requires_openai_auth\": false\n      }\n    }\n  },\n  \"operations\": {\n    \"start\": \"thread/start then turn/start\",\n    \"resume\": \"thread/resume\",\n    \"cancel\": \"turn/interrupt\",\n    \"result\": \"turn/completed\"\n  },\n  \"transport_implementation\": \"src/codex-app-server-provider.mjs\",\n  \"execution_authorized\": false,\n  \"automatic_launch_supported\": false,\n  \"provider_contact\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"limitations\": [\n    \"This is per-thread configuration, not a launched or accepted task.\",\n    \"Keep the same connection fingerprint on resume; never silently switch providers.\",\n    \"The existing provider uses broader filesystem/network controls than this contract; host enforcement must be reviewed before launch.\",\n    \"Responses API, tool behavior, model alias and gateway routing require live qualification.\",\n    \"A fixed requested alias does not prove the gateway has disabled server-side fallbacks.\",\n    \"Credentials are read only by the selected runtime; no global configuration is modified.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 8,
-      "command": "contract -native -exit 0 runtime plan . --id t-gw-port",
+      "command": "contract -exit 0 runtime plan . --id t-gw-port",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.runtime-plan/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"runtime\": {\n    \"kind\": \"adapter\",\n    \"adapter_id\": \"codex-app-server\",\n    \"required_features\": []\n  },\n  \"model_connection\": {\n    \"kind\": \"gateway\",\n    \"provider\": \"litellm\",\n    \"base_url\": \"https://api.example.com:8443\",\n    \"model\": \"m\",\n    \"selection\": \"fixed\",\n    \"credential_env\": \"K\"\n  },\n  \"connection_fingerprint\": \"59a5a7b2642bdcaedf4ddffb73bd3cb673d24246d2af22fea9498178c2f68bff\",\n  \"thread_start_overrides\": {\n    \"model\": \"m\",\n    \"modelProvider\": \"workkeel_59a5a7b2642bdcae\",\n    \"config\": {\n      \"model_providers.workkeel_59a5a7b2642bdcae\": {\n        \"name\": \"Workkeel fixed gateway\",\n        \"base_url\": \"https://api.example.com:8443\",\n        \"env_key\": \"K\",\n        \"wire_api\": \"responses\",\n        \"requires_openai_auth\": false\n      }\n    }\n  },\n  \"thread_resume_overrides\": {\n    \"model\": \"m\",\n    \"modelProvider\": \"workkeel_59a5a7b2642bdcae\",\n    \"config\": {\n      \"model_providers.workkeel_59a5a7b2642bdcae\": {\n        \"name\": \"Workkeel fixed gateway\",\n        \"base_url\": \"https://api.example.com:8443\",\n        \"env_key\": \"K\",\n        \"wire_api\": \"responses\",\n        \"requires_openai_auth\": false\n      }\n    }\n  },\n  \"operations\": {\n    \"start\": \"thread/start then turn/start\",\n    \"resume\": \"thread/resume\",\n    \"cancel\": \"turn/interrupt\",\n    \"result\": \"turn/completed\"\n  },\n  \"transport_implementation\": \"src/codex-app-server-provider.mjs\",\n  \"execution_authorized\": false,\n  \"automatic_launch_supported\": false,\n  \"provider_contact\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"limitations\": [\n    \"This is per-thread configuration, not a launched or accepted task.\",\n    \"Keep the same connection fingerprint on resume; never silently switch providers.\",\n    \"The existing provider uses broader filesystem/network controls than this contract; host enforcement must be reviewed before launch.\",\n    \"Responses API, tool behavior, model alias and gateway routing require live qualification.\",\n    \"A fixed requested alias does not prove the gateway has disabled server-side fallbacks.\",\n    \"Credentials are read only by the selected runtime; no global configuration is modified.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 9,
-      "command": "contract -native -exit 0 runtime plan . --id t-gw-dots",
+      "command": "contract -exit 0 runtime plan . --id t-gw-dots",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.runtime-plan/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"runtime\": {\n    \"kind\": \"adapter\",\n    \"adapter_id\": \"codex-app-server\",\n    \"required_features\": []\n  },\n  \"model_connection\": {\n    \"kind\": \"gateway\",\n    \"provider\": \"litellm\",\n    \"base_url\": \"http://127.0.0.1:4000/a/..\",\n    \"model\": \"m\",\n    \"selection\": \"fixed\",\n    \"credential_env\": \"K\"\n  },\n  \"connection_fingerprint\": \"eb2d57e352cd60b73126ae9383ac37f9262f68cd037ea0bcec146f9f85e859af\",\n  \"thread_start_overrides\": {\n    \"model\": \"m\",\n    \"modelProvider\": \"workkeel_eb2d57e352cd60b7\",\n    \"config\": {\n      \"model_providers.workkeel_eb2d57e352cd60b7\": {\n        \"name\": \"Workkeel fixed gateway\",\n        \"base_url\": \"http://127.0.0.1:4000\",\n        \"env_key\": \"K\",\n        \"wire_api\": \"responses\",\n        \"requires_openai_auth\": false\n      }\n    }\n  },\n  \"thread_resume_overrides\": {\n    \"model\": \"m\",\n    \"modelProvider\": \"workkeel_eb2d57e352cd60b7\",\n    \"config\": {\n      \"model_providers.workkeel_eb2d57e352cd60b7\": {\n        \"name\": \"Workkeel fixed gateway\",\n        \"base_url\": \"http://127.0.0.1:4000\",\n        \"env_key\": \"K\",\n        \"wire_api\": \"responses\",\n        \"requires_openai_auth\": false\n      }\n    }\n  },\n  \"operations\": {\n    \"start\": \"thread/start then turn/start\",\n    \"resume\": \"thread/resume\",\n    \"cancel\": \"turn/interrupt\",\n    \"result\": \"turn/completed\"\n  },\n  \"transport_implementation\": \"src/codex-app-server-provider.mjs\",\n  \"execution_authorized\": false,\n  \"automatic_launch_supported\": false,\n  \"provider_contact\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"limitations\": [\n    \"This is per-thread configuration, not a launched or accepted task.\",\n    \"Keep the same connection fingerprint on resume; never silently switch providers.\",\n    \"The existing provider uses broader filesystem/network controls than this contract; host enforcement must be reviewed before launch.\",\n    \"Responses API, tool behavior, model alias and gateway routing require live qualification.\",\n    \"A fixed requested alias does not prove the gateway has disabled server-side fallbacks.\",\n    \"Credentials are read only by the selected runtime; no global configuration is modified.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 10,
-      "command": "contract -native -exit 1 runtime plan . --id t-gw-lite",
+      "command": "contract -exit 1 runtime plan . --id t-gw-lite",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported runtime adapter; native host-owned execution remains available\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 11,
-      "command": "contract -native -exit 0 runtime plan . --id t-sub",
+      "command": "contract -exit 0 runtime plan . --id t-sub",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.runtime-plan/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"runtime\": {\n    \"kind\": \"adapter\",\n    \"adapter_id\": \"codex-app-server\",\n    \"required_features\": [\n      \"resume\"\n    ]\n  },\n  \"model_connection\": {\n    \"kind\": \"codex-subscription\",\n    \"model\": \"gpt-5.5\",\n    \"effort\": \"xhigh\"\n  },\n  \"connection_fingerprint\": \"2e2865b1f2ae110c1d102a497832c217afea59d395166042a6ea4cb83e38b653\",\n  \"thread_start_overrides\": {\n    \"model\": \"gpt-5.5\",\n    \"modelProvider\": \"openai\",\n    \"config\": {\n      \"model_reasoning_effort\": \"xhigh\"\n    }\n  },\n  \"thread_resume_overrides\": {\n    \"model\": \"gpt-5.5\",\n    \"modelProvider\": \"openai\",\n    \"config\": {\n      \"model_reasoning_effort\": \"xhigh\"\n    }\n  },\n  \"operations\": {\n    \"start\": \"thread/start then turn/start\",\n    \"resume\": \"thread/resume\",\n    \"cancel\": \"turn/interrupt\",\n    \"result\": \"turn/completed\"\n  },\n  \"transport_implementation\": \"src/codex-app-server-provider.mjs\",\n  \"execution_authorized\": false,\n  \"automatic_launch_supported\": false,\n  \"provider_contact\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"limitations\": [\n    \"This is per-thread configuration, not a launched or accepted task.\",\n    \"Keep the same connection fingerprint on resume; never silently switch providers.\",\n    \"The existing provider uses broader filesystem/network controls than this contract; host enforcement must be reviewed before launch.\",\n    \"Responses API, tool behavior, model alias and gateway routing require live qualification.\",\n    \"A fixed requested alias does not prove the gateway has disabled server-side fallbacks.\",\n    \"Credentials are read only by the selected runtime; no global configuration is modified.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 12,
-      "command": "contract -native -exit 0 runtime plan . --id t-policy",
+      "command": "contract -exit 0 runtime plan . --id t-policy",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.runtime-plan/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"runtime\": {\n    \"kind\": \"adapter\",\n    \"adapter_id\": \"codex-app-server\",\n    \"required_features\": []\n  },\n  \"model_connection\": {\n    \"kind\": \"policy\",\n    \"policy_ref\": \"model-policy.json\"\n  },\n  \"execution_authorized\": false,\n  \"automatic_launch_supported\": false,\n  \"provider_contact\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"next_action\": \"Run the task in your enforcing runtime host under the pinned policy, then record it with task claim, handoff, review and close. Workkeel 2.0.0 removed workflow plan.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 13,
-      "command": "contract -native -exit 1 runtime plan . --id t-policy-other",
+      "command": "contract -exit 1 runtime plan . --id t-policy-other",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported runtime adapter; native host-owned execution remains available\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 14,
-      "command": "contract -native -exit 0 runtime plan . --id t-native-adapter",
+      "command": "contract -exit 0 runtime plan . --id t-native-adapter",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.runtime-plan/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"runtime\": {\n    \"kind\": \"adapter\",\n    \"adapter_id\": \"codex-app-server\",\n    \"required_features\": []\n  },\n  \"model_connection\": {\n    \"kind\": \"native\"\n  },\n  \"connection_fingerprint\": \"4c3fe5333fdf913256b7fc67956bfb3bea95242d3199450138b6ed436310e7ff\",\n  \"thread_start_overrides\": {},\n  \"thread_resume_overrides\": {},\n  \"operations\": {\n    \"start\": \"thread/start then turn/start\",\n    \"resume\": \"thread/resume\",\n    \"cancel\": \"turn/interrupt\",\n    \"result\": \"turn/completed\"\n  },\n  \"transport_implementation\": \"src/codex-app-server-provider.mjs\",\n  \"execution_authorized\": false,\n  \"automatic_launch_supported\": false,\n  \"provider_contact\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"limitations\": [\n    \"This is per-thread configuration, not a launched or accepted task.\",\n    \"Keep the same connection fingerprint on resume; never silently switch providers.\",\n    \"The existing provider uses broader filesystem/network controls than this contract; host enforcement must be reviewed before launch.\",\n    \"Responses API, tool behavior, model alias and gateway routing require live qualification.\",\n    \"A fixed requested alias does not prove the gateway has disabled server-side fallbacks.\",\n    \"Credentials are read only by the selected runtime; no global configuration is modified.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 15,
-      "command": "contract -native -exit 0 runtime plan . --id t-gw-short",
+      "command": "contract -exit 0 runtime plan . --id t-gw-short",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.runtime-plan/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"runtime\": {\n    \"kind\": \"adapter\",\n    \"adapter_id\": \"codex-app-server\",\n    \"required_features\": []\n  },\n  \"model_connection\": {\n    \"kind\": \"gateway\",\n    \"provider\": \"litellm\",\n    \"base_url\": \"http://127.1:4000\",\n    \"model\": \"m\",\n    \"selection\": \"fixed\",\n    \"credential_env\": \"K\"\n  },\n  \"connection_fingerprint\": \"89deb7c8d036d3c2c9b5c0685b9d190a123647901c8a66f3759226243124fad4\",\n  \"thread_start_overrides\": {\n    \"model\": \"m\",\n    \"modelProvider\": \"workkeel_89deb7c8d036d3c2\",\n    \"config\": {\n      \"model_providers.workkeel_89deb7c8d036d3c2\": {\n        \"name\": \"Workkeel fixed gateway\",\n        \"base_url\": \"http://127.0.0.1:4000\",\n        \"env_key\": \"K\",\n        \"wire_api\": \"responses\",\n        \"requires_openai_auth\": false\n      }\n    }\n  },\n  \"thread_resume_overrides\": {\n    \"model\": \"m\",\n    \"modelProvider\": \"workkeel_89deb7c8d036d3c2\",\n    \"config\": {\n      \"model_providers.workkeel_89deb7c8d036d3c2\": {\n        \"name\": \"Workkeel fixed gateway\",\n        \"base_url\": \"http://127.0.0.1:4000\",\n        \"env_key\": \"K\",\n        \"wire_api\": \"responses\",\n        \"requires_openai_auth\": false\n      }\n    }\n  },\n  \"operations\": {\n    \"start\": \"thread/start then turn/start\",\n    \"resume\": \"thread/resume\",\n    \"cancel\": \"turn/interrupt\",\n    \"result\": \"turn/completed\"\n  },\n  \"transport_implementation\": \"src/codex-app-server-provider.mjs\",\n  \"execution_authorized\": false,\n  \"automatic_launch_supported\": false,\n  \"provider_contact\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"limitations\": [\n    \"This is per-thread configuration, not a launched or accepted task.\",\n    \"Keep the same connection fingerprint on resume; never silently switch providers.\",\n    \"The existing provider uses broader filesystem/network controls than this contract; host enforcement must be reviewed before launch.\",\n    \"Responses API, tool behavior, model alias and gateway routing require live qualification.\",\n    \"A fixed requested alias does not prove the gateway has disabled server-side fallbacks.\",\n    \"Credentials are read only by the selected runtime; no global configuration is modified.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 16,
-      "command": "contract -native -exit 1 runtime plan . --id t-expiring",
+      "command": "contract -exit 1 runtime plan . --id t-expiring",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Runtime planning requires a complete current task contract\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 17,
-      "command": "contract -native -exit 1 runtime plan . --id t-native --request skill-use.json",
+      "command": "contract -exit 1 runtime plan . --id t-native --request skill-use.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 18,
-      "command": "contract -native -exit 1 runtime plan .",
+      "command": "contract -exit 1 runtime plan .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --id\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 19,
-      "command": "contract -native -exit 1 runtime plan . --id nope",
+      "command": "contract -exit 1 runtime plan . --id nope",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/.ai-org/work-items/nope.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 20,
-      "command": "contract -native -exit 1 runtime plan . --id ../t-native",
+      "command": "contract -exit 1 runtime plan . --id ../t-native",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 21,
-      "command": "contract -native -exit 1 runtime plan . --id bad id",
+      "command": "contract -exit 1 runtime plan . --id bad id",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 22,
-      "command": "contract -native -unquote -exit 1 runtime plan . --id t-native\\xff",
+      "command": "contract -unquote -exit 1 runtime plan . --id t-native\\xff",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 23,
-      "command": "contract -native -exit 1 runtime plan $WORK/missing --id t-native",
+      "command": "contract -exit 1 runtime plan $WORK/missing --id t-native",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
@@ -205,224 +205,224 @@
     },
     {
       "step": 26,
-      "command": "contract -native -exit 1 runtime plan . --id t-native",
+      "command": "contract -exit 1 runtime plan . --id t-native",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Task state differs from its recorded operation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 27,
-      "command": "contract -native -exit 0 skills audit . --request skill-use.json",
+      "command": "contract -exit 0 skills audit . --request skill-use.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.skill-audit/v1\",\n  \"issues\": [],\n  \"records_complete\": true,\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"quality_verified\": false,\n  \"limitations\": [\n    \"Expected Skills must be reviewed against explicit requests and applicable descriptions.\",\n    \"Self-reported reading and existing files do not prove comprehension, application or artifact quality; inspect the actual output.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 28,
-      "command": "contract -native -exit 0 skills audit . --request r.json",
+      "command": "contract -exit 0 skills audit . --request r.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.skill-audit/v1\",\n  \"issues\": [\n    {\n      \"skill\": \"skills/missing/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/a/SKILL.md\",\n      \"code\": \"application-not-evidenced\",\n      \"path\": \"notes/empty.md\"\n    },\n    {\n      \"skill\": \"skills/a/SKILL.md\",\n      \"code\": \"application-not-evidenced\",\n      \"path\": \"notes/blank.md\"\n    },\n    {\n      \"skill\": \"skills/a/SKILL.md\",\n      \"code\": \"application-not-evidenced\",\n      \"path\": \"notes/missing.md\"\n    },\n    {\n      \"skill\": \"skills/a/SKILL.md\",\n      \"code\": \"application-not-evidenced\",\n      \"path\": \"../x.md\"\n    },\n    {\n      \"skill\": \"skills/a/SKILL.md\",\n      \"code\": \"application-not-evidenced\",\n      \"path\": \"notes/link.md\"\n    },\n    {\n      \"skill\": \"skills/a/SKILL.md\",\n      \"code\": \"verification-not-evidenced\"\n    },\n    {\n      \"skill\": \"skills/b/SKILL.md\",\n      \"code\": \"unexpected-selection\",\n      \"note\": \"Review whether its trigger actually applies\"\n    },\n    {\n      \"skill\": \"skills/b/SKILL.md\",\n      \"code\": \"reading-not-recorded\"\n    },\n    {\n      \"skill\": \"skills/b/SKILL.md\",\n      \"code\": \"verification-not-evidenced\",\n      \"path\": \"notes/bom.md\"\n    },\n    {\n      \"skill\": \"skills/b/SKILL.md\",\n      \"code\": \"verification-not-evidenced\",\n      \"path\": \"notes/raw.md\"\n    },\n    {\n      \"skill\": \"skills/gone/SKILL.md\",\n      \"code\": \"unexpected-selection\",\n      \"note\": \"Review whether its trigger actually applies\"\n    },\n    {\n      \"skill\": \"skills/gone/SKILL.md\",\n      \"code\": \"source-unavailable\"\n    },\n    {\n      \"skill\": \"skills/gone/SKILL.md\",\n      \"code\": \"reading-not-recorded\"\n    },\n    {\n      \"skill\": \"skills/gone/SKILL.md\",\n      \"code\": \"application-not-evidenced\"\n    },\n    {\n      \"skill\": \"skills/gone/SKILL.md\",\n      \"code\": \"verification-not-evidenced\"\n    },\n    {\n      \"skill\": \"skills/link/SKILL.md\",\n      \"code\": \"unexpected-selection\",\n      \"note\": \"Review whether its trigger actually applies\"\n    },\n    {\n      \"skill\": \"skills/link/SKILL.md\",\n      \"code\": \"source-unavailable\"\n    },\n    {\n      \"skill\": \"skills/link/SKILL.md\",\n      \"code\": \"reading-not-recorded\"\n    },\n    {\n      \"skill\": \"skills/link/SKILL.md\",\n      \"code\": \"application-not-evidenced\"\n    },\n    {\n      \"skill\": \"skills/link/SKILL.md\",\n      \"code\": \"verification-not-evidenced\"\n    }\n  ],\n  \"records_complete\": false,\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"quality_verified\": false,\n  \"limitations\": [\n    \"Expected Skills must be reviewed against explicit requests and applicable descriptions.\",\n    \"Self-reported reading and existing files do not prove comprehension, application or artifact quality; inspect the actual output.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 29,
-      "command": "contract -native -exit 0 skills audit . --request r.json",
+      "command": "contract -exit 0 skills audit . --request r.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.skill-audit/v1\",\n  \"issues\": [\n    {\n      \"skill\": \"\\ud800/SKILL.md\",\n      \"code\": \"source-unavailable\"\n    },\n    {\n      \"skill\": \"\\ud800/SKILL.md\",\n      \"code\": \"application-not-evidenced\",\n      \"path\": \"notes/\\udc00.md\"\n    }\n  ],\n  \"records_complete\": false,\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"quality_verified\": false,\n  \"limitations\": [\n    \"Expected Skills must be reviewed against explicit requests and applicable descriptions.\",\n    \"Self-reported reading and existing files do not prove comprehension, application or artifact quality; inspect the actual output.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 30,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 31,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 32,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 33,
-      "command": "contract -native -exit 0 skills audit . --request r.json",
+      "command": "contract -exit 0 skills audit . --request r.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.skill-audit/v1\",\n  \"issues\": [],\n  \"records_complete\": true,\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"quality_verified\": false,\n  \"limitations\": [\n    \"Expected Skills must be reviewed against explicit requests and applicable descriptions.\",\n    \"Self-reported reading and existing files do not prove comprehension, application or artifact quality; inspect the actual output.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 34,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Skill audit needs bounded distinct Skill paths\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 35,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Skill audit needs bounded distinct Skill paths\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 36,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Skill audit needs bounded distinct Skill paths\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 37,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Skill audit needs bounded distinct Skill paths\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 38,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Skill audit needs bounded distinct Skill paths\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 39,
-      "command": "contract -native -exit 0 skills audit . --request r.json",
+      "command": "contract -exit 0 skills audit . --request r.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.skill-audit/v1\",\n  \"issues\": [\n    {\n      \"skill\": \"skills/s0/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s1/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s2/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s3/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s4/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s5/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s6/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s7/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s8/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s9/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s10/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s11/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s12/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s13/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s14/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s15/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s16/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s17/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s18/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s19/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s20/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s21/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s22/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s23/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s24/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s25/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s26/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s27/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s28/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s29/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s30/SKILL.md\",\n      \"code\": \"missing-selection\"\n    },\n    {\n      \"skill\": \"skills/s31/SKILL.md\",\n      \"code\": \"missing-selection\"\n    }\n  ],\n  \"records_complete\": false,\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"quality_verified\": false,\n  \"limitations\": [\n    \"Expected Skills must be reviewed against explicit requests and applicable descriptions.\",\n    \"Self-reported reading and existing files do not prove comprehension, application or artifact quality; inspect the actual output.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 40,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Skill audit needs bounded distinct Skill paths\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 41,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Skill audit needs bounded distinct Skill paths\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 42,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 43,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid Skill application record\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 44,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid Skill application record\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 45,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid Skill application record\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 46,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid Skill application record\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 47,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid Skill application record\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 48,
-      "command": "contract -native -exit 1 skills audit . --request r.json",
+      "command": "contract -exit 1 skills audit . --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid Skill application record\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 49,
-      "command": "contract -native -exit 0 skills audit . --request r.json",
+      "command": "contract -exit 0 skills audit . --request r.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.skill-audit/v1\",\n  \"issues\": [\n    {\n      \"skill\": \"skills/a/SKILL.md\",\n      \"code\": \"unexpected-selection\",\n      \"note\": \"Review whether its trigger actually applies\"\n    }\n  ],\n  \"records_complete\": false,\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"quality_verified\": false,\n  \"limitations\": [\n    \"Expected Skills must be reviewed against explicit requests and applicable descriptions.\",\n    \"Self-reported reading and existing files do not prove comprehension, application or artifact quality; inspect the actual output.\"\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 50,
-      "command": "contract -native -exit 1 skills audit . --request skill-use.json --id t-native",
+      "command": "contract -exit 1 skills audit . --request skill-use.json --id t-native",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 51,
-      "command": "contract -native -exit 1 skills audit .",
+      "command": "contract -exit 1 skills audit .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 52,
-      "command": "contract -native -exit 1 skills audit . --request missing.json",
+      "command": "contract -exit 1 skills audit . --request missing.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/missing.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 53,
-      "command": "contract -native -exit 1 skills audit . --request malformed.json",
+      "command": "contract -exit 1 skills audit . --request malformed.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid JSON\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 54,
-      "command": "contract -native -exit 1 skills audit . --request raw.json",
+      "command": "contract -exit 1 skills audit . --request raw.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid UTF-8\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 55,
-      "command": "contract -native -exit 1 skills audit . --request link.json",
+      "command": "contract -exit 1 skills audit . --request link.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 56,
-      "command": "contract -native -exit 1 skills audit . --request ../skill-use.json",
+      "command": "contract -exit 1 skills audit . --request ../skill-use.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a normalized repository-relative file path\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 57,
-      "command": "contract -native -unquote -exit 1 skills audit . --request skill\\xff.json",
+      "command": "contract -unquote -exit 1 skills audit . --request skill\\xff.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/skill�.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
@@ -436,77 +436,77 @@
     },
     {
       "step": 59,
-      "command": "contract -native -exit 1 policy",
+      "command": "contract -exit 1 policy",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Policy requires show or update\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 60,
-      "command": "contract -native -exit 1 policy other .",
+      "command": "contract -exit 1 policy other .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Policy requires show or update\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 61,
-      "command": "contract -native -exit 1 policy . --id t-native",
+      "command": "contract -exit 1 policy . --id t-native",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Policy requires show or update\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 62,
-      "command": "contract -native -exit 1 policy SHOW .",
+      "command": "contract -exit 1 policy SHOW .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Policy requires show or update\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 63,
-      "command": "contract -native -exit 1 policy other $WORK/missing",
+      "command": "contract -exit 1 policy other $WORK/missing",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 64,
-      "command": "contract -native -exit 1 policy other . extra",
+      "command": "contract -exit 1 policy other . extra",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unexpected argument: extra\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 65,
-      "command": "contract -native -exit 1 policy other . --nope",
+      "command": "contract -exit 1 policy other . --nope",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown, repeated or incomplete Workkeel option: Unknown option '--nope'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \\\"--nope\\\"\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 66,
-      "command": "contract -native -exit 0 skills audit . --request skill-use.json",
+      "command": "contract -exit 0 skills audit . --request skill-use.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.skill-audit/v1\",\n  \"issues\": [],\n  \"records_complete\": true,\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"quality_verified\": false,\n  \"limitations\": [\n    \"Expected Skills must be reviewed against explicit requests and applicable descriptions.\",\n    \"Self-reported reading and existing files do not prove comprehension, application or artifact quality; inspect the actual output.\"\n  ]\n}\n",
       "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"2.9.0\",\"cli_version\":\"2.1.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 2.9.0 or a newer 2.x release; the project is pinned to 2.9.0.\"}\n"
     },
     {
       "step": 67,
-      "command": "contract -native -exit 0 runtime plan . --id t-native",
+      "command": "contract -exit 0 runtime plan . --id t-native",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.runtime-plan/v1\",\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\",\n  \"runtime\": {\n    \"kind\": \"host-owned\",\n    \"adapter_id\": null,\n    \"required_features\": []\n  },\n  \"model_connection\": {\n    \"kind\": \"native\"\n  },\n  \"connection_fingerprint\": \"4c3fe5333fdf913256b7fc67956bfb3bea95242d3199450138b6ed436310e7ff\",\n  \"thread_start_overrides\": {},\n  \"thread_resume_overrides\": {},\n  \"operations\": {\n    \"start\": \"thread/start then turn/start\",\n    \"resume\": \"thread/resume\",\n    \"cancel\": \"turn/interrupt\",\n    \"result\": \"turn/completed\"\n  },\n  \"transport_implementation\": \"src/codex-app-server-provider.mjs\",\n  \"execution_authorized\": false,\n  \"automatic_launch_supported\": false,\n  \"provider_contact\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"limitations\": [\n    \"This is per-thread configuration, not a launched or accepted task.\",\n    \"Keep the same connection fingerprint on resume; never silently switch providers.\",\n    \"The existing provider uses broader filesystem/network controls than this contract; host enforcement must be reviewed before launch.\",\n    \"Responses API, tool behavior, model alias and gateway routing require live qualification.\",\n    \"A fixed requested alias does not prove the gateway has disabled server-side fallbacks.\",\n    \"Credentials are read only by the selected runtime; no global configuration is modified.\"\n  ]\n}\n",
       "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"2.9.0\",\"cli_version\":\"2.1.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 2.9.0 or a newer 2.x release; the project is pinned to 2.9.0.\"}\n"
     },
     {
       "step": 68,
-      "command": "contract -native -exit 1 policy other .",
+      "command": "contract -exit 1 policy other .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"2.9.0\",\"cli_version\":\"2.1.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 2.9.0 or a newer 2.x release; the project is pinned to 2.9.0.\"}\n{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Workkeel 2.1.0 cannot change a project pinned to 2.9.0. Install Workkeel 2.9.0 or a newer 2.x release; the project is pinned to 2.9.0.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 69,
-      "command": "contract -native -exit 0 policy show .",
+      "command": "contract -exit 0 policy show .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-policy/v1\",\n  \"principals\": [\n    \"owner\"\n  ],\n  \"agents\": [\n    {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\",\n      \"model_family\": \"claude\"\n    },\n    {\n      \"agent_id\": \"reviewer\",\n      \"principal_id\": \"owner\",\n      \"model_family\": \"codex\"\n    }\n  ],\n  \"approvers\": [\n    \"owner\"\n  ],\n  \"review_separation\": \"distinct-agent\"\n}\n",
       "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"2.9.0\",\"cli_version\":\"2.1.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 2.9.0 or a newer 2.x release; the project is pinned to 2.9.0.\"}\n"

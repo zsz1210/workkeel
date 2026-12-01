@@ -12,7 +12,7 @@ func init() {
 	// write-fallback:bundle SOURCE FILE writes a decision source bundle
 	// quoting SOURCE; its one requirement is about a path outside the tasks'
 	// write roots.
-	register("write-fallback:bundle", "bundle.mjs", func(h *hctx) error {
+	register("write-fallback:bundle", func(h *hctx) error {
 		source := h.arg(0)
 		sum, err := fileSHA256(source)
 		if err != nil {
@@ -25,7 +25,7 @@ func init() {
 	})
 	// write-fallback:claim-request ID FILE writes a claim request at HEAD to
 	// FILE.
-	register("write-fallback:claim-request", "claim-request.mjs", func(h *hctx) error {
+	register("write-fallback:claim-request", func(h *hctx) error {
 		base, err := gitOutput("rev-parse", "HEAD")
 		if err != nil {
 			return err
@@ -35,7 +35,7 @@ func init() {
 	})
 	// write-fallback:recovery-dir ID creates the (empty) review recovery chain
 	// directory for task ID's delivery.
-	register("write-fallback:recovery-dir", "recovery-dir.mjs", func(h *hctx) error {
+	register("write-fallback:recovery-dir", func(h *hctx) error {
 		item, err := readObject(".ai-org/work-items/" + h.arg(0) + ".json")
 		if err != nil {
 			return err

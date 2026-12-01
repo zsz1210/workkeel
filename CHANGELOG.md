@@ -151,7 +151,7 @@ repository migration does not republish old tags, archives or npm versions.
   Problems are separated by `; `, in schema order. A wrong `schema_version`
   keeps its existing message. This affects `task new`, `task create`,
   `intake preview`, `intake apply` and the `start --request` guide. The Go
-  entry decides these itself and no longer hands them to Node. As in 2.x,
+  entry decides these itself. As in 2.x,
   the flag form of `task new` saves its retry request under
   `.git/workkeel/cli-operations/` before any check, so that request stays
   after such an error; no project file is written.
@@ -203,6 +203,59 @@ repository migration does not republish old tags, archives or npm versions.
   in Git history) for these dates and gateway URLs before they save their
   retry request under `.git/workkeel/`, so such an error leaves nothing
   behind.
+- The Go `workkeel` entry no longer hands any input to the Node
+  implementation: it no longer starts `bin/workkeel.mjs`, and
+  `WORKKEEL_NODE` and `WORKKEEL_NODE_ENTRY` are no longer read. The inputs it
+  used to hand over are answered by the Go entry itself, before any project
+  file is written. Where the answer differs from 2.x:
+  - A task record, host usage record or `workkeel.lock` shaped in a way no
+    Workkeel writer produces (a field of another type, fields that do not fit
+    the task's state, a time or evidence path that is not a string, a
+    contract without its environment or authorization object, evidence that
+    is not a list, a lock `cli` that is not an object): the command stops
+    with exit code 1 and an `Unsupported task record: ...` (or `Unsupported
+    host usage ...`, `Unsupported workkeel.lock: ...`) error. 2.x failed with
+    a JavaScript TypeError message or, for some commands (`task cancel`, a
+    release with a null attempt), went on. A flag-form lifecycle write now
+    stops before it saves its retry request.
+  - JSON nested deeper than 256 levels, in any file Workkeel reads: the
+    command stops with `Unsupported JSON: nested deeper than 256 levels`. 2.x
+    read such files up to its stack limit and failed with `Maximum call stack
+    size exceeded` beyond it; a host usage measurement that deep made the
+    binding unavailable instead of stopping `task metrics`.
+  - `PATH` unset or empty: a command that runs Git stops with `PATH is unset
+    or empty, so git cannot be found; set PATH`. 2.x found Git in libuv's
+    default directories. An unsupported `risk_paths` pattern is still refused
+    first, so the earlier known limitation for an unset `PATH` is gone. A
+    `PATH` or other environment value that is not UTF-8 is now used as its
+    raw bytes, as other programs use it; 2.x decoded it first, so it could
+    look Git up in other directories.
+  - A saved CLI request under `.git/workkeel/cli-operations/` that cannot be
+    read, is not a JSON object, has a file name Workkeel does not write, or
+    lacks its request or target object: the command stops and names the
+    request to remove.
+  - Git that times out or cannot start: the command stops with its own
+    error (a timeout names the Git command). Git output past a command's limit still fails with `stdout
+    maxBuffer length exceeded`, as in 2.x.
+  - `HOME` unset for `init` or `upgrade`: they stop with `HOME is not set;
+    set it to the home directory`; 2.x asked the password database. A target
+    that cannot be accessed, or a directory that cannot be created, stops the
+    command with the file system error.
+  - A gateway model connection whose `credential_env` or `base_url` is not a
+    string, a review rubric named like a built-in JavaScript object property
+    (such as `constructor`), a task draft whose text or environment fields
+    have other types, a `task assess` path with a lone UTF-16 surrogate, and
+    `git diff --raw` output Git does not write: each stops the command with
+    its own error. `task assess` reports an impact statement that is not JSON
+    as `Impact statement <path> is not valid JSON` instead of V8's
+    `JSON.parse` message.
+  - A working directory that cannot be read (on Linux, after it was
+    removed) stops the command with `Cannot read the current working
+    directory: ...`. On macOS the Go entry keeps the path it started in and
+    runs as usual, where 2.x failed with `ENOENT: ... uv_cwd`.
+  - A task command with an unknown action is answered as 2.x answered it:
+    it reads the request or the task and fails with `Unknown task
+    operation`.
 
 ### Changes
 
@@ -233,23 +286,17 @@ repository migration does not republish old tags, archives or npm versions.
 - The Go entry now answers `intake preview`, `instructions preview`,
   `instructions apply` and `context prepare` itself, with the same output,
   errors, exit codes and files as the Node implementation. `instructions apply`
-  writes under the project mutation lock, as before. `intake apply` and a
-  brief whose generated contract fails the JSON schema still run in Node.
+  writes under the project mutation lock, as before.
 - The Go entry now also answers `task assess`, `task evidence-check`,
   `runtime plan` and `skills audit` itself, and the error for a `policy`
   action other than `show` or `update`, with the same output, errors and exit
-  codes as the Node implementation. These commands write nothing. A few
-  inputs still run in Node: an impact statement that is not JSON, dimension
-  names whose order depends on locale collation, a path with a lone
-  surrogate, and gateway URLs that need full URL parsing.
+  codes as the Node implementation. These commands write nothing.
 - The Go entry now also runs the remaining task writes itself: `task observe`,
   `task release`, the `--request` form of every lifecycle operation, `task
   create --source` (with or without `--request`), `task claim --pre-claim`
   and `intake apply`, with the same output, errors, exit codes and files as
   the Node implementation. Every write runs under the project mutation lock,
-  as before. A contract that fails the JSON schema, a decision source bundle
-  and an observation timestamp outside the strict ISO form still run in Node,
-  before anything is written.
+  as before.
 - The Go entry now matches policy `risk_paths` globs itself, for the task
   risk floor (`task new`, `task create`, intake and the checks of every
   lifecycle action and of `workkeel doctor`) and for the escalation at
@@ -270,27 +317,20 @@ repository migration does not republish old tags, archives or npm versions.
   (`.ai-org/observations/<id>`) itself: the latest observation, the
   pre-delivery review totals, delivery progress and the iteration window, with
   the same output, errors and exit codes as the Node implementation. Before,
-  every observed task's summary went to Node. A stored `observed_at` that only
-  Node parses (outside the strict ISO form) still goes to Node.
+  every observed task's summary went to Node.
 - The Go entry no longer treats a write as a saved CLI request just because the
   project path contains `/workkeel/cli-operations/`. Such a project could hand
   a command to Node after Go had already changed a project file.
 - The Go entry now answers `workkeel help advanced`, every removed command
   and the errors for an unknown command, an unknown action and arguments that
-  do not parse itself, byte for byte as the Node implementation does. A task
-  command with an unknown action still goes to Node once it passes its option
-  checks.
-- The Go entry now matches the Node implementation in four more cases. JSON
-  nested more than 256 levels deep, in any file the Go entry reads, runs in
-  Node before anything uses it; Node itself can fail on such input. A path
-  from JSON with a lone surrogate is looked up, named in errors and passed
-  to Git with U+FFFD in its place, as in Node. With `PATH` unset or empty, every command
-  runs in Node, which still finds Git in its default directories; the Go
-  entry then needs `WORKKEEL_NODE` to find Node. A task write hands any task
-  record no Workkeel writer produces (a field of another shape, or fields
-  that do not fit the task's state) to Node before anything is checked or
-  written: the task itself, its dependencies and, for `task claim` and a
-  task created without `--id`, every record in the task store.
+  do not parse itself, byte for byte as the Node implementation does.
+- A path from JSON with a lone surrogate is looked up, named in errors and
+  passed to Git with U+FFFD in its place, as in the Node implementation. A
+  task write checks every task record it reads (the task itself, its
+  dependencies and, for `task claim` and a task created without `--id`, every
+  record in the task store) for fields no Workkeel writer produces before
+  anything is checked or written (see the breaking change on the Node
+  hand-off for the answer).
 
 ## 2.1.0
 

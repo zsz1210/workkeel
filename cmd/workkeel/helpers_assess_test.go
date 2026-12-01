@@ -195,7 +195,7 @@ func init() {
 	// assess:make-task ID JSON creates task ID with task create from a base
 	// contract deeply merged with JSON. The record holds the time of the
 	// create, so the cross-check cannot compare it.
-	registerNoCross("assess:make-task", "make-task.mjs", func(h *hctx) error {
+	register("assess:make-task", func(h *hctx) error {
 		id := h.arg(0)
 		over, err := parseJSON(h.arg(1))
 		if err != nil {
@@ -227,7 +227,7 @@ func init() {
 	// object, and an object with "$meas": ID a compatible complete
 	// measurement merged with the object. Observed dimensions come from
 	// task assess.
-	register("assess:assess-input", "assess-input.mjs", func(h *hctx) error {
+	register("assess:assess-input", func(h *hctx) error {
 		template := h.arg(2)
 		if strings.HasPrefix(template, "@file:") {
 			text, err := readText(template[6:])
@@ -244,7 +244,7 @@ func init() {
 	})
 	// assess:bulk N OUT writes N small files under bulk/ and, to OUT, an
 	// input template whose measurements pin them 64 at a time as tests.
-	register("assess:bulk", "bulk.mjs", func(h *hctx) error {
+	register("assess:bulk", func(h *hctx) error {
 		n, err := materialCount(h.arg(0))
 		if err != nil {
 			return err
@@ -271,7 +271,7 @@ func init() {
 	})
 	// assess:sized OUT blocker N TEXT | OUT blockers N writes an input with
 	// one blocker of TEXT repeated N times, or N distinct blockers.
-	register("assess:sized", "sized.mjs", func(h *hctx) error {
+	register("assess:sized", func(h *hctx) error {
 		n, err := materialCount(h.arg(2))
 		if err != nil {
 			return err
@@ -289,7 +289,7 @@ func init() {
 	})
 	// assess:policy writes the current policy with one more agent and
 	// distinct-principal review separation to policy.json.
-	register("assess:policy", "policy.mjs", func(h *hctx) error {
+	register("assess:policy", func(h *hctx) error {
 		lock, err := readObject("workkeel.lock")
 		if err != nil {
 			return err
@@ -306,7 +306,7 @@ func init() {
 	// assess:stage-raw N WIDTH replaces the index entries under raw/ with N
 	// entries whose names hold WIDTH 0xff bytes each (not UTF-8; no files on
 	// disk).
-	register("assess:stage-raw", "stage-raw.mjs", func(h *hctx) error {
+	register("assess:stage-raw", func(h *hctx) error {
 		blob, err := utf8GitInput(nil, "hash-object", "-w", "--stdin")
 		if err != nil {
 			return err

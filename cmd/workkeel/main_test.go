@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,19 +23,9 @@ func TestMain(m *testing.M) {
 	})
 }
 
-// TestScripts runs testdata/script/*.txtar. NODE_ENTRY is this checkout's
-// bin/workkeel.mjs, so scripts can compare the Go entry with direct Node.
+// TestScripts runs testdata/script/*.txtar. The contract command compares
+// each step with its golden (contract_test.go); no Node runs.
 func TestScripts(t *testing.T) {
-	entry, err := filepath.Abs(filepath.Join("..", "..", "bin", "workkeel.mjs"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(entry); err != nil {
-		t.Fatalf("Node entry: %v", err)
-	}
-	if _, err := exec.LookPath("node"); err != nil {
-		t.Fatalf("the contract tests compare with Node and need node on PATH: %v", err)
-	}
 	scriptDir, err := filepath.Abs(filepath.Join("testdata", "script"))
 	if err != nil {
 		t.Fatal(err)
@@ -45,32 +34,13 @@ func TestScripts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := contractModeFromEnv(); err != nil {
-		t.Fatal(err)
-	}
 	testscript.Run(t, testscript.Params{
 		Dir: scriptDir,
 		Setup: func(env *testscript.Env) error {
-			env.Setenv("NODE_ENTRY", entry)
-			env.Setenv("WORKKEEL_NODE_ENTRY", entry)
-			for _, name := range []string{"WORKKEEL_HELPER_CROSSCHECK", "WORKKEEL_HELPER_CROSSCHECK_LOG"} {
-				if v := os.Getenv(name); v != "" {
-					env.Setenv(name, v)
-				}
-			}
 			// The contract command's golden files (contract_golden_test.go).
 			return setupGolden(env, scriptDir, goldenDir)
 		},
 		Cmds: scriptCmds(),
-		// [node-live] holds when the contract mode runs Node (check, record,
-		// live), so scripts confirm their stored Node answers only then.
-		Condition: func(cond string) (bool, error) {
-			if cond != "node-live" {
-				return false, fmt.Errorf("unknown condition %q", cond)
-			}
-			mode, err := contractModeFromEnv()
-			return mode != modeReplay, err
-		},
 		// UPDATE_SCRIPTS=1 go test rewrites checked-in goldens that cmp
 		// compares with, from the current output. Review the diff.
 		UpdateScripts: os.Getenv("UPDATE_SCRIPTS") != "",
@@ -83,7 +53,6 @@ var platformCmds = map[string]func(ts *testscript.TestScript, neg bool, args []s
 func scriptCmds() map[string]func(ts *testscript.TestScript, neg bool, args []string) {
 	cmds := map[string]func(ts *testscript.TestScript, neg bool, args []string){
 		"exitcode":    exitCodeCmd,
-		"copy-entry":  copyEntryCmd,
 		"contract":    contractCmd,
 		"now-env":     nowEnvCmd,
 		"stdout-env":  stdoutEnvCmd,
@@ -93,29 +62,6 @@ func scriptCmds() map[string]func(ts *testscript.TestScript, neg bool, args []st
 		cmds[name] = cmd
 	}
 	return cmds
-}
-
-// copyEntryCmd implements "copy-entry DEST": it copies the workkeel command
-// binary to DEST, so a script can run it from a directory of its choosing.
-func copyEntryCmd(ts *testscript.TestScript, neg bool, args []string) {
-	if neg || len(args) != 1 {
-		ts.Fatalf("usage: copy-entry DEST")
-	}
-	source, err := exec.LookPath("workkeel")
-	if err != nil {
-		ts.Fatalf("copy-entry: %v", err)
-	}
-	data, err := os.ReadFile(source)
-	if err != nil {
-		ts.Fatalf("copy-entry: %v", err)
-	}
-	dest := ts.MkAbs(args[0])
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-		ts.Fatalf("copy-entry: %v", err)
-	}
-	if err := os.WriteFile(dest, data, 0o755); err != nil {
-		ts.Fatalf("copy-entry: %v", err)
-	}
 }
 
 // nowEnvCmd implements "now-env NAME DURATION": it sets NAME to the current

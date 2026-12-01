@@ -6,63 +6,63 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 1 learning list .",
+      "command": "contract -exit 1 learning list .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel learning` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read or change learning records. Workkeel does not read, change or delete existing .ai-org/learning records.\"}\n"
     },
     {
       "step": 2,
-      "command": "contract -native -exit 1 skill-lifecycle list .",
+      "command": "contract -exit 1 skill-lifecycle list .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel skill-lifecycle` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read or change Skill lifecycle records. Workkeel does not read, change or delete existing .ai-org/learning/skill-lifecycle records.\"}\n"
     },
     {
       "step": 3,
-      "command": "contract -native -exit 1 model-policy show . --id leftover-policy",
+      "command": "contract -exit 1 model-policy show . --id leftover-policy",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel model-policy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records.\"}\n"
     },
     {
       "step": 4,
-      "command": "contract -native -exit 1 retention inventory . --request retention-request.json",
+      "command": "contract -exit 1 retention inventory . --request retention-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel retention` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives.\"}\n"
     },
     {
       "step": 5,
-      "command": "contract -native -exit 1 dispatch show . --id 00000000-0000-4000-8000-000000000000",
+      "command": "contract -exit 1 dispatch show . --id 00000000-0000-4000-8000-000000000000",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel dispatch` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to prepare, plan, bind or show dispatch tickets. Workkeel does not read, change or delete existing .ai-org/dispatch records.\"}\n"
     },
     {
       "step": 6,
-      "command": "contract -native -exit 1 usage collect . --id leftover-binding",
+      "command": "contract -exit 1 usage collect . --id leftover-binding",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel usage` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them.\"}\n"
     },
     {
       "step": 7,
-      "command": "contract -native -exit 1 goal serve . --id leftover-goal",
+      "command": "contract -exit 1 goal serve . --id leftover-goal",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
     },
     {
       "step": 8,
-      "command": "contract -native -exit 1 autonomy serve .",
+      "command": "contract -exit 1 autonomy serve .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel autonomy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service.\"}\n"
     },
     {
       "step": 9,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -83,7 +83,7 @@
     },
     {
       "step": 10,
-      "command": "contract -native -exit 0 task new . --goal Add a greeting --acceptance README says hello --write README.md --id demo-task --actor builder",
+      "command": "contract -exit 0 task new . --goal Add a greeting --acceptance README says hello --write README.md --id demo-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"demo-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -100,329 +100,329 @@
     },
     {
       "step": 11,
-      "command": "contract -native -exit 1 learning list .",
+      "command": "contract -exit 1 learning list .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel learning` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read or change learning records. Workkeel does not read, change or delete existing .ai-org/learning records.\"}\n"
     },
     {
       "step": 12,
-      "command": "contract -native -exit 1 learning capture . --request learning-request.json",
+      "command": "contract -exit 1 learning capture . --request learning-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel learning` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read or change learning records. Workkeel does not read, change or delete existing .ai-org/learning records.\"}\n"
     },
     {
       "step": 13,
-      "command": "contract -native -exit 1 skill-lifecycle list .",
+      "command": "contract -exit 1 skill-lifecycle list .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel skill-lifecycle` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read or change Skill lifecycle records. Workkeel does not read, change or delete existing .ai-org/learning/skill-lifecycle records.\"}\n"
     },
     {
       "step": 14,
-      "command": "contract -native -exit 1 skill-lifecycle activate . --request request.json",
+      "command": "contract -exit 1 skill-lifecycle activate . --request request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel skill-lifecycle` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read or change Skill lifecycle records. Workkeel does not read, change or delete existing .ai-org/learning/skill-lifecycle records.\"}\n"
     },
     {
       "step": 15,
-      "command": "contract -native -exit 1 model-policy show . --id leftover-policy",
+      "command": "contract -exit 1 model-policy show . --id leftover-policy",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel model-policy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records.\"}\n"
     },
     {
       "step": 16,
-      "command": "contract -native -exit 1 model-policy draft . --request model-policy-request.json",
+      "command": "contract -exit 1 model-policy draft . --request model-policy-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel model-policy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records.\"}\n"
     },
     {
       "step": 17,
-      "command": "contract -native -exit 1 model-policy approve . --request model-policy-request.json",
+      "command": "contract -exit 1 model-policy approve . --request model-policy-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel model-policy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records.\"}\n"
     },
     {
       "step": 18,
-      "command": "contract -native -exit 1 model-policy preview . --request model-policy-request.json",
+      "command": "contract -exit 1 model-policy preview . --request model-policy-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel model-policy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records.\"}\n"
     },
     {
       "step": 19,
-      "command": "contract -native -exit 1 retention inventory . --request retention-request.json",
+      "command": "contract -exit 1 retention inventory . --request retention-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel retention` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives.\"}\n"
     },
     {
       "step": 20,
-      "command": "contract -native -exit 1 retention preview . --request retention-request.json",
+      "command": "contract -exit 1 retention preview . --request retention-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel retention` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives.\"}\n"
     },
     {
       "step": 21,
-      "command": "contract -native -exit 1 retention archive . --request retention-request.json",
+      "command": "contract -exit 1 retention archive . --request retention-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel retention` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives.\"}\n"
     },
     {
       "step": 22,
-      "command": "contract -native -exit 1 retention verify . --request retention-request.json",
+      "command": "contract -exit 1 retention verify . --request retention-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel retention` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives.\"}\n"
     },
     {
       "step": 23,
-      "command": "contract -native -exit 1 retention usage . --request retention-request.json",
+      "command": "contract -exit 1 retention usage . --request retention-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel retention` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives.\"}\n"
     },
     {
       "step": 24,
-      "command": "contract -native -exit 1 retention",
+      "command": "contract -exit 1 retention",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel retention` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives.\"}\n"
     },
     {
       "step": 25,
-      "command": "contract -native -exit 1 dispatch show . --id 00000000-0000-4000-8000-000000000000",
+      "command": "contract -exit 1 dispatch show . --id 00000000-0000-4000-8000-000000000000",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel dispatch` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to prepare, plan, bind or show dispatch tickets. Workkeel does not read, change or delete existing .ai-org/dispatch records.\"}\n"
     },
     {
       "step": 26,
-      "command": "contract -native -exit 1 dispatch prepare . --request dispatch-request.json",
+      "command": "contract -exit 1 dispatch prepare . --request dispatch-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel dispatch` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to prepare, plan, bind or show dispatch tickets. Workkeel does not read, change or delete existing .ai-org/dispatch records.\"}\n"
     },
     {
       "step": 27,
-      "command": "contract -native -exit 1 dispatch plan . --request dispatch-request.json",
+      "command": "contract -exit 1 dispatch plan . --request dispatch-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel dispatch` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to prepare, plan, bind or show dispatch tickets. Workkeel does not read, change or delete existing .ai-org/dispatch records.\"}\n"
     },
     {
       "step": 28,
-      "command": "contract -native -exit 1 dispatch bind . --request dispatch-request.json",
+      "command": "contract -exit 1 dispatch bind . --request dispatch-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel dispatch` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to prepare, plan, bind or show dispatch tickets. Workkeel does not read, change or delete existing .ai-org/dispatch records.\"}\n"
     },
     {
       "step": 29,
-      "command": "contract -native -exit 1 dispatch",
+      "command": "contract -exit 1 dispatch",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel dispatch` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to prepare, plan, bind or show dispatch tickets. Workkeel does not read, change or delete existing .ai-org/dispatch records.\"}\n"
     },
     {
       "step": 30,
-      "command": "contract -native -exit 1 usage bind . --request usage-request.json",
+      "command": "contract -exit 1 usage bind . --request usage-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel usage` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them.\"}\n"
     },
     {
       "step": 31,
-      "command": "contract -native -exit 1 usage report . --request usage-request.json",
+      "command": "contract -exit 1 usage report . --request usage-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel usage` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them.\"}\n"
     },
     {
       "step": 32,
-      "command": "contract -native -exit 1 usage activity . --request usage-request.json",
+      "command": "contract -exit 1 usage activity . --request usage-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel usage` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them.\"}\n"
     },
     {
       "step": 33,
-      "command": "contract -native -exit 1 usage collect . --id leftover-binding",
+      "command": "contract -exit 1 usage collect . --id leftover-binding",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel usage` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them.\"}\n"
     },
     {
       "step": 34,
-      "command": "contract -native -exit 1 usage close . --request usage-request.json",
+      "command": "contract -exit 1 usage close . --request usage-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel usage` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them.\"}\n"
     },
     {
       "step": 35,
-      "command": "contract -native -exit 1 usage",
+      "command": "contract -exit 1 usage",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel usage` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them.\"}\n"
     },
     {
       "step": 36,
-      "command": "contract -native -exit 1 goal list .",
+      "command": "contract -exit 1 goal list .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
     },
     {
       "step": 37,
-      "command": "contract -native -exit 1 goal show . --id leftover-goal",
+      "command": "contract -exit 1 goal show . --id leftover-goal",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
     },
     {
       "step": 38,
-      "command": "contract -native -exit 1 goal serve . --id leftover-goal",
+      "command": "contract -exit 1 goal serve . --id leftover-goal",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
     },
     {
       "step": 39,
-      "command": "contract -native -exit 1 goal tick . --id leftover-goal",
+      "command": "contract -exit 1 goal tick . --id leftover-goal",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
     },
     {
       "step": 40,
-      "command": "contract -native -exit 1 goal create . --request goal-request.json",
+      "command": "contract -exit 1 goal create . --request goal-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
     },
     {
       "step": 41,
-      "command": "contract -native -exit 1 goal pause . --request goal-request.json",
+      "command": "contract -exit 1 goal pause . --request goal-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
     },
     {
       "step": 42,
-      "command": "contract -native -exit 1 goal resume . --request goal-request.json",
+      "command": "contract -exit 1 goal resume . --request goal-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
     },
     {
       "step": 43,
-      "command": "contract -native -exit 1 goal cancel . --request goal-request.json",
+      "command": "contract -exit 1 goal cancel . --request goal-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
     },
     {
       "step": 44,
-      "command": "contract -native -exit 1 goal recover . --request goal-request.json",
+      "command": "contract -exit 1 goal recover . --request goal-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
     },
     {
       "step": 45,
-      "command": "contract -native -exit 1 goal extend-admission . --request goal-request.json",
+      "command": "contract -exit 1 goal extend-admission . --request goal-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
     },
     {
       "step": 46,
-      "command": "contract -native -exit 1 goal dispose-proposal . --request goal-request.json",
+      "command": "contract -exit 1 goal dispose-proposal . --request goal-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
     },
     {
       "step": 47,
-      "command": "contract -native -exit 1 goal",
+      "command": "contract -exit 1 goal",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
     },
     {
       "step": 48,
-      "command": "contract -native -exit 1 autonomy show .",
+      "command": "contract -exit 1 autonomy show .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel autonomy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service.\"}\n"
     },
     {
       "step": 49,
-      "command": "contract -native -exit 1 autonomy serve .",
+      "command": "contract -exit 1 autonomy serve .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel autonomy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service.\"}\n"
     },
     {
       "step": 50,
-      "command": "contract -native -exit 1 autonomy tick .",
+      "command": "contract -exit 1 autonomy tick .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel autonomy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service.\"}\n"
     },
     {
       "step": 51,
-      "command": "contract -native -exit 1 autonomy policy . --request goal-request.json",
+      "command": "contract -exit 1 autonomy policy . --request goal-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel autonomy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service.\"}\n"
     },
     {
       "step": 52,
-      "command": "contract -native -exit 1 autonomy pause . --request goal-request.json",
+      "command": "contract -exit 1 autonomy pause . --request goal-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel autonomy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service.\"}\n"
     },
     {
       "step": 53,
-      "command": "contract -native -exit 1 autonomy resume . --request goal-request.json",
+      "command": "contract -exit 1 autonomy resume . --request goal-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel autonomy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service.\"}\n"
     },
     {
       "step": 54,
-      "command": "contract -native -exit 1 autonomy event . --request goal-request.json",
+      "command": "contract -exit 1 autonomy event . --request goal-request.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel autonomy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service.\"}\n"
     },
     {
       "step": 55,
-      "command": "contract -native -exit 1 autonomy",
+      "command": "contract -exit 1 autonomy",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel autonomy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service.\"}\n"
     },
     {
       "step": 56,
-      "command": "contract -native -exit 0 context prepare . --id demo-task --request material.json",
+      "command": "contract -exit 0 context prepare . --id demo-task --request material.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"39e03a99a54185b0a6005b9ff53fd65b6aa525e5e0ac6a79a9f9e6e8bbbb3caa\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"Add the greeting\",\n    \"write_paths\": [\n      \"README.md\"\n    ],\n    \"materials\": []\n  },\n  \"sources\": [\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nAdd the greeting\\nImplement the current task and its required dependencies.\\nGoal: \\\"Add a greeting\\\"\\nWrite roots (within the full contract): [\\\"README.md\\\"]\\nAcceptance: [\\\"README says hello\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"06e20ceb9e3da50a8b96452907ac810e9d6c263b60f2723d19b74d4aed708324\",\n  \"authority\": \"navigation-only\"\n}\n",
       "stderr": ""
     },
     {
       "step": 57,
-      "command": "contract -native -exit 1 context prepare . --id demo-task --request material-learning.json",
+      "command": "contract -exit 1 context prepare . --id demo-task --request material-learning.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"

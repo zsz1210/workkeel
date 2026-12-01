@@ -1,7 +1,8 @@
-# Node-vs-Go contract for score key checks. keys() in src/workkeel-scoring.mjs
-# reports the first key outside the allowed list, but an empty-string key is
-# falsy there, so a score with a "" property is accepted. The strict weekly
-# report must then exit 0 on both. See contract.txtar for the harness.
+# Contract for score key checks. keys() in the Workkeel 2.x scoring module
+# reported the first key outside the allowed list, but an empty-string key
+# was falsy there, so a score with a "" property was accepted. The strict
+# weekly report must then exit 0, as in the golden. See contract.txtar for
+# the harness.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -32,10 +33,10 @@ exec workkeel task close . --id demo-task --actor builder --summary Accepted --r
 
 # The score with a "" property counts, so there is no failed source.
 now-env CUTOFF 1h
-contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --strict
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --strict
 stdout '^# Workkeel stats report'
 ! stdout 'Invalid score'
-contract -native -exit 0 stats . --json
+contract -exit 0 stats . --json
 stdout '"total": 18'
 ! stdout 'Invalid score'
 
@@ -46,15 +47,3 @@ stdout '"total": 18'
 hello
 -- check.md --
 The README says hello.
--- review-report.mjs --
-// Writes the reviewer's scored review report for HEAD, with a "" score property.
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-fs.writeFileSync(process.argv[2], JSON.stringify({
-  schema_version: "workkeel.review-report/v1", task_id: "demo-task", revision, judgment: "pass",
-  reviewer: { agent_id: "reviewer", principal_id: "owner" },
-  score: { "": "ignored", model: "fixture-model",
-    external_score: { reviewer_model: "fixture-model", rubric: "code",
-      scores: { requirements: 5, correctness: 4, tests: 4, maintainability: 5 } } }
-}, null, 2) + "\n");

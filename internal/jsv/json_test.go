@@ -3,36 +3,20 @@ package jsv
 import (
 	"encoding/json"
 	"math"
-	"os/exec"
 	"strings"
 	"testing"
 )
 
-// node returns the stdout of a JavaScript snippet that reads JSON input on
-// stdin. These tests compare with Node itself, the specification; its answers
-// are stored (see nodeAnswer), so Node runs only in check and record mode.
+// node returns Node's stored answer to a JavaScript snippet that read JSON
+// input on stdin (see nodeAnswer). These tests compare with Node itself, the
+// specification.
 func node(t *testing.T, script string, input any) string {
 	t.Helper()
 	data, err := json.Marshal(input)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(nodeAnswer(t, script, data, "", func() []byte { return runNode(t, script, data) }))
-}
-
-// runNode runs the snippet with Node.
-func runNode(t *testing.T, script string, data []byte) []byte {
-	t.Helper()
-	if _, err := exec.LookPath("node"); err != nil {
-		t.Fatalf("these tests compare with Node and need node on PATH: %v", err)
-	}
-	cmd := exec.Command("node", "--input-type=module", "-e", "import fs from 'node:fs';\nconst input = JSON.parse(fs.readFileSync(0, 'utf8'));\n"+script)
-	cmd.Stdin = strings.NewReader(string(data))
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("node: %v", err)
-	}
-	return out
+	return string(nodeAnswer(t, script, data, ""))
 }
 
 func TestNumberStringMatchesNode(t *testing.T) {

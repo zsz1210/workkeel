@@ -33,7 +33,7 @@ func init() {
 	// report FILE JSON: writes a completion evidence report to FILE, the
 	// defaults overlaid with JSON, where "@HEAD@" is $HEAD and "@path@" the
 	// SHA-256 of that file (an upper-case name gives an upper-case digest).
-	register("evidence-check:report", "report.mjs", func(h *hctx) error {
+	register("evidence-check:report", func(h *hctx) error {
 		var failed error
 		text := marker.ReplaceAllStringFunc(h.arg(1), func(m string) string {
 			if failed != nil {
@@ -78,7 +78,7 @@ func init() {
 
 	// sized FILE FIELD N: writes a report with N entries in FIELD
 	// ("evidence" sizes one requirement's evidence list).
-	register("evidence-check:sized", "sized.mjs", func(h *hctx) error {
+	register("evidence-check:sized", func(h *hctx) error {
 		n, err := strconv.Atoi(h.arg(2))
 		if err != nil {
 			return err
@@ -106,7 +106,7 @@ func init() {
 	})
 
 	// png FILE [text]: writes a small PNG file to FILE, or text bytes.
-	register("evidence-check:png", "png.mjs", func(h *hctx) error {
+	register("evidence-check:png", func(h *hctx) error {
 		data := "\x89PNG\r\n\x1a\n\x00\x00\x00\x00"
 		if h.arg(1) == "text" {
 			data = "not a png"

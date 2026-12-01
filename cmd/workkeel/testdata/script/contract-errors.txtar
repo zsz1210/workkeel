@@ -1,7 +1,8 @@
-# Node-vs-Go contract for read commands on unusual or damaged projects: bad
-# targets, stray and backup files in the task store, a task record that no
-# longer matches its hashes, broken locks and a policy changed after approval.
-# Every step is a native read; see contract.txtar for the harness.
+# Contract for read commands on unusual or damaged projects: bad targets,
+# stray and backup files in the task store, a task record that no longer
+# matches its hashes, broken locks and a policy changed after approval. Each
+# step is compared with its golden (the Workkeel 2.x answer); see
+# contract.txtar for the harness.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -24,77 +25,77 @@ cp .ai-org/work-items/demo-task.json $WORK/demo-task.json
 now-env CUTOFF 1h
 
 # Targets that are missing or not directories.
-contract -native -exit 1 status $WORK/missing
-contract -native -exit 1 status workkeel.lock
-contract -native -exit 1 doctor workkeel.lock
-contract -native -exit 1 start workkeel.lock
-contract -native -exit 1 start $WORK/missing
-contract -native -exit 1 task show $WORK/missing --id demo-task
-contract -native -exit 1 task show . --id ../demo-task
+contract -exit 1 status $WORK/missing
+contract -exit 1 status workkeel.lock
+contract -exit 1 doctor workkeel.lock
+contract -exit 1 start workkeel.lock
+contract -exit 1 start $WORK/missing
+contract -exit 1 task show $WORK/missing --id demo-task
+contract -exit 1 task show . --id ../demo-task
 
 # On a case-insensitive volume, a working directory named in another letter
 # case is the same project (macOS only).
 [darwin] cd $WORK/PROJECT
-[darwin] contract -native -exit 0 status .
-[darwin] contract -native -exit 0 start .
-[darwin] contract -native -exit 0 doctor $WORK/Project
+[darwin] contract -exit 0 status .
+[darwin] contract -exit 0 start .
+[darwin] contract -exit 0 doctor $WORK/Project
 cd $WORK/project
 
 # A backup copy in the task store: status stops, the weekly report skips it.
 cp $WORK/demo-task.json .ai-org/work-items/demo-task.json.bak
-contract -native -exit 1 status .
-contract -native -exit 1 doctor .
-contract -native -exit 1 stats .
-contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
+contract -exit 1 status .
+contract -exit 1 doctor .
+contract -exit 1 stats .
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
 stdout '"rule": "backup-suffix"'
 rm .ai-org/work-items/demo-task.json.bak
 cp $WORK/demo-task.json .ai-org/work-items/notes.txt
-contract -native -exit 1 status .
-contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
+contract -exit 1 status .
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
 rm .ai-org/work-items/notes.txt
 
 # A record edited by hand: its hashes no longer match. Reads that isolate
 # errors report it; the others stop.
 exec wkhelper errors:tamper .ai-org/work-items/demo-task.json
-contract -native -exit 1 task show . --id demo-task
-contract -native -exit 1 task summary . --id demo-task
-contract -native -exit 1 task metrics . --id demo-task
-contract -native -exit 1 status .
-contract -native -exit 1 doctor .
-contract -native -exit 0 stats .
+contract -exit 1 task show . --id demo-task
+contract -exit 1 task summary . --id demo-task
+contract -exit 1 task metrics . --id demo-task
+contract -exit 1 status .
+contract -exit 1 doctor .
+contract -exit 0 stats .
 stdout 'Task record unavailable'
-contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC
-contract -native -exit 3 stats . --report --cutoff $CUTOFF --timezone UTC --strict
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC
+contract -exit 3 stats . --report --cutoff $CUTOFF --timezone UTC --strict
 cp $WORK/not-json.txt .ai-org/work-items/demo-task.json
-contract -native -exit 1 task show . --id demo-task
-contract -native -exit 0 stats . --json
+contract -exit 1 task show . --id demo-task
+contract -exit 0 stats . --json
 cp $WORK/demo-task.json .ai-org/work-items/demo-task.json
 
 # The policy changed after approval: doctor reports each open task.
 cp workkeel.lock $WORK/workkeel.lock
 exec wkhelper errors:add-principal
-contract -native -exit 1 doctor .
+contract -exit 1 doctor .
 stdout 'Task policy changed after approval'
-contract -native -exit 0 task summary . --id demo-task
+contract -exit 0 task summary . --id demo-task
 stdout 'policy-changed'
-contract -native -exit 0 policy show .
+contract -exit 0 policy show .
 
 # Broken locks.
 cp $WORK/not-json.txt workkeel.lock
-contract -native -exit 1 status .
-contract -native -exit 1 start .
-contract -native -exit 1 policy show .
+contract -exit 1 status .
+contract -exit 1 start .
+contract -exit 1 policy show .
 cp $WORK/bad-schema.lock workkeel.lock
-contract -native -exit 1 status .
-contract -native -exit 1 doctor .
+contract -exit 1 status .
+contract -exit 1 doctor .
 cp $WORK/bad-policy.lock workkeel.lock
-contract -native -exit 1 policy show .
+contract -exit 1 policy show .
 # task show reads the record only; the lock is checked for its version.
-contract -native -exit 0 task show . --id demo-task
+contract -exit 0 task show . --id demo-task
 cp $WORK/workkeel.lock workkeel.lock
-contract -native -exit 0 status .
+contract -exit 0 status .
 
-# Gateway tasks. A dotted-quad loopback host is read natively, and so is the
+# Gateway tasks. A dotted-quad loopback host is read by Go, and so is the
 # short form 127.1, which WHATWG URL parsing rewrites to 127.0.0.1 (WOR-12
 # 9a-5a, user decision D6).
 mkdir .workkeel
@@ -102,13 +103,13 @@ cp $WORK/gateway-plain.json .workkeel/gateway-plain.json
 cp $WORK/gateway-short.json .workkeel/gateway-short.json
 cp $WORK/gateway-request.json .workkeel/gateway-request.json
 exec workkeel task create . --source .workkeel/gateway-plain.json --request .workkeel/gateway-request.json
-contract -native -exit 0 task show . --id gw-plain
-contract -native -exit 0 status .
+contract -exit 0 task show . --id gw-plain
+contract -exit 0 status .
 exec workkeel task create . --source .workkeel/gateway-short.json --request .workkeel/gateway-request.json
-contract -native -exit 0 task show . --id gw-short
+contract -exit 0 task show . --id gw-short
 stdout '"base_url": "http://127.1:4000"'
-contract -native -exit 0 status .
-contract -native -exit 0 doctor .
+contract -exit 0 status .
+contract -exit 0 doctor .
 
 -- gateway-plain.json --
 {
@@ -149,19 +150,6 @@ contract -native -exit 0 doctor .
 .workkeel/
 -- not-json.txt --
 { not json
--- tamper.mjs --
-// Changes the goal of a task record without updating its hashes.
-import fs from "node:fs";
-const file = process.argv[2];
-const item = JSON.parse(fs.readFileSync(file, "utf8"));
-item.contract.goal = "Edited by hand";
-fs.writeFileSync(file, JSON.stringify(item, null, 2) + "\n");
--- add-principal.mjs --
-// Adds a Principal to the project policy, as a policy update would.
-import fs from "node:fs";
-const lock = JSON.parse(fs.readFileSync("workkeel.lock", "utf8"));
-lock.policy.principals.push("second-owner");
-fs.writeFileSync("workkeel.lock", JSON.stringify(lock, null, 2) + "\n");
 -- bad-schema.lock --
 {
   "schema_version": "workkeel.project/v9",

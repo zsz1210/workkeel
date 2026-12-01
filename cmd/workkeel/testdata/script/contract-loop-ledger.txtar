@@ -1,10 +1,9 @@
-# Node-vs-Go contract for the Workkeel Loop ledger stop (Workkeel 3.0.0,
-# batch 5 of phase 4.5). The Workkeel Loop left the core; a 2.x ledger at
+# Contract for the Workkeel Loop ledger stop (Workkeel 3.0.0, batch 5 of
+# phase 4.5). The Workkeel Loop left the core; a 2.x ledger at
 # .ai-org/loop/run.json, in any shape, stops every task write that charged it,
-# under the project lock and before any project write. The Go entry answers
-# natively (-native), except release and the --request forms, which it hands
-# to Node as before. Each contract line compares exit code, stdout, stderr and
-# the project tree; the cmp lines show that the records and the ledger are
+# under the project lock and before any project write. Each contract line
+# compares exit code, stdout, stderr and the project tree with its golden (the
+# Workkeel 2.x answer); the cmp lines show that the records and the ledger are
 # left as they were. Without a ledger, or with an empty .ai-org/loop
 # directory, the writes are unchanged.
 [!exec:git] skip 'needs git'
@@ -21,51 +20,51 @@ env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
 mkdir project
 cd project
 exec git init -q -b main
-contract -native -exit 0 init .
+contract -exit 0 init .
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline
-contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id test-task --actor builder
-contract -native -exit 0 task new . --goal 'Write notes' --acceptance 'Notes exist' --write docs --id build-task --actor builder
-contract -native -exit 0 task new . --goal 'Later work' --acceptance 'Done' --write src --id intake-task --actor builder
-contract -native -exit 0 task claim . --id test-task --actor builder
-contract -native -exit 0 task claim . --id build-task --actor builder
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id test-task --actor builder
+contract -exit 0 task new . --goal 'Write notes' --acceptance 'Notes exist' --write docs --id build-task --actor builder
+contract -exit 0 task new . --goal 'Later work' --acceptance 'Done' --write src --id intake-task --actor builder
+contract -exit 0 task claim . --id test-task --actor builder
+contract -exit 0 task claim . --id build-task --actor builder
 cp $WORK/README.md README.md
 exec git add README.md
 exec git commit -q -m greeting
-contract -native -exit 0 task handoff . --id test-task --actor builder --summary 'Greeting added' --evidence README.md
+contract -exit 0 task handoff . --id test-task --actor builder --summary 'Greeting added' --evidence README.md
 exec wkhelper loop-ledger:snapshot save
 
 # A valid 2.x ledger of an ended run (one readLoopRun of Workkeel 2.1.0
 # accepts): every write stops, a task ID the create check would reject included.
 exec wkhelper loop-ledger:ledger valid
-contract -native -exit 1 task new . --goal 'Third' --acceptance 'Done' --write lib --id new-task --actor builder
+contract -exit 1 task new . --goal 'Third' --acceptance 'Done' --write lib --id new-task --actor builder
 cmp stderr $WORK/ledger.err
 ! exists .ai-org/work-items/new-task.json
 exec wkhelper loop-ledger:create-request bad.json
-contract -native -exit 1 task create . --source bad.json --actor builder
+contract -exit 1 task create . --source bad.json --actor builder
 cmp stderr $WORK/ledger.err
-contract -native -exit 1 task new . --goal 'Bad ID' --acceptance 'Never' --write lib --id 'bad id' --actor builder
+contract -exit 1 task new . --goal 'Bad ID' --acceptance 'Never' --write lib --id 'bad id' --actor builder
 cmp stderr $WORK/ledger.err
 rm bad.json
-contract -native -exit 1 task claim . --id intake-task --actor builder
+contract -exit 1 task claim . --id intake-task --actor builder
 cmp stderr $WORK/ledger.err
-contract -native -exit 1 task handoff . --id build-task --actor builder --summary 'Notes' --evidence README.md
+contract -exit 1 task handoff . --id build-task --actor builder --summary 'Notes' --evidence README.md
 cmp stderr $WORK/ledger.err
-contract -native -exit 1 task release . --id build-task --actor builder --summary 'Stop here'
+contract -exit 1 task release . --id build-task --actor builder --summary 'Stop here'
 cmp stderr $WORK/ledger.err
-contract -native -exit 1 task review . --id test-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
+contract -exit 1 task review . --id test-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
 cmp stderr $WORK/ledger.err
-contract -native -exit 1 task review . --id test-task --actor reviewer --judgment fail --summary 'Not yet'
+contract -exit 1 task review . --id test-task --actor reviewer --judgment fail --summary 'Not yet'
 cmp stderr $WORK/ledger.err
-contract -native -exit 1 task rework . --id test-task --actor builder --summary 'Again'
+contract -exit 1 task rework . --id test-task --actor builder --summary 'Again'
 cmp stderr $WORK/ledger.err
-contract -native -exit 1 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
+contract -exit 1 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
 cmp stderr $WORK/ledger.err
-contract -native -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
+contract -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
 cmp stderr $WORK/ledger.err
 exec wkhelper loop-ledger:claim-request intake-task claim.json
-contract -native -exit 1 task claim . --id intake-task --request claim.json
+contract -exit 1 task claim . --id intake-task --request claim.json
 cmp stderr $WORK/ledger.err
 rm claim.json
 exec wkhelper loop-ledger:snapshot check
@@ -73,11 +72,11 @@ cmp .ai-org/loop/run.json $WORK/run.json
 
 # A valid running 2.x run: the same stop, and the ledger is not charged.
 exec wkhelper loop-ledger:ledger running
-contract -native -exit 1 task claim . --id intake-task --actor builder
+contract -exit 1 task claim . --id intake-task --actor builder
 cmp stderr $WORK/ledger.err
-contract -native -exit 1 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
+contract -exit 1 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
 cmp stderr $WORK/ledger.err
-contract -native -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
+contract -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
 cmp stderr $WORK/ledger.err
 cmp .ai-org/loop/run.json $WORK/running.json
 exec wkhelper loop-ledger:snapshot check
@@ -86,47 +85,47 @@ exec wkhelper loop-ledger:snapshot check
 # dangling symlink, a directory, and a file or symlink where .ai-org/loop
 # belongs: the same stop, and nothing changes.
 exec wkhelper loop-ledger:ledger malformed
-contract -native -exit 1 task claim . --id intake-task --actor builder
+contract -exit 1 task claim . --id intake-task --actor builder
 cmp stderr $WORK/ledger.err
-contract -native -exit 1 task review . --id test-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
+contract -exit 1 task review . --id test-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
 cmp stderr $WORK/ledger.err
 cmp .ai-org/loop/run.json $WORK/malformed.json
 exec wkhelper loop-ledger:ledger empty
-contract -native -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
+contract -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
 cmp stderr $WORK/ledger.err
 exec wkhelper loop-ledger:ledger symlink
-contract -native -exit 1 task new . --goal 'Third' --acceptance 'Done' --write lib --id new-task --actor builder
+contract -exit 1 task new . --goal 'Third' --acceptance 'Done' --write lib --id new-task --actor builder
 cmp stderr $WORK/ledger.err
-contract -native -exit 1 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
+contract -exit 1 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
 cmp stderr $WORK/ledger.err
 cmp README.md $WORK/README.md
 exec wkhelper loop-ledger:ledger dangling
-contract -native -exit 1 task claim . --id intake-task --actor builder
+contract -exit 1 task claim . --id intake-task --actor builder
 cmp stderr $WORK/ledger.err
 exec wkhelper loop-ledger:ledger directory
-contract -native -exit 1 task handoff . --id build-task --actor builder --summary 'Notes' --evidence README.md
+contract -exit 1 task handoff . --id build-task --actor builder --summary 'Notes' --evidence README.md
 cmp stderr $WORK/ledger.err
-contract -native -exit 1 task review . --id test-task --actor reviewer --judgment fail --summary 'Not yet'
+contract -exit 1 task review . --id test-task --actor reviewer --judgment fail --summary 'Not yet'
 cmp stderr $WORK/ledger.err
 exists .ai-org/loop/run.json/kept
 exec wkhelper loop-ledger:ledger loop-file
-contract -native -exit 1 task claim . --id intake-task --actor builder
+contract -exit 1 task claim . --id intake-task --actor builder
 cmp stderr $WORK/ledger.err
 exec wkhelper loop-ledger:ledger loop-symlink
-contract -native -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
+contract -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
 cmp stderr $WORK/ledger.err
 exec wkhelper loop-ledger:snapshot check
 
 # An empty .ai-org/loop directory is no ledger: the writes go through.
 exec wkhelper loop-ledger:ledger empty-directory
-contract -native -exit 0 task review . --id test-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
+contract -exit 0 task review . --id test-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
 stdout '"state": "release_gate"'
-contract -native -exit 0 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
+contract -exit 0 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
 stdout '"state": "done"'
 exec wkhelper loop-ledger:ledger clear
-contract -native -exit 0 task cancel . --id intake-task --actor builder --summary 'Not needed'
+contract -exit 0 task cancel . --id intake-task --actor builder --summary 'Not needed'
 stdout '"state": "cancelled"'
-contract -native -exit 0 task release . --id build-task --actor builder --summary 'Stop here'
+contract -exit 0 task release . --id build-task --actor builder --summary 'Stop here'
 stdout '"state": "intake"'
 
 -- gitconfig --
@@ -144,46 +143,3 @@ hello
 {"value":
 -- ledger.err --
 {"schema_version":"workkeel.operation-error/v1","message":"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
--- ledger.mjs --
-// Puts a leftover 2.x Workkeel Loop ledger of the named shape in place.
-import fs from "node:fs";
-const shape = process.argv[2], dir = ".ai-org/loop", file = `${dir}/run.json`;
-fs.rmSync(dir, { recursive: true, force: true });
-fs.rmSync("elsewhere", { recursive: true, force: true });
-const work = process.env.WORK;
-switch (shape) {
-  case "valid": fs.mkdirSync(dir); fs.copyFileSync(`${work}/run.json`, file); break;
-  case "running": fs.mkdirSync(dir); fs.copyFileSync(`${work}/running.json`, file); break;
-  case "malformed": fs.mkdirSync(dir); fs.copyFileSync(`${work}/malformed.json`, file); break;
-  case "empty": fs.mkdirSync(dir); fs.writeFileSync(file, ""); break;
-  case "symlink": fs.mkdirSync(dir); fs.symlinkSync("../../README.md", file); break;
-  case "dangling": fs.mkdirSync(dir); fs.symlinkSync("missing.json", file); break;
-  case "directory": fs.mkdirSync(file, { recursive: true }); fs.writeFileSync(`${file}/kept`, "x"); break;
-  case "loop-file": fs.writeFileSync(dir, "x"); break;
-  case "loop-symlink": fs.mkdirSync("elsewhere"); fs.writeFileSync("elsewhere/run.json", "{}"); fs.symlinkSync("../elsewhere", dir); break;
-  case "empty-directory": fs.mkdirSync(dir); break;
-  case "clear": break;
-  default: throw new Error("unknown shape " + shape);
-}
--- snapshot.mjs --
-// Saves the task records, or checks that they are byte-identical to the saved copy.
-import fs from "node:fs";
-const dir = ".ai-org/work-items", saved = `${process.env.WORK}/saved-records`;
-if (process.argv[2] === "save") { fs.rmSync(saved, { recursive: true, force: true }); fs.cpSync(dir, saved, { recursive: true }); }
-else {
-  const names = fs.readdirSync(dir).sort();
-  if (JSON.stringify(names) !== JSON.stringify(fs.readdirSync(saved).sort())) throw new Error("task records added or removed: " + names);
-  for (const name of names) if (!fs.readFileSync(`${dir}/${name}`).equals(fs.readFileSync(`${saved}/${name}`))) throw new Error("changed: " + name);
-}
--- claim-request.mjs --
-// Writes a claim request for task argv[2] at HEAD to argv[3].
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-const base_revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-fs.writeFileSync(process.argv[3], JSON.stringify({ operation_id: "op-claim-1", expected_version: 1,
-  actor: { agent_id: "builder", principal_id: "owner" }, base_revision }) + "\n");
--- create-request.mjs --
-// Writes a task create source whose task ID the create check rejects.
-import fs from "node:fs";
-fs.writeFileSync(process.argv[2], JSON.stringify({ id: "../bad", goal: "Bad ID", scope: { include: ["Bad ID"], exclude: [] },
-  acceptance: { criteria: ["Never created"] }, environment: { write_paths: ["lib"] } }) + "\n");

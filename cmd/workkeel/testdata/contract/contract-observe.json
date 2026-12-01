@@ -6,14 +6,14 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 2,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -34,7 +34,7 @@
     },
     {
       "step": 3,
-      "command": "contract -native -exit 0 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 0 task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/1220e8c000a0c2f2eb57eafb6677b7e2deb7cc316aaa0f98147fb31c9cc6f67c.json\",\n  \"replayed\": false,\n  \"acceptance_granted\": false\n}\n",
       "stderr": "",
@@ -51,14 +51,14 @@
     },
     {
       "step": 4,
-      "command": "contract -native -exit 0 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 0 task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/1220e8c000a0c2f2eb57eafb6677b7e2deb7cc316aaa0f98147fb31c9cc6f67c.json\",\n  \"replayed\": true,\n  \"acceptance_granted\": false\n}\n",
       "stderr": ""
     },
     {
       "step": 5,
-      "command": "contract -native -exit 0 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 0 task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/08905c6a5a5a05bf4cdbea168e6b8e08d1efcc8107cff389755831af6a4d562e.json\",\n  \"replayed\": false,\n  \"acceptance_granted\": false\n}\n",
       "stderr": "",
@@ -71,28 +71,28 @@
     },
     {
       "step": 6,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Stale task observation; inspect the current task\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 7,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task observation binding\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 8,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Pre-delivery review requires a candidate and a build-stage task version\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 9,
-      "command": "contract -native -exit 0 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 0 task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/c623cbae7174938d7e3b7fbdd0a2eede3db9a2b7a38beabf1934b287f5712aeb.json\",\n  \"replayed\": false,\n  \"acceptance_granted\": false\n}\n",
       "stderr": "",
@@ -105,21 +105,21 @@
     },
     {
       "step": 10,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Pre-delivery review ID already binds a different observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 11,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Pre-delivery review requires a candidate and a build-stage task version\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 12,
-      "command": "contract -native -exit 0 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 0 task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/302dc3b897e00493eac4b985d2cfd23e2c2c2b3db2c03667b6085fac1d60b32b.json\",\n  \"replayed\": false,\n  \"acceptance_granted\": false\n}\n",
       "stderr": "",
@@ -132,35 +132,35 @@
     },
     {
       "step": 13,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid pre-delivery review\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 14,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid pre-delivery review\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 15,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 16,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 17,
-      "command": "contract -native -exit 0 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 0 task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/5398f04cba9bb04226d027365d4853b64d5931473a6c35fa35bfd1313f83f6b4.json\",\n  \"replayed\": false,\n  \"acceptance_granted\": false\n}\n",
       "stderr": "",
@@ -173,63 +173,63 @@
     },
     {
       "step": 18,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Progress requires a bounded total and exact revision\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 19,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Progress requires a bounded total and exact revision\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 20,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Measured progress requires evidence, including measured zero\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 21,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Measured progress requires evidence, including measured zero\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 22,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Quality acceptance requires named authority\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 23,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Progress counts contradict stage coverage\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 24,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Progress counts contradict stage coverage\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 25,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 26,
-      "command": "contract -native -exit 0 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 0 task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/c1dc7b05244adb57b19bc3bbc4fc429626c23bcdc740e90636d0a74b2bf4d054.json\",\n  \"replayed\": false,\n  \"acceptance_granted\": false\n}\n",
       "stderr": "",
@@ -242,14 +242,14 @@
     },
     {
       "step": 27,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Iteration ID already binds a different observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 28,
-      "command": "contract -native -exit 0 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 0 task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/61bc45152e42a42bfa3276a139cb3a49a8e748d716ee2f43f32a9866b666b74f.json\",\n  \"replayed\": false,\n  \"acceptance_granted\": false\n}\n",
       "stderr": "",
@@ -262,91 +262,91 @@
     },
     {
       "step": 29,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Iteration requires exact candidate, issue and comparable evidence\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 30,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid iteration outcome\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 31,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid iteration measurement\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 32,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 33,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Iteration requires exact candidate, issue and comparable evidence\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 34,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 35,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 36,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task observation binding\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 37,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task observation binding\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 38,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task observation binding\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 39,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task observation binding\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 40,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid observation metadata\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 41,
-      "command": "contract -native -exit 0 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 0 task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/5fe7462ca43f48be808acd88988ebf9475ef7f35234fac8edae1d4d7d5cad140.json\",\n  \"replayed\": false,\n  \"acceptance_granted\": false\n}\n",
       "stderr": "",
@@ -359,21 +359,21 @@
     },
     {
       "step": 42,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid observation metadata\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 43,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid observation metadata\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 44,
-      "command": "contract -native -exit 0 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 0 task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/e1721c62a2141ff1a9ce0af549b6a349059483977d49f923a58d606ef14c5324.json\",\n  \"replayed\": false,\n  \"acceptance_granted\": false\n}\n",
       "stderr": "",
@@ -386,35 +386,35 @@
     },
     {
       "step": 45,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid observation metadata\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 46,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid observation timestamp\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 47,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid observation timestamp\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 48,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid observation timestamp\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 49,
-      "command": "contract -native -exit 0 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 0 task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/80f49140b523d6beed8bc6a4deee32aa74775bfdb34bb028fa74f83ab568e987.json\",\n  \"replayed\": false,\n  \"acceptance_granted\": false\n}\n",
       "stderr": "",
@@ -427,7 +427,7 @@
     },
     {
       "step": 50,
-      "command": "contract -native -exit 0 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 0 task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/b6c0f53c38b7ded735843eb1b9262d9ed09f30896884fd2ad0be1e0ac88d97ac.json\",\n  \"replayed\": false,\n  \"acceptance_granted\": false\n}\n",
       "stderr": "",
@@ -440,21 +440,21 @@
     },
     {
       "step": 51,
-      "command": "contract -native task observe . --id t-obs --request obs.json",
+      "command": "contract task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid observation timestamp\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 52,
-      "command": "contract -native task observe . --id t-obs --request obs.json",
+      "command": "contract task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid observation timestamp\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 53,
-      "command": "contract -native task observe . --id t-obs --request obs.json",
+      "command": "contract task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/d6dac06f2c5ef2e6da26e63f103eb909ec6cfe341e96187962a6177de1fedca8.json\",\n  \"replayed\": false,\n  \"acceptance_granted\": false\n}\n",
       "stderr": "",
@@ -467,147 +467,147 @@
     },
     {
       "step": 54,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid measurement grouping\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 55,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid measurement grouping\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 56,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid check inventory\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 57,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid check inventory\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 58,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid check observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 59,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 60,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported observation link\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 61,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported observation link\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 62,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 63,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Actor must match a registered Agent and Principal; attribution is not authentication\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 64,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/notes/missing.md'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 65,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Check evidence is empty\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 66,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 67,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid UTF-8\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 68,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a normalized repository-relative file path\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 69,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Observation evidence changed\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 70,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Observation integrity failure\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 71,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid observation file\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 72,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid observation file\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 73,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Observation ignore policy changed; inspect before recording\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 74,
-      "command": "contract -native -exit 0 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 0 task observe . --id t-obs --request obs.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.observation-result/v1\",\n  \"path\": \".ai-org/observations/t-obs/1d09b2c426dbc7baadcd999a840f4fd10951cf2807a9af4af71e2ac32916c77c.json\",\n  \"replayed\": false,\n  \"acceptance_granted\": false\n}\n",
       "stderr": "",
@@ -620,21 +620,21 @@
     },
     {
       "step": 75,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Observation limit reached; preserve this history\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 76,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Observation history exceeds limit\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 77,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Another Workkeel mutation is still active: $WORK/.tmp/workkeel-mutation-<lock:project>.lock\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n",
@@ -647,91 +647,91 @@
     },
     {
       "step": 78,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json --actor builder",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 79,
-      "command": "contract -native -exit 1 task observe . --request obs.json",
+      "command": "contract -exit 1 task observe . --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --id\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 80,
-      "command": "contract -native -exit 1 task observe . --id t-obs",
+      "command": "contract -exit 1 task observe . --id t-obs",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 81,
-      "command": "contract -native -exit 1 task observe . --id nope --request obs.json",
+      "command": "contract -exit 1 task observe . --id nope --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/.ai-org/work-items/nope.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 82,
-      "command": "contract -native -exit 1 task observe . --id ../t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id ../t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 83,
-      "command": "contract -native -unquote -exit 1 task observe . --id t-obs\\xff --request obs.json",
+      "command": "contract -unquote -exit 1 task observe . --id t-obs\\xff --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 84,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request missing.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request missing.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/missing.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 85,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request malformed.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request malformed.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid JSON\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 86,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request raw.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request raw.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid UTF-8\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 87,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request link.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request link.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 88,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request ../obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request ../obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a normalized repository-relative file path\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 89,
-      "command": "contract -native -exit 1 task observe $WORK/missing --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe $WORK/missing --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 90,
-      "command": "contract -native -exit 1 task observe . --id t-obs --request obs.json",
+      "command": "contract -exit 1 task observe . --id t-obs --request obs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"2.9.0\",\"cli_version\":\"2.1.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 2.9.0 or a newer 2.x release; the project is pinned to 2.9.0.\"}\n{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Workkeel 2.1.0 cannot change a project pinned to 2.9.0. Install Workkeel 2.9.0 or a newer 2.x release; the project is pinned to 2.9.0.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"

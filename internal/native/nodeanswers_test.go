@@ -18,26 +18,14 @@ import (
 )
 
 // Node's answers to the cross-checks in this package are kept in
-// testdata/node-answers/TEST.json (and TEST.2.json, ... for a large test;
-// see writeNodeAnswers) (WOR-12 9a-6a), so the tests compare the Go
-// port with the Node modules without running Node. An answer is the stdout
-// of one Node snippet, keyed by the SHA-256 of the snippet, its stdin and its
-// TZ setting; the snippet's prelude (which names this checkout's src/) is not
-// part of the key. WORKKEEL_NODE_ANSWERS chooses the mode:
-//
-//   - replay (the default): return the stored answer; a missing one fails.
-//   - check: run Node as well and fail if its answer differs from the stored
-//     one (drift), then return the stored answer.
-//   - record: run Node and store its answers; each test's file is rewritten
-//     with the answers this run asked for.
-//
-// The answers come from the Node CLI 2.x at 776ed937 (Workkeel 2.1.0) with
-// Node 24.20.0. Re-record with:
-//
-//	WORKKEEL_NODE_ANSWERS=record go test ./internal/native/ ./internal/jsv/
-//	WORKKEEL_NODE_ANSWERS=check go test ./internal/native/ ./internal/jsv/
-
-const nodeAnswersEnv = "WORKKEEL_NODE_ANSWERS"
+// testdata/node-answers/TEST.json (and TEST.2.json, ... for a large test)
+// (WOR-12 9a-6a), so the tests compare the Go port with the Workkeel 2.x Node
+// modules without running Node. An answer is the stdout of one Node snippet,
+// keyed by the SHA-256 of the snippet, its stdin and its TZ setting. The
+// answers were recorded from the Node CLI 2.x at 776ed937 (Workkeel 2.1.0)
+// with Node 24.20.0 and are frozen: Node is no longer part of the
+// repository, so the snippets are only keys, and a missing answer fails the
+// test (WOR-12 9a-6b).
 
 // nodeAnswerFile is one test's answers by key. Answers that are not UTF-8
 // are stored as {"base64": ...}.
@@ -80,9 +68,8 @@ func marshalAnswer(v any) ([]byte, error) {
 
 var nodeAnswers = struct {
 	sync.Mutex
-	loaded   map[string]nodeAnswerFile // replay, check: by test
-	recorded map[string]nodeAnswerFile // record: by test
-}{loaded: map[string]nodeAnswerFile{}, recorded: map[string]nodeAnswerFile{}}
+	loaded map[string]nodeAnswerFile // by test
+}{loaded: map[string]nodeAnswerFile{}}
 
 // hiddenDir is a directory that a snippet's input or answer may name. Stored
 // answers and keys name it by Name (and its real path by Name_REAL), so they
@@ -130,20 +117,6 @@ func dirHider(t *testing.T, dirs []hiddenDir) (hide, show *strings.Replacer) {
 	return strings.NewReplacer(h...), strings.NewReplacer(s...)
 }
 
-// nodeAnswer returns Node's answer to a snippet: stored, or from run
-// (check, record). tz is "" when TZ is left as it is. The directories in
-// dirs, and the package directory, are hidden in the key and the stored
-// answer (see hiddenDir); the answer returned names them again.
-func nodeAnswer(t *testing.T, script string, stdin []byte, tz string, run func() []byte, dirs ...hiddenDir) []byte {
-	t.Helper()
-	hide, show := dirHider(t, dirs)
-	stdin = []byte(hide.Replace(string(stdin)))
-	exec := run
-	run = func() []byte { return []byte(hide.Replace(string(exec()))) }
-	shown := func(b []byte) []byte { return []byte(show.Replace(string(b))) }
-	return shown(storedNodeAnswer(t, script, stdin, tz, run, shown))
-}
-
 // hasNodeAnswer tells whether an answer is stored for the snippet, input and
 // TZ key (with the package directory hidden, as nodeAnswer does).
 func hasNodeAnswer(t *testing.T, script string, stdin []byte, tz string) bool {
@@ -165,40 +138,26 @@ func hasNodeAnswer(t *testing.T, script string, stdin []byte, tz string) bool {
 	return ok
 }
 
-// storedNodeAnswer returns the stored answer (record mode: run's answer,
-// stored). Check mode compares the stored answer with run's after show, which
-// names the directories again: a stored $X_REAL and a live $X are the same
-// path where it is real already.
-func storedNodeAnswer(t *testing.T, script string, stdin []byte, tz string, run func() []byte, show func([]byte) []byte) []byte {
+// nodeAnswer returns Node's stored answer to a snippet. tz is "" when TZ is
+// left as it is. The directories in dirs, and the package directory, are
+// hidden in the key and the stored answer (see hiddenDir); the answer
+// returned names them again.
+func nodeAnswer(t *testing.T, script string, stdin []byte, tz string, dirs ...hiddenDir) []byte {
+	t.Helper()
+	hide, show := dirHider(t, dirs)
+	stdin = []byte(hide.Replace(string(stdin)))
+	return []byte(show.Replace(string(storedNodeAnswer(t, script, stdin, tz))))
+}
+
+// storedNodeAnswer returns the stored answer for the snippet, input and TZ
+// key; a missing one fails the test.
+func storedNodeAnswer(t *testing.T, script string, stdin []byte, tz string) []byte {
 	t.Helper()
 	sum := sha256.Sum256([]byte(script + "\x00" + string(stdin) + "\x00" + tz))
 	key := hex.EncodeToString(sum[:])
 	test, _, _ := strings.Cut(t.Name(), "/")
 	dir := filepath.Join("testdata", "node-answers")
 	path := filepath.Join(dir, test+".json")
-	mode := os.Getenv(nodeAnswersEnv)
-	switch mode {
-	case "record":
-		out := run()
-		nodeAnswers.Lock()
-		defer nodeAnswers.Unlock()
-		file, ok := nodeAnswers.recorded[test]
-		if !ok {
-			file = nodeAnswerFile{}
-			nodeAnswers.recorded[test] = file
-		}
-		if old, ok := file[key]; ok && !bytes.Equal(old, out) {
-			t.Fatalf("Node answered the same snippet, input and TZ key %s two ways in one recording", key)
-		}
-		file[key] = out
-		if err := writeNodeAnswers(dir, test, file); err != nil {
-			t.Fatal(err)
-		}
-		return out
-	case "", "replay", "check":
-	default:
-		t.Fatalf("%s=%q: want replay, check or record", nodeAnswersEnv, mode)
-	}
 	nodeAnswers.Lock()
 	file, ok := nodeAnswers.loaded[test]
 	if !ok {
@@ -206,110 +165,21 @@ func storedNodeAnswer(t *testing.T, script string, stdin []byte, tz string, run 
 		file, err = loadNodeAnswers(dir, test)
 		if err != nil {
 			nodeAnswers.Unlock()
-			t.Fatalf("Node answers for %s: %v; record them with %s=record", test, err, nodeAnswersEnv)
+			t.Fatalf("Node answers for %s: %v", test, err)
 		}
 		nodeAnswers.loaded[test] = file
 	}
 	want, ok := file[key]
 	nodeAnswers.Unlock()
 	if !ok {
-		t.Fatalf("no stored Node answer %s in %s for this snippet and input; record it with %s=record", key, path, nodeAnswersEnv)
-	}
-	if mode == "check" {
-		if got, want := show(run()), show(want); !bytes.Equal(got, want) {
-			at := 0
-			for at < len(got) && at < len(want) && got[at] == want[at] {
-				at++
-			}
-			show := func(b []byte) []byte { return b[max(0, at-80):min(len(b), at+80)] }
-			t.Fatalf("Node answer drift: %s answer %s (%d bytes stored, %d from node) differs at byte %d:\nstored: %q\nnode:   %q",
-				path, key, len(want), len(got), at, show(want), show(got))
-		}
+		t.Fatalf("no stored Node answer %s in %s for this snippet and input", key, path)
 	}
 	return want
 }
 
-// Stored answers are cut into pieces of at most answerPiece bytes, keyed
-// KEY#0, KEY#1, ..., and the pieces are packed in key order into files of at
-// most answerFile bytes, TEST.json, TEST.2.json, ..., so no file is larger
-// than the publication check allows (2 MiB).
-const (
-	answerPiece = 256 << 10
-	answerFile  = 1536 << 10
-)
-
-// writeNodeAnswers writes a test's answers and removes files of an earlier,
-// larger recording.
-func writeNodeAnswers(dir, test string, file nodeAnswerFile) error {
-	keys := make([]string, 0, len(file))
-	for k := range file {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	var files [][]byte
-	var buf bytes.Buffer
-	flush := func() {
-		if buf.Len() > 0 {
-			files = append(files, append([]byte("{\n"), append(bytes.TrimSuffix(buf.Bytes(), []byte(",\n")), "\n}\n"...)...))
-			buf.Reset()
-		}
-	}
-	for _, k := range keys {
-		for i, piece := range answerPieces(file[k]) {
-			v, err := piece.MarshalJSON()
-			if err != nil {
-				return err
-			}
-			entry := fmt.Sprintf("  %q: %s,\n", fmt.Sprintf("%s#%d", k, i), bytes.ReplaceAll(v, []byte("\n"), []byte("\n  ")))
-			if buf.Len()+len(entry) > answerFile {
-				flush()
-			}
-			buf.WriteString(entry)
-		}
-	}
-	flush()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-	old, err := filepath.Glob(filepath.Join(dir, test+".*.json"))
-	if err != nil {
-		return err
-	}
-	for _, p := range append(old, filepath.Join(dir, test+".json")) {
-		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
-			return err
-		}
-	}
-	for i, data := range files {
-		name := test + ".json"
-		if i > 0 {
-			name = fmt.Sprintf("%s.%d.json", test, i+1)
-		}
-		if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// answerPieces cuts an answer into pieces, at UTF-8 character boundaries
-// when it is UTF-8.
-func answerPieces(a nodeAnswerText) []nodeAnswerText {
-	if len(a) == 0 {
-		return []nodeAnswerText{a}
-	}
-	valid := utf8.Valid(a)
-	var out []nodeAnswerText
-	for len(a) > 0 {
-		n := min(answerPiece, len(a))
-		for valid && n < len(a) && !utf8.RuneStart(a[n]) {
-			n--
-		}
-		out = append(out, a[:n])
-		a = a[n:]
-	}
-	return out
-}
+// Stored answers are cut into pieces keyed KEY#0, KEY#1, ..., packed in key
+// order into files TEST.json, TEST.2.json, ..., so no file is larger than the
+// publication check allows (2 MiB); loadNodeAnswers joins them again.
 
 // loadNodeAnswers reads a test's answer files and joins the pieces.
 func loadNodeAnswers(dir, test string) (nodeAnswerFile, error) {

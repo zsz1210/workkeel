@@ -7,7 +7,7 @@ import "github.com/zsz1210/workkeel/internal/jsv"
 func init() {
 	// native-reads:review-report FILE writes the reviewer's scored review
 	// report for the delivered candidate (HEAD).
-	register("native-reads:review-report", "review-report.mjs", func(h *hctx) error {
+	register("native-reads:review-report", func(h *hctx) error {
 		revision, err := gitOutput("rev-parse", "HEAD")
 		if err != nil {
 			return err

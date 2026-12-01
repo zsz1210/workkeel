@@ -10,7 +10,7 @@ import (
 
 func init() {
 	// writes:edit FILE LINE appends LINE and a newline to FILE.
-	register("writes:edit", "edit.mjs", func(h *hctx) error {
+	register("writes:edit", func(h *hctx) error {
 		f, err := os.OpenFile(h.arg(0), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o666)
 		if err != nil {
 			return err
@@ -23,7 +23,7 @@ func init() {
 	})
 	// writes:review-report ID FILE JUDGMENT writes the reviewer's report for
 	// the candidate at HEAD.
-	register("writes:review-report", "review-report.mjs", func(h *hctx) error {
+	register("writes:review-report", func(h *hctx) error {
 		revision, err := gitOutput("rev-parse", "HEAD")
 		if err != nil {
 			return err

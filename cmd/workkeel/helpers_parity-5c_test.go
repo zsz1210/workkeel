@@ -17,7 +17,7 @@ import (
 // shared).
 
 // parity5cTask reads task id's record; a field nested deeper than
-// jsv.MaxDepth (deep.mjs's "deep") is read as a *jsv.Deep and must not be
+// jsv.MaxDepth (the "deep" field) is read as a *jsv.Deep and must not be
 // stringified.
 func parity5cTask(id string) (*jsv.Object, error) {
 	text, err := readText(".ai-org/work-items/" + id + ".json")
@@ -131,7 +131,7 @@ func parity5cSet(parent jsv.Value, key string, v jsv.Value) error {
 func init() {
 	// parity-5c:brief FILE JSON writes a valid task brief with the top-level
 	// fields of JSON replaced; JSON's text is written as given.
-	register("parity-5c:brief", "brief.mjs", func(h *hctx) error {
+	register("parity-5c:brief", func(h *hctx) error {
 		base := jsv.O(
 			"schema_version", "workkeel.task-brief/v1", "id", "brief-task", "goal", "Write the guide",
 			"actor", jsv.O("agent_id", "builder", "principal_id", "owner"), "acceptance", jsv.A("The guide exists"),
@@ -157,7 +157,7 @@ func init() {
 	})
 	// parity-5c:req FILE JSON writes JSON to FILE with its placeholders
 	// replaced.
-	register("parity-5c:req", "req.mjs", func(h *hctx) error {
+	register("parity-5c:req", func(h *hctx) error {
 		text, err := parity5cPlaceholders(h.arg(1))
 		if err != nil {
 			return err
@@ -166,7 +166,7 @@ func init() {
 	})
 	// parity-5c:set-field ID PATH JSON sets the dotted PATH of task ID's
 	// record to JSON and rehashes the record.
-	register("parity-5c:set-field", "set-field.mjs", func(h *hctx) error {
+	register("parity-5c:set-field", func(h *hctx) error {
 		file := ".ai-org/work-items/" + h.arg(0) + ".json"
 		item, err := readObject(file)
 		if err != nil {
@@ -188,7 +188,7 @@ func init() {
 	})
 	// parity-5c:contract ID JSON merges JSON into task ID's contract and
 	// updates contract_sha256 and the record hashes.
-	register("parity-5c:contract", "contract.mjs", func(h *hctx) error {
+	register("parity-5c:contract", func(h *hctx) error {
 		file := ".ai-org/work-items/" + h.arg(0) + ".json"
 		item, err := readObject(file)
 		if err != nil {
@@ -212,7 +212,7 @@ func init() {
 	// measurement of task ID's claim (measurement ID DEPTH) or a request
 	// (request FILE DEPTH JSON). Digests stream the pretty deep value without
 	// building it, as the Node helper does.
-	register("parity-5c:deep", "deep.mjs", func(h *hctx) error {
+	register("parity-5c:deep", func(h *hctx) error {
 		mode, name := h.arg(0), h.arg(1)
 		depth, err := strconv.Atoi(h.arg(2))
 		if err != nil {

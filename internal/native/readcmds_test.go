@@ -297,7 +297,9 @@ func TestAuditReadableLoneSurrogate(t *testing.T) {
 // default encoding, execFile counts Buffer.byteLength of the decoded text
 // against maxBuffer, so each invalid byte counts as the 3-byte U+FFFD; with
 // encoding "buffer" it counts the bytes. 349525 invalid bytes decode to
-// 1048575 bytes, one more exceeds 1 MiB.
+// 1048575 bytes, one more exceeds 1 MiB. Output past the limit is execFile's
+// own error, which callers catch like any Git failure (WOR-12 9a-6b; it used
+// to be a hand-off to Node).
 func TestGitMaxBufferCountsDecodedText(t *testing.T) {
 	dir := t.TempDir()
 	script := "#!/bin/sh\nhead -c \"$1\" /dev/zero | tr '\\000' '\\377'\n[ \"$2\" = err ] && head -c \"$1\" /dev/zero | tr '\\000' '\\377' >&2\nexit 0\n"
@@ -308,18 +310,29 @@ func TestGitMaxBufferCountsDecodedText(t *testing.T) {
 	env := []string{"PATH=" + dir + ":/usr/bin:/bin"}
 	const limit = 1024 * 1024
 	for _, c := range []struct {
-		n        string
-		stream   string
-		raw      bool
-		needNode bool
+		n      string
+		stream string
+		raw    bool
+		over   bool
 	}{
 		{"349525", "", false, false}, {"349526", "", false, true}, {"349526", "err", false, true},
 		{"1048576", "", true, false}, {"1048577", "", true, true}, {"349526", "err", true, false},
 	} {
 		_, err := runGitOutput([]string{c.n, c.stream}, env, limit, c.raw)
-		if isStop(err) != c.needNode {
-			t.Errorf("%s bytes (stream %q, raw %v): err %v, want hand-off %v", c.n, c.stream, c.raw, err, c.needNode)
+		switch {
+		case !c.over && err != nil:
+			t.Errorf("%s bytes (stream %q, raw %v): err %v, want none", c.n, c.stream, c.raw, err)
+		case c.over && (err == nil || isStop(err) || err.Error() != "stdout maxBuffer length exceeded" ||
+			errorCode(err) != "ERR_CHILD_PROCESS_STDIO_MAXBUFFER"):
+			t.Errorf("%s bytes (stream %q, raw %v): err %v, want execFile's maxBuffer error", c.n, c.stream, c.raw, err)
 		}
+	}
+	// stderr alone past the limit is reported for stderr.
+	if err := os.WriteFile(filepath.Join(dir, "git"), []byte("#!/bin/sh\nhead -c 1048577 /dev/zero >&2\nexit 0\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runGitOutput([]string{"x"}, env, limit, false); err == nil || err.Error() != "stderr maxBuffer length exceeded" {
+		t.Errorf("stderr past the limit: err %v", err)
 	}
 	if got := outputLength([]byte{0xff, 'a', 0xe2, 0x82}, false); got != 7 {
 		t.Errorf("outputLength of invalid UTF-8 = %d, want 7", got)

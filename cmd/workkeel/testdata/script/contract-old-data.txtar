@@ -5,19 +5,19 @@
 #   is an explicit error that points to Workkeel 2.x (B).
 # - R2: stats --report ignores .ai-org/goals (2.x goal operations) (A).
 # - R3: task metrics ignores 2.0 workflow execution journals under
-#   .ai-org/execution (A). Node's check of the entry names stays.
+#   .ai-org/execution (A). The Workkeel 2.x check of the entry names stays.
 # - R4: task summary shows a fixed text for a release, handoff, review,
 #   rework, close or cancel event with no recorded summary, and does not
 #   recover reasons or review outcomes from saved requests (A).
 # (P9, host usage bindings with a dispatch ticket, is in contract-usage.)
 #
-# Part 1 is Node = Go ("contract -native": the Go run has no Node to fall
-# back on) for the same commands on data without those leftovers.
-# Part 2 is Go-only: "! contract -native" shows that Node and Go differ, and
-# the goldens show what Go answers: for R2 and R3 exactly the Node = Go
-# answer for the same project without the leftover data, for R4 the same
-# summary as Node except the reason, outcome and reason_source of those
-# events, and for R1 the error. No run writes a file.
+# Part 1 is Workkeel 2.x = Go (each step matches its golden, the Workkeel 2.x
+# answer) for the same commands on data without those leftovers.
+# Part 2 is Go-only: "! contract" shows that Go differs from Workkeel 2.x,
+# and the cmp and helper checks show what Go answers: for R2 and R3 exactly
+# the part 1 answer for the same project without the leftover data, for R4
+# the same summary as Workkeel 2.x except the reason, outcome and
+# reason_source of those events, and for R1 the error. No run writes a file.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -29,99 +29,102 @@ env GIT_COMMITTER_EMAIL=fixture@example.invalid
 env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
 env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
 
-# Part 1: Node = Go.
+# Part 1: Workkeel 2.x = Go.
 mkdir project
 cd project
 exec git init -q -b main
-contract -native -exit 0 init .
+contract -exit 0 init .
 cp $WORK/gitignore .gitignore
 mkdir docs
 cp $WORK/README.md docs/a.md
 exec git add -A
 exec git commit -q -m baseline
-contract -native -exit 0 task new . --goal 'Old data' --acceptance 'Read' --write docs --id t-old --actor builder
-contract -native -exit 0 task claim . --id t-old --actor builder
-contract -native -exit 0 task release . --id t-old --actor builder --summary 'Yield the docs'
-contract -native -exit 0 task claim . --id t-old --actor builder
-contract -native -exit 0 task handoff . --id t-old --actor builder --summary 'Deliver the docs' --evidence docs/a.md
-contract -native -exit 0 task review . --id t-old --actor reviewer --judgment fail --summary 'A part is missing'
-contract -native -exit 0 task cancel . --id t-old --actor builder --summary 'Stop here'
+contract -exit 0 task new . --goal 'Old data' --acceptance 'Read' --write docs --id t-old --actor builder
+contract -exit 0 task claim . --id t-old --actor builder
+contract -exit 0 task release . --id t-old --actor builder --summary 'Yield the docs'
+contract -exit 0 task claim . --id t-old --actor builder
+contract -exit 0 task handoff . --id t-old --actor builder --summary 'Deliver the docs' --evidence docs/a.md
+contract -exit 0 task review . --id t-old --actor reviewer --judgment fail --summary 'A part is missing'
+contract -exit 0 task cancel . --id t-old --actor builder --summary 'Stop here'
 
-# Every event recorded its summary: Node reads no saved request.
-contract -native -exit 0 task summary . --id t-old
+# Every event recorded its summary: Workkeel 2.x read no saved request.
+contract -exit 0 task summary . --id t-old
 stdout '"reason_source": "event"'
 ! stdout '"reason_source": "request"'
 
 now-env CUTOFF 1h
-contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
 cp stdout $WORK/report-clean.json
-contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC
 cp stdout $WORK/report-clean.md
-contract -native -exit 0 stats --report --cutoff $CUTOFF --timezone UTC --project . --json
+contract -exit 0 stats --report --cutoff $CUTOFF --timezone UTC --project . --json
 cp stdout $WORK/report-multi-clean.json
-contract -native -exit 0 task metrics . --id t-old
+contract -exit 0 task metrics . --id t-old
 cp stdout $WORK/metrics-clean.json
 stdout '"coverage": "unobserved"'
 
-# .ai-org/goals with only its .gitignore: nothing for either to read.
+# .ai-org/goals with only its .gitignore: nothing for Workkeel 2.x or Go to
+# read.
 mkdir .ai-org/goals
 cp $WORK/ignore-all .ai-org/goals/.gitignore
-contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
 cmp stdout $WORK/report-clean.json
 rm .ai-org/goals
 
 # .ai-org/execution with only .gitignore and claims: no journal. A name that
-# is not an execution ID is still Node's error, before any journal.
+# is not an execution ID is still the Workkeel 2.x error, before any journal.
 mkdir .ai-org/execution/claims
 cp $WORK/ignore-all .ai-org/execution/.gitignore
-contract -native -exit 0 task metrics . --id t-old
+contract -exit 0 task metrics . --id t-old
 stdout '"coverage": "unobserved"'
 mkdir .ai-org/execution/Bad_Entry
-contract -native -exit 1 task metrics . --id t-old
+contract -exit 1 task metrics . --id t-old
 stderr 'Unexpected execution entry; task measurements are incomplete'
 mkdir .ai-org/execution/leftover-run
-contract -native -exit 1 task metrics . --id t-old
+contract -exit 1 task metrics . --id t-old
 stderr 'Unexpected execution entry; task measurements are incomplete'
 rm .ai-org/execution/Bad_Entry .ai-org/execution/leftover-run
 
 # Part 2: Go-only.
 exec wkhelper old-data:snap $WORK/before.txt
 
-# R3: a 2.0 workflow execution journal. Node reads it (here it fails on the
-# journal's run record); Go ignores it and answers as without it.
+# R3: a 2.0 workflow execution journal. Workkeel 2.x read it (here it failed
+# on the journal's run record); Go ignores it and answers as without it.
 mkdir .ai-org/execution/leftover-run
 cp $WORK/run.json .ai-org/execution/leftover-run/run.json
-! contract -native task metrics . --id t-old
-grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
+! contract task metrics . --id t-old
+grep '^exit code: golden 1, go 0$' $WORK/contract-diff.txt
 cp stdout $WORK/metrics-go.json
 exec wkhelper old-data:same $WORK/metrics-clean.json $WORK/metrics-go.json
 rm .ai-org/execution/leftover-run/run.json
-! contract -native task metrics . --id t-old
-grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
+! contract task metrics . --id t-old
+grep '^exit code: golden 1, go 0$' $WORK/contract-diff.txt
 cp stdout $WORK/metrics-go.json
 exec wkhelper old-data:same $WORK/metrics-clean.json $WORK/metrics-go.json
 rm .ai-org/execution/leftover-run
 
-# R2: a 2.x goal with an operation for t-old in the period. Node counts it
-# (check history, failed checks, tokens); Go answers byte for byte as without
-# .ai-org/goals, in every report form.
+# R2: a 2.x goal with an operation for t-old in the period. Workkeel 2.x
+# counted it (check history, failed checks, tokens); Go answers byte for byte
+# as without .ai-org/goals, in every report form.
 exec wkhelper old-data:goals valid t-old
-! contract -native stats . --report --cutoff $CUTOFF --timezone UTC --json
+! contract stats . --report --cutoff $CUTOFF --timezone UTC --json
 ! grep '^exit code' $WORK/contract-diff.txt
 cmp stdout $WORK/report-clean.json
-! contract -native stats . --report --cutoff $CUTOFF --timezone UTC
+! contract stats . --report --cutoff $CUTOFF --timezone UTC
 cmp stdout $WORK/report-clean.md
-! contract -native stats --report --cutoff $CUTOFF --timezone UTC --project . --json
+! contract stats --report --cutoff $CUTOFF --timezone UTC --project . --json
 cmp stdout $WORK/report-multi-clean.json
-# A goal whose state fails its integrity check is a source error in Node.
+# A goal whose state fails its integrity check was a source error in
+# Workkeel 2.x.
 exec wkhelper old-data:goals broken t-old
-! contract -native stats . --report --cutoff $CUTOFF --timezone UTC --json
+! contract stats . --report --cutoff $CUTOFF --timezone UTC --json
 cmp stdout $WORK/report-clean.json
-# .ai-org/goals that is not a directory fails the whole report in Node.
+# .ai-org/goals that is not a directory failed the whole report in Workkeel
+# 2.x.
 rm .ai-org/goals
 cp $WORK/ignore-all .ai-org/goals
-! contract -native stats . --report --cutoff $CUTOFF --timezone UTC --json
-grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
+! contract stats . --report --cutoff $CUTOFF --timezone UTC --json
+grep '^exit code: golden 1, go 0$' $WORK/contract-diff.txt
 cmp stdout $WORK/report-clean.json
 rm .ai-org/goals
 
@@ -130,25 +133,27 @@ cmp $WORK/before.txt $WORK/after.txt
 
 # R4: the same task as an older or integration-form record writes it: no
 # summary or judgment on any event. With the saved requests copied where
-# Node looks for them, Node recovers every reason and the review outcome;
-# Go shows the fixed text, reason_source "unknown" and no outcome.
+# Workkeel 2.x looked for them, Workkeel 2.x recovered every reason and the
+# review outcome; Go shows the fixed text, reason_source "unknown" and no
+# outcome.
 exec wkhelper old-data:old-history t-old recover
 exec wkhelper old-data:snap $WORK/before.txt
-! contract -native task summary . --id t-old
+! contract task summary . --id t-old
 ! grep '^exit code' $WORK/contract-diff.txt
-exec wkhelper old-data:timeline $WORK/contract-node.stdout $WORK/contract-go.stdout
+exec wkhelper old-data:timeline $WORK/contract-golden.stdout $WORK/contract-go.stdout
 cmp stdout $WORK/timeline-recovered.golden
 exec wkhelper old-data:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
-# Without the saved requests Node shows no reason; Go the same fixed text.
+# Without the saved requests Workkeel 2.x showed no reason; Go the same fixed
+# text.
 rm .ai-org/artifacts
-! contract -native task summary . --id t-old
-exec wkhelper old-data:timeline $WORK/contract-node.stdout $WORK/contract-go.stdout
+! contract task summary . --id t-old
+exec wkhelper old-data:timeline $WORK/contract-golden.stdout $WORK/contract-go.stdout
 cmp stdout $WORK/timeline-unrecovered.golden
 
-# R1: a 0.1.0-beta.1 project. Node reads it with its legacy reader; Go stops
-# with the error, in each report form and among several sources, and writes
-# nothing.
+# R1: a 0.1.0-beta.1 project. Workkeel 2.x read it with its legacy reader; Go
+# stops with the error, in each report form and among several sources, and
+# writes nothing.
 cd $WORK
 mkdir legacy
 cd legacy
@@ -157,24 +162,24 @@ exec wkhelper old-data:legacy-lock $WORK/project/workkeel.lock
 exec git add -A
 exec git commit -q -m baseline
 exec wkhelper old-data:snap $WORK/before.txt
-! contract -native stats . --report --cutoff $CUTOFF --timezone UTC
-grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! contract stats . --report --cutoff $CUTOFF --timezone UTC
+grep '^exit code: golden 0, go 1$' $WORK/contract-diff.txt
 ! stdout .
 stderr -count=1 '"code":"cli-major-mismatch"'
 stderr '^\{"schema_version":"workkeel.operation-error/v1","message":"Unsupported 0.1.0-beta.1 project \\"[^"]*/legacy\\": Workkeel 3 does not read workkeel.project/v1 task records; run stats --report for this project with Workkeel 2.x","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."\}$'
-! contract -native stats . --report --cutoff $CUTOFF --timezone UTC --json
-grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! contract stats . --report --cutoff $CUTOFF --timezone UTC --json
+grep '^exit code: golden 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported 0.1.0-beta.1 project \\"[^"]*/legacy\\"'
-! contract -native stats --report --cutoff $CUTOFF --timezone UTC --project ../project --project . --json
-grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! contract stats --report --cutoff $CUTOFF --timezone UTC --project ../project --project . --json
+grep '^exit code: golden 0, go 1$' $WORK/contract-diff.txt
 ! stdout .
 stderr 'Unsupported 0.1.0-beta.1 project \\"[^"]*/legacy\\"'
 exec wkhelper old-data:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
-# Other commands on such a project are unchanged (Node = Go).
-contract -native -exit 1 stats .
+# Other commands on such a project are unchanged (Workkeel 2.x = Go).
+contract -exit 1 stats .
 stderr 'Task-first project pin is unsupported; use the recorded Workkeel version'
-contract -native status .
+contract status .
 
 -- gitconfig --
 [init]
@@ -203,110 +208,3 @@ claim: node null null "unknown" | go null null "unknown"
 handoff: node null null "unknown" | go "Not recorded: this event has no summary in the task record" null "unknown"
 review: node null null "unknown" | go "Not recorded: this event has no summary in the task record" null "unknown"
 cancel: node null null "unknown" | go "Not recorded: this event has no summary in the task record" null "unknown"
--- same.mjs --
-// Exits 1 unless the JSON documents argv[2] and argv[3] are equal, key order
-// included, once every read_at and as_of value (the time of the run) is
-// removed.
-import fs from "node:fs";
-const read = file => JSON.stringify(JSON.parse(fs.readFileSync(file, "utf8")), (key, value) => key === "read_at" || key === "as_of" ? undefined : value);
-if (read(process.argv[2]) !== read(process.argv[3])) {
-  console.error(`${process.argv[2]} and ${process.argv[3]} differ`);
-  process.exit(1);
-}
--- timeline.mjs --
-// Compares Node's task summary (argv[2]) with Go's (argv[3]): apart from as_of
-// (the time of the run) and the timeline they must be equal, key order
-// included, and so must every timeline event apart from its reason, outcome
-// and reason_source. Prints those three fields of each event, Node's then Go's.
-// The summaries are the contract step's golden-form stdout, where a
-// placeholder such as <volatile-3> may stand for a number: it is quoted first.
-import fs from "node:fs";
-const read = file => JSON.parse(fs.readFileSync(file, "utf8").replace(/(?<=[:\[,]\s*)(<(?:[^<>"]|<[^<>"]*>)*>)/g, '"$1"'));
-const node = read(process.argv[2]), go = read(process.argv[3]);
-const text = value => JSON.stringify(value, (key, v) => key === "as_of" ? undefined : v);
-const rest = ({ timeline, ...other }) => text(other);
-const fail = message => { console.error(message); process.exit(1); };
-if (rest(node) !== rest(go)) fail("the summaries differ outside the timeline");
-if (node.timeline.length !== go.timeline.length) fail("the timelines differ in length");
-const lines = node.timeline.map((n, i) => {
-  const g = go.timeline[i], other = ({ reason, outcome, reason_source, ...event }) => text(event);
-  if (other(n) !== other(g)) fail(`timeline event ${i} differs outside reason, outcome and reason_source`);
-  const show = e => [e.reason, e.outcome, e.reason_source].map(v => JSON.stringify(v)).join(" ");
-  return `${n.action}: node ${show(n)} | go ${show(g)}`;
-});
-process.stdout.write(lines.join("\n") + "\n");
--- old-history.mjs --
-// Rewrites task argv[2] as an older or integration-form record reads: no
-// history event keeps a summary or judgment, and the hash chain is
-// recomputed (src/workkeel-tasks.mjs accepts it). With argv[3] = "recover",
-// each such event's saved CLI request (.git/workkeel/cli-operations) is also
-// copied to .ai-org/artifacts/<id>/<action>-<n>.json, where Node's task
-// summary looks for it.
-import fs from "node:fs";
-import path from "node:path";
-const { executionDigest } = await import(path.join(path.dirname(process.env.NODE_ENTRY), "..", "src", "workkeel-execution-policy.mjs"));
-const id = process.argv[2], file = `.ai-org/work-items/${id}.json`;
-const task = JSON.parse(fs.readFileSync(file, "utf8"));
-let previous = null;
-for (const event of task.history) {
-  delete event.summary; delete event.judgment; delete event.hash;
-  event.previous_hash = previous; event.hash = executionDigest(event); previous = event.hash;
-}
-fs.writeFileSync(file, JSON.stringify(task, null, 2) + "\n");
-if (process.argv[3] === "recover") {
-  const byOperation = new Map(task.history.map(e => [e.operation_id, e]));
-  const saved = [];
-  const walk = dir => {
-    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-      const p = path.join(dir, e.name);
-      if (e.isDirectory()) walk(p); else saved.push(p);
-    }
-  };
-  walk(`.git/workkeel/cli-operations/${id}`);
-  fs.mkdirSync(`.ai-org/artifacts/${id}`, { recursive: true });
-  let n = 0;
-  for (const p of saved.sort()) {
-    const request = JSON.parse(fs.readFileSync(p, "utf8")).request, event = byOperation.get(request?.operation_id);
-    if (!event || !["release", "handoff", "review", "rework", "close", "cancel"].includes(event.action)) continue;
-    fs.writeFileSync(`.ai-org/artifacts/${id}/${event.action}-${++n}.json`, JSON.stringify(request));
-  }
-}
--- goals.mjs --
-// Writes a leftover Workkeel 2.x goal under .ai-org/goals: with argv[2] =
-// "valid", one completed verification operation with a failed check for task
-// argv[3], a minute ago; with "broken", the same state with a digest that
-// does not match.
-import fs from "node:fs";
-import path from "node:path";
-const { executionDigest } = await import(path.join(path.dirname(process.env.NODE_ENTRY), "..", "src", "workkeel-execution-policy.mjs"));
-const at = new Date(Date.now() - 60000).toISOString();
-const goal = { id: "leftover-goal", operations: [{ id: "verify-a", at, input: { task_id: process.argv[3], phase: "verification", cycle: 0, candidate: null },
-  status: "completed", result: { checks: [{ id: "one", status: "fail" }], usage: { input_tokens: 20, output_tokens: 5, cost_usd: 0 } } }] };
-fs.mkdirSync(".ai-org/goals/leftover-goal", { recursive: true });
-fs.writeFileSync(".ai-org/goals/.gitignore", "*\n");
-fs.writeFileSync(".ai-org/goals/leftover-goal/state.json", JSON.stringify({ value: goal, sha256: process.argv[2] === "broken" ? "0".repeat(64) : executionDigest(goal) }));
--- legacy-lock.mjs --
-// Writes a 0.1.0-beta.1 workkeel.lock (workkeel.project/v1) with the policy of
-// the lock argv[2], as that release wrote it.
-import fs from "node:fs";
-const { policy } = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
-fs.writeFileSync("workkeel.lock", JSON.stringify({ schema_version: "workkeel.project/v1",
-  cli: { package_name: "@zsz1210/workkeel", version: "0.1.0-beta.1" }, policy, legacy_manifest: null }, null, 2) + "\n");
--- snap.mjs --
-// Writes every file outside .git, and every file under .git/workkeel (saved
-// CLI requests), with its SHA-256, sorted, to argv[2] ("-" for stdout).
-import crypto from "node:crypto";
-import fs from "node:fs";
-import path from "node:path";
-const lines = [];
-const walk = dir => {
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, entry.name);
-    if (p === ".git") { if (fs.existsSync(".git/workkeel")) walk(".git/workkeel"); continue; }
-    if (entry.isDirectory()) walk(p);
-    else lines.push(`${p} ${crypto.createHash("sha256").update(fs.readFileSync(p)).digest("hex")}`);
-  }
-};
-walk(".");
-const text = lines.sort().join("\n") + "\n";
-if (process.argv[2] === "-") process.stdout.write(text); else fs.writeFileSync(process.argv[2], text);

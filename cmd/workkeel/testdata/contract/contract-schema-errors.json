@@ -6,7 +6,7 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -27,14 +27,14 @@
     },
     {
       "step": 2,
-      "command": "contract -native -exit 0 intake preview . --request b.json",
+      "command": "contract -exit 0 intake preview . --request b.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"brief-task\",\n    \"goal\": \"Write the guide\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": \"approval.md\",\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"intake-7d1d546869bedfea3af571e6\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [\n    {\n      \"path\": \"approval.md\",\n      \"sha256\": \"f67530a3e8ac00fe36de4965869966311f9060701a8f2b21fb2231bc6c44ac68\"\n    }\n  ],\n  \"policy_digest\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"fingerprint\": \"1db236c9243b7f5b5ecf08e82b51ca58c1e43a6ea9dfaaf907cfee9b044651d6\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 3,
-      "command": "contract -native -exit 0 task create . --source c.json --request create.json",
+      "command": "contract -exit 0 task create . --source c.json --request create.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-valid\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -47,7 +47,7 @@
     },
     {
       "step": 4,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -55,7 +55,7 @@
     },
     {
       "step": 5,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -63,7 +63,7 @@
     },
     {
       "step": 6,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -71,7 +71,7 @@
     },
     {
       "step": 7,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -79,7 +79,7 @@
     },
     {
       "step": 8,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -87,7 +87,7 @@
     },
     {
       "step": 9,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -95,7 +95,7 @@
     },
     {
       "step": 10,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -103,7 +103,7 @@
     },
     {
       "step": 11,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -111,7 +111,7 @@
     },
     {
       "step": 12,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -119,7 +119,7 @@
     },
     {
       "step": 13,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -127,7 +127,7 @@
     },
     {
       "step": 14,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -135,7 +135,7 @@
     },
     {
       "step": 15,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -143,7 +143,7 @@
     },
     {
       "step": 16,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -151,7 +151,7 @@
     },
     {
       "step": 17,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -159,7 +159,7 @@
     },
     {
       "step": 18,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -167,7 +167,7 @@
     },
     {
       "step": 19,
-      "command": "contract -native -verdict -exit 1 intake preview . --request x.json",
+      "command": "contract -verdict -exit 1 intake preview . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -175,7 +175,7 @@
     },
     {
       "step": 20,
-      "command": "contract -native -verdict -exit 1 intake apply . --request x.json --fingerprint 00",
+      "command": "contract -verdict -exit 1 intake apply . --request x.json --fingerprint 00",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -183,7 +183,7 @@
     },
     {
       "step": 21,
-      "command": "contract -native -verdict -exit 1 start . --request x.json",
+      "command": "contract -verdict -exit 1 start . --request x.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "{\n  \"schema_version\": \"workkeel.start/v1\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"ready\": false,\n  \"stage\": \"task\",\n  \"required\": [],\n  \"next_action\": \"Resolve the reported input or project error, then rerun start. Existing files have not been changed.\",\n  \"next_command\": null,\n  \"errors\": [\n    {\n      \"stage\": \"task\",\n      \"message\": \"Incomplete brief: <schema errors>\"\n    }\n  ],\n  \"limitation\": \"Readiness is an intake preview, not a claim, model dispatch or acceptance. Commands are argv relative to this project; inspect before running.\",\n  \"identity_choices\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  },\n  \"valid\": false\n}\n",
@@ -191,7 +191,7 @@
     },
     {
       "step": 22,
-      "command": "contract -native -verdict -exit 1 task create . --source x.json --request create.json",
+      "command": "contract -verdict -exit 1 task create . --source x.json --request create.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -199,7 +199,7 @@
     },
     {
       "step": 23,
-      "command": "contract -native -verdict -exit 1 task create . --source x.json --request create.json",
+      "command": "contract -verdict -exit 1 task create . --source x.json --request create.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -207,7 +207,7 @@
     },
     {
       "step": 24,
-      "command": "contract -native -verdict -exit 1 task create . --source x.json --request create.json",
+      "command": "contract -verdict -exit 1 task create . --source x.json --request create.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -215,7 +215,7 @@
     },
     {
       "step": 25,
-      "command": "contract -native -verdict -exit 1 task create . --source x.json --request create.json",
+      "command": "contract -verdict -exit 1 task create . --source x.json --request create.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -223,7 +223,7 @@
     },
     {
       "step": 26,
-      "command": "contract -native -verdict -exit 1 task create . --source x.json --request create.json",
+      "command": "contract -verdict -exit 1 task create . --source x.json --request create.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -231,7 +231,7 @@
     },
     {
       "step": 27,
-      "command": "contract -native -verdict -exit 1 task create . --source x.json --request create.json",
+      "command": "contract -verdict -exit 1 task create . --source x.json --request create.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -239,7 +239,7 @@
     },
     {
       "step": 28,
-      "command": "contract -native -verdict -exit 1 task create . --source x.json --request create.json",
+      "command": "contract -verdict -exit 1 task create . --source x.json --request create.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -247,7 +247,7 @@
     },
     {
       "step": 29,
-      "command": "contract -native -verdict -exit 1 task create . --source x.json --request create.json",
+      "command": "contract -verdict -exit 1 task create . --source x.json --request create.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -255,7 +255,7 @@
     },
     {
       "step": 30,
-      "command": "contract -native -verdict -exit 1 task create . --source x.json --actor builder",
+      "command": "contract -verdict -exit 1 task create . --source x.json --actor builder",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -263,7 +263,7 @@
     },
     {
       "step": 31,
-      "command": "contract -native -verdict -exit 1 task create . --source x.json --request create.json",
+      "command": "contract -verdict -exit 1 task create . --source x.json --request create.json",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -271,7 +271,7 @@
     },
     {
       "step": 32,
-      "command": "contract -native -verdict -exit 1 task new . --goal Write --acceptance   --write docs --id t-flags --actor builder",
+      "command": "contract -verdict -exit 1 task new . --goal Write --acceptance   --write docs --id t-flags --actor builder",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -285,7 +285,7 @@
     },
     {
       "step": 33,
-      "command": "contract -native -verdict -exit 1 task new . --goal Write --acceptance Same --acceptance Same --write docs --id t-flags --actor builder",
+      "command": "contract -verdict -exit 1 task new . --goal Write --acceptance Same --acceptance Same --write docs --id t-flags --actor builder",
       "exit": 1,
       "schema_errors": true,
       "stdout": "",
@@ -299,14 +299,14 @@
     },
     {
       "step": 34,
-      "command": "contract -native intake preview . --request x.json",
+      "command": "contract intake preview . --request x.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Incomplete brief: /goal must be string; /scope/include/0 must be string\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 35,
-      "command": "contract -native -verdict intake preview . --request b.json",
+      "command": "contract -verdict intake preview . --request b.json",
       "exit": 0,
       "schema_errors": false,
       "stdout": "{\n  \"schema_version\": \"workkeel.task-intake/v1\",\n  \"contract\": {\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"id\": \"brief-task\",\n    \"goal\": \"Write the guide\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"state\": \"intake\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"dependencies\": [],\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"handoff\": null,\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": \"approval.md\",\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"skills\": [],\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"request\": {\n    \"operation_id\": \"intake-7d1d546869bedfea3af571e6\",\n    \"expected_version\": 0,\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    }\n  },\n  \"pins\": [\n    {\n      \"path\": \"approval.md\",\n      \"sha256\": \"f67530a3e8ac00fe36de4965869966311f9060701a8f2b21fb2231bc6c44ac68\"\n    }\n  ],\n  \"policy_digest\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"fingerprint\": \"1db236c9243b7f5b5ecf08e82b51ca58c1e43a6ea9dfaaf907cfee9b044651d6\",\n  \"mutation_status\": \"no-write\",\n  \"execution_authorized\": false,\n  \"next_action\": \"Inspect the generated contract and approval references; apply this exact preview fingerprint to create the task.\"\n}\n",

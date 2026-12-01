@@ -7,7 +7,7 @@ import "github.com/zsz1210/workkeel/internal/jsv"
 func init() {
 	// score-keys:review-report FILE writes the reviewer's scored review
 	// report for HEAD, with a "" score property.
-	register("score-keys:review-report", "review-report.mjs", func(h *hctx) error {
+	register("score-keys:review-report", func(h *hctx) error {
 		revision, err := gitOutput("rev-parse", "HEAD")
 		if err != nil {
 			return err

@@ -6,7 +6,7 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -27,7 +27,7 @@
     },
     {
       "step": 2,
-      "command": "contract -native -exit 1 task new . --goal Blocked --acceptance Waits --id blocked --actor builder",
+      "command": "contract -exit 1 task new . --goal Blocked --acceptance Waits --id blocked --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Another Workkeel mutation is still active: $WORK/.tmp/workkeel-mutation-<lock:project>.lock\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -46,7 +46,7 @@
     },
     {
       "step": 3,
-      "command": "contract -native -exit 1 policy update . --policy policy-b.json --actor builder",
+      "command": "contract -exit 1 policy update . --policy policy-b.json --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Another Workkeel mutation is still active: $WORK/.tmp/workkeel-mutation-<lock:project>.lock\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n",
@@ -59,7 +59,7 @@
     },
     {
       "step": 4,
-      "command": "contract -native -exit 0 task new . --goal Blocked --acceptance Waits --id blocked --actor builder",
+      "command": "contract -exit 0 task new . --goal Blocked --acceptance Waits --id blocked --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"blocked\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -72,7 +72,7 @@
     },
     {
       "step": 5,
-      "command": "contract -native -exit 0 task claim . --id blocked --actor builder",
+      "command": "contract -exit 0 task claim . --id blocked --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"blocked\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -89,7 +89,7 @@
     },
     {
       "step": 6,
-      "command": "contract -native -exit 1 upgrade . --actor builder",
+      "command": "contract -exit 1 upgrade . --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Another Workkeel mutation is still active: $WORK/.tmp/workkeel-mutation-<lock:project>.lock\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n",
@@ -102,7 +102,7 @@
     },
     {
       "step": 7,
-      "command": "contract -native -exit 0 policy update . --policy policy-b.json --actor builder",
+      "command": "contract -exit 0 policy update . --policy policy-b.json --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": true,\n  \"mutation_status\": \"applied\",\n  \"limitations\": [\n    \"Open tasks approved under the previous policy stop at their next operation until they are cancelled and re-created.\"\n  ]\n}\n",
       "stderr": "",
@@ -118,7 +118,7 @@
     },
     {
       "step": 8,
-      "command": "contract -native -exit 1 init .",
+      "command": "contract -exit 1 init .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Another Workkeel mutation is still active: $WORK/.tmp/workkeel-mutation-<lock:fresh>.lock\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n",
@@ -131,7 +131,7 @@
     },
     {
       "step": 9,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -152,14 +152,14 @@
     },
     {
       "step": 10,
-      "command": "contract -native -exit 1 task claim . --id blocked --actor builder",
+      "command": "contract -exit 1 task claim . --id blocked --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, open '$WORK/no-such-tmp/workkeel-mutation-<lock:project>.lock'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 11,
-      "command": "contract -native -exit 1 task new . --goal No lock --acceptance x --id no-lock --actor builder",
+      "command": "contract -exit 1 task new . --goal No lock --acceptance x --id no-lock --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, open '$WORK/no-such-tmp/workkeel-mutation-<lock:project>.lock'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -172,7 +172,7 @@
     },
     {
       "step": 12,
-      "command": "contract -native -exit 1 upgrade . --actor builder",
+      "command": "contract -exit 1 upgrade . --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, open '$WORK/no-such-tmp/workkeel-mutation-<lock:project>.lock'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"

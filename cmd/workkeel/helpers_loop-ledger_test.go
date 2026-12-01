@@ -14,7 +14,7 @@ import (
 func init() {
 	// loop-ledger:ledger SHAPE puts a leftover 2.x Workkeel Loop ledger of
 	// the named shape in place.
-	register("loop-ledger:ledger", "ledger.mjs", func(h *hctx) error {
+	register("loop-ledger:ledger", func(h *hctx) error {
 		shape, dir := h.arg(0), ".ai-org/loop"
 		file := dir + "/run.json"
 		if err := os.RemoveAll(dir); err != nil {
@@ -85,7 +85,7 @@ func init() {
 	})
 	// loop-ledger:snapshot save|check saves the task records, or checks that
 	// they are byte-identical to the saved copy.
-	register("loop-ledger:snapshot", "snapshot.mjs", func(h *hctx) error {
+	register("loop-ledger:snapshot", func(h *hctx) error {
 		dir, saved := ".ai-org/work-items", os.Getenv("WORK")+"/saved-records"
 		if h.arg(0) == "save" {
 			if err := os.RemoveAll(saved); err != nil {
@@ -132,7 +132,7 @@ func init() {
 		return nil
 	})
 	// loop-ledger:claim-request ID FILE writes a claim request at HEAD to FILE.
-	register("loop-ledger:claim-request", "claim-request.mjs", func(h *hctx) error {
+	register("loop-ledger:claim-request", func(h *hctx) error {
 		base, err := gitOutput("rev-parse", "HEAD")
 		if err != nil {
 			return err
@@ -142,7 +142,7 @@ func init() {
 	})
 	// loop-ledger:create-request FILE writes a task create source whose task
 	// ID the create check rejects.
-	register("loop-ledger:create-request", "create-request.mjs", func(h *hctx) error {
+	register("loop-ledger:create-request", func(h *hctx) error {
 		return writeText(h.arg(0), compactJSON(jsv.O("id", "../bad", "goal", "Bad ID",
 			"scope", jsv.O("include", jsv.A("Bad ID"), "exclude", jsv.A()),
 			"acceptance", jsv.O("criteria", jsv.A("Never created")),

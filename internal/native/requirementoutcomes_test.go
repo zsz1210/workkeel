@@ -56,8 +56,7 @@ process.stdout.write(JSON.stringify(results));`, texts)
 }
 
 // TestDeepValuesNative: the two places where Node recurses into a value
-// nested deeper than 256 levels are answered in Go at any depth, with no
-// hand-off to Node. Past Node's stack limit Node would throw a RangeError;
+// nested deeper than 256 levels are answered in Go at any depth. Past Node's stack limit Node would throw a RangeError;
 // Go gives the answer below that limit (user decision B, 2026-11-30).
 func TestDeepValuesNative(t *testing.T) {
 	deep := nest(1100, "")

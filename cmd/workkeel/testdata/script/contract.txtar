@@ -1,9 +1,8 @@
-# Node-vs-Go contract for the core lifecycle. Each "contract" line runs the
-# command once with node bin/workkeel.mjs and once with the Go entry, from the
-# same starting files, and compares exit code, stdout, stderr and the written
-# files (outside .git, plus .git/workkeel). See contract_test.go for the
-# normalized fields. "contract -native" marks the commands the Go entry
-# answers itself, reads and writes; their Go run has no Node to fall back on.
+# Contract for the core lifecycle. Each "contract" line runs the Go command
+# once and compares its exit code, stdout, stderr and the written files
+# (outside .git, plus .git/workkeel) with its golden, the Workkeel 2.x answer
+# kept in testdata/contract/contract.json. See contract_test.go for the
+# normalized fields.
 # Two goldens are checked in for reviewers: the lock file init writes and the
 # stats JSON for one scored review. Refresh them with
 # UPDATE_SCRIPTS=1 go test ./cmd/workkeel after an intended change.
@@ -23,162 +22,163 @@ cd project
 exec git init -q -b main
 
 # Before init: a repository without Workkeel setup.
-contract -native -exit 0 start .
-contract -native -exit 1 status .
+contract -exit 0 start .
+contract -exit 1 status .
 
 # init writes workkeel.lock, workkeelw.mjs and WORKKEEL.md.
-contract -native -exit 0 init .
+contract -exit 0 init .
 stdout '"initialized": true'
 exists workkeel.lock workkeelw.mjs WORKKEEL.md
 cmp workkeel.lock $WORK/golden/workkeel.lock
 
-# A second init must fail the same way.
-contract -native -exit 1 init .
+# A second init must fail as it did in Workkeel 2.x.
+contract -exit 1 init .
 stderr 'workkeel.operation-error/v1'
 
 # Reads of the fresh project: status and policy succeed, doctor reports the
 # missing baseline commit.
-contract -native -exit 0 status .
+contract -exit 0 status .
 stdout '"tasks": \[\]'
-contract -native -exit 0 policy show .
+contract -exit 0 policy show .
 stdout '"schema_version": "workkeel.task-policy/v1"'
-contract -native -exit 1 doctor .
+contract -exit 1 doctor .
 stdout '"valid": false'
-contract -native -exit 0 start .
+contract -exit 0 start .
 
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline
-contract -native -exit 0 doctor .
+contract -exit 0 doctor .
 stdout '"valid": true'
 
 # Create a task: the work item under .ai-org and the saved request under
 # .git/workkeel are compared.
-contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --write .ai-org/artifacts --id demo-task --actor builder
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --write .ai-org/artifacts --id demo-task --actor builder
 exists .ai-org/work-items/demo-task.json .git/workkeel
 
 # Task reads on the new item.
-contract -native -exit 0 task show . --id demo-task
+contract -exit 0 task show . --id demo-task
 stdout '"state": "intake"'
-contract -native -exit 0 task summary . --id demo-task
+contract -exit 0 task summary . --id demo-task
 stdout '"schema_version": "workkeel.task-summary/v1"'
-contract -native -exit 0 task metrics . --id demo-task
+contract -exit 0 task metrics . --id demo-task
 stdout '"schema_version": "workkeel.task-measurements/v1"'
-contract -native -exit 1 task show . --id no-such-task
-contract -native -exit 0 status .
+contract -exit 1 task show . --id no-such-task
+contract -exit 0 status .
 stdout '"id": "demo-task"'
 
-# Wrong actor: the error envelope and the unchanged files must agree.
-contract -native -exit 1 task claim . --id demo-task --actor nobody
+# Wrong actor: the error envelope and the unchanged files must match the
+# golden.
+contract -exit 1 task claim . --id demo-task --actor nobody
 
 # Full lifecycle with a scored review, so stats has a record.
-contract -native -exit 0 task claim . --id demo-task --actor builder
+contract -exit 0 task claim . --id demo-task --actor builder
 stdout '"state": "build"'
 cp $WORK/README.md README.md
 mkdir .ai-org/artifacts/demo-task
 cp $WORK/check.md .ai-org/artifacts/demo-task/check.md
 exec git add README.md .ai-org
 exec git commit -q -m greeting
-contract -native -exit 0 task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence .ai-org/artifacts/demo-task/check.md
+contract -exit 0 task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence .ai-org/artifacts/demo-task/check.md
 exec wkhelper contract:review-report .ai-org/artifacts/demo-task/review-r1.json
-contract -native -exit 0 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
-contract -native -exit 0 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
+contract -exit 0 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
+contract -exit 0 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
 stdout '"state": "done"'
 
 # Reads after close.
-contract -native -exit 0 task show . --id demo-task
-contract -native -exit 0 task summary . --id demo-task
-contract -native -exit 0 task metrics . --id demo-task
-contract -native -exit 0 status .
-contract -native -exit 0 stats .
-contract -native -exit 0 stats . --json
+contract -exit 0 task show . --id demo-task
+contract -exit 0 task summary . --id demo-task
+contract -exit 0 task metrics . --id demo-task
+contract -exit 0 status .
+contract -exit 0 stats .
+contract -exit 0 stats . --json
 cp stdout $WORK/stats.json
 cmp $WORK/stats.json $WORK/golden/stats.json
-contract -native -exit 0 doctor .
-contract -native -exit 0 policy show .
+contract -exit 0 doctor .
+contract -exit 0 policy show .
 
-# Argument and read errors: the envelope and exit code must agree.
-contract -native -exit 1 task show .
-contract -native -exit 1 task show . --id 'bad id'
-contract -native -exit 1 task summary . --id demo-task --actor builder
-contract -native -exit 1 status . --bogus
-contract -native -exit 1 status . --stale-after
-contract -native -exit 1 status . --stale-after 0
-contract -native -exit 1 status . --stale-after soon
-contract -native -exit 1 status . extra
-contract -native -exit 1 stats . --summary x
-contract -native -exit 1 policy show . --id x
-contract -native -exit 1 doctor . --stale-after 1
+# Argument and read errors: the envelope and exit code must match the golden.
+contract -exit 1 task show .
+contract -exit 1 task show . --id 'bad id'
+contract -exit 1 task summary . --id demo-task --actor builder
+contract -exit 1 status . --bogus
+contract -exit 1 status . --stale-after
+contract -exit 1 status . --stale-after 0
+contract -exit 1 status . --stale-after soon
+contract -exit 1 status . extra
+contract -exit 1 stats . --summary x
+contract -exit 1 policy show . --id x
+contract -exit 1 doctor . --stale-after 1
 
 # A second, low-risk task with two failed scored reviews and labeled rework,
 # so stats has rework reasons and the weekly report a repeated reason. Task
 # summaries are read while the lifecycle is ongoing.
-contract -native -exit 0 task new . --goal 'Document the greeting' --acceptance 'docs/greeting.md exists' --write docs --id doc-task --actor builder
-contract -native -exit 0 task claim . --id doc-task --actor builder
-contract -native -exit 0 task summary . --id doc-task
+contract -exit 0 task new . --goal 'Document the greeting' --acceptance 'docs/greeting.md exists' --write docs --id doc-task --actor builder
+contract -exit 0 task claim . --id doc-task --actor builder
+contract -exit 0 task summary . --id doc-task
 stdout '"task_state": "build"'
 mkdir docs .ai-org/artifacts/doc-task
 cp $WORK/doc1.md docs/greeting.md
 exec git add docs .ai-org
 exec git commit -q -m 'docs v1'
-contract -native -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v1'
-contract -native -exit 0 task summary . --id doc-task
+contract -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v1'
+contract -exit 0 task summary . --id doc-task
 stdout '"task_state": "test"'
 exec wkhelper contract:fail-report doc-task .ai-org/artifacts/doc-task/review-r1.json '[tests] The check is missing'
-contract -native -exit 0 task review . --id doc-task --actor reviewer --judgment fail --summary 'Missing check' --evidence .ai-org/artifacts/doc-task/review-r1.json
-contract -native -exit 0 task summary . --id doc-task
-contract -native -exit 0 task rework . --id doc-task --actor builder --summary '[tests] Add the missing check'
-contract -native -exit 0 task claim . --id doc-task --actor builder
+contract -exit 0 task review . --id doc-task --actor reviewer --judgment fail --summary 'Missing check' --evidence .ai-org/artifacts/doc-task/review-r1.json
+contract -exit 0 task summary . --id doc-task
+contract -exit 0 task rework . --id doc-task --actor builder --summary '[tests] Add the missing check'
+contract -exit 0 task claim . --id doc-task --actor builder
 cp $WORK/doc2.md docs/greeting.md
 exec git add docs .ai-org
 exec git commit -q -m 'docs v2'
-contract -native -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v2'
+contract -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v2'
 exec wkhelper contract:fail-report doc-task .ai-org/artifacts/doc-task/review-r2.json '[tests] Another check is missing'
-contract -native -exit 0 task review . --id doc-task --actor reviewer --judgment fail --summary 'Still missing' --evidence .ai-org/artifacts/doc-task/review-r2.json
-contract -native -exit 0 task rework . --id doc-task --actor builder --summary '[tests] Add another check'
-contract -native -exit 0 task claim . --id doc-task --actor builder
+contract -exit 0 task review . --id doc-task --actor reviewer --judgment fail --summary 'Still missing' --evidence .ai-org/artifacts/doc-task/review-r2.json
+contract -exit 0 task rework . --id doc-task --actor builder --summary '[tests] Add another check'
+contract -exit 0 task claim . --id doc-task --actor builder
 cp $WORK/doc3.md docs/greeting.md
 exec git add docs .ai-org
 exec git commit -q -m 'docs v3'
-contract -native -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v3'
-contract -native -exit 0 task show . --id doc-task
-contract -native -exit 0 task summary . --id doc-task
+contract -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v3'
+contract -exit 0 task show . --id doc-task
+contract -exit 0 task summary . --id doc-task
 stdout '"rework_count": 2'
-contract -native -exit 0 task metrics . --id doc-task
-contract -native -exit 0 status . --stale-after 0.000001
+contract -exit 0 task metrics . --id doc-task
+contract -exit 0 status . --stale-after 0.000001
 stdout '"stale_tasks": \['
-contract -native -exit 0 status . --stale-after 1e9
-contract -native -exit 0 stats .
-contract -native -exit 0 stats . --json
+contract -exit 0 status . --stale-after 1e9
+contract -exit 0 stats .
+contract -exit 0 stats . --json
 stdout '"low"'
-contract -native -exit 0 doctor .
+contract -exit 0 doctor .
 
 # The weekly report, one project: Markdown and JSON, three time zones.
 now-env CUTOFF 1h
-contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC
 stdout '^# Workkeel stats report'
-contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone Asia/Tokyo --json
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone Asia/Tokyo --json
 stdout '"signal": "repeated-rework-reason"'
-contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone America/New_York --strict
-contract -native -exit 0 stats . --report --cutoff 2030-06-01T00:00:00+09:00 --timezone Europe/London
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone America/New_York --strict
+contract -exit 0 stats . --report --cutoff 2030-06-01T00:00:00+09:00 --timezone Europe/London
 stdout 'Stop reason: no-input'
-contract -native -exit 1 stats . --report --cutoff $CUTOFF
-contract -native -exit 1 stats . --report --cutoff 2026-01-01T00:00:00 --timezone UTC
-contract -native -exit 1 stats . --report --cutoff $CUTOFF --timezone UTC --days 6
-contract -native -exit 1 stats . --report --cutoff $CUTOFF --timezone UTC --previous abc
-contract -native -exit 1 stats . --report --cutoff $CUTOFF --timezone UTC --id x
+contract -exit 1 stats . --report --cutoff $CUTOFF
+contract -exit 1 stats . --report --cutoff 2026-01-01T00:00:00 --timezone UTC
+contract -exit 1 stats . --report --cutoff $CUTOFF --timezone UTC --days 6
+contract -exit 1 stats . --report --cutoff $CUTOFF --timezone UTC --previous abc
+contract -exit 1 stats . --report --cutoff $CUTOFF --timezone UTC --id x
 
 # The weekly report over several projects: a duplicate, a backup path and a
 # missing project are listed, and --strict exits 3 on the failed source.
-contract -native -exit 0 stats --report --project . --project . --project $WORK/old.bak --cutoff $CUTOFF --timezone UTC --json
+contract -exit 0 stats --report --project . --project . --project $WORK/old.bak --cutoff $CUTOFF --timezone UTC --json
 stdout '"rule": "duplicate"'
 stdout '"rule": "backup-suffix"'
-contract -native -exit 3 stats --report --project . --project $WORK/missing --cutoff $CUTOFF --timezone UTC --strict
+contract -exit 3 stats --report --project . --project $WORK/missing --cutoff $CUTOFF --timezone UTC --strict
 stdout '\| failed \|'
-contract -native -exit 0 stats --report --projects-file $WORK/list/projects.txt --cutoff $CUTOFF --timezone UTC
-contract -native -exit 1 stats . --report --project . --cutoff $CUTOFF --timezone UTC
-contract -native -exit 1 stats --report --projects-file $WORK/list/none.txt --cutoff $CUTOFF --timezone UTC
-contract -native -exit 1 stats --report --project . --cutoff $CUTOFF
+contract -exit 0 stats --report --projects-file $WORK/list/projects.txt --cutoff $CUTOFF --timezone UTC
+contract -exit 1 stats . --report --project . --cutoff $CUTOFF --timezone UTC
+contract -exit 1 stats --report --projects-file $WORK/list/none.txt --cutoff $CUTOFF --timezone UTC
+contract -exit 1 stats --report --project . --cutoff $CUTOFF
 
 # Compatibility warnings: a lock pinned to a newer release, with an unknown
 # field. Reads continue and warn on stderr.
@@ -190,13 +190,13 @@ exec workkeel init .
 exec wkhelper contract:pin-lock 2.9.0
 exec git add -A
 exec git commit -q -m baseline
-contract -native -exit 0 status .
+contract -exit 0 status .
 stderr '"code":"cli-cli-older"'
 stderr '"code":"unknown-fields-ignored"'
-contract -native -exit 0 policy show .
-contract -native -exit 0 doctor .
-contract -native -exit 0 start .
-contract -native -exit 0 stats .
+contract -exit 0 policy show .
+contract -exit 0 doctor .
+contract -exit 0 start .
+contract -exit 0 stats .
 
 # start at each stage: outside Git, below the repository root, before init
 # with a stray WORKKEEL.md, the instruction preview (new, appended and
@@ -204,43 +204,43 @@ contract -native -exit 0 stats .
 cd $WORK
 mkdir plain
 cd plain
-contract -native -exit 0 start .
+contract -exit 0 start .
 stdout '"stage": "git"'
 cd $WORK
 mkdir fresh/sub
 cd fresh
 exec git init -q -b main
 cd sub
-contract -native -exit 0 start .
+contract -exit 0 start .
 stdout '"stage": "git-root"'
 cd $WORK/fresh
 cp $WORK/AGENTS-plain.md WORKKEEL.md
 exec git add -A
 exec git commit -q -m baseline
-contract -native -exit 1 start .
+contract -exit 1 start .
 stdout '"valid": false'
 rm WORKKEEL.md
 exec git commit -q -a -m 'remove stray file'
-contract -native -exit 0 start .
+contract -exit 0 start .
 stdout '"stage": "init"'
 exec workkeel init .
-contract -native -exit 0 start .
+contract -exit 0 start .
 stdout '"stage": "instructions"'
 cp $WORK/AGENTS-plain.md AGENTS.md
 cp $WORK/CLAUDE-old.md CLAUDE.md
-contract -native -exit 0 start .
+contract -exit 0 start .
 stdout 'replaces-previous-workkeel-block'
 cp $WORK/AGENTS-bridged.md AGENTS.md
 cp $WORK/CLAUDE-bridged.md CLAUDE.md
-contract -native -exit 0 start .
+contract -exit 0 start .
 stdout '"stage": "task"'
 cp $WORK/brief.json brief.json
-contract -native -exit 0 start . --request brief.json
+contract -exit 0 start . --request brief.json
 stdout '"stage": "preview"'
 cp $WORK/brief-bad.json brief.json
-contract -native -exit 1 start . --request brief.json
-contract -native -exit 1 start . --request missing.json
-contract -native -exit 1 start . --id x
+contract -exit 1 start . --request brief.json
+contract -exit 1 start . --request missing.json
+contract -exit 1 start . --id x
 
 -- gitconfig --
 -- gitignore --
@@ -249,38 +249,6 @@ contract -native -exit 1 start . --id x
 hello
 -- check.md --
 The README says hello.
--- review-report.mjs --
-// Writes the reviewer's scored review report for the delivered candidate (HEAD).
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-fs.writeFileSync(process.argv[2], JSON.stringify({
-  schema_version: "workkeel.review-report/v1", task_id: "demo-task", revision, judgment: "pass",
-  reviewer: { agent_id: "reviewer", principal_id: "owner" },
-  score: { model: "fixture-model", reasoning_effort: "high", findings: [],
-    external_score: { reviewer_model: "fixture-model", rubric: "code",
-      scores: { requirements: 5, correctness: 4, tests: 4, maintainability: 5 } } }
-}, null, 2) + "\n");
--- fail-report.mjs --
-// Writes the reviewer's failing scored review report: task ID, path, finding note.
-import { execFileSync } from "node:child_process";
-import fs from "node:fs";
-const [taskId, file, note] = process.argv.slice(2);
-const revision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-fs.writeFileSync(file, JSON.stringify({
-  schema_version: "workkeel.review-report/v1", task_id: taskId, revision, judgment: "fail",
-  reviewer: { agent_id: "reviewer", principal_id: "owner" },
-  score: { model: "fixture-model", reasoning_effort: "medium", findings: [{ level: "P2", note }, { level: "P3", note: "Wording" }],
-    external_score: { reviewer_model: "fixture-model", rubric: "code",
-      scores: { requirements: 3, correctness: 2, tests: 2, maintainability: 4 } } }
-}, null, 2) + "\n");
--- pin-lock.mjs --
-// Pins workkeel.lock to another CLI version and adds a field this CLI ignores.
-import fs from "node:fs";
-const lock = JSON.parse(fs.readFileSync("workkeel.lock", "utf8"));
-lock.cli.version = process.argv[2];
-lock.note = "added by the fixture";
-fs.writeFileSync("workkeel.lock", JSON.stringify(lock, null, 2) + "\n");
 -- doc1.md --
 Greeting docs, first draft.
 -- doc2.md --

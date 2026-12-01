@@ -6,7 +6,6 @@ import (
 	"math"
 	"math/rand"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -36,13 +35,10 @@ func (c tzCase) String() string {
 
 // nodeTZ is node with the TZ environment variable as c says. With TZ unset,
 // Node uses the zone /etc/localtime names, as Go does (localZoneSpans), so
-// the stored answer is the one for TZ set to that zone (UTC for its aliases):
-// record mode stores the unset answer under that key, and refuses an answer
-// that differs from the one for TZ set to the zone; check mode compares the
-// unset answer with it, or with live Node when no answer is stored for this
-// host's zone. ok is false when no answer is stored for this host's zone in
-// replay mode (the caller compares with TZ set to that zone instead), or the
-// host has no such zone (the caller skips the case).
+// the stored answer is the one for TZ set to that zone (UTC for its aliases).
+// ok is false when no answer is stored for this host's zone (the caller
+// compares with TZ set to that zone instead, 9a-K8), or the host has no such
+// zone (the caller skips the case).
 func nodeTZ(t *testing.T, c tzCase, script string, input any) (out []byte, ok bool) {
 	t.Helper()
 	data, err := json.Marshal(input)
@@ -57,16 +53,11 @@ func nodeTZ(t *testing.T, c tzCase, script string, input any) (out []byte, ok bo
 			return nil, false
 		}
 		key = "TZ " + tzCase{true, zone}.String()
-		if mode := os.Getenv(nodeAnswersEnv); mode != "record" && !hasNodeAnswer(t, script, data, key) {
-			if mode == "check" {
-				// Node is here: compare with it directly.
-				t.Logf("TZ unset: no stored Node answer for this host's zone %s; comparing with live Node", zone)
-				return runNodeTZ(t, c, script, data), true
-			}
+		if !hasNodeAnswer(t, script, data, key) {
 			return nil, false
 		}
 	}
-	return nodeAnswer(t, script, data, key, func() []byte { return runNodeTZ(t, c, script, data) }), true
+	return nodeAnswer(t, script, data, key), true
 }
 
 // hostZone is the zone /etc/localtime names, as localZoneSpans reads it,
@@ -86,29 +77,6 @@ func hostZone() string {
 		return "UTC"
 	}
 	return zone
-}
-
-// runNodeTZ runs the snippet with Node and TZ as c says.
-func runNodeTZ(t *testing.T, c tzCase, script string, data []byte) []byte {
-	t.Helper()
-	var env []string
-	for _, kv := range os.Environ() {
-		if !strings.HasPrefix(kv, "TZ=") {
-			env = append(env, kv)
-		}
-	}
-	if c.set {
-		env = append(env, "TZ="+c.value)
-	}
-	prelude := "import fs from 'node:fs';\nconst input = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
-	cmd := exec.Command("node", "--input-type=module", "-e", prelude+script)
-	cmd.Env = env
-	cmd.Stdin = strings.NewReader(string(data))
-	out, err := cmd.Output()
-	if err != nil {
-		t.Fatalf("node: %v", err)
-	}
-	return out
 }
 
 // isoCorpus is a seeded set of strings in parseDate's ISO form (with values

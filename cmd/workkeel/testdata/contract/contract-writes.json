@@ -6,56 +6,56 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 1 init .",
+      "command": "contract -exit 1 init .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Task-first coordination requires an initialized Git repository; run `git init` here or choose the repository root\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 2,
-      "command": "contract -native -exit 1 init . --actor builder",
+      "command": "contract -exit 1 init . --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 3,
-      "command": "contract -native -exit 1 init . --principal no spaces",
+      "command": "contract -exit 1 init . --principal no spaces",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task policy; use explicit Principals, Agents, approvers and review separation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 4,
-      "command": "contract -native -exit 1 init . --policy missing.json",
+      "command": "contract -exit 1 init . --policy missing.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/repo/missing.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 5,
-      "command": "contract -native -exit 1 init . --policy bad-policy.json",
+      "command": "contract -exit 1 init . --policy bad-policy.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task policy; use explicit Principals, Agents, approvers and review separation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 6,
-      "command": "contract -native -exit 1 init notes.txt",
+      "command": "contract -exit 1 init notes.txt",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Target is not a directory: $WORK/repo/notes.txt\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 7,
-      "command": "contract -native -exit 1 init .",
+      "command": "contract -exit 1 init .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Existing .ai-org state must be archived or removed before initialization\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 8,
-      "command": "contract -native -exit 0 init . --principal lead --builder gpt --reviewer gemini",
+      "command": "contract -exit 0 init . --principal lead --builder gpt --reviewer gemini",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -76,14 +76,14 @@
     },
     {
       "step": 9,
-      "command": "contract -native -exit 1 init .",
+      "command": "contract -exit 1 init .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialization never overwrites an existing Workkeel file\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 10,
-      "command": "contract -native -exit 0 init . --policy policy.json",
+      "command": "contract -exit 0 init . --policy policy.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -104,7 +104,7 @@
     },
     {
       "step": 11,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -125,35 +125,35 @@
     },
     {
       "step": 12,
-      "command": "contract -native -exit 0 upgrade . --actor builder",
+      "command": "contract -exit 0 upgrade . --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.upgrade/v1\",\n  \"from\": \"2.1.0\",\n  \"to\": \"2.1.0\",\n  \"updated\": [],\n  \"mutation_status\": \"already-applied\",\n  \"records_converted\": false,\n  \"next_action\": \"The project already uses this Workkeel version.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 13,
-      "command": "contract -native -exit 1 upgrade .",
+      "command": "contract -exit 1 upgrade .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Pass --actor <agent-id> or record a default agent_id in .workkeel/local.json\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 14,
-      "command": "contract -native -exit 1 upgrade . --actor nobody",
+      "command": "contract -exit 1 upgrade . --actor nobody",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Agent nobody is not registered in this project's policy\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 15,
-      "command": "contract -native -exit 1 upgrade . --id x",
+      "command": "contract -exit 1 upgrade . --id x",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 16,
-      "command": "contract -native -exit 0 upgrade . --actor builder",
+      "command": "contract -exit 0 upgrade . --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.upgrade/v1\",\n  \"from\": \"2.0.0\",\n  \"to\": \"2.1.0\",\n  \"updated\": [\n    \"workkeelw.mjs\",\n    \"workkeel.lock\"\n  ],\n  \"mutation_status\": \"applied\",\n  \"records_converted\": false,\n  \"next_action\": \"Review and commit the updated files, then run workkeel doctor.\"\n}\n",
       "stderr": "",
@@ -170,14 +170,14 @@
     },
     {
       "step": 17,
-      "command": "contract -native -exit 0 upgrade . --actor builder",
+      "command": "contract -exit 0 upgrade . --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.upgrade/v1\",\n  \"from\": \"2.1.0\",\n  \"to\": \"2.1.0\",\n  \"updated\": [],\n  \"mutation_status\": \"already-applied\",\n  \"records_converted\": false,\n  \"next_action\": \"The project already uses this Workkeel version.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 18,
-      "command": "contract -native -exit 0 upgrade . --actor builder",
+      "command": "contract -exit 0 upgrade . --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.upgrade/v1\",\n  \"from\": \"1.4.0\",\n  \"to\": \"2.1.0\",\n  \"updated\": [\n    \"workkeel.lock\"\n  ],\n  \"mutation_status\": \"applied\",\n  \"records_converted\": false,\n  \"next_action\": \"Review and commit the updated files, then run workkeel doctor.\"\n}\n",
       "stderr": "",
@@ -190,77 +190,77 @@
     },
     {
       "step": 19,
-      "command": "contract -native -exit 1 upgrade . --actor builder",
+      "command": "contract -exit 1 upgrade . --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"2.9.0\",\"cli_version\":\"2.1.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 2.9.0 or a newer 2.x release; the project is pinned to 2.9.0.\"}\n{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Upgrade never downgrades the project pin. Install Workkeel 2.9.0 or a newer 2.x release; the project is pinned to 2.9.0.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 20,
-      "command": "contract -native -exit 1 task new . --goal Blocked --acceptance Blocked --actor builder",
+      "command": "contract -exit 1 task new . --goal Blocked --acceptance Blocked --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"2.9.0\",\"cli_version\":\"2.1.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 2.9.0 or a newer 2.x release; the project is pinned to 2.9.0.\"}\n{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Workkeel 2.1.0 cannot change a project pinned to 2.9.0. Install Workkeel 2.9.0 or a newer 2.x release; the project is pinned to 2.9.0.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 21,
-      "command": "contract -native -exit 1 policy update . --policy policy-b.json --actor builder",
+      "command": "contract -exit 1 policy update . --policy policy-b.json --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"2.9.0\",\"cli_version\":\"2.1.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 2.9.0 or a newer 2.x release; the project is pinned to 2.9.0.\"}\n{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Workkeel 2.1.0 cannot change a project pinned to 2.9.0. Install Workkeel 2.9.0 or a newer 2.x release; the project is pinned to 2.9.0.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 22,
-      "command": "contract -native -exit 0 upgrade .",
+      "command": "contract -exit 0 upgrade .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.upgrade/v1\",\n  \"from\": \"2.1.0\",\n  \"to\": \"2.1.0\",\n  \"updated\": [],\n  \"mutation_status\": \"already-applied\",\n  \"records_converted\": false,\n  \"next_action\": \"The project already uses this Workkeel version.\"\n}\n",
       "stderr": ""
     },
     {
       "step": 23,
-      "command": "contract -native -exit 1 upgrade .",
+      "command": "contract -exit 1 upgrade .",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\".workkeel/local.json must name an agent_id\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 24,
-      "command": "contract -native -exit 0 policy update . --policy policy-same.json --actor builder",
+      "command": "contract -exit 0 policy update . --policy policy-same.json --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": false,\n  \"mutation_status\": \"already-applied\"\n}\n",
       "stderr": ""
     },
     {
       "step": 25,
-      "command": "contract -native -exit 1 policy update . --actor builder",
+      "command": "contract -exit 1 policy update . --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --policy\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 26,
-      "command": "contract -native -exit 1 policy update . --policy policy-bad.json --actor builder",
+      "command": "contract -exit 1 policy update . --policy policy-bad.json --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Policy identities must be unique and reference registered Principals\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 27,
-      "command": "contract -native -exit 1 policy update . --policy policy-b.json --actor nobody",
+      "command": "contract -exit 1 policy update . --policy policy-b.json --actor nobody",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Agent nobody is not registered in this project's policy\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 28,
-      "command": "contract -native -exit 1 policy update . --policy policy-b.json --actor builder --id x",
+      "command": "contract -exit 1 policy update . --policy policy-b.json --actor builder --id x",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 29,
-      "command": "contract -native -exit 0 policy update . --policy policy-b.json --actor builder",
+      "command": "contract -exit 0 policy update . --policy policy-b.json --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": true,\n  \"mutation_status\": \"applied\",\n  \"limitations\": [\n    \"Open tasks approved under the previous policy stop at their next operation until they are cancelled and re-created.\"\n  ]\n}\n",
       "stderr": "",
@@ -273,7 +273,7 @@
     },
     {
       "step": 30,
-      "command": "contract -native -exit 0 task new . --goal First goal --acceptance It works --write src --actor builder",
+      "command": "contract -exit 0 task new . --goal First goal --acceptance It works --write src --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0001\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -290,14 +290,14 @@
     },
     {
       "step": 31,
-      "command": "contract -native -exit 0 task new . --goal First goal --acceptance It works --write src --actor builder",
+      "command": "contract -exit 0 task new . --goal First goal --acceptance It works --write src --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0001\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": true,\n  \"mutation_status\": \"already-applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": ""
     },
     {
       "step": 32,
-      "command": "contract -native -exit 0 task new . --goal Second goal --acceptance One --acceptance Two --write docs --read docs --read src --include docs --exclude src --risk standard --actor builder",
+      "command": "contract -exit 0 task new . --goal Second goal --acceptance One --acceptance Two --write docs --read docs --read src --include docs --exclude src --risk standard --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0002\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -314,7 +314,7 @@
     },
     {
       "step": 33,
-      "command": "contract -native -exit 1 task new . --goal Other goal --acceptance It works --id WK-0001 --actor builder",
+      "command": "contract -exit 1 task new . --goal Other goal --acceptance It works --id WK-0001 --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Task ID already exists\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -327,21 +327,21 @@
     },
     {
       "step": 34,
-      "command": "contract -native -exit 1 task new . --goal No criteria --actor builder",
+      "command": "contract -exit 1 task new . --goal No criteria --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"task new needs --goal and at least one --acceptance\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 35,
-      "command": "contract -native -exit 1 task new . --acceptance No goal --actor builder",
+      "command": "contract -exit 1 task new . --acceptance No goal --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"task new needs --goal and at least one --acceptance\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 36,
-      "command": "contract -native -exit 1 task new . --goal Low on code --acceptance x --write src --risk low --actor builder",
+      "command": "contract -exit 1 task new . --goal Low on code --acceptance x --write src --risk low --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Task risk_tier low is below the standard tier required by its write paths or data classification; risk can only be raised\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -354,7 +354,7 @@
     },
     {
       "step": 37,
-      "command": "contract -native -exit 1 task new . --goal Bad id --acceptance x --id bad id --actor builder",
+      "command": "contract -exit 1 task new . --goal Bad id --acceptance x --id bad id --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -367,7 +367,7 @@
     },
     {
       "step": 38,
-      "command": "contract -native -exit 1 task new . --goal Outsider creates --acceptance x --actor outsider",
+      "command": "contract -exit 1 task new . --goal Outsider creates --acceptance x --actor outsider",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Operation requires an explicitly registered approving Principal\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -380,28 +380,28 @@
     },
     {
       "step": 39,
-      "command": "contract -native -exit 1 task new . --goal Nobody --acceptance x --actor nobody",
+      "command": "contract -exit 1 task new . --goal Nobody --acceptance x --actor nobody",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Agent nobody is not registered in this project's policy\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 40,
-      "command": "contract -native -exit 1 task new . --goal No actor --acceptance x",
+      "command": "contract -exit 1 task new . --goal No actor --acceptance x",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Pass --actor <agent-id> or record a default agent_id in .workkeel/local.json\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 41,
-      "command": "contract -native -exit 1 task new . --goal Bad flag --acceptance x --summary s --actor builder",
+      "command": "contract -exit 1 task new . --goal Bad flag --acceptance x --summary s --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 42,
-      "command": "contract -native -exit 1 task new . --goal Critical --acceptance x --write src --risk critical --actor builder",
+      "command": "contract -exit 1 task new . --goal Critical --acceptance x --write src --risk critical --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Critical work needs an authorization.approval_ref approval record; cancel and re-create the task with one\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -414,7 +414,7 @@
     },
     {
       "step": 43,
-      "command": "contract -native -exit 0 task new . --goal Risky work --acceptance Reviewed --write lib --risk high --approval approvals/high.md --skill skills/SKILL.md --id high-task --actor builder",
+      "command": "contract -exit 0 task new . --goal Risky work --acceptance Reviewed --write lib --risk high --approval approvals/high.md --skill skills/SKILL.md --id high-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"high-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -431,7 +431,7 @@
     },
     {
       "step": 44,
-      "command": "contract -native -exit 1 task new . --goal Missing approval --acceptance x --approval approvals/none.md --actor builder",
+      "command": "contract -exit 1 task new . --goal Missing approval --acceptance x --approval approvals/none.md --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/approvals/none.md'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -444,7 +444,7 @@
     },
     {
       "step": 45,
-      "command": "contract -native -exit 1 task claim . --id WK-0001 --actor reviewer",
+      "command": "contract -exit 1 task claim . --id WK-0001 --actor reviewer",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Only the approved task Agent may claim\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -457,28 +457,28 @@
     },
     {
       "step": 46,
-      "command": "contract -native -exit 1 task claim . --id WK-0001",
+      "command": "contract -exit 1 task claim . --id WK-0001",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Pass --actor <agent-id> or record a default agent_id in .workkeel/local.json\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 47,
-      "command": "contract -native -exit 1 task claim . --id missing --actor builder",
+      "command": "contract -exit 1 task claim . --id missing --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/.ai-org/work-items/missing.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 48,
-      "command": "contract -native -exit 1 task claim . --id WK-0001 --actor builder --pre-claim",
+      "command": "contract -exit 1 task claim . --id WK-0001 --actor builder --pre-claim",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"--pre-claim applies only to task claim with an explicit --base\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 49,
-      "command": "contract -native -exit 1 task claim . --id WK-0001 --actor builder --base 0000",
+      "command": "contract -exit 1 task claim . --id WK-0001 --actor builder --base 0000",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Git candidate check failed; use a local repository and exact commit: Command failed: git --no-pager -c core.fsmonitor=false -c core.hooksPath=/dev/null -c credential.helper= -c core.askPass= -c protocol.allow=never -c protocol.file.allow=never -c gc.auto=0 -c maintenance.auto=false -C $WORK/project rev-parse --verify 0000^{commit}\\nfatal: Needed a single revision\\n\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -491,28 +491,28 @@
     },
     {
       "step": 50,
-      "command": "contract -native -exit 1 task claim . --id WK-0001 --actor builder --expect 7",
+      "command": "contract -exit 1 task claim . --id WK-0001 --actor builder --expect 7",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"--expect 7 does not match the task's current version 1\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 51,
-      "command": "contract -native -exit 1 task claim . --id WK-0001 --actor builder --expect x",
+      "command": "contract -exit 1 task claim . --id WK-0001 --actor builder --expect x",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"--expect must be a task version\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 52,
-      "command": "contract -native -exit 1 task claim . --id WK-0001 --actor builder --request claim.json --summary s",
+      "command": "contract -exit 1 task claim . --id WK-0001 --actor builder --request claim.json --summary s",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 53,
-      "command": "contract -native -exit 0 task claim . --id WK-0001 --actor builder --expect 1",
+      "command": "contract -exit 0 task claim . --id WK-0001 --actor builder --expect 1",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0001\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -529,14 +529,14 @@
     },
     {
       "step": 54,
-      "command": "contract -native -exit 0 task claim . --id WK-0001 --actor builder --expect 1",
+      "command": "contract -exit 0 task claim . --id WK-0001 --actor builder --expect 1",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0001\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<stored-claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<time@t:.ai-org/work-items/WK-0001.json#0>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": true,\n  \"mutation_status\": \"already-applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": ""
     },
     {
       "step": 55,
-      "command": "contract -native -exit 1 task claim . --id WK-0001 --actor builder",
+      "command": "contract -exit 1 task claim . --id WK-0001 --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Task already claimed or not available for implementation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -549,14 +549,14 @@
     },
     {
       "step": 56,
-      "command": "contract -native -exit 1 task handoff . --id WK-0001 --actor builder",
+      "command": "contract -exit 1 task handoff . --id WK-0001 --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"task handoff needs --summary\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 57,
-      "command": "contract -native -exit 1 task handoff . --id WK-0001 --actor builder --summary Nothing committed",
+      "command": "contract -exit 1 task handoff . --id WK-0001 --actor builder --summary Nothing committed",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Standard and higher risk work needs evidence: a path committed in the candidate or a report such as one under .ai-org/\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -569,7 +569,7 @@
     },
     {
       "step": 58,
-      "command": "contract -native -exit 1 task handoff . --id WK-0001 --actor builder --summary Untracked file --evidence src/code.js",
+      "command": "contract -exit 1 task handoff . --id WK-0001 --actor builder --summary Untracked file --evidence src/code.js",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Candidate verification failed inside the approved write roots: untracked files present; paths (up to 10): [\\\"src/extra.js\\\"]\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -582,7 +582,7 @@
     },
     {
       "step": 59,
-      "command": "contract -native -exit 1 task handoff . --id WK-0001 --actor builder --summary Missing evidence --evidence src/none.js",
+      "command": "contract -exit 1 task handoff . --id WK-0001 --actor builder --summary Missing evidence --evidence src/none.js",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/src/none.js'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -595,7 +595,7 @@
     },
     {
       "step": 60,
-      "command": "contract -native -exit 1 task handoff . --id WK-0001 --actor reviewer --summary Wrong actor --evidence src/code.js",
+      "command": "contract -exit 1 task handoff . --id WK-0001 --actor reviewer --summary Wrong actor --evidence src/code.js",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Operation requires the current matching implementation claim\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -608,14 +608,14 @@
     },
     {
       "step": 61,
-      "command": "contract -native -exit 1 task handoff . --id WK-0001 --actor builder --summary Other claim --claim claim-x --evidence src/code.js",
+      "command": "contract -exit 1 task handoff . --id WK-0001 --actor builder --summary Other claim --claim claim-x --evidence src/code.js",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This command targets claim_id claim-x, but the task's current claim_id is <stored-claim-id-1>\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 62,
-      "command": "contract -native -exit 1 task handoff . --id WK-0001 --actor builder --summary Twice --evidence src/code.js --evidence src/code.js",
+      "command": "contract -exit 1 task handoff . --id WK-0001 --actor builder --summary Twice --evidence src/code.js --evidence src/code.js",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Distinct repository evidence paths are required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -628,7 +628,7 @@
     },
     {
       "step": 63,
-      "command": "contract -native -exit 0 task handoff . --id WK-0001 --actor builder --summary Code added --evidence src/code.js --unresolved Edge case open --rollback Revert it --revision a4774a4",
+      "command": "contract -exit 0 task handoff . --id WK-0001 --actor builder --summary Code added --evidence src/code.js --unresolved Edge case open --rollback Revert it --revision a4774a4",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0001\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"a4774a4c050afb8792a82d0156e7c561ccdda53e\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -645,14 +645,14 @@
     },
     {
       "step": 64,
-      "command": "contract -native -exit 0 task handoff . --id WK-0001 --actor builder --summary Code added --evidence src/code.js --unresolved Edge case open --rollback Revert it --revision a4774a4",
+      "command": "contract -exit 0 task handoff . --id WK-0001 --actor builder --summary Code added --evidence src/code.js --unresolved Edge case open --rollback Revert it --revision a4774a4",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0001\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"a4774a4c050afb8792a82d0156e7c561ccdda53e\",\n  \"replayed\": true,\n  \"mutation_status\": \"already-applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": ""
     },
     {
       "step": 65,
-      "command": "contract -native -exit 1 task review . --id WK-0001 --actor builder --judgment pass --summary Self review",
+      "command": "contract -exit 1 task review . --id WK-0001 --actor builder --judgment pass --summary Self review",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Reviewer identity does not meet separation policy\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -665,7 +665,7 @@
     },
     {
       "step": 66,
-      "command": "contract -native -exit 1 task review . --id WK-0001 --actor reviewer --summary No judgment",
+      "command": "contract -exit 1 task review . --id WK-0001 --actor reviewer --summary No judgment",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review requires pass or fail\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -678,7 +678,7 @@
     },
     {
       "step": 67,
-      "command": "contract -native -exit 1 task review . --id WK-0001 --actor reviewer --judgment maybe --summary Unknown judgment",
+      "command": "contract -exit 1 task review . --id WK-0001 --actor reviewer --judgment maybe --summary Unknown judgment",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review requires pass or fail\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -691,14 +691,14 @@
     },
     {
       "step": 68,
-      "command": "contract -native -exit 1 task review . --id WK-0001 --actor reviewer --judgment pass --summary Wrong revision --revision 1234567",
+      "command": "contract -exit 1 task review . --id WK-0001 --actor reviewer --judgment pass --summary Wrong revision --revision 1234567",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"--revision 1234567 does not name exactly one commit\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 69,
-      "command": "contract -native -exit 1 task review . --id WK-0001 --actor reviewer --judgment pass --summary Attempt --attempt a1",
+      "command": "contract -exit 1 task review . --id WK-0001 --actor reviewer --judgment pass --summary Attempt --attempt a1",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review must name the current review recovery attempt, if any\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -711,7 +711,7 @@
     },
     {
       "step": 70,
-      "command": "contract -native -exit 1 task rework . --id WK-0001 --actor builder --summary Not failed",
+      "command": "contract -exit 1 task rework . --id WK-0001 --actor builder --summary Not failed",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Rework requires a failed review and preserves the same approved contract\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -724,7 +724,7 @@
     },
     {
       "step": 71,
-      "command": "contract -native -exit 1 task close . --id WK-0001 --actor builder --summary Too early --rollback Revert",
+      "command": "contract -exit 1 task close . --id WK-0001 --actor builder --summary Too early --rollback Revert",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Close requires the independently accepted exact candidate\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -737,7 +737,7 @@
     },
     {
       "step": 72,
-      "command": "contract -native -exit 0 task review . --id WK-0001 --actor reviewer --judgment fail --summary Needs a test",
+      "command": "contract -exit 0 task review . --id WK-0001 --actor reviewer --judgment fail --summary Needs a test",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0001\",\n  \"version\": 4,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"a4774a4c050afb8792a82d0156e7c561ccdda53e\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -754,7 +754,7 @@
     },
     {
       "step": 73,
-      "command": "contract -native -exit 1 task rework . --id WK-0001 --actor outsider --summary Not an approver",
+      "command": "contract -exit 1 task rework . --id WK-0001 --actor outsider --summary Not an approver",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Operation requires an explicitly registered approving Principal\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -767,7 +767,7 @@
     },
     {
       "step": 74,
-      "command": "contract -native -exit 1 task rework . --id WK-0001 --actor builder --summary Bad mode --mode later",
+      "command": "contract -exit 1 task rework . --id WK-0001 --actor builder --summary Bad mode --mode later",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown rework mode\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -780,7 +780,7 @@
     },
     {
       "step": 75,
-      "command": "contract -native -exit 0 task rework . --id WK-0001 --actor builder --summary Add the missing test --mode source",
+      "command": "contract -exit 0 task rework . --id WK-0001 --actor builder --summary Add the missing test --mode source",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0001\",\n  \"version\": 5,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"rework-summary-unlabeled\",\"accepted_labels\":[\"[requirements]\",\"[code-error]\",\"[tests]\",\"[evidence]\",\"[scope]\",\"[false-block]\",\"[unknown]\"],\"message\":\"The rework summary does not start with an accepted category label. The rework was recorded unchanged. Accepted labels: [requirements], [code-error], [tests], [evidence], [scope], [false-block], [unknown].\",\"next_action\":\"Start the next rework summary with one accepted label, for example: [code-error] Fix the off-by-one in the parser.\"}\n",
@@ -797,7 +797,7 @@
     },
     {
       "step": 76,
-      "command": "contract -native -exit 0 task claim . --id WK-0001 --actor builder",
+      "command": "contract -exit 0 task claim . --id WK-0001 --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0001\",\n  \"version\": 6,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -814,7 +814,7 @@
     },
     {
       "step": 77,
-      "command": "contract -native -exit 1 task handoff . --id WK-0001 --actor builder --summary Same commit --evidence src/code.js",
+      "command": "contract -exit 1 task handoff . --id WK-0001 --actor builder --summary Same commit --evidence src/code.js",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Rework requires a new commit, not the rejected revision\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -827,7 +827,7 @@
     },
     {
       "step": 78,
-      "command": "contract -native -exit 0 task handoff . --id WK-0001 --actor builder --summary Test added --evidence src/code.js",
+      "command": "contract -exit 0 task handoff . --id WK-0001 --actor builder --summary Test added --evidence src/code.js",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0001\",\n  \"version\": 7,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"3e025faf9a2e82a3f6af390bc3b74087889b9687\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -844,7 +844,7 @@
     },
     {
       "step": 79,
-      "command": "contract -native -exit 0 task review . --id WK-0001 --actor reviewer --judgment pass --summary Good now --evidence src/code.js",
+      "command": "contract -exit 0 task review . --id WK-0001 --actor reviewer --judgment pass --summary Good now --evidence src/code.js",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0001\",\n  \"version\": 8,\n  \"state\": \"release_gate\",\n  \"claim\": null,\n  \"candidate_revision\": \"3e025faf9a2e82a3f6af390bc3b74087889b9687\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -861,7 +861,7 @@
     },
     {
       "step": 80,
-      "command": "contract -native -exit 1 task close . --id WK-0001 --actor builder --summary No rollback",
+      "command": "contract -exit 1 task close . --id WK-0001 --actor builder --summary No rollback",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"A bounded nonempty summary is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -874,7 +874,7 @@
     },
     {
       "step": 81,
-      "command": "contract -native -exit 1 task close . --id WK-0001 --actor outsider --summary Not approver --rollback Revert",
+      "command": "contract -exit 1 task close . --id WK-0001 --actor outsider --summary Not approver --rollback Revert",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Operation requires an explicitly registered approving Principal\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -887,14 +887,14 @@
     },
     {
       "step": 82,
-      "command": "contract -native -exit 1 task close . --id WK-0001 --actor builder --summary Wrong revision --rollback Revert --revision 1234567",
+      "command": "contract -exit 1 task close . --id WK-0001 --actor builder --summary Wrong revision --rollback Revert --revision 1234567",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"--revision 1234567 does not name exactly one commit\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 83,
-      "command": "contract -native -exit 1 task close . --id WK-0001 --actor builder --summary After a commit --rollback Revert",
+      "command": "contract -exit 1 task close . --id WK-0001 --actor builder --summary After a commit --rollback Revert",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Close stopped: HEAD 1bb16a7b44d2d44788531084336c435d5182539a has 1 unreviewed commit(s) after reviewed candidate 3e025faf9a2e82a3f6af390bc3b74087889b9687: 1bb16a7b44d2 \\\"later change\\\". In-scope changed paths (up to 10): [\\\"src/later.js\\\"]. Choose one: (1) check out the reviewed revision 3e025faf9a2e82a3f6af390bc3b74087889b9687, then close again to accept only what was reviewed; or (2) cancel this task and start a new task for the new commits.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -907,7 +907,7 @@
     },
     {
       "step": 84,
-      "command": "contract -native -exit 0 task close . --id WK-0001 --actor builder --summary Accepted --rollback Revert the code commits --evidence src/code.js",
+      "command": "contract -exit 0 task close . --id WK-0001 --actor builder --summary Accepted --rollback Revert the code commits --evidence src/code.js",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0001\",\n  \"version\": 9,\n  \"state\": \"done\",\n  \"claim\": null,\n  \"candidate_revision\": \"3e025faf9a2e82a3f6af390bc3b74087889b9687\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -924,14 +924,14 @@
     },
     {
       "step": 85,
-      "command": "contract -native -exit 0 task close . --id WK-0001 --actor builder --summary Accepted --rollback Revert the code commits --evidence src/code.js",
+      "command": "contract -exit 0 task close . --id WK-0001 --actor builder --summary Accepted --rollback Revert the code commits --evidence src/code.js",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0001\",\n  \"version\": 9,\n  \"state\": \"done\",\n  \"claim\": null,\n  \"candidate_revision\": \"3e025faf9a2e82a3f6af390bc3b74087889b9687\",\n  \"replayed\": true,\n  \"mutation_status\": \"already-applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": ""
     },
     {
       "step": 86,
-      "command": "contract -native -exit 1 task cancel . --id WK-0001 --actor builder --summary Too late",
+      "command": "contract -exit 1 task cancel . --id WK-0001 --actor builder --summary Too late",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Terminal tasks cannot be reopened\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -944,14 +944,14 @@
     },
     {
       "step": 87,
-      "command": "contract -native -exit 1 task new . --goal First goal --acceptance It works --write src --actor builder",
+      "command": "contract -exit 1 task new . --goal First goal --acceptance It works --write src --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"An identical task WK-0001 already exists and is done; change the goal or acceptance text, or pass --id with an unused task ID to file a new task.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 88,
-      "command": "contract -native -exit 0 task new . --goal Docs only --acceptance Docs --write docs --risk low --id docs-task --actor builder",
+      "command": "contract -exit 0 task new . --goal Docs only --acceptance Docs --write docs --risk low --id docs-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"docs-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -968,7 +968,7 @@
     },
     {
       "step": 89,
-      "command": "contract -native -exit 0 task claim . --id docs-task --actor builder",
+      "command": "contract -exit 0 task claim . --id docs-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"docs-task\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -985,7 +985,7 @@
     },
     {
       "step": 90,
-      "command": "contract -native -exit 1 task claim . --id WK-0002 --actor builder",
+      "command": "contract -exit 1 task claim . --id WK-0002 --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"An active task holds overlapping write roots\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -998,7 +998,7 @@
     },
     {
       "step": 91,
-      "command": "contract -native -exit 0 task handoff . --id docs-task --actor builder --summary Docs a",
+      "command": "contract -exit 0 task handoff . --id docs-task --actor builder --summary Docs a",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"docs-task\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"89a104bb14bc7b341d32d325b60a57be673179c9\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1015,7 +1015,7 @@
     },
     {
       "step": 92,
-      "command": "contract -native -exit 0 task review . --id docs-task --actor reviewer --judgment fail --summary More docs",
+      "command": "contract -exit 0 task review . --id docs-task --actor reviewer --judgment fail --summary More docs",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"docs-task\",\n  \"version\": 4,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"89a104bb14bc7b341d32d325b60a57be673179c9\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1032,7 +1032,7 @@
     },
     {
       "step": 93,
-      "command": "contract -native -exit 0 task rework . --id docs-task --actor builder --summary [scope] Cover the tool too",
+      "command": "contract -exit 0 task rework . --id docs-task --actor builder --summary [scope] Cover the tool too",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"docs-task\",\n  \"version\": 5,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1049,7 +1049,7 @@
     },
     {
       "step": 94,
-      "command": "contract -native -exit 0 task claim . --id docs-task --actor builder",
+      "command": "contract -exit 0 task claim . --id docs-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"docs-task\",\n  \"version\": 6,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1066,7 +1066,7 @@
     },
     {
       "step": 95,
-      "command": "contract -native -exit 1 task handoff . --id docs-task --actor builder --summary Docs b",
+      "command": "contract -exit 1 task handoff . --id docs-task --actor builder --summary Docs b",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Standard and higher risk work needs evidence: a path committed in the candidate or a report such as one under .ai-org/\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -1079,7 +1079,7 @@
     },
     {
       "step": 96,
-      "command": "contract -native -exit 0 task handoff . --id docs-task --actor builder --summary Docs b --evidence docs/b.md",
+      "command": "contract -exit 0 task handoff . --id docs-task --actor builder --summary Docs b --evidence docs/b.md",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"docs-task\",\n  \"version\": 7,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"6d6fa708a8fff509c7ac6d2098e0a26878abbdbf\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1096,14 +1096,14 @@
     },
     {
       "step": 97,
-      "command": "contract -native -exit 0 task show . --id docs-task",
+      "command": "contract -exit 0 task show . --id docs-task",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"docs-task\",\n  \"version\": 7,\n  \"state\": \"test\",\n  \"contract\": {\n    \"id\": \"docs-task\",\n    \"goal\": \"Docs only\",\n    \"scope\": {\n      \"include\": [\n        \"Docs only\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"Docs\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"contract_sha256\": \"fbee6c8cdcd065113aeab40a88acceccd85cd74407a0f6b4a811d2490004e161\",\n  \"policy_sha256\": \"aadaa698f19d394ee63fcf23644b20db68f6c2ab26e76dd019ac1f2d078d32e4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"3e025faf9a2e82a3f6af390bc3b74087889b9687\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": \"b387e09bd347663b1d1cd7c340d5cf03f23e5ce4\",\n  \"dependency_pins\": [],\n  \"delivery\": {\n    \"revision\": \"6d6fa708a8fff509c7ac6d2098e0a26878abbdbf\",\n    \"summary\": \"Docs b\",\n    \"implementer\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"claim_id\": \"claim-<volatile-1@w:.ai-org/work-items/docs-task.json#7|w:.git/workkeel/cli-operations/docs-task/9c022c66f671991ddf75c42ce0a4ac7f/1.json#2>-<volatile-2>-<volatile-3>-<volatile-4>-<volatile-5@w:.ai-org/work-items/docs-task.json#8|w:.git/workkeel/cli-operations/docs-task/9c022c66f671991ddf75c42ce0a4ac7f/1.json#3>\",\n    \"evidence\": [\n      {\n        \"path\": \"docs/b.md\",\n        \"source\": \"candidate\"\n      }\n    ],\n    \"risk\": {\n      \"tier\": \"standard\",\n      \"escalated_from\": \"low\",\n      \"paths\": [\n        \"tool.js\"\n      ],\n      \"compared_from\": \"3e025faf9a2e82a3f6af390bc3b74087889b9687\",\n      \"basis\": \"All changes since the first unaccepted claim base; this can include other work merged meanwhile.\"\n    }\n  },\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [\n    {\n      \"kind\": \"rejected\",\n      \"base_revision\": \"3e025faf9a2e82a3f6af390bc3b74087889b9687\",\n      \"delivery\": {\n        \"revision\": \"89a104bb14bc7b341d32d325b60a57be673179c9\",\n        \"summary\": \"Docs a\",\n        \"implementer\": {\n          \"agent_id\": \"builder\",\n          \"principal_id\": \"owner\"\n        },\n        \"claim_id\": \"claim-<volatile-6@w:.ai-org/work-items/docs-task.json#12|w:.git/workkeel/cli-operations/docs-task/4d2298ff8deb225aa0f760409239bef9/1.json#2>-<volatile-7>-<volatile-8>-<volatile-9>-<volatile-10@w:.ai-org/work-items/docs-task.json#13|w:.git/workkeel/cli-operations/docs-task/4d2298ff8deb225aa0f760409239bef9/1.json#3>\",\n        \"evidence\": []\n      },\n      \"review\": {\n        \"actor\": {\n          \"agent_id\": \"reviewer\",\n          \"principal_id\": \"owner\"\n        },\n        \"revision\": \"89a104bb14bc7b341d32d325b60a57be673179c9\",\n        \"judgment\": \"fail\",\n        \"summary\": \"More docs\",\n        \"evidence\": []\n      },\n      \"summary\": \"[scope] Cover the tool too\"\n    }\n  ],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-4d8e40171ad7df573453ccac\",\n      \"request_sha256\": \"ae9e0a9d1b7bae04f02c7e0b71eb74b4e502156a17d9bddc5de9cc61807f8ab8\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/docs-task.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-21>\",\n      \"hash\": \"<stored-history-hash-22>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-5c955ead1bb4d3c9-1\",\n      \"request_sha256\": \"ab2b0e1101478ff4fb263652496c811f4bcfb727222f3a3f4ebecb953e2e1971\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/docs-task.json#1>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-22>\",\n      \"record_sha256\": \"<stored-history-hash-23>\",\n      \"hash\": \"<stored-history-hash-24>\"\n    },\n    {\n      \"sequence\": 3,\n      \"action\": \"handoff\",\n      \"operation_id\": \"cli-handoff-3-4d2298ff8deb225a-1\",\n      \"request_sha256\": \"<volatile-11@w:.ai-org/work-items/docs-task.json#25>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/docs-task.json#2>\",\n      \"state\": \"test\",\n      \"revision\": \"89a104bb14bc7b341d32d325b60a57be673179c9\",\n      \"previous_hash\": \"<stored-history-hash-24>\",\n      \"record_sha256\": \"<stored-history-hash-25>\",\n      \"summary\": \"Docs a\",\n      \"hash\": \"<stored-history-hash-26>\"\n    },\n    {\n      \"sequence\": 4,\n      \"action\": \"review\",\n      \"operation_id\": \"cli-review-4-47f9626adfdf5ccf-1\",\n      \"request_sha256\": \"81dec153b2e1d5a3b761a589b2d4a0771ff4cf4bfbb17677c34e9118acfbfd5a\",\n      \"actor\": {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/docs-task.json#3>\",\n      \"state\": \"test\",\n      \"revision\": \"89a104bb14bc7b341d32d325b60a57be673179c9\",\n      \"previous_hash\": \"<stored-history-hash-26>\",\n      \"record_sha256\": \"<stored-history-hash-27>\",\n      \"summary\": \"More docs\",\n      \"judgment\": \"fail\",\n      \"hash\": \"<stored-history-hash-28>\"\n    },\n    {\n      \"sequence\": 5,\n      \"action\": \"rework\",\n      \"operation_id\": \"cli-rework-5-ec592a89b0f40325-1\",\n      \"request_sha256\": \"9e60b1bc2a0aff37d486d8e11217ad5202319bf79595d278289d30123ad3bb9c\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/docs-task.json#4>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-28>\",\n      \"record_sha256\": \"<stored-history-hash-29>\",\n      \"summary\": \"[scope] Cover the tool too\",\n      \"hash\": \"<stored-history-hash-30>\"\n    },\n    {\n      \"sequence\": 6,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-6-5c955ead1bb4d3c9-2\",\n      \"request_sha256\": \"b3836f8f3cb8cdab30b1cd03da851ccc8a9ba2fa64295ec1839bfe4fc51b7d29\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/docs-task.json#5>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-30>\",\n      \"record_sha256\": \"<stored-history-hash-31>\",\n      \"hash\": \"<stored-history-hash-32>\"\n    },\n    {\n      \"sequence\": 7,\n      \"action\": \"handoff\",\n      \"operation_id\": \"cli-handoff-7-9c022c66f671991d-1\",\n      \"request_sha256\": \"<volatile-12@w:.ai-org/work-items/docs-task.json#43>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/docs-task.json#6>\",\n      \"state\": \"test\",\n      \"revision\": \"6d6fa708a8fff509c7ac6d2098e0a26878abbdbf\",\n      \"previous_hash\": \"<stored-history-hash-32>\",\n      \"record_sha256\": \"<stored-history-hash-33>\",\n      \"summary\": \"Docs b\",\n      \"hash\": \"<stored-history-hash-34>\"\n    }\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 98,
-      "command": "contract -native -exit 0 task cancel . --id docs-task --actor builder --summary Replaced --evidence tool.js",
+      "command": "contract -exit 0 task cancel . --id docs-task --actor builder --summary Replaced --evidence tool.js",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"docs-task\",\n  \"version\": 8,\n  \"state\": \"cancelled\",\n  \"claim\": null,\n  \"candidate_revision\": \"6d6fa708a8fff509c7ac6d2098e0a26878abbdbf\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1120,7 +1120,7 @@
     },
     {
       "step": 99,
-      "command": "contract -native -exit 1 task claim . --id WK-0002 --actor builder --base 6d6fa70",
+      "command": "contract -exit 1 task claim . --id WK-0002 --actor builder --base 6d6fa70",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Claim base must equal current HEAD; if commits after 6d6fa708a8fff509c7ac6d2098e0a26878abbdbf were made for this task before the claim, claim again with pre_claim (CLI: --base 6d6fa708a8fff509c7ac6d2098e0a26878abbdbf --pre-claim) so review covers them\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -1133,7 +1133,7 @@
     },
     {
       "step": 100,
-      "command": "contract -native -exit 0 task claim . --id WK-0002 --actor builder --base 6d6fa70 --pre-claim",
+      "command": "contract -exit 0 task claim . --id WK-0002 --actor builder --base 6d6fa70 --pre-claim",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0002\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1150,14 +1150,14 @@
     },
     {
       "step": 101,
-      "command": "contract -native -exit 0 task show . --id WK-0002",
+      "command": "contract -exit 0 task show . --id WK-0002",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"WK-0002\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"contract\": {\n    \"id\": \"WK-0002\",\n    \"goal\": \"Second goal\",\n    \"scope\": {\n      \"include\": [\n        \"docs\"\n      ],\n      \"exclude\": [\n        \"src\"\n      ]\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"One\",\n        \"Two\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"read_paths\": [\n        \"docs\",\n        \"src\"\n      ],\n      \"cwd\": \".\",\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"contract_sha256\": \"d6b4c0ab79b410a0b35505b3b44b8550580e5e59c4d96399a9a0ae4d2ec4c0f8\",\n  \"policy_sha256\": \"aadaa698f19d394ee63fcf23644b20db68f6c2ab26e76dd019ac1f2d078d32e4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"f6d76d7dfdd1d4414b255eb8c4c998134027193e\"\n  },\n  \"authority_pins\": [],\n  \"claim\": {\n    \"id\": \"<stored-claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<time@t:.ai-org/work-items/WK-0002.json#0|t:.ai-org/work-items/WK-0002.json#2>\"\n  },\n  \"base_revision\": \"6d6fa708a8fff509c7ac6d2098e0a26878abbdbf\",\n  \"dependency_pins\": [],\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-cc5a9a8fa234a19a9b5316ef\",\n      \"request_sha256\": \"891f600cd874644dbe483a240183ab44724b8157b85f0fe72113ba9e09adf14a\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/WK-0002.json#1>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-19>\",\n      \"hash\": \"<stored-history-hash-20>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-ff1c0419f9ea79e3-1\",\n      \"request_sha256\": \"3810e794415c552cc9db2aee2c2d3fc4cf857ff95ffeaeae55173ab06bb14784\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/WK-0002.json#0|t:.ai-org/work-items/WK-0002.json#2>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-20>\",\n      \"record_sha256\": \"<stored-history-hash-21>\",\n      \"hash\": \"<stored-history-hash-22>\"\n    }\n  ],\n  \"pre_claim\": {\n    \"base_revision\": \"6d6fa708a8fff509c7ac6d2098e0a26878abbdbf\",\n    \"head_revision\": \"522262631fd3a9b1ccaef4a1bb5d7fbe323d3be3\",\n    \"commits\": [\n      {\n        \"revision\": \"522262631fd3a9b1ccaef4a1bb5d7fbe323d3be3\",\n        \"subject\": \"docs early\"\n      }\n    ]\n  }\n}\n",
       "stderr": ""
     },
     {
       "step": 102,
-      "command": "contract -native -exit 0 task cancel . --id WK-0002 --actor builder --summary Not needed",
+      "command": "contract -exit 0 task cancel . --id WK-0002 --actor builder --summary Not needed",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"WK-0002\",\n  \"version\": 3,\n  \"state\": \"cancelled\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1174,7 +1174,7 @@
     },
     {
       "step": 103,
-      "command": "contract -native -exit 0 task claim . --id high-task --actor builder",
+      "command": "contract -exit 0 task claim . --id high-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"high-task\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1191,7 +1191,7 @@
     },
     {
       "step": 104,
-      "command": "contract -native -exit 0 task handoff . --id high-task --actor builder --summary Core added --evidence lib/core.js",
+      "command": "contract -exit 0 task handoff . --id high-task --actor builder --summary Core added --evidence lib/core.js",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"high-task\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"3b21a1cae5d2389e62e9cbaedb937a2eec2288f7\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1208,7 +1208,7 @@
     },
     {
       "step": 105,
-      "command": "contract -native -exit 1 task review . --id high-task --actor reviewer --judgment pass --summary No report --evidence lib/core.js",
+      "command": "contract -exit 1 task review . --id high-task --actor reviewer --judgment pass --summary No report --evidence lib/core.js",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"High-risk review requires the reviewer's own workkeel.review-report/v1 evidence naming this task, candidate, reviewer and judgment\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -1221,7 +1221,7 @@
     },
     {
       "step": 106,
-      "command": "contract -native -exit 1 task review . --id high-task --actor builder2 --judgment pass --summary Same family",
+      "command": "contract -exit 1 task review . --id high-task --actor builder2 --judgment pass --summary Same family",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"High-risk review requires a registered reviewer Agent from a different model family\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -1234,7 +1234,7 @@
     },
     {
       "step": 107,
-      "command": "contract -native -exit 0 task review . --id high-task --actor reviewer --judgment pass --summary Reviewed --evidence .ai-org/reports/high.json",
+      "command": "contract -exit 0 task review . --id high-task --actor reviewer --judgment pass --summary Reviewed --evidence .ai-org/reports/high.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"high-task\",\n  \"version\": 4,\n  \"state\": \"release_gate\",\n  \"claim\": null,\n  \"candidate_revision\": \"3b21a1cae5d2389e62e9cbaedb937a2eec2288f7\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1251,7 +1251,7 @@
     },
     {
       "step": 108,
-      "command": "contract -native -exit 0 task close . --id high-task --actor builder --summary Accepted --rollback Revert core",
+      "command": "contract -exit 0 task close . --id high-task --actor builder --summary Accepted --rollback Revert core",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"high-task\",\n  \"version\": 5,\n  \"state\": \"done\",\n  \"claim\": null,\n  \"candidate_revision\": \"3b21a1cae5d2389e62e9cbaedb937a2eec2288f7\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1268,7 +1268,7 @@
     },
     {
       "step": 109,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -1289,7 +1289,7 @@
     },
     {
       "step": 110,
-      "command": "contract -native -exit 0 task new . --goal Retry --acceptance Done --write src --id r1 --actor builder",
+      "command": "contract -exit 0 task new . --goal Retry --acceptance Done --write src --id r1 --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"r1\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1306,7 +1306,7 @@
     },
     {
       "step": 111,
-      "command": "contract -native -exit 0 task claim . --id r1 --actor builder",
+      "command": "contract -exit 0 task claim . --id r1 --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"r1\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1323,7 +1323,7 @@
     },
     {
       "step": 112,
-      "command": "contract -native -exit 1 task handoff . --id r1 --actor builder --summary Retry me --evidence src/b.js",
+      "command": "contract -exit 1 task handoff . --id r1 --actor builder --summary Retry me --evidence src/b.js",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/retry/src/b.js'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -1336,7 +1336,7 @@
     },
     {
       "step": 113,
-      "command": "contract -native -exit 0 task handoff . --id r1 --actor builder --summary Retry me --evidence src/b.js",
+      "command": "contract -exit 0 task handoff . --id r1 --actor builder --summary Retry me --evidence src/b.js",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"r1\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"2003daa731898d575892bf6ca54749627da7b268\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1353,21 +1353,21 @@
     },
     {
       "step": 114,
-      "command": "contract -native -exit 1 task handoff . --id r1 --actor builder --summary Late --claim claim-x --evidence src/b.js",
+      "command": "contract -exit 1 task handoff . --id r1 --actor builder --summary Late --claim claim-x --evidence src/b.js",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This command targets claim_id claim-x, but the task's current claim_id is (none)\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 115,
-      "command": "contract -native -exit 1 task handoff . --id r1 --actor builder --summary Empty claim --claim  --evidence src/b.js",
+      "command": "contract -exit 1 task handoff . --id r1 --actor builder --summary Empty claim --claim  --evidence src/b.js",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"--claim must not be empty\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 116,
-      "command": "contract -native -exit 0 task review . --id r1 --actor reviewer --judgment fail --summary Again",
+      "command": "contract -exit 0 task review . --id r1 --actor reviewer --judgment fail --summary Again",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"r1\",\n  \"version\": 4,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"2003daa731898d575892bf6ca54749627da7b268\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1384,7 +1384,7 @@
     },
     {
       "step": 117,
-      "command": "contract -native -exit 0 task rework . --id r1 --actor builder --summary [tests] Again",
+      "command": "contract -exit 0 task rework . --id r1 --actor builder --summary [tests] Again",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"r1\",\n  \"version\": 5,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1401,14 +1401,14 @@
     },
     {
       "step": 118,
-      "command": "contract -native -exit 0 task rework . --id r1 --actor builder --summary [tests] Again",
+      "command": "contract -exit 0 task rework . --id r1 --actor builder --summary [tests] Again",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"r1\",\n  \"version\": 5,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": true,\n  \"mutation_status\": \"already-applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": ""
     },
     {
       "step": 119,
-      "command": "contract -native -exit 0 task claim . --id r1 --actor builder",
+      "command": "contract -exit 0 task claim . --id r1 --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"r1\",\n  \"version\": 6,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1425,7 +1425,7 @@
     },
     {
       "step": 120,
-      "command": "contract -native -exit 0 task handoff . --id r1 --actor builder --summary Second delivery --evidence src/b.js",
+      "command": "contract -exit 0 task handoff . --id r1 --actor builder --summary Second delivery --evidence src/b.js",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"r1\",\n  \"version\": 7,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"c5b3a02b2259c2a4db3dff52f0367e3034223152\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1442,21 +1442,21 @@
     },
     {
       "step": 121,
-      "command": "contract -native -exit 1 task review . --id r1 --actor reviewer --judgment fail --summary Again",
+      "command": "contract -exit 1 task review . --id r1 --actor reviewer --judgment fail --summary Again",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This command first targeted revision 2003daa731898d575892bf6ca54749627da7b268, but it would now act on c5b3a02b2259c2a4db3dff52f0367e3034223152; rerun with an explicit --revision for the new target\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 122,
-      "command": "contract -native -exit 1 task review . --id r1 --actor reviewer --judgment pass --summary Stale --expect 3",
+      "command": "contract -exit 1 task review . --id r1 --actor reviewer --judgment pass --summary Stale --expect 3",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"--expect 3 does not match the task's current version 7\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 123,
-      "command": "contract -native -exit 0 task review . --id r1 --actor reviewer --judgment pass --summary Good --evidence src/b.js",
+      "command": "contract -exit 0 task review . --id r1 --actor reviewer --judgment pass --summary Good --evidence src/b.js",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"r1\",\n  \"version\": 8,\n  \"state\": \"release_gate\",\n  \"claim\": null,\n  \"candidate_revision\": \"c5b3a02b2259c2a4db3dff52f0367e3034223152\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1473,7 +1473,7 @@
     },
     {
       "step": 124,
-      "command": "contract -native -exit 0 task cancel . --id r1 --actor builder --summary Stopped after review --evidence src/b.js",
+      "command": "contract -exit 0 task cancel . --id r1 --actor builder --summary Stopped after review --evidence src/b.js",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"r1\",\n  \"version\": 9,\n  \"state\": \"cancelled\",\n  \"claim\": null,\n  \"candidate_revision\": \"c5b3a02b2259c2a4db3dff52f0367e3034223152\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",

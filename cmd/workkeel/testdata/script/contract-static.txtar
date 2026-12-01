@@ -1,10 +1,9 @@
-# Node-vs-Go contract for the answers that need no command implementation:
-# help advanced, the command-removed error of every removed command, and the
+# Contract for the answers that need no command implementation: help
+# advanced, the command-removed error of every removed command, and the
 # errors for an unknown command, an unknown action and arguments that do not
-# parse. Every step is "contract -native": the Go entry answers it itself and
-# has no Node to fall back on. The few unknown task actions that get past
-# their option checks still go to Node; they run without -native, and
-# "! contract -native" shows that the Go entry does not answer them.
+# parse. Each step is compared with its golden (the Workkeel 2.x answer). An
+# unknown task action that gets past its option checks takes the lifecycle
+# path and fails with "Unknown task operation", as in Workkeel 2.x.
 # See contract.txtar for the harness.
 [!exec:git] skip 'needs git'
 
@@ -21,150 +20,150 @@ mkdir project
 cd project
 exec git init -q -b main
 
-# help advanced: Node looks at the first two words only.
-contract -native -exit 0 help advanced
+# help advanced: Workkeel 2.x looked at the first two words only, and so
+# does Go.
+contract -exit 0 help advanced
 cmp stdout $WORK/advanced.out
 ! stderr .
-contract -native -exit 0 --help advanced
+contract -exit 0 --help advanced
 cmp stdout $WORK/advanced.out
-contract -native -exit 0 -h advanced
+contract -exit 0 -h advanced
 cmp stdout $WORK/advanced.out
-contract -native -exit 0 help advanced extra --bogus
+contract -exit 0 help advanced extra --bogus
 cmp stdout $WORK/advanced.out
-contract -native -exit 0 help Advanced
+contract -exit 0 help Advanced
 ! stdout 'Core lifecycle'
-contract -native -exit 0 help --bogus advanced
+contract -exit 0 help --bogus advanced
 ! stdout 'Core lifecycle'
 
 # Every removed command, before init: the error comes before parsing and
 # before any project read, whatever follows the command word.
-contract -native -exit 1 monitor
+contract -exit 1 monitor
 ! stdout .
 cmp stderr $WORK/monitor.err
-contract -native -exit 1 workspace list .
+contract -exit 1 workspace list .
 cmp stderr $WORK/workspace.err
-contract -native -exit 1 workflow run . --request workflow.json
+contract -exit 1 workflow run . --request workflow.json
 cmp stderr $WORK/workflow.err
-contract -native -exit 1 headroom
+contract -exit 1 headroom
 cmp stderr $WORK/headroom.err
-contract -native -exit 1 learning list .
-contract -native -exit 1 skill-lifecycle list .
-contract -native -exit 1 model-policy show . --id p
-contract -native -exit 1 retention inventory .
-contract -native -exit 1 dispatch show .
-contract -native -exit 1 usage report .
-contract -native -exit 1 goal serve .
-contract -native -exit 1 autonomy serve .
-contract -native -exit 1 monitor --bogus -x
+contract -exit 1 learning list .
+contract -exit 1 skill-lifecycle list .
+contract -exit 1 model-policy show . --id p
+contract -exit 1 retention inventory .
+contract -exit 1 dispatch show .
+contract -exit 1 usage report .
+contract -exit 1 goal serve .
+contract -exit 1 autonomy serve .
+contract -exit 1 monitor --bogus -x
 cmp stderr $WORK/monitor.err
-contract -native -exit 1 goal a b c d --id x --id y
-contract -native -exit 1 workspace $WORK/missing
+contract -exit 1 goal a b c d --id x --id y
+contract -exit 1 workspace $WORK/missing
 ! exists workkeel.lock
 
-# Unknown commands before init: Node checks for the project first.
-contract -native -exit 1 foo
+# Unknown commands before init: Workkeel 2.x checked for the project first,
+# and so does Go.
+contract -exit 1 foo
 stderr '"message":"Initialize the project with workkeel init before using task commands"'
-contract -native -exit 1 foo $WORK/missing
-contract -native -exit 1 --json
-contract -native -exit 1 --json version
-contract -native -exit 1 context bogus .
-contract -native -exit 1 task bogus .
+contract -exit 1 foo $WORK/missing
+contract -exit 1 --json
+contract -exit 1 --json version
+contract -exit 1 context bogus .
+contract -exit 1 task bogus .
 
-# Arguments that do not parse fail the same way for every command, unknown
-# ones included, before any project read.
-contract -native -exit 1 foo --bogus
+# Arguments that do not parse fail as in Workkeel 2.x for every command,
+# unknown ones included, before any project read.
+contract -exit 1 foo --bogus
 stderr 'Unknown, repeated or incomplete Workkeel option'
-contract -native -exit 1 foo a b c
+contract -exit 1 foo a b c
 stderr '"message":"Unexpected argument: b"'
-contract -native -exit 1 -x
-contract -native -exit 1 --json --bogus
-contract -native -exit 1 context bogus --id
-contract -native -exit 1 runtime --id a --id b
-contract -native -exit 1 skills bogus . extra
-contract -native -exit 1 intake bogus . extra
-contract -native -exit 1 instructions bogus --bogus
-contract -native -exit 1 task bogus --bogus
+contract -exit 1 -x
+contract -exit 1 --json --bogus
+contract -exit 1 context bogus --id
+contract -exit 1 runtime --id a --id b
+contract -exit 1 skills bogus . extra
+contract -exit 1 intake bogus . extra
+contract -exit 1 instructions bogus --bogus
+contract -exit 1 task bogus --bogus
 stderr 'Read the message, fix the cause'
-contract -native -exit 1 task claim --bogus
+contract -exit 1 task claim --bogus
 stderr 'Inspect task state and operation history'
-contract -native -exit 1 task --id x claim extra extra
-contract -native -exit 1 foo task claim --bogus
+contract -exit 1 task --id x claim extra extra
+contract -exit 1 foo task claim --bogus
 
 # A Workkeel project.
-contract -native -exit 0 init .
+contract -exit 0 init .
 cp $WORK/README.md README.md
 cp $WORK/brief.json brief.json
 cp $WORK/not-json.txt not-json.json
 exec git add -A
 exec git commit -q -m baseline
-contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
 
-contract -native -exit 0 help advanced
+contract -exit 0 help advanced
 cmp stdout $WORK/advanced.out
-contract -native -exit 1 monitor .
+contract -exit 1 monitor .
 cmp stderr $WORK/monitor.err
-contract -native -exit 1 headroom
+contract -exit 1 headroom
 cmp stderr $WORK/headroom.err
 
 # Unknown commands and actions in a project.
-contract -native -exit 1 foo
+contract -exit 1 foo
 stderr '"message":"Unsupported Workkeel command"'
-contract -native -exit 1 foo . --id demo-task
-contract -native -exit 1 --json
-contract -native -exit 1 --json version
-contract -native -exit 1 context bogus . --id demo-task
+contract -exit 1 foo . --id demo-task
+contract -exit 1 --json
+contract -exit 1 --json version
+contract -exit 1 context bogus . --id demo-task
 stderr 'Unsupported Workkeel command'
-contract -native -exit 1 context
-contract -native -exit 1 runtime bogus . --id demo-task
-contract -native -exit 1 runtime
-contract -native -exit 1 skills bogus . --request brief.json
-contract -native -exit 1 skills
-contract -native -exit 1 instructions bogus
+contract -exit 1 context
+contract -exit 1 runtime bogus . --id demo-task
+contract -exit 1 runtime
+contract -exit 1 skills bogus . --request brief.json
+contract -exit 1 skills
+contract -exit 1 instructions bogus
 stderr 'Instructions requires preview or apply'
-contract -native -exit 1 instructions
-contract -native -exit 1 instructions bogus --fingerprint abc
-contract -native -exit 1 instructions bogus --id demo-task
+contract -exit 1 instructions
+contract -exit 1 instructions bogus --fingerprint abc
+contract -exit 1 instructions bogus --id demo-task
 stderr 'Option is not supported by this command'
-contract -native -exit 1 intake bogus
+contract -exit 1 intake bogus
 stderr 'Missing --request'
-contract -native -exit 1 intake bogus . --request brief.json
+contract -exit 1 intake bogus . --request brief.json
 stderr 'Intake requires preview or apply'
-contract -native -exit 1 intake . --request brief.json --fingerprint abc
-contract -native -exit 1 intake bogus . --request missing.json
-contract -native -exit 1 intake bogus . --request not-json.json
-contract -native -exit 1 intake bogus . --request brief.json --id demo-task
-contract -native -exit 1 task bogus .
+contract -exit 1 intake . --request brief.json --fingerprint abc
+contract -exit 1 intake bogus . --request missing.json
+contract -exit 1 intake bogus . --request not-json.json
+contract -exit 1 intake bogus . --request brief.json --id demo-task
+contract -exit 1 task bogus .
 stderr 'Missing --id'
-contract -native -exit 1 task
-contract -native -exit 1 task bogus . --goal 'Not here'
+contract -exit 1 task
+contract -exit 1 task bogus . --goal 'Not here'
 stderr 'Option is not supported by this command'
-contract -native -exit 1 task bogus . --request brief.json --actor builder
-contract -native -exit 1 task bogus . --id '' --summary 'Empty id'
+contract -exit 1 task bogus . --request brief.json --actor builder
+contract -exit 1 task bogus . --id '' --summary 'Empty id'
 cmp README.md $WORK/README.md
 
-# Past the option checks an unknown task action goes to Node: the outcome
-# depends on the task and the request.
+# Past the option checks an unknown task action takes the lifecycle path: it
+# reads the request or the task, then fails as Workkeel 2.x did.
 contract -exit 1 task bogus . --id demo-task --actor builder
-! contract -native task bogus . --id demo-task --actor builder
 contract -exit 1 task bogus . --id demo-task --request brief.json
-! contract -native task bogus . --id demo-task --request brief.json
 
 # A project pinned to another major version: an unknown command or action
 # counts as a mutation, so it stops on the pin before its own error.
 exec wkhelper static:pin-lock 3.0.0
-contract -native -exit 1 foo
+contract -exit 1 foo
 stderr 'cannot change a project pinned to'
-contract -native -exit 1 context bogus .
-contract -native -exit 1 intake bogus . --request brief.json
-contract -native -exit 1 task bogus . --id demo-task
-contract -native -exit 1 goal list .
+contract -exit 1 context bogus .
+contract -exit 1 intake bogus . --request brief.json
+contract -exit 1 task bogus . --id demo-task
+contract -exit 1 goal list .
 cmp stderr $WORK/goal.err
 
 # A lock that is not JSON.
 cp $WORK/not-json.txt workkeel.lock
-contract -native -exit 1 foo
-contract -native -exit 1 instructions bogus
-contract -native -exit 0 help advanced
+contract -exit 1 foo
+contract -exit 1 instructions bogus
+contract -exit 0 help advanced
 
 -- gitconfig --
 [init]
@@ -175,12 +174,6 @@ hello
 not json
 -- brief.json --
 {"schema_version":"workkeel.task-brief/v1","goal":"Add a greeting","acceptance":["README says hello"]}
--- pin-lock.mjs --
-// Pins workkeel.lock to another CLI version.
-import fs from "node:fs";
-const lock = JSON.parse(fs.readFileSync("workkeel.lock", "utf8"));
-lock.cli.version = process.argv[2];
-fs.writeFileSync("workkeel.lock", JSON.stringify(lock, null, 2) + "\n");
 -- monitor.err --
 {"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel monitor` command was removed in Workkeel 2.0.0.","mutation_status":"no-write","next_action":"Read task state with `workkeel status` and `workkeel task show|summary|metrics`."}
 -- workspace.err --

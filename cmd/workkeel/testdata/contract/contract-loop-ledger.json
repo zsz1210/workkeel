@@ -6,7 +6,7 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -27,7 +27,7 @@
     },
     {
       "step": 2,
-      "command": "contract -native -exit 0 task new . --goal Add a greeting --acceptance README says hello --write README.md --id test-task --actor builder",
+      "command": "contract -exit 0 task new . --goal Add a greeting --acceptance README says hello --write README.md --id test-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"test-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -44,7 +44,7 @@
     },
     {
       "step": 3,
-      "command": "contract -native -exit 0 task new . --goal Write notes --acceptance Notes exist --write docs --id build-task --actor builder",
+      "command": "contract -exit 0 task new . --goal Write notes --acceptance Notes exist --write docs --id build-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"build-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -61,7 +61,7 @@
     },
     {
       "step": 4,
-      "command": "contract -native -exit 0 task new . --goal Later work --acceptance Done --write src --id intake-task --actor builder",
+      "command": "contract -exit 0 task new . --goal Later work --acceptance Done --write src --id intake-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"intake-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -78,7 +78,7 @@
     },
     {
       "step": 5,
-      "command": "contract -native -exit 0 task claim . --id test-task --actor builder",
+      "command": "contract -exit 0 task claim . --id test-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"test-task\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -95,7 +95,7 @@
     },
     {
       "step": 6,
-      "command": "contract -native -exit 0 task claim . --id build-task --actor builder",
+      "command": "contract -exit 0 task claim . --id build-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"build-task\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -112,7 +112,7 @@
     },
     {
       "step": 7,
-      "command": "contract -native -exit 0 task handoff . --id test-task --actor builder --summary Greeting added --evidence README.md",
+      "command": "contract -exit 0 task handoff . --id test-task --actor builder --summary Greeting added --evidence README.md",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"test-task\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"e5705b58c97375207fa942b139fc4a4ce23e7e92\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -129,7 +129,7 @@
     },
     {
       "step": 8,
-      "command": "contract -native -exit 1 task new . --goal Third --acceptance Done --write lib --id new-task --actor builder",
+      "command": "contract -exit 1 task new . --goal Third --acceptance Done --write lib --id new-task --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -142,14 +142,14 @@
     },
     {
       "step": 9,
-      "command": "contract -native -exit 1 task create . --source bad.json --actor builder",
+      "command": "contract -exit 1 task create . --source bad.json --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 10,
-      "command": "contract -native -exit 1 task new . --goal Bad ID --acceptance Never --write lib --id bad id --actor builder",
+      "command": "contract -exit 1 task new . --goal Bad ID --acceptance Never --write lib --id bad id --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -162,7 +162,7 @@
     },
     {
       "step": 11,
-      "command": "contract -native -exit 1 task claim . --id intake-task --actor builder",
+      "command": "contract -exit 1 task claim . --id intake-task --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -175,7 +175,7 @@
     },
     {
       "step": 12,
-      "command": "contract -native -exit 1 task handoff . --id build-task --actor builder --summary Notes --evidence README.md",
+      "command": "contract -exit 1 task handoff . --id build-task --actor builder --summary Notes --evidence README.md",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -188,7 +188,7 @@
     },
     {
       "step": 13,
-      "command": "contract -native -exit 1 task release . --id build-task --actor builder --summary Stop here",
+      "command": "contract -exit 1 task release . --id build-task --actor builder --summary Stop here",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -201,7 +201,7 @@
     },
     {
       "step": 14,
-      "command": "contract -native -exit 1 task review . --id test-task --actor reviewer --judgment pass --summary Good --evidence README.md",
+      "command": "contract -exit 1 task review . --id test-task --actor reviewer --judgment pass --summary Good --evidence README.md",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -214,7 +214,7 @@
     },
     {
       "step": 15,
-      "command": "contract -native -exit 1 task review . --id test-task --actor reviewer --judgment fail --summary Not yet",
+      "command": "contract -exit 1 task review . --id test-task --actor reviewer --judgment fail --summary Not yet",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -227,7 +227,7 @@
     },
     {
       "step": 16,
-      "command": "contract -native -exit 1 task rework . --id test-task --actor builder --summary Again",
+      "command": "contract -exit 1 task rework . --id test-task --actor builder --summary Again",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -240,7 +240,7 @@
     },
     {
       "step": 17,
-      "command": "contract -native -exit 1 task close . --id test-task --actor builder --summary Accepted --rollback Revert",
+      "command": "contract -exit 1 task close . --id test-task --actor builder --summary Accepted --rollback Revert",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -253,7 +253,7 @@
     },
     {
       "step": 18,
-      "command": "contract -native -exit 1 task cancel . --id intake-task --actor builder --summary Not needed",
+      "command": "contract -exit 1 task cancel . --id intake-task --actor builder --summary Not needed",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -266,105 +266,105 @@
     },
     {
       "step": 19,
-      "command": "contract -native -exit 1 task claim . --id intake-task --request claim.json",
+      "command": "contract -exit 1 task claim . --id intake-task --request claim.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 20,
-      "command": "contract -native -exit 1 task claim . --id intake-task --actor builder",
+      "command": "contract -exit 1 task claim . --id intake-task --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 21,
-      "command": "contract -native -exit 1 task close . --id test-task --actor builder --summary Accepted --rollback Revert",
+      "command": "contract -exit 1 task close . --id test-task --actor builder --summary Accepted --rollback Revert",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 22,
-      "command": "contract -native -exit 1 task cancel . --id intake-task --actor builder --summary Not needed",
+      "command": "contract -exit 1 task cancel . --id intake-task --actor builder --summary Not needed",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 23,
-      "command": "contract -native -exit 1 task claim . --id intake-task --actor builder",
+      "command": "contract -exit 1 task claim . --id intake-task --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 24,
-      "command": "contract -native -exit 1 task review . --id test-task --actor reviewer --judgment pass --summary Good --evidence README.md",
+      "command": "contract -exit 1 task review . --id test-task --actor reviewer --judgment pass --summary Good --evidence README.md",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 25,
-      "command": "contract -native -exit 1 task cancel . --id intake-task --actor builder --summary Not needed",
+      "command": "contract -exit 1 task cancel . --id intake-task --actor builder --summary Not needed",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 26,
-      "command": "contract -native -exit 1 task new . --goal Third --acceptance Done --write lib --id new-task --actor builder",
+      "command": "contract -exit 1 task new . --goal Third --acceptance Done --write lib --id new-task --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 27,
-      "command": "contract -native -exit 1 task close . --id test-task --actor builder --summary Accepted --rollback Revert",
+      "command": "contract -exit 1 task close . --id test-task --actor builder --summary Accepted --rollback Revert",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 28,
-      "command": "contract -native -exit 1 task claim . --id intake-task --actor builder",
+      "command": "contract -exit 1 task claim . --id intake-task --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 29,
-      "command": "contract -native -exit 1 task handoff . --id build-task --actor builder --summary Notes --evidence README.md",
+      "command": "contract -exit 1 task handoff . --id build-task --actor builder --summary Notes --evidence README.md",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 30,
-      "command": "contract -native -exit 1 task review . --id test-task --actor reviewer --judgment fail --summary Not yet",
+      "command": "contract -exit 1 task review . --id test-task --actor reviewer --judgment fail --summary Not yet",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 31,
-      "command": "contract -native -exit 1 task claim . --id intake-task --actor builder",
+      "command": "contract -exit 1 task claim . --id intake-task --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 32,
-      "command": "contract -native -exit 1 task cancel . --id intake-task --actor builder --summary Not needed",
+      "command": "contract -exit 1 task cancel . --id intake-task --actor builder --summary Not needed",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 33,
-      "command": "contract -native -exit 0 task review . --id test-task --actor reviewer --judgment pass --summary Good --evidence README.md",
+      "command": "contract -exit 0 task review . --id test-task --actor reviewer --judgment pass --summary Good --evidence README.md",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"test-task\",\n  \"version\": 4,\n  \"state\": \"release_gate\",\n  \"claim\": null,\n  \"candidate_revision\": \"e5705b58c97375207fa942b139fc4a4ce23e7e92\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -377,7 +377,7 @@
     },
     {
       "step": 34,
-      "command": "contract -native -exit 0 task close . --id test-task --actor builder --summary Accepted --rollback Revert",
+      "command": "contract -exit 0 task close . --id test-task --actor builder --summary Accepted --rollback Revert",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"test-task\",\n  \"version\": 5,\n  \"state\": \"done\",\n  \"claim\": null,\n  \"candidate_revision\": \"e5705b58c97375207fa942b139fc4a4ce23e7e92\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -394,7 +394,7 @@
     },
     {
       "step": 35,
-      "command": "contract -native -exit 0 task cancel . --id intake-task --actor builder --summary Not needed",
+      "command": "contract -exit 0 task cancel . --id intake-task --actor builder --summary Not needed",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"intake-task\",\n  \"version\": 2,\n  \"state\": \"cancelled\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -407,7 +407,7 @@
     },
     {
       "step": 36,
-      "command": "contract -native -exit 0 task release . --id build-task --actor builder --summary Stop here",
+      "command": "contract -exit 0 task release . --id build-task --actor builder --summary Stop here",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"build-task\",\n  \"version\": 3,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",

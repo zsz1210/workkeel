@@ -1,7 +1,6 @@
 package native
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"sync"
@@ -117,46 +116,5 @@ func TestMutationLockStale(t *testing.T) {
 		if _, statErr := os.Stat(path); (statErr == nil) != c.left {
 			t.Fatalf("lock %v old: lock file present %v", c.age, statErr == nil)
 		}
-	}
-}
-
-// Node and Go use the same lock file: while Go holds the lock, Node's
-// withProjectMutationLock gives up with the same error and path Go reports.
-// This tests Go and a running Node CLI together, so it always runs Node and
-// has no stored answer (WOR-12 9a-6a); it goes with the Node CLI in 9a-6b.
-func TestMutationLockSharedWithNode(t *testing.T) {
-	target := lockTarget(t)
-	path, _ := projectMutationLockPath(target)
-	var got struct {
-		Path  string `json:"path"`
-		Error string `json:"error"`
-	}
-	_, err := withProjectMutationLock(target, func() (bool, error) {
-		body, err := os.ReadFile(path)
-		if err != nil {
-			return false, err
-		}
-		var lock struct {
-			Pid       float64 `json:"pid"`
-			CreatedAt string  `json:"created_at"`
-		}
-		if err := json.Unmarshal(body, &lock); err != nil || int(lock.Pid) != os.Getpid() || lock.CreatedAt == "" {
-			t.Errorf("lock contents %q", body)
-		}
-		input, err := json.Marshal(target)
-		if err != nil {
-			return false, err
-		}
-		out := runNode(t, `const { withProjectMutationLock, projectMutationLockPath } = await import(src + "/workkeel-lock.mjs");
-let error = null;
-try { await withProjectMutationLock(input, async () => {}); } catch (e) { error = e.message; }
-process.stdout.write(JSON.stringify({ path: projectMutationLockPath(input), error }));`, input)
-		return true, json.Unmarshal(out, &got)
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got.Path != path || got.Error != "Another Workkeel mutation is still active: "+path {
-		t.Fatalf("node: path %q error %q; go path %q", got.Path, got.Error, path)
 	}
 }

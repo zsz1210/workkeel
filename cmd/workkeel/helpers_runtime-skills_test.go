@@ -19,7 +19,7 @@ func init() {
 	// seconds ahead, saved in .workkeel/soon. The cross-check skips it: the
 	// created record holds the creation time (and @SOON@ the current time),
 	// so two runs never write the same bytes.
-	registerNoCross("runtime-skills:make-task", "make-task.mjs", func(h *hctx) error {
+	register("runtime-skills:make-task", func(h *hctx) error {
 		soon := time.Now().Add(2 * time.Second).UTC().Format("2006-01-02T15:04:05.000Z")
 		id := h.arg(0)
 		over, err := parseJSON(strings.Replace(h.arg(1), "@SOON@", soon, 1))
@@ -66,7 +66,7 @@ func init() {
 	})
 	// runtime-skills:wait-expired waits until the time saved in
 	// .workkeel/soon has passed.
-	registerNoCross("runtime-skills:wait-expired", "wait-expired.mjs", func(h *hctx) error {
+	register("runtime-skills:wait-expired", func(h *hctx) error {
 		text, err := readText(".workkeel/soon")
 		if err != nil {
 			return err
@@ -82,7 +82,7 @@ func init() {
 	})
 	// runtime-skills:edit-record ID sets task ID's state to build without
 	// updating its history.
-	register("runtime-skills:edit-record", "edit-record.mjs", func(h *hctx) error {
+	register("runtime-skills:edit-record", func(h *hctx) error {
 		file := ".ai-org/work-items/" + h.arg(0) + ".json"
 		item, err := readObject(file)
 		if err != nil {
@@ -93,7 +93,7 @@ func init() {
 	})
 	// runtime-skills:sized FILE FIELD N writes a Skill audit request with N
 	// entries in FIELD (expected, records or evidence).
-	register("runtime-skills:sized", "sized.mjs", func(h *hctx) error {
+	register("runtime-skills:sized", func(h *hctx) error {
 		n, err := strconv.Atoi(h.arg(2))
 		if err != nil {
 			return err

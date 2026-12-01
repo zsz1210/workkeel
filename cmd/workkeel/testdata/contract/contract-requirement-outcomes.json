@@ -6,7 +6,7 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 0 init . --policy policy.json",
+      "command": "contract -exit 0 init . --policy policy.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -27,7 +27,7 @@
     },
     {
       "step": 2,
-      "command": "contract -native -exit 0 task new . --goal Guide --acceptance The guide exists --write docs --id t-doc --actor builder",
+      "command": "contract -exit 0 task new . --goal Guide --acceptance The guide exists --write docs --id t-doc --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -44,7 +44,7 @@
     },
     {
       "step": 3,
-      "command": "contract -native -exit 0 task new . --goal Screen --acceptance The screen shows the guide --write ui --id t-ui --actor builder",
+      "command": "contract -exit 0 task new . --goal Screen --acceptance The screen shows the guide --write ui --id t-ui --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-ui\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -61,7 +61,7 @@
     },
     {
       "step": 4,
-      "command": "contract -native -exit 0 task new . --goal Notes --acceptance Notes exist --write notes --id t-notes --actor builder",
+      "command": "contract -exit 0 task new . --goal Notes --acceptance Notes exist --write notes --id t-notes --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-notes\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -78,7 +78,7 @@
     },
     {
       "step": 5,
-      "command": "contract -native -exit 0 task new . --goal Narrow --acceptance The guide exists --write docs --read docs --read decision.md --id t-narrow --actor builder",
+      "command": "contract -exit 0 task new . --goal Narrow --acceptance The guide exists --write docs --read docs --read decision.md --id t-narrow --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-narrow\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -95,14 +95,14 @@
     },
     {
       "step": 6,
-      "command": "contract -native -exit 0 task show . --id t-doc",
+      "command": "contract -exit 0 task show . --id t-doc",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"t-doc\",\n    \"goal\": \"Guide\",\n    \"scope\": {\n      \"include\": [\n        \"Guide\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"b9a13b5753f5ea67879b40079420a338bf07a48214cd0b46e426099f3b325947\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"58974d919a5a8e075dd79a0e165313bbf8c2fa1a\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-c138a6f93f11628673f17530\",\n      \"request_sha256\": \"16d90c1ab812535b0afdab468d64d635ba78e528c40f69c5475b11df51c524aa\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-doc.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-1>\",\n      \"hash\": \"<stored-history-hash-2>\"\n    }\n  ]\n}\n",
       "stderr": ""
     },
     {
       "step": 7,
-      "command": "contract -native -exit 0 task claim . --id t-notes --actor builder",
+      "command": "contract -exit 0 task claim . --id t-notes --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-notes\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -119,7 +119,7 @@
     },
     {
       "step": 8,
-      "command": "contract -native -exit 0 task handoff . --id t-notes --actor builder --summary Notes --evidence notes/a.md",
+      "command": "contract -exit 0 task handoff . --id t-notes --actor builder --summary Notes --evidence notes/a.md",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-notes\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -136,7 +136,7 @@
     },
     {
       "step": 9,
-      "command": "contract -native -exit 0 task claim . --id t-doc --actor builder",
+      "command": "contract -exit 0 task claim . --id t-doc --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -153,7 +153,7 @@
     },
     {
       "step": 10,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence docs/guide.md",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence docs/guide.md",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -166,7 +166,7 @@
     },
     {
       "step": 11,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/bad.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/bad.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -179,7 +179,7 @@
     },
     {
       "step": 12,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -192,14 +192,14 @@
     },
     {
       "step": 13,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 14,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json --evidence .ai-org/reports/d2.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json --evidence .ai-org/reports/d2.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -212,7 +212,7 @@
     },
     {
       "step": 15,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -225,7 +225,7 @@
     },
     {
       "step": 16,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/deep.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/deep.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -238,21 +238,21 @@
     },
     {
       "step": 17,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/deep.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/deep.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 18,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/deep.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/deep.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 19,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/list.json --evidence .ai-org/reports/text.json --evidence missing.json --evidence /abs.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/list.json --evidence .ai-org/reports/text.json --evidence missing.json --evidence /abs.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -265,448 +265,448 @@
     },
     {
       "step": 20,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 21,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 22,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 23,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 24,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 25,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 26,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 27,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 28,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 29,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid requirement outcome coverage\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 30,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid requirement outcome coverage\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 31,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid requirement outcome coverage\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 32,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid requirement outcome coverage\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 33,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid requirement outcome coverage\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 34,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 35,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 36,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: original decision sources were not identified\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 37,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence digest mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 38,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 39,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: original decision sources were not identified\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 40,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence digest mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 41,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Maximum call stack size exceeded\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 42,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Maximum call stack size exceeded\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 43,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: unresolved requirement findings\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 44,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid or missing requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 45,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid or missing requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 46,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid or missing requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 47,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid or missing requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 48,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid or missing requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 49,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 50,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement is not passing: R1\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 51,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: original decision sources were not identified\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 52,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: original decision sources were not identified\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 53,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 54,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 55,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 56,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 57,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 58,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 59,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 60,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 61,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence digest mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 62,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Cannot convert object to primitive value\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 63,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Cannot convert object to primitive value\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 64,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 65,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Cannot convert object to primitive value\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 66,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 67,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence digest mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 68,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, realpath '$WORK/req/docs/none.md'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 69,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence must be regular\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 70,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence must be a literal file\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 71,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence must be a literal file\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 72,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, realpath '$WORK/req/linked/none.md'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 73,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence must be a literal file\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 74,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, realpath '$WORK/req/docs/�.md'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 75,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence is empty, changed or invalid while opening\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 76,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence is empty, changed or invalid while opening\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 77,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --request r.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"request.evidence is not iterable\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 78,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --request r.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"request.evidence is not iterable\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 79,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --request r.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"request.evidence is not iterable\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 80,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --request r.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Distinct repository evidence paths are required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 81,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --request r.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Distinct repository evidence paths are required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 82,
-      "command": "contract -native -exit 1 task handoff . --id t-doc --request r.json",
+      "command": "contract -exit 1 task handoff . --id t-doc --request r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 83,
-      "command": "contract -native -exit 0 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json --evidence docs/guide.md",
+      "command": "contract -exit 0 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json --evidence docs/guide.md",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -723,7 +723,7 @@
     },
     {
       "step": 84,
-      "command": "contract -native -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence docs/guide.md",
+      "command": "contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence docs/guide.md",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one review requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -736,7 +736,7 @@
     },
     {
       "step": 85,
-      "command": "contract -native -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
+      "command": "contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: unresolved requirement findings\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -749,35 +749,35 @@
     },
     {
       "step": 86,
-      "command": "contract -native -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
+      "command": "contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 87,
-      "command": "contract -native -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
+      "command": "contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement is not passing: R1\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 88,
-      "command": "contract -native -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
+      "command": "contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one review requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 89,
-      "command": "contract -native -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
+      "command": "contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence digest mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 90,
-      "command": "contract -native -exit 0 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
+      "command": "contract -exit 0 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 4,\n  \"state\": \"release_gate\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -790,7 +790,7 @@
     },
     {
       "step": 91,
-      "command": "contract -native -exit 1 task close . --id t-doc --actor builder --summary Accepted --rollback Revert the guide --evidence docs/guide.md",
+      "command": "contract -exit 1 task close . --id t-doc --actor builder --summary Accepted --rollback Revert the guide --evidence docs/guide.md",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence digest mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -803,14 +803,14 @@
     },
     {
       "step": 92,
-      "command": "contract -native -exit 1 task close . --id t-doc --actor builder --summary Accepted --rollback Revert the guide --evidence docs/guide.md",
+      "command": "contract -exit 1 task close . --id t-doc --actor builder --summary Accepted --rollback Revert the guide --evidence docs/guide.md",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one review requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 93,
-      "command": "contract -native -exit 0 task close . --id t-doc --actor builder --summary Accepted --rollback Revert the guide --evidence docs/guide.md",
+      "command": "contract -exit 0 task close . --id t-doc --actor builder --summary Accepted --rollback Revert the guide --evidence docs/guide.md",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 5,\n  \"state\": \"done\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -823,7 +823,7 @@
     },
     {
       "step": 94,
-      "command": "contract -native -exit 0 task claim . --id t-narrow --actor builder",
+      "command": "contract -exit 0 task claim . --id t-narrow --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-narrow\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -840,7 +840,7 @@
     },
     {
       "step": 95,
-      "command": "contract -native -exit 1 task handoff . --id t-narrow --actor builder --summary Narrow --evidence .ai-org/reports/n.json",
+      "command": "contract -exit 1 task handoff . --id t-narrow --actor builder --summary Narrow --evidence .ai-org/reports/n.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence is outside task read authority\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -853,21 +853,21 @@
     },
     {
       "step": 96,
-      "command": "contract -native -exit 1 task handoff . --id t-narrow --actor builder --summary Narrow --evidence .ai-org/reports/n.json",
+      "command": "contract -exit 1 task handoff . --id t-narrow --actor builder --summary Narrow --evidence .ai-org/reports/n.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence is outside task read authority\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 97,
-      "command": "contract -native -exit 1 task handoff . --id t-narrow --actor builder --summary Narrow --evidence .ai-org/reports/n.json",
+      "command": "contract -exit 1 task handoff . --id t-narrow --actor builder --summary Narrow --evidence .ai-org/reports/n.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence is outside task read authority\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 98,
-      "command": "contract -native -exit 0 task handoff . --id t-narrow --actor builder --summary Narrow --evidence .ai-org/reports/n.json",
+      "command": "contract -exit 0 task handoff . --id t-narrow --actor builder --summary Narrow --evidence .ai-org/reports/n.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-narrow\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1@w:.ai-org/reports/n.json#2|w:.git/workkeel/cli-operations/t-narrow/ae3ad97670f1f466452ff1aa301bc482/1.json#2>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -880,7 +880,7 @@
     },
     {
       "step": 99,
-      "command": "contract -native -exit 0 task claim . --id t-ui --actor builder",
+      "command": "contract -exit 0 task claim . --id t-ui --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-ui\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -897,7 +897,7 @@
     },
     {
       "step": 100,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: visual evidence missing: V1\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -910,133 +910,133 @@
     },
     {
       "step": 101,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 102,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 103,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 104,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 105,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 106,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 107,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 108,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 109,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 110,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 111,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 112,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 113,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 114,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 115,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 116,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 117,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 118,
-      "command": "contract -native -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
     },
     {
       "step": 119,
-      "command": "contract -native -exit 0 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "command": "contract -exit 0 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-ui\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1@w:.ai-org/reports/u.json#2|w:.git/workkeel/cli-operations/t-ui/29e0d67f749db0aa45a2c8a17c138305/1.json#2>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1049,7 +1049,7 @@
     },
     {
       "step": 120,
-      "command": "contract -native -exit 0 task review . --id t-ui --actor reviewer --judgment fail --summary Needs a larger shot --evidence ui/index.html",
+      "command": "contract -exit 0 task review . --id t-ui --actor reviewer --judgment fail --summary Needs a larger shot --evidence ui/index.html",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-ui\",\n  \"version\": 4,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1@w:.ai-org/reports/u.json#2|w:.ai-org/work-items/t-ui.json#21>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1066,7 +1066,7 @@
     },
     {
       "step": 121,
-      "command": "contract -native -exit 0 task create . --source draft-deep.json --actor builder",
+      "command": "contract -exit 0 task create . --source draft-deep.json --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-deep\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1079,7 +1079,7 @@
     },
     {
       "step": 122,
-      "command": "contract -native -exit 0 task claim . --id t-deep --actor builder",
+      "command": "contract -exit 0 task claim . --id t-deep --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-deep\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1096,7 +1096,7 @@
     },
     {
       "step": 123,
-      "command": "contract -native -exit 0 task handoff . --id t-deep --actor builder --summary Extra --evidence extra/a.md",
+      "command": "contract -exit 0 task handoff . --id t-deep --actor builder --summary Extra --evidence extra/a.md",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-deep\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -1113,7 +1113,7 @@
     },
     {
       "step": 124,
-      "command": "contract -native -exit 1 task review . --id t-deep --actor reviewer --judgment pass --summary Checked --evidence extra/a.md",
+      "command": "contract -exit 1 task review . --id t-deep --actor reviewer --judgment pass --summary Checked --evidence extra/a.md",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",

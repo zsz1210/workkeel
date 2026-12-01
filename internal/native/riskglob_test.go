@@ -371,7 +371,7 @@ func TestUnsupportedRiskPatterns(t *testing.T) {
 			t.Errorf("%q: %s", pattern, msg)
 		}
 		if isStop(err) {
-			t.Errorf("%q: hands off to Node", pattern)
+			t.Errorf("%q: a stop instead of the unsupported pattern error", pattern)
 		}
 	}
 	want := `Unsupported risk_paths pattern "src/[ab]/**" in the critical tier: character classes [...] are not supported. Workkeel 3 matches only ** (a whole path segment), *, ? and {a,b} alternatives; rewrite the pattern with policy update`

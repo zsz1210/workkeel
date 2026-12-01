@@ -10,7 +10,7 @@ import (
 func init() {
 	// intake:make-requirements SRC OUT writes a requirements bundle to OUT
 	// that quotes the file SRC.
-	register("intake:make-requirements", "make-requirements.mjs", func(h *hctx) error {
+	register("intake:make-requirements", func(h *hctx) error {
 		src := h.arg(0)
 		sum, err := fileSHA256(src)
 		if err != nil {
@@ -25,7 +25,7 @@ func init() {
 	})
 	// intake:set-field FILE FIELD JSON sets the top-level FIELD of the JSON
 	// file FILE to JSON.
-	register("intake:set-field", "set-field.mjs", func(h *hctx) error {
+	register("intake:set-field", func(h *hctx) error {
 		doc, err := readObject(h.arg(0))
 		if err != nil {
 			return err

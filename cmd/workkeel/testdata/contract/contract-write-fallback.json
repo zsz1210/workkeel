@@ -6,7 +6,7 @@
   "steps": [
     {
       "step": 1,
-      "command": "contract -native -exit 0 init . --policy policy.json",
+      "command": "contract -exit 0 init . --policy policy.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -27,7 +27,7 @@
     },
     {
       "step": 2,
-      "command": "contract -native -exit 0 task new . --goal Deploy change --acceptance Deployed --write deploy --risk high --id deploy-task --actor builder",
+      "command": "contract -exit 0 task new . --goal Deploy change --acceptance Deployed --write deploy --risk high --id deploy-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"deploy-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -44,7 +44,7 @@
     },
     {
       "step": 3,
-      "command": "contract -native -exit 0 task new . --goal Deploy again --acceptance Deployed --write deploy --risk high --id deploy-2 --actor builder",
+      "command": "contract -exit 0 task new . --goal Deploy again --acceptance Deployed --write deploy --risk high --id deploy-2 --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"deploy-2\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -61,7 +61,7 @@
     },
     {
       "step": 4,
-      "command": "contract -native -exit 1 task new . --goal Too low --acceptance x --write deploy --risk standard --id low-deploy --actor builder",
+      "command": "contract -exit 1 task new . --goal Too low --acceptance x --write deploy --risk standard --id low-deploy --actor builder",
       "exit": 1,
       "stdout": "",
       "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Task risk_tier standard is below the high tier required by its write paths or data classification; risk can only be raised\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
@@ -74,7 +74,7 @@
     },
     {
       "step": 5,
-      "command": "contract -native -exit 0 task claim . --id deploy-task --actor builder",
+      "command": "contract -exit 0 task claim . --id deploy-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"deploy-task\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -91,7 +91,7 @@
     },
     {
       "step": 6,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -112,7 +112,7 @@
     },
     {
       "step": 7,
-      "command": "contract -native -exit 0 policy update . --policy policy.json --actor builder",
+      "command": "contract -exit 0 policy update . --policy policy.json --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": true,\n  \"mutation_status\": \"applied\",\n  \"limitations\": [\n    \"Open tasks approved under the previous policy stop at their next operation until they are cancelled and re-created.\"\n  ]\n}\n",
       "stderr": "",
@@ -125,7 +125,7 @@
     },
     {
       "step": 8,
-      "command": "contract -native -exit 0 task new . --goal Add a greeting --acceptance README says hello --write README.md --id req-task --actor builder",
+      "command": "contract -exit 0 task new . --goal Add a greeting --acceptance README says hello --write README.md --id req-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"req-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -142,7 +142,7 @@
     },
     {
       "step": 9,
-      "command": "contract -native -exit 0 task claim . --id req-task --actor builder",
+      "command": "contract -exit 0 task claim . --id req-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"req-task\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -159,7 +159,7 @@
     },
     {
       "step": 10,
-      "command": "contract -native -exit 0 task handoff . --id req-task --actor builder --summary Greeting added --evidence README.md",
+      "command": "contract -exit 0 task handoff . --id req-task --actor builder --summary Greeting added --evidence README.md",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"req-task\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"4a5f6b3ea112a1ad84264d8466890b645311e2cd\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -176,7 +176,7 @@
     },
     {
       "step": 11,
-      "command": "contract -native -exit 0 task review . --id req-task --actor reviewer --judgment pass --summary Good --evidence README.md",
+      "command": "contract -exit 0 task review . --id req-task --actor reviewer --judgment pass --summary Good --evidence README.md",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"req-task\",\n  \"version\": 4,\n  \"state\": \"release_gate\",\n  \"claim\": null,\n  \"candidate_revision\": \"4a5f6b3ea112a1ad84264d8466890b645311e2cd\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -193,7 +193,7 @@
     },
     {
       "step": 12,
-      "command": "contract -native -exit 0 task close . --id req-task --actor builder --summary Accepted --rollback Revert",
+      "command": "contract -exit 0 task close . --id req-task --actor builder --summary Accepted --rollback Revert",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"req-task\",\n  \"version\": 5,\n  \"state\": \"done\",\n  \"claim\": null,\n  \"candidate_revision\": \"4a5f6b3ea112a1ad84264d8466890b645311e2cd\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -210,7 +210,7 @@
     },
     {
       "step": 13,
-      "command": "contract -native -exit 0 init .",
+      "command": "contract -exit 0 init .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
       "stderr": "",
@@ -231,7 +231,7 @@
     },
     {
       "step": 14,
-      "command": "contract -native -exit 0 task new . --goal Add a greeting --acceptance README says hello --write README.md --id rec-task --actor builder",
+      "command": "contract -exit 0 task new . --goal Add a greeting --acceptance README says hello --write README.md --id rec-task --actor builder",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"rec-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -248,7 +248,7 @@
     },
     {
       "step": 15,
-      "command": "contract -native -exit 0 task claim . --id rec-task --request claim.json",
+      "command": "contract -exit 0 task claim . --id rec-task --request claim.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"rec-task\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -261,14 +261,14 @@
     },
     {
       "step": 16,
-      "command": "contract -native -exit 0 task claim . --id rec-task --request claim.json",
+      "command": "contract -exit 0 task claim . --id rec-task --request claim.json",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"rec-task\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<stored-claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<time@t:.ai-org/work-items/rec-task.json#0|t:.ai-org/work-items/rec-task.json#2>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": true,\n  \"mutation_status\": \"already-applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": ""
     },
     {
       "step": 17,
-      "command": "contract -native -exit 0 task handoff . --id rec-task --actor builder --summary Greeting added --evidence README.md",
+      "command": "contract -exit 0 task handoff . --id rec-task --actor builder --summary Greeting added --evidence README.md",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"rec-task\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"e5705b58c97375207fa942b139fc4a4ce23e7e92\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -285,7 +285,7 @@
     },
     {
       "step": 18,
-      "command": "contract -native -exit 0 task review . --id rec-task --actor reviewer --judgment pass --summary Good --evidence README.md",
+      "command": "contract -exit 0 task review . --id rec-task --actor reviewer --judgment pass --summary Good --evidence README.md",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"rec-task\",\n  \"version\": 4,\n  \"state\": \"release_gate\",\n  \"claim\": null,\n  \"candidate_revision\": \"e5705b58c97375207fa942b139fc4a4ce23e7e92\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",
@@ -302,7 +302,7 @@
     },
     {
       "step": 19,
-      "command": "contract -native -exit 0 task close . --id rec-task --actor builder --summary Accepted --rollback Revert",
+      "command": "contract -exit 0 task close . --id rec-task --actor builder --summary Accepted --rollback Revert",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"rec-task\",\n  \"version\": 5,\n  \"state\": \"done\",\n  \"claim\": null,\n  \"candidate_revision\": \"e5705b58c97375207fa942b139fc4a4ce23e7e92\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
       "stderr": "",

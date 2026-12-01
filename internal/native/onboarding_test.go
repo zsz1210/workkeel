@@ -68,9 +68,9 @@ func TestInstructionsApplyWritesUnderTheLock(t *testing.T) {
 	}
 }
 
-// A request for Node after AGENTS.md was written fails the command in Go;
-// before any write it is a handover.
-func TestInstructionsApplyNeverHandsOverAfterAWrite(t *testing.T) {
+// A stop after AGENTS.md was written fails the command as an ordinary error;
+// before any write it is the command's error and nothing is written.
+func TestInstructionsApplyStopAfterAWriteFails(t *testing.T) {
 	dir := runProject(t)
 	commitProject(t, dir)
 	fingerprint := instructionsFingerprint(t, dir)
