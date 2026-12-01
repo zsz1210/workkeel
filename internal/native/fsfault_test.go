@@ -317,7 +317,7 @@ func envelopeMessage(t *testing.T, stderr string) string {
 
 // A disk-full or quota error after policy update renamed the new lock into
 // place fails the command in Go, with Node's message, and the replaced lock
-// stays (as it does with Node). The command is not handed to Node, which
+// stays (as it did with Node 2.x). The command does not run again, which
 // would see the new policy and report it already applied.
 func TestRunFailsNativelyAfterRename(t *testing.T) {
 	for _, errno := range []syscall.Errno{syscall.ENOSPC, syscall.EDQUOT} {
@@ -349,7 +349,7 @@ func TestRunFailsNativelyAfterRename(t *testing.T) {
 }
 
 // A disk-full error while writing the lock body fails task new natively
-// with Node's write error; nothing is handed to Node.
+// with Node's write error.
 func TestRunFailsNativelyOnLockBodyWrite(t *testing.T) {
 	dir := runProject(t)
 	tr := traceOps(t)

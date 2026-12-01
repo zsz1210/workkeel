@@ -107,7 +107,7 @@ func readNativeTask(target string, id jsv.Value) (*jsv.Object, error) {
 }
 
 type listOptions struct {
-	// writerShape hands off any record not shaped as the writers produce it
+	// writerShape stops on any record not shaped as the writers produce it
 	// (writerRecordShape), for the listings a lifecycle write makes.
 	writerShape   bool
 	isolateErrors bool

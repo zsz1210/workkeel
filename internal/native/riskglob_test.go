@@ -329,9 +329,9 @@ process.stdout.write(JSON.stringify(input.map(c => {
 }
 
 // TestUnsupportedRiskPatterns shows that each glob feature outside the
-// grammar is an explicit error naming the tier and pattern, never a hand-off
-// to Node. Node accepts all but the last three, which validRiskPattern already
-// rejects when the policy is loaded (contract-risk-paths.txtar shows Node
+// grammar is an explicit error naming the tier and pattern, never a stop.
+// Node 2.x accepted all but the last three, which validRiskPattern already
+// rejects when the policy is loaded (contract-risk-paths.txtar shows Node 2.x
 // accepting the others).
 func TestUnsupportedRiskPatterns(t *testing.T) {
 	cases := map[string]string{

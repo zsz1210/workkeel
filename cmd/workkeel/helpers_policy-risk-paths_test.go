@@ -41,8 +41,7 @@ func init() {
 
 	// refuse PATTERN: one Go-only golden step for the risk_paths pattern
 	// PATTERN in both entries, init --policy in a new repository and policy
-	// update in the current project. The Go entry, with no Node to fall back
-	// on, refuses each with exit 1 and no stdout, and leaves every file (and
+	// update in the current project. The Go entry refuses each with exit 1 and no stdout, and leaves every file (and
 	// saved CLI request) and the mutation locks in $TMPDIR as they were. Its
 	// stderr is copied to this helper's stderr.
 	register("policy-risk-paths:refuse", func(h *hctx) error {

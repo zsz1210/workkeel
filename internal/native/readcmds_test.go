@@ -252,7 +252,7 @@ func TestWriterRecordShape(t *testing.T) {
 		item := base()
 		edit(item)
 		if err := writerRecordShape(item); !isStop(err) {
-			t.Errorf("%s: want a hand-off, got %v", name, err)
+			t.Errorf("%s: want a stop, got %v", name, err)
 		}
 	}
 }

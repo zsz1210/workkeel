@@ -17,10 +17,10 @@ import (
 // script contract-parity-5c.txtar compares the commands with the Workkeel 2.x
 // goldens.
 
-func TestParseJSONHandsOffDeepNesting(t *testing.T) {
+func TestParseJSONStopsOnDeepNesting(t *testing.T) {
 	deep := strings.Repeat("[", jsv.MaxDepth+1) + strings.Repeat("]", jsv.MaxDepth+1)
 	if _, err := parseJSON(deep); !isStop(err) {
-		t.Fatalf("deep text: want a hand-off, got %v", err)
+		t.Fatalf("deep text: want a stop, got %v", err)
 	}
 	if _, err := parseJSON("[x"); err != jsv.ErrSyntax {
 		t.Fatalf("invalid text: got %v", err)
@@ -30,7 +30,7 @@ func TestParseJSONHandsOffDeepNesting(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := readTaskContractInput(dir, "deep.json"); !isStop(err) {
-		t.Fatalf("readTaskContractInput: want a hand-off, got %v", err)
+		t.Fatalf("readTaskContractInput: want a stop, got %v", err)
 	}
 }
 
@@ -95,7 +95,7 @@ func TestReadTaskFileLoneSurrogate(t *testing.T) {
 	}
 }
 
-func TestMissingPathHandsOff(t *testing.T) {
+func TestMissingPathStops(t *testing.T) {
 	dir := runProject(t)
 	commitProject(t, dir)
 	for _, unset := range []bool{false, true} {
@@ -195,10 +195,10 @@ func TestPreflightRecords(t *testing.T) {
 	item.Set("state", "test")
 	rehashRecord(t, dir, "t-a", item)
 	if err := preflightRecords(dir, []jsv.Value{"t-a"}, false); !isStop(err) {
-		t.Fatalf("test state without a delivery: want a hand-off, got %v", err)
+		t.Fatalf("test state without a delivery: want a stop, got %v", err)
 	}
 	if _, err := dependencies(dir, jsv.O("id", "t-c", "contract", jsv.O("dependencies", jsv.A("t-a"))), nil); !isStop(err) {
-		t.Fatalf("dependencies: want a hand-off, got %v", err)
+		t.Fatalf("dependencies: want a stop, got %v", err)
 	}
 }
 

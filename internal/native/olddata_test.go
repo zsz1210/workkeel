@@ -55,11 +55,11 @@ func TestTaskTimelineUnrecordedReason(t *testing.T) {
 	}
 }
 
-// TestPolicyEntryRiskHandOff checks the Run guard of 9a-F1 for init --policy
-// and policy update: a policy Node would store with an unsupported pattern is
-// the unsupported error; a supported one, one Node rejects itself and an
-// unreadable file are left to the hand-off.
-func TestPolicyEntryRiskHandOff(t *testing.T) {
+// TestPolicyEntryRiskStop checks the Run guard of 9a-F1 for init --policy
+// and policy update: a policy Node 2.x would store with an unsupported
+// pattern is the unsupported error; a supported one, one Node 2.x rejected
+// itself and an unreadable file are left to the command's own stop.
+func TestPolicyEntryRiskStop(t *testing.T) {
 	dir := t.TempDir()
 	policy := func(name, high string, extra string) {
 		text := `{"schema_version":"workkeel.task-policy/v1","principals":["owner"],` +
