@@ -7,86 +7,94 @@ acceptance. The native lifecycle and actual verification evidence live
 in a [separate private development workspace](../operations/framework-development.md).
 A public source checkout has no maintainer task history or raw development output.
 
-`npm run check` validates repository structure, documentation language boundaries, local Markdown link targets, and the actual npm dry-run package boundary. These checks run for every change. `npm run typecheck` runs a non-strict TypeScript check with `checkJs` on. `tsconfig.json` includes `bin/**/*.mjs`, `src/**/*.mjs`, `scripts/**/*.mjs` and `test/**/*.mjs`, so every module and test file there is checked, including new files. `strict` is off, but `alwaysStrict`, `strictFunctionTypes`, `strictBindCallApply`, `noImplicitThis` and `useUnknownInCatchVariables` are on. Tests that pass deliberately invalid input use a JSDoc cast or a `@ts-expect-error` line with a reason. Some source files still start with `// @ts-check`; the line is no longer needed. `npm run verify` runs the typecheck after `npm run check`. The full suite is offline: it tests code, contracts, and simulated providers, not paid model calls.
+The CLI is the Go `workkeel` command in `cmd/workkeel`. Use the Go version that
+`go.mod` names. `go test ./...` runs the product tests, the contract golden files
+that record the CLI's expected answers, and the documentation checks: local
+Markdown link targets, the `workkeel ...` examples in fenced code blocks of
+`README*.md` and `docs/**/*.md` (parsed with the CLI parser, so examples must use
+the plain `workkeel` command), and the documentation language policy. The suite
+is offline: it tests code, contracts and simulated providers, not paid model calls.
 
 ## Local development
 
-Run repository policy checks and the fastest contract tests while editing:
+Run these checks while editing and on every candidate:
 
 ```bash
-npm run verify:fast
+go vet ./...
+go test ./...
 ```
 
-Run a focused test file for the area being changed:
+Run a focused package or test for the area being changed, for example:
 
 ```bash
-node --test test/workkeel-lifecycle.test.mjs
-node --test test/workkeel-risk-tiers.test.mjs
+go test ./internal/native/
+go test ./internal/native/ -run TestRiskGlob
 ```
 
-For a wider edit, choose an explicit local group:
-
-| Command | Coverage |
-| --- | --- |
-| `npm run test:core` | Every product test except the optional group, including the lifecycle end-to-end tests |
-| `npm run test:optional` | Tests of optional code the core lifecycle never needs (the review score model behind `workkeel stats`) |
-| `npm run test:daily` | Curated representative lifecycle, risk and recovery paths for a broad routine check |
-| `npm run test:fast` | Small contracts, package-validator edge cases, and evidence Git-read behavior |
-
-Every product test belongs to the core or the optional group, and new test files are core by default. The optional group covers the review score model. The complete suite runs both groups. Fast tests overlap these groups intentionally; they are not another full suite. Historical development experiment harnesses and their results belong in the private archive.
-
-Use `npm run verify:daily` for a broad routine check when the changed area needs more than the fast contracts. It covers representative production CLI, lifecycle, risk-tier and lock paths in one Node process. It is intentionally not an exhaustive matrix: changed test files still select their whole group, and every retained product test remains in the complete suite. A final behavioral candidate or Release still requires `npm run verify`.
-
-Group commands use Node's compact dot reporter by default: successful cases occupy progress lines, while a failure still expands its test name, assertion diff, stack, and source location. Use `npm run test:full:verbose` only when per-test success names and durations are useful for investigation.
-
-For conservative local selection against your branch base:
+`go test ./cmd/workkeel/` takes about a minute. Before proposing a behavioral
+change, also run the race detector and the linter (golangci-lint v2.15.0, which
+must report no issues):
 
 ```bash
-npm run test:changed -- --base origin/main --list
-npm run verify:changed -- --base origin/main
+go test -race ./...
+golangci-lint run ./...
 ```
 
-Selection includes committed changes since the merge base, staged and unstaged changes, and untracked files. Prose-only changes select fast tests; changed test files select their entire group plus fast tests. Shared source, scripts, fixtures, package metadata, canonical state, deleted tests, unknown paths, or an unavailable base select the full suite. This is deliberately a local editing aid, not a dependency graph or a hosted CI selector. The `--list` form only previews selection and does not verify anything.
+Prose-only changes require `go vet ./...`, `go test ./...` and appropriate rendered
+review. Changes to Agent instructions, Skills, executable examples, manifests,
+schemas or behavioral contracts are not prose-only. Canonical task-state changes
+in the separate private workspace also require native Doctor with the `workkeel`
+command at the version that project's `workkeel.lock` pins. Do not classify a
+mixed change by its smallest component.
 
-Prose-only changes require `npm run verify:fast` and appropriate rendered review. Changes to Agent instructions, Skills, executable examples, manifests, schemas, package contents, or behavioral contracts are not prose-only. Canonical task-state changes in the separate private workspace also require native Doctor through that project's pinned launcher. Do not classify a mixed change by its smallest component.
+Run the complete set once on the final behavioral candidate, not after every
+intermediate edit. Further code, fixture, dependency or contract changes invalidate
+that result. Later evidence/prose-only updates require their applicable checks and
+an explicit link to the tested code revision; they do not turn an untested code
+revision into a tested one.
 
-Before proposing a behavioral change, run the complete suite:
+The repository checks run as separate commands:
 
 ```bash
-npm run verify
+go run ./internal/repocheck/cmd/repocheck publication
+go run ./internal/repocheck/cmd/repocheck publication --history
+go run ./internal/repocheck/cmd/repocheck source-checkout
 ```
 
-Run it once on the final behavioral candidate, not after every intermediate edit. Further code, fixture, dependency, or contract changes invalidate that result. Later evidence/prose-only updates require their applicable checks and an explicit link to the tested code revision; they do not turn an untested code revision into a tested one. Release verification remains complete regardless of local selection.
+See the [publication boundary guide](../operations/publication-boundary.md) for
+what they check.
 
 ## Browser evidence
 
-PNG integrity checks for screenshot evidence are covered by
-`test/workkeel-browser-check.test.mjs`. Workkeel 3.0.0 removes the goal runtime
-and its stock browser verification, so no real-browser case runs here.
+PNG integrity checks for screenshot evidence are covered by the Go tests in
+`internal/native/`. Workkeel 3.0.0 removes the goal runtime and its stock browser
+verification, so no real-browser case runs here.
 
 ## Continuous integration
 
-Ordinary GitHub Actions is a remote consistency check, not Workkeel's complete test environment. Every pull request and every push to `main` or a `workkeel/*` branch runs one Node.js 24 job with a fifteen-minute ceiling. The job uses a clean checkout and performs:
+Ordinary GitHub Actions is a remote consistency check, not Workkeel's complete
+test environment. CI runs only Go checks: every pull request and every push to
+`main` or a `workkeel/*` branch runs the Go vet, test, race and lint checks and the
+repository publication and source-checkout checks on a clean checkout. It uses
+immutable Action revisions and read-only repository permission, and cancels an
+older in-progress run when the same pull request receives a newer commit.
 
-- lockfile-strict dependency installation without lifecycle scripts;
-- the clean-clone entrypoint, `check:source-checkout`, `check:publication` and `check:public-history`;
-- `npm run verify`: repository, documentation-link and package-boundary checks, the TypeScript typecheck, and the full contract suite;
-- public-checkout cleanliness again after the tests.
-
-The workflow reports every required result and fails if any required step fails. It uses immutable Action revisions, read-only repository permission, and cancels an older in-progress run when the same pull request receives a newer commit.
-
-The separate GitHub Release publishing workflow runs `npm run verify` again against the Release source before publication. A green ordinary CI badge is only the remote repository gate: it does not prove browser behavior, independent review, or release readiness.
+A green ordinary CI badge is only the remote repository gate: it does not prove
+browser behavior, independent review, or release readiness.
 
 Complete candidate evidence stays private and revision-specific:
 
-- run `npm run verify` before proposing a behavioral candidate;
+- run the complete local checks before proposing a behavioral candidate;
 - record the exact tested revision and preserve the native task's independent review and authorized acceptance gates. Tests do not accept a task or authorize publication.
 
 ## Release and live validation
 
-Workkeel requires Node.js 24.15 or later. Node.js 24 is the remote baseline and must pass exact-candidate local verification. A newer local Node.js version may provide an additional compatibility signal, but passing on that machine does not by itself qualify a separate runtime line.
+Workkeel 3 is not released yet; release packaging arrives in a later batch. The
+released Workkeel 2.1.0 npm package is the Node CLI and requires Node.js 24.15
+or later.
 
-Release candidates should also review the allowlisted package manifest, verify clean-source recovery, and pin every result to the exact candidate revision.
+Release candidates should also verify clean-source recovery and pin every result
+to the exact candidate revision.
 
 Live provider checks, multi-machine collaboration, external tracker writes, long-duration soak tests, and destructive recovery exercises are separate authorized validation activities. They are not silently triggered by a pull request. Keep their evidence in private, access-controlled task state; public source tests do not stand in for those results.
 
@@ -95,13 +103,13 @@ Live provider checks, multi-machine collaboration, external tracker writes, long
 Prefer the smallest layer that proves the risk:
 
 1. Pure validation or contract tests for deterministic rules.
-2. In-process integration tests for module cooperation.
-3. A small number of subprocess CLI tests for packaging, command boundaries, atomic writes, and rollback.
+2. In-process integration tests for package cooperation.
+3. A small number of subprocess CLI tests for command boundaries, atomic writes, and rollback.
 4. Semantic real-browser tests for human-interface layout, navigation, accessibility interaction, and runtime failures that a DOM-string contract cannot prove.
 5. Explicit live validation only when a fixture cannot prove the behavior.
 
 Do not remove a safety assertion merely to shorten CI. When subprocess setup dominates runtime, keep the assertion and move shared behavior to a faster harness while retaining representative end-to-end coverage.
 
-Keep one real package-boundary check in `npm run check`; exercise invalid manifests in unit tests instead of repeating the same successful npm pack. Test cleanup by injecting startup/runtime failures, not by searching source code for a `finally` block. Avoid locking harmless copy or timeout values in tests; preserve real authority and resource boundaries.
+Test cleanup by injecting startup/runtime failures, not by searching source code for a cleanup block. Avoid locking harmless copy or timeout values in tests; preserve real authority and resource boundaries.
 
-For timing comparisons, use the same runtime, candidate, and command, and separate local from hosted results. Node test files run concurrently, so summed test durations are not wall-clock time. A reduced subprocess count is structural evidence; a single elapsed-time sample is diagnostic, not a promised speedup on every machine.
+For timing comparisons, use the same toolchain, candidate, and command, and separate local from hosted results. Go runs test packages in parallel, so summed test durations are not wall-clock time. A reduced subprocess count is structural evidence; a single elapsed-time sample is diagnostic, not a promised speedup on every machine.

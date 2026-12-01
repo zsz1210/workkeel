@@ -9,7 +9,7 @@
 
 [![CI](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml/badge.svg)](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml)
 
-[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 · Node.js 24.15+ · [MIT](LICENSE)
+已發布：[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 · Node.js 24.15+ · Workkeel 3（Go）尚未發布 · [MIT](LICENSE)
 
 哪些部分穩定、盡力維護或屬於實驗性功能，見 [2.0 相容性保證](docs/concepts/compatibility.md)（英文）。
 
@@ -74,7 +74,7 @@ CLI 只記錄生命週期；修改和審查由你的 Agent 完成，不是 CLI�
 
 ## 快速開始
 
-你需要 Git、Node.js 24.15+ 和 coding tool。從 npm 安裝 CLI，就能使用 `workkeel` 指令：
+你需要 Git 和 coding tool。已發布的 CLI 是 npm 上的 Workkeel 2.1.0，需要 Node.js 24.15+。安裝後就能使用 `workkeel` 指令：
 
 ```sh
 npm install -g @zsz1210/workkeel
@@ -82,17 +82,17 @@ npm install -g @zsz1210/workkeel
 
 不要裝 `@next`，這個 dist-tag 還指向舊的 `0.1.0-beta.1`。
 
-想直接跑目前的原始碼，就 clone 下來：
+這個儲存庫的原始碼是還沒發布的 Go 版 Workkeel 3。想直接跑目前的原始碼，就 clone 下來，
+用 `go.mod` 寫的 Go 版本建置 CLI：
 
 ```sh
 git clone https://github.com/zsz1210/workkeel.git
 cd workkeel
-npm ci --omit=optional --ignore-scripts
-alias workkeel="node $PWD/bin/workkeel.mjs"
+go build -o workkeel ./cmd/workkeel
 ```
 
-shell alias 只在定義它的互動式 shell 裡有效。在 Agent 工具呼叫、CI 這類非互動式 shell 中，
-`workkeel` alias 無法使用。初始化後請改用 `node workkeelw.mjs`，本機安裝的話可用 `npx --no-install workkeel`。
+把建置好的 `workkeel` 放進 `PATH`，或在 clone 裡用 `go run ./cmd/workkeel` 代替 `workkeel`。
+說明 2.x 行為的文件，對 2.1.0 使用者仍然有效。
 
 開始任務前，儲存庫需要一個 baseline commit。如果是新的儲存庫，先確認要納入哪些檔案，
 再執行 `git add -A && git commit -m baseline`。
@@ -101,7 +101,7 @@ shell alias 只在定義它的互動式 shell 裡有效。在 Agent 工具呼叫
 完成 `init` 後，再執行 `workkeel start .`，就會看到選用的[指示檔橋接](docs/extensions/workkeel-context.md#connect-native-instructions)建議。
 初始化、政策、證據與回復方式見[快速入門指南](docs/getting-started/workkeel.md)。
 開發 Workkeel 本身則請依[貢獻指南](CONTRIBUTING.md)操作。
-`node workkeelw.mjs` 依什麼順序找 CLI，見[專案啟動器如何找到 CLI](docs/getting-started/workkeel.md#how-the-project-launcher-finds-the-cli)（英文）。
+Workkeel 3 不會寫入專案啟動器，請直接執行 `workkeel.lock` 鎖定版本的 `workkeel`。Workkeel 2.x 寫入的 `workkeelw.mjs`，見[專案啟動器如何找到 CLI](docs/getting-started/workkeel.md#how-the-project-launcher-finds-the-cli)（英文）。
 
 ## 風險等級
 

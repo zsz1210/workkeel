@@ -9,7 +9,7 @@
 
 [![CI](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml/badge.svg)](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml)
 
-[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 · Node.js 24.15+ · [MIT](LICENSE)
+リリース版：[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 · Node.js 24.15+ · Workkeel 3（Go）は未リリース · [MIT](LICENSE)
 
 どの部分が安定版・ベストエフォート・実験的機能かは、[2.0 の互換性保証](docs/concepts/compatibility.md)（英語）にまとめています。
 
@@ -75,7 +75,7 @@ CLI はライフサイクルを記録するだけで、編集やレビューは 
 
 ## クイックスタート
 
-Git、Node.js 24.15+、コーディングツールが必要です。npm から CLI をインストールすると、`workkeel` コマンドを使えます。
+Git とコーディングツールが必要です。リリース済みの CLI は npm の Workkeel 2.1.0 で、Node.js 24.15+ が必要です。インストールすると、`workkeel` コマンドを使えます。
 
 ```sh
 npm install -g @zsz1210/workkeel
@@ -83,18 +83,17 @@ npm install -g @zsz1210/workkeel
 
 `@next` はインストールしないでください。この dist-tag は古い `0.1.0-beta.1` を指したままです。
 
-現在のソースから動かす場合は、clone します。
+このリポジトリのソースは、まだリリースしていない Go 版の Workkeel 3 です。現在のソースから動かす場合は、
+clone して、`go.mod` に書かれたバージョンの Go で CLI をビルドします。
 
 ```sh
 git clone https://github.com/zsz1210/workkeel.git
 cd workkeel
-npm ci --omit=optional --ignore-scripts
-alias workkeel="node $PWD/bin/workkeel.mjs"
+go build -o workkeel ./cmd/workkeel
 ```
 
-シェルのエイリアスは、定義した対話シェルの中でしか使えません。Agent のツール呼び出しや CI のような
-非対話シェルでは、`workkeel` のエイリアスは動きません。初期化後は `node workkeelw.mjs` を、
-ローカルにインストールした場合は `npx --no-install workkeel` を使ってください。
+ビルドした `workkeel` を `PATH` に置くか、clone の中で `workkeel` の代わりに `go run ./cmd/workkeel` を実行してください。
+2.x の動作を説明するドキュメントは、2.1.0 の利用者にとって引き続き有効です。
 
 タスクを始める前に、リポジトリにはベースラインのコミットが必要です。新しいリポジトリでは、
 含めるファイルを確認してから `git add -A && git commit -m baseline` を実行します。
@@ -103,7 +102,7 @@ alias workkeel="node $PWD/bin/workkeel.mjs"
 `init` の後にもう一度 `workkeel start .` を実行すると、任意で使える[指示ファイルの連携](docs/extensions/workkeel-context.md#connect-native-instructions)の案内を確認できます。
 初期化、ポリシー、証跡、ロールバックは[クイックスタートガイド](docs/getting-started/workkeel.md)を参照してください。
 Workkeel 自体の開発は[貢献ガイド](CONTRIBUTING.md)に従ってください。
-`node workkeelw.mjs` が CLI を探す順序は、[プロジェクトのランチャーが CLI を探す順序](docs/getting-started/workkeel.md#how-the-project-launcher-finds-the-cli)（英語）を参照してください。
+Workkeel 3 はプロジェクトのランチャーを書き込みません。`workkeel.lock` が固定するバージョンの `workkeel` を直接実行してください。Workkeel 2.x が書き込む `workkeelw.mjs` については、[プロジェクトのランチャーが CLI を探す順序](docs/getting-started/workkeel.md#how-the-project-launcher-finds-the-cli)（英語）を参照してください。
 
 ## リスク区分
 

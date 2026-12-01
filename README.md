@@ -9,7 +9,7 @@ English · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
 [![CI](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml/badge.svg)](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml)
 
-[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 · Node.js 24.15+ · [MIT](LICENSE)
+Released: [npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 · Node.js 24.15+ · Workkeel 3 (Go) is not released yet · [MIT](LICENSE)
 
 The [2.0 compatibility guarantees](docs/concepts/compatibility.md) list what is stable, best effort or experimental.
 
@@ -84,8 +84,8 @@ Commit the `.ai-org/` task records too, with your work or after closing the task
 
 ## Quick start
 
-You need Git, Node.js 24.15+ and a coding tool. Install the CLI from npm to get
-the `workkeel` command:
+You need Git and a coding tool. The released CLI is Workkeel 2.1.0 on npm. It
+needs Node.js 24.15+. Install it to get the `workkeel` command:
 
 ```sh
 npm install -g @zsz1210/workkeel
@@ -93,19 +93,19 @@ npm install -g @zsz1210/workkeel
 
 Do not install `@next`. That dist-tag still points to the old `0.1.0-beta.1`.
 
-To run the current source instead, clone it:
+This repository's source is Workkeel 3, a Go CLI that is not released yet. To
+run the current source instead, clone it and build the CLI with the Go version
+that `go.mod` names:
 
 ```sh
 git clone https://github.com/zsz1210/workkeel.git
 cd workkeel
-npm ci --omit=optional --ignore-scripts
-alias workkeel="node $PWD/bin/workkeel.mjs"
+go build -o workkeel ./cmd/workkeel
 ```
 
-Shell aliases only work in the interactive shell where they are defined. An alias
-for `workkeel` will not work in non-interactive shells such as agent tool calls or
-CI. Use `node workkeelw.mjs` after initialization, or `npx --no-install workkeel`
-with a local installation.
+Put the built `workkeel` binary on your `PATH`, or run `go run ./cmd/workkeel`
+from the clone in place of `workkeel`. Documentation that describes 2.x behavior
+stays valid for 2.1.0 users.
 
 Your repository needs a baseline commit before task work starts. In a new
 repository, review the files to include, then run `git add -A && git commit -m baseline`.
@@ -116,7 +116,8 @@ read-only setup preview. After `init`, run `workkeel start .` again for the opti
 Follow the [quick start guide](docs/getting-started/workkeel.md)
 for initialization, policies, evidence and rollback. To develop Workkeel itself,
 follow [Contributing](CONTRIBUTING.md).
-For the order in which `node workkeelw.mjs` looks for the CLI, see
+Workkeel 3 writes no project launcher; run `workkeel` directly at the version
+`workkeel.lock` pins. For the `workkeelw.mjs` launcher that Workkeel 2.x writes, see
 [How the project launcher finds the CLI](docs/getting-started/workkeel.md#how-the-project-launcher-finds-the-cli).
 
 ## Risk tiers

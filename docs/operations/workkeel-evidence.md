@@ -23,7 +23,7 @@ records and private `.workkeel-private/` evidence can advance after the source
 commit. A successful report check does not establish that those records are valid.
 
 ```sh
-node ./workkeelw.mjs task evidence-check /private/development --id WK-example --request .ai-org/artifacts/WK-example/completion.json
+workkeel task evidence-check /private/development --id WK-example --request .ai-org/artifacts/WK-example/completion.json
 ```
 
 Use the exact strings from `task show` in `requirements[].criterion`. Do not

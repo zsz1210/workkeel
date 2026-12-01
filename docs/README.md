@@ -24,7 +24,7 @@ Workkeel in your own project is a separate use case.
 | Review dependencies and licenses | [Third-party notices](../THIRD_PARTY_NOTICES.md) |
 | Develop and test the framework | [Private development workspace](operations/framework-development.md), [testing](getting-started/testing.md), [contributing](../CONTRIBUTING.md) |
 | Keep source and task state separate | [Publication boundary](operations/publication-boundary.md), [public source decision](adr/0083-public-source-private-state.md), [foundations](adr/0091-foundations.md) |
-| Publish an npm release | [npm release operations](operations/npm-release.md) |
+| Publish a Workkeel 2.x npm release (not in use for 3.0) | [npm release operations](operations/npm-release.md) |
 | Maintain the public GitHub repository | [Repository settings](operations/publication-boundary.md#public-repository-settings), [security reporting](../SECURITY.md) |
 
 ## Removed subsystems

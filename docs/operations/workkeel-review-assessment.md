@@ -103,7 +103,7 @@ guidance. Both are MIT License, Copyright (c) 2026 Lauren Tan; see the
 In an initialized native project with a claimed or delivered task:
 
 ```bash
-node ./workkeelw.mjs task assess . --id WK-example
+workkeel task assess . --id WK-example
 ```
 
 The command emits JSON and writes nothing. A successfully produced advisory
@@ -164,66 +164,30 @@ The optional request is strictly versioned:
 ```
 
 ```bash
-node ./workkeelw.mjs task assess . --id WK-example --request assessment.json
+workkeel task assess . --id WK-example --request assessment.json
 ```
 
 Request paths are repository-relative regular UTF-8 JSON files, at most 1 MiB,
 with no traversal or symlink components. A new untracked request in the product
 tree is still product drift. Use a request already present in the candidate or
 recorded as exact task evidence; the assessor does not invent a new exemption.
-For inline read-only requests, use the API below instead of creating a file.
 
-## Complete API example: inspect incomplete evidence
+## Declare current checks and measurements
 
-Run this from the Workkeel source checkout using Node.js 24.15 or later. The target is
-an existing native project, with a delivered `WK-example` task and `approval.json`
-already pinned as above. Its approved criterion is `Value equals two`. The four
-named evidence files must already exist in its candidate or exact task evidence.
-Replace those paths and the criterion with the actual task's evidence. The example
-reads files; it does not execute the declared command or create project artifacts.
+Workkeel 2.x also exported a JavaScript function, `assessNativeTask`, that took
+the same request inline. Workkeel 3 is a Go command with no JavaScript API: put
+the optional `current` environment and `measurements` fields in the request file
+and pass it with `--request`. Each pinned file is an object with its
+repository-relative `path` and the `sha256` hex digest of its bytes.
 
-```bash
-node --input-type=module - /absolute/path/to/project <<'JS'
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { createHash } from 'node:crypto';
-import { assessNativeTask } from './src/workkeel-review-assessment.mjs';
-const target = process.argv[2];
-const pin = async ref => ({ path: ref, sha256: createHash('sha256')
-  .update(await fs.readFile(path.join(target, ref))).digest('hex') });
-const request = { schema_version: 'workkeel.review-assessment-input/v1',
-  impact_ref: 'approval.json' };
-const initial = await assessNativeTask(target, 'WK-example', request);
-const current = {
-  tests: [await pin('checks/test.mjs')],
-  oracles: [await pin('checks/oracle.json')],
-  inputs: [await pin('checks/input.json')],
-  runtime: [{ name: 'node', version: process.versions.node }],
-  tools: [{ name: 'node-test-runner', version: process.versions.node }],
-  packages: [], command: 'node --test checks/test.mjs', configuration: []
-};
-request.current = current;
-request.measurements = [{
-  id: 'check-1',
-  dimensions: { ...initial.repository_observed.dimensions, ...current },
-  coverage: [{ criterion: 'Value equals two', extent: 'complete' }],
-  status: 'unknown',
-  provenance: {
-    kind: 'unknown', source: 'unverified retained command output',
-    actor: { agent_id: 'builder', principal_id: 'owner' },
-    files: [await pin('capture.log')], completed: false, exit_code: null
-  }
-}];
-console.log(JSON.stringify(await assessNativeTask(target, 'WK-example', request), null, 2));
-JS
-```
-
-This example deliberately returns an ineligible measurement: reading a log and
-copying current dimensions cannot establish its historical execution environment.
-For a real complete capture, load measurement dimensions, status and provenance
-from its original retained execution record. Otherwise retain `unknown`
-provenance or omit the measurement. Never rewrite a historical measurement's
-candidate to make it match the current task.
+A measurement's dimensions are the candidate's observed dimensions (the
+`repository_observed.dimensions` of a report without measurements) together with
+the declared `current` values. Copying the current dimensions from a log you
+read does not establish the historical execution environment of that log, so
+such a measurement is ineligible. For a real complete capture, load measurement
+dimensions, status and provenance from its original retained execution record.
+Otherwise retain `unknown` provenance or omit the measurement. Never rewrite a
+historical measurement's candidate to make it match the current task.
 
 ## Interpret the result
 
@@ -266,7 +230,7 @@ Routes are `blocked`, `elevated-independent-review` or `focused-independent-revi
 The current task/project separation floor is always included. Mechanical owner
 acceptance remains unsupported in v1. No result authorizes execution or release.
 
-The API bounds dependency traversal to 128 visits and depth 32, changed paths to
+The assessor bounds dependency traversal to 128 visits and depth 32, changed paths to
 256, observed files to 1024, and its own Git reads to 1 MiB/10 seconds per child.
 Individual evidence readers retain the existing 1 MiB bound. The shared native
 candidate/project readers allow 4 MiB/10 seconds per Git child. Read inputs and

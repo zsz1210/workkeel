@@ -5,7 +5,8 @@ Workkeel's task-first lifecycle runs through the `workkeel` executable. See the
 canonical creation, claiming, delivery, distinct-Agent review and closeout.
 
 `workkeel.task-contract/v2` describes approved work, boundaries and acceptance.
-The executable schema and semantic validator are in `src/task-contract.mjs`.
+The executable schema and semantic validator are in `internal/native/contractschema.go`
+and `internal/native/contract.go`.
 Task creation and intake validate every contract; validation alone never creates
 a task, authorizes execution, authenticates identities, verifies referenced
 evidence or proves completion.

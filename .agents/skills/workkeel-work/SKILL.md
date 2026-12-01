@@ -5,8 +5,9 @@ description: Coordinate an approved native Workkeel task through claim, exact-ca
 # Native Workkeel delivery
 
 Read the project's WORKKEEL.md and the approved native task contract. This Skill
-does not grant authority or launch models. Dependencies: Node.js 24.15+, Git, and the
-project's pinned workkeelw.mjs launcher. If an entrypoint or approval is missing,
+does not grant authority or launch models. Dependencies: Git and the `workkeel`
+command at the version workkeel.lock pins (Workkeel 2.x projects may instead use
+their workkeelw.mjs launcher with Node.js 24.15+). If an entrypoint or approval is missing,
 report it; do not install packages or substitute the retired workflow.
 
 For read-only status requests, read status or task summary and stop. A dispatched

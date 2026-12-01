@@ -7,10 +7,10 @@ Breaking changes to the following require a new major release (3.0):
 - Every core CLI command, flag and JSON output field listed in the core part of `workkeel help`.
 - Task lifecycle states.
 - Risk-tier and rework-cap rules.
-- File formats of `workkeel.lock`, `WORKKEEL.md`, `workkeelw.mjs` and `.ai-org/` task records. A 2.x CLI reads all 2.x records. Version 2.0.0 keeps the 1.x record formats, so `workkeel upgrade` moves a 1.x pin without converting records.
+- File formats of `workkeel.lock`, `WORKKEEL.md`, `workkeelw.mjs` and `.ai-org/` task records. A 2.x CLI reads all 2.x records. Version 2.0.0 keeps the 1.x record formats, so `workkeel upgrade` moves a 1.x pin without converting records. Workkeel 3 writes no `workkeelw.mjs`; its `upgrade` leaves a 2.x launcher unchanged and warns `stale-launcher`, and you may delete that file.
 - `workkeel stats` and `--report` output schemas.
 - In 2.x, `stats --report` reads 0.1.0-beta.1 task records for statistics only. Workkeel 3.0.0 refuses `stats --report` on a 0.1.0-beta.1 project and points to Workkeel 2.x. Other commands keep the version check.
-- The Node.js 24.15+ requirement.
+- The Node.js 24.15+ requirement of the 2.x CLI. Workkeel 3 is a Go command and does not need Node.js.
 
 ## Pins from another version
 

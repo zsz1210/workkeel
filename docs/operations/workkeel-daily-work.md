@@ -9,8 +9,8 @@ changing the ignore policy blocks new observation writes for inspection.
 Use this path in an initialized task-first project. Your coding-tool conversation is
 the place to agree on work and execute it.
 No desktop plugin, global model change, background service or extra dependency
-is required. Commands below use `workkeel` as shorthand for
-`node /path/to/workkeel/bin/workkeel.mjs` from the reviewed source checkout.
+is required. Commands below use the `workkeel` command at the version the
+project's `workkeel.lock` pins.
 
 ## Keep one delivery together
 
@@ -22,7 +22,7 @@ dispatch planner.
 Separate checkouts are appropriate when independently claimed tasks need separate
 candidates; a combined checkout must not bypass either task's path restrictions.
 
-Check the brief's paths, current launcher, approval/document conventions and
+Check the brief's paths, pinned CLI version, approval/document conventions and
 publication prerequisites before pinning it. Run the relevant inexpensive checks
 before the final full suite. A changed approved scope still requires explicit
 authority; never edit a pinned contract merely to make a candidate fit.
@@ -424,12 +424,14 @@ reconsideration produces a point judgment, never a new whole-candidate PASS.
 Optional material `kinds` selects applicable types; required contract refs cannot
 be filtered out. Arbitrary specification text is never truncated. Requests are
 bounded to 64 selected materials and 1 MiB of source text; split larger work.
-`summarizeChecks` groups exact status/message pairs with all original test IDs,
-without asserting acceptance. Preserve original check evidence beside summaries.
+Workkeel 2.x also exported `summarizeChecks`, which groups exact status/message
+pairs with all original test IDs without asserting acceptance; Workkeel 3 has no
+JavaScript API. Preserve original check evidence beside summaries.
 
 ### Scope and limits
 
-The personal `prepare-stage.mjs` wrapper and CLI use the same core preparation.
+In Workkeel 2.x, the personal `prepare-stage.mjs` wrapper and the CLI used the
+same core preparation; Workkeel 3 provides it through the CLI only.
 Free-text callers retain responsibility for semantic scope; this system validates
 structured scopes and provenance, not the truth of arbitrary instructions.
 Required materials may make a prepared packet larger. No speed, token-cost or

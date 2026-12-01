@@ -45,9 +45,9 @@ SOFTWARE.
 - License: MIT
 - Copyright (c) 2017-present, Jon Schlinkert
 
-`internal/native/riskglob.go` ports that part of picomatch to Go, so the Go entry
-matches `risk_paths` patterns exactly as the Node implementation does. The
-upstream license follows:
+`internal/native/riskglob.go` ports that part of picomatch to Go, so the Go CLI
+matches `risk_paths` patterns exactly as the Workkeel 2.x Node implementation
+does. The upstream license follows:
 
 The MIT License (MIT)
 
@@ -73,7 +73,21 @@ THE SOFTWARE.
 
 ## Runtime dependencies
 
-The npm lockfile resolves these core runtime packages. They are installed as separate dependencies and are not copied into Workkeel's source files; the picomatch translation ported to Go is listed above.
+The Go CLI's module dependencies are listed in `go.mod` and pinned in `go.sum`.
+They are downloaded as separate modules and are not copied into Workkeel's source
+files; the picomatch translation ported to Go is listed above.
+
+| Module | Version | License | Use |
+| --- | --- | --- | --- |
+| `github.com/spf13/cobra` | 1.10.2 | Apache-2.0 | CLI |
+| `github.com/spf13/pflag` | 1.0.9 | BSD-3-Clause | CLI, through cobra |
+| `github.com/inconshreveable/mousetrap` | 1.1.0 | Apache-2.0 | CLI on Windows, through cobra |
+| `golang.org/x/sys` | 0.26.0 | BSD-3-Clause | CLI |
+| `github.com/rogpeppe/go-internal` | 1.16.0 | BSD-3-Clause | Tests only |
+| `golang.org/x/tools` | 0.26.0 | BSD-3-Clause | Tests only, through go-internal |
+
+The released Workkeel 2.1.0 npm package is the Node CLI. Its npm lockfile resolves
+these core runtime packages:
 
 | Package | Resolved version | License |
 | --- | --- | --- |
@@ -86,7 +100,7 @@ The npm lockfile resolves these core runtime packages. They are installed as sep
 | `require-from-string` | 2.0.2 | MIT |
 | `semver` | 7.8.5 | ISC |
 
-The dependency packages retain their own copyright and license files in an installed dependency tree. Review this inventory together with `package-lock.json` before each public release.
+The dependency packages retain their own copyright and license files in an installed dependency tree. Review this inventory together with `go.mod` and `go.sum` before each public release.
 
 ## External coding runtimes and gateways
 
@@ -104,6 +118,9 @@ exact version, dependencies and enabled features; this source-only integration
 does not certify a service deployment or grant commercial permissions.
 
 ## Development dependencies
+
+These were development dependencies of the Workkeel 2.x Node source. The Go
+source does not use them.
 
 ### Playwright Core
 

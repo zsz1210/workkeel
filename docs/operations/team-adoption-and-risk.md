@@ -110,8 +110,7 @@ character classes such as `[ab]`, extglobs such as `@(a|b)`, `!(a)`, `+(a)`,
 nested braces, a brace with one or empty alternatives, `**` inside a segment
 (`src**`), a comma or `}` outside braces, quotes and `+`. Escapes with `\`, a
 leading `!` and absolute paths were already invalid. When the policy holds such
-a pattern, every command that reads the tiers stops before it writes anything,
-even when another input of the command would otherwise run it in Node:
+a pattern, every command that reads the tiers stops before it writes anything:
 `task new`, `task create`, `intake preview` and `intake apply`, and claim,
 release, handoff, review, rework and close of an active task. The error names
 the tier and the pattern:
@@ -127,7 +126,7 @@ uses them, rewrite them with the syntax above (for example `src/{a,b}/**` for
 --policy` and `policy update` refuse a policy that holds such a pattern with
 the same error, after their own policy checks (an invalid policy keeps its
 error) and before they write anything: no project mutation lock,
-`workkeel.lock`, `workkeelw.mjs` or `WORKKEEL.md`. Workkeel 2.x stored it.
+`workkeel.lock` or `WORKKEEL.md`. Workkeel 2.x stored it.
 
 Such a pattern is refused in every case, also when `PATH` is unset or empty
 (a command that then needs Git stops with its own error after this check).
@@ -345,8 +344,8 @@ project, task writes stop; use Workkeel 2.1.0 there.
 1. **Agree the policy first.** Start from `workkeel init .`, or write
    `task-policy.json` with the real Principals, Agents, approvers,
    `review_separation` and `risk_paths`, review it like code and pass it with
-   `--policy`. Then commit `workkeel.lock`, `workkeelw.mjs`,
-   `WORKKEEL.md` and `.ai-org/`, and ignore `.workkeel/`.
+   `--policy`. Then commit `workkeel.lock`, `WORKKEEL.md` and `.ai-org/`, and
+   ignore `.workkeel/`.
 2. **Mark the dangerous paths.** List deployment, CI, migrations, authentication
    and secret-handling paths under `high` or `critical`. Anything not listed
    defaults to `standard`, except files under `docs/` and Markdown files, which
