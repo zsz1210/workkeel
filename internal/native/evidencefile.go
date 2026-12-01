@@ -10,7 +10,8 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// The bounded literal-file verification of src/workkeel-evidence-file.mjs.
+// The bounded literal-file verification of the Workkeel 2.x module
+// workkeel-evidence-file.
 
 const (
 	maxEvidenceFileBytes = 10 * 1024 * 1024
@@ -78,9 +79,10 @@ func spreadObject(value jsv.Value) *jsv.Object {
 	return jsv.NewObject()
 }
 
-// checkEvidenceFile is checkEvidenceFile in src/workkeel-evidence-file.mjs.
-// taskID is the task ID, or "" for null (checkEvidencePin). It reports
-// whether the pin is a screenshot, which is then a valid PNG.
+// checkEvidenceFile is checkEvidenceFile in the Workkeel 2.x module
+// workkeel-evidence-file. taskID is the task ID, or "" for null
+// (checkEvidencePin). It reports whether the pin is a screenshot, which is then
+// a valid PNG.
 func checkEvidenceFile(target string, readPaths []jsv.Value, taskID string, pin jsv.Value, maxBytes int64) (bool, error) {
 	ref := spreadObject(pin)
 	root, err := realpath(target)
@@ -204,10 +206,10 @@ func checkEvidenceFile(target string, readPaths []jsv.Value, taskID string, pin 
 	return false, nil
 }
 
-// checkEvidencePin is checkEvidencePin in src/workkeel-evidence-file.mjs: a
-// proposal pin binds literal bytes, at most 1 MiB, and a .png path must be a
-// valid screenshot. No Node command calls it yet; it is kept with its
-// specification.
+// checkEvidencePin is checkEvidencePin in the Workkeel 2.x module
+// workkeel-evidence-file: a proposal pin binds literal bytes, at most 1 MiB,
+// and a .png path must be a valid screenshot. No command calls it yet; it is
+// kept with its specification.
 func checkEvidencePin(target string, readPaths []jsv.Value, pin jsv.Value) (bool, error) {
 	ref := spreadObject(pin)
 	path, err := coerceString(jsv.Get(pin, "path"))

@@ -258,7 +258,7 @@ process.stdout.write(JSON.stringify(input.map(text => { try { return validateTas
 		doc, _ := jsv.Parse(text)
 		got, err := validateTaskContract(doc, now, true)
 		if err != nil {
-			// Inputs Go leaves to Node (WHATWG URLs, row P11) are outside this test.
+			// Inputs that stop (stopError: WHATWG URLs, row P11) are outside this test.
 			if isStop(err) {
 				continue
 			}

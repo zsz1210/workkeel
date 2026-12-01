@@ -6,11 +6,11 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// applyInstructions is applyInstructions in src/workkeel-onboarding.mjs. It
-// runs under the project mutation lock, re-derives the preview and writes
-// each bridge file with a durable atomic replace or create. Every existing
-// byte is preserved; a failure leaves completed files in place and a fresh
-// preview resumes the remainder.
+// applyInstructions is applyInstructions in the Workkeel 2.x module
+// workkeel-onboarding. It runs under the project mutation lock, re-derives the
+// preview and writes each bridge file with a durable atomic replace or create.
+// Every existing byte is preserved; a failure leaves completed files in place
+// and a fresh preview resumes the remainder.
 func (s *session) applyInstructions(target, fingerprint string) (*jsv.Object, error) {
 	return withProjectMutationLock(target, func() (*jsv.Object, error) {
 		preview, err := s.previewInstructions(target)

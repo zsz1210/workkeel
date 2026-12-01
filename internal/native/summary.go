@@ -13,7 +13,8 @@ func isSafeIntegerFloat(f float64) bool {
 	return f == math.Trunc(f) && math.Abs(f) <= 9007199254740991
 }
 
-// projectTaskTiming is projectTaskTiming in src/workkeel-task-timing.mjs.
+// projectTaskTiming is projectTaskTiming in the Workkeel 2.x module
+// workkeel-task-timing.
 func projectTaskTiming(task *jsv.Object, now float64) (*jsv.Object, error) {
 	nullPhases := jsv.NewObject()
 	for _, p := range timingPhases {
@@ -119,8 +120,8 @@ var reasonActions = []string{"release", "handoff", "review", "rework", "close", 
 // null.
 const unrecordedReason = "Not recorded: this event has no summary in the task record"
 
-// taskTimeline is taskTimeline in src/workkeel-task-summary.mjs without the
-// reason recovery from saved requests (see unrecordedReason).
+// taskTimeline is taskTimeline in the Workkeel 2.x module workkeel-task-summary
+// without the reason recovery from saved requests (see unrecordedReason).
 func taskTimeline(task *jsv.Object) []jsv.Value {
 	history, _ := jsv.Arr(task.Get("history"))
 	out := []jsv.Value{}
@@ -152,9 +153,9 @@ func taskTimeline(task *jsv.Object) []jsv.Value {
 
 var iterationMetrics = []string{"ai_active_ms", "input_tokens", "output_tokens", "generated_bytes", "retained_bytes"}
 
-// taskObservation is the observed value of readTaskSummary: observation()
-// in src/workkeel-task-summary.mjs, with every error it throws read as
-// "unavailable" (the summary's try/catch). Records are newest first.
+// taskObservation is the observed value of readTaskSummary: observation() in
+// the Workkeel 2.x module workkeel-task-summary, with every error it throws
+// read as "unavailable" (the summary's try/catch). Records are newest first.
 type taskObservation struct {
 	status  string
 	value   jsv.Value
@@ -202,7 +203,8 @@ func (s *session) readTaskObservation(target string, task *jsv.Object, now float
 	return out, nil
 }
 
-// preDeliverySummary is preDeliverySummary in src/workkeel-task-summary.mjs.
+// preDeliverySummary is preDeliverySummary in the Workkeel 2.x module
+// workkeel-task-summary.
 func preDeliverySummary(observed taskObservation) *jsv.Object {
 	events := []jsv.Value{}
 	failures := 0
@@ -245,7 +247,8 @@ func preDeliverySummary(observed taskObservation) *jsv.Object {
 		"findings_count", findingsCount, "events", events)
 }
 
-// summarizeIterations is summarizeIterations in src/workkeel-iteration.mjs.
+// summarizeIterations is summarizeIterations in the Workkeel 2.x module
+// workkeel-iteration.
 func summarizeIterations(observed taskObservation, candidate jsv.Value) *jsv.Object {
 	records := observed.records
 	var progressRecord *jsv.Object
@@ -342,7 +345,8 @@ func summarizeIterations(observed taskObservation, candidate jsv.Value) *jsv.Obj
 			"complete", len(actual) >= 3, "metric_coverage", coverage))
 }
 
-// readTaskSummary is readTaskSummary in src/workkeel-task-summary.mjs.
+// readTaskSummary is readTaskSummary in the Workkeel 2.x module
+// workkeel-task-summary.
 func (s *session) readTaskSummary(target string, id jsv.Value) (*jsv.Object, error) {
 	nowTime := nowMillis()
 	now := float64(nowTime.UnixMilli())

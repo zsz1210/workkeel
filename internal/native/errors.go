@@ -3,10 +3,10 @@
 // and the writes init, upgrade, policy update and task
 // new|claim|handoff|review|rework|close|cancel with the project mutation lock
 // and atomic writes they use. They follow the Workkeel 2.x Node
-// implementation (each function names the Node function it follows), whose
-// answers the contract tests keep as goldens: output, error messages, exit
-// codes and written files match it, except where Workkeel 3 decided
-// otherwise (see stopError and unsupportedError).
+// implementation (each function names the 2.x module and function it
+// follows), whose answers the contract tests keep as goldens: output, error
+// messages, exit codes and written files match it, except where Workkeel 3
+// decided otherwise (see stopError and unsupportedError).
 package native
 
 import (
@@ -92,7 +92,8 @@ func newError(format string, args ...any) error {
 // plain is new Error(message) without formatting.
 func plain(msg string) error { return &jsError{msg: msg} }
 
-// errorCode is errorCode in src/files.mjs: the code property of a caught value.
+// errorCode is errorCode in the Workkeel 2.x module files: the code property of
+// a caught value.
 func errorCode(err error) any {
 	var e *jsError
 	if errors.As(err, &e) {
@@ -101,7 +102,7 @@ func errorCode(err error) any {
 	return nil
 }
 
-// errorMessage is errorMessage in src/files.mjs.
+// errorMessage is errorMessage in the Workkeel 2.x module files.
 func errorMessage(err error) string { return err.Error() }
 
 // nodeErrno names an errno the way Node's fs errors do: the libuv name and

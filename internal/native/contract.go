@@ -100,9 +100,9 @@ func (v contractValidation) complete() bool { return v.valid() && len(v.incomple
 
 var networkHost = regexp.MustCompile(`^(?:localhost|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)$`)
 
-// gatewayHost is new URL(value) for validGatewayUrl in src/task-contract.mjs:
-// valid reports a URL that parses, has no credentials, query or fragment and
-// is https or loopback http; host is its url.hostname.
+// gatewayHost is new URL(value) for validGatewayUrl in the Workkeel 2.x module
+// task-contract: valid reports a URL that parses, has no credentials, query or
+// fragment and is https or loopback http; host is its url.hostname.
 func gatewayHost(value string) (host string, valid bool, err error) {
 	u, err := parseGatewayURL(value)
 	if err != nil || u.failure || u.otherScheme {
@@ -113,9 +113,9 @@ func gatewayHost(value string) (host string, valid bool, err error) {
 	return u.hostname, valid, nil
 }
 
-// validateTaskContract is validateTaskContract in src/task-contract.mjs. With
-// completeness false it skips the checks that only add incomplete fields and
-// need a clock, for callers that read only validity.
+// validateTaskContract is validateTaskContract in the Workkeel 2.x module
+// task-contract. With completeness false it skips the checks that only add
+// incomplete fields and need a clock, for callers that read only validity.
 func validateTaskContract(doc jsv.Value, now float64, completeness bool) (contractValidation, error) {
 	schemaErrors := contractSchemaErrors(doc)
 	out := contractValidation{schemaValid: len(schemaErrors) == 0, errors: schemaErrors}

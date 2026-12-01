@@ -11,11 +11,11 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// The task store writes of src/workkeel-tasks.mjs: createNativeTask and
-// mutateNativeTask for claim, handoff, review, rework, close and cancel,
-// including the requirement outcome reports of tasks with decision sources
-// (requirementoutcomes.go). A risk_paths pattern outside the grammar
-// riskglob.go matches is an error, raised before anything is written.
+// The task store writes of the Workkeel 2.x module workkeel-tasks:
+// createNativeTask and mutateNativeTask for claim, handoff, review, rework,
+// close and cancel, including the requirement outcome reports of tasks with
+// decision sources (requirementoutcomes.go). A risk_paths pattern outside the
+// grammar riskglob.go matches is an error, raised before anything is written.
 
 const maxRecordBytes = 1024 * 1024
 
@@ -24,10 +24,10 @@ var (
 	revisionPattern = regexp.MustCompile(`^[a-f0-9]{4,64}$`)
 )
 
-// maxReworks is MAX_REWORKS in src/workkeel-risk.mjs.
+// maxReworks is MAX_REWORKS in the Workkeel 2.x module workkeel-risk.
 var maxReworks = map[string]int{"low": 2, "standard": 3, "high": 3, "critical": 3}
 
-// elevatedRisk is elevatedRisk in src/workkeel-risk.mjs.
+// elevatedRisk is elevatedRisk in the Workkeel 2.x module workkeel-risk.
 func elevatedRisk(tier jsv.Value) bool { return riskRank(tier) >= riskRank("high") }
 
 func sameActor(a, b jsv.Value) bool {
@@ -35,10 +35,10 @@ func sameActor(a, b jsv.Value) bool {
 		jsv.StrictEqual(jsv.Get(a, "principal_id"), jsv.Get(b, "principal_id"))
 }
 
-// bodyHash is bodyHash in src/workkeel-tasks.mjs.
+// bodyHash is bodyHash in the Workkeel 2.x module workkeel-tasks.
 func bodyHash(item *jsv.Object) string { return digest(withoutKey(item, "history")) }
 
-// knownFields is knownFields in src/workkeel-tasks.mjs.
+// knownFields is knownFields in the Workkeel 2.x module workkeel-tasks.
 func (s *session) knownFields(value jsv.Value, keys []string) (*jsv.Object, error) {
 	o := jsv.Obj(value)
 	if o == nil {
@@ -54,7 +54,7 @@ func (s *session) knownFields(value jsv.Value, keys []string) (*jsv.Object, erro
 	return out, nil
 }
 
-// assertRequest is assertRequest in src/workkeel-tasks.mjs.
+// assertRequest is assertRequest in the Workkeel 2.x module workkeel-tasks.
 func (s *session) assertRequest(input jsv.Value, fields []string) (*jsv.Object, error) {
 	request, err := s.knownFields(input, append([]string{"operation_id", "expected_version", "actor"}, fields...))
 	if err != nil {
@@ -71,7 +71,7 @@ func actionRequest(action string, request *jsv.Object) string {
 	return digest(jsv.O("action", action, "request", request))
 }
 
-// replay is replay in src/workkeel-tasks.mjs.
+// replay is replay in the Workkeel 2.x module workkeel-tasks.
 func replay(item *jsv.Object, action string, request *jsv.Object) (bool, error) {
 	history, _ := jsv.Arr(item.Get("history"))
 	for _, e := range history {
@@ -85,7 +85,7 @@ func replay(item *jsv.Object, action string, request *jsv.Object) (bool, error) 
 	return false, nil
 }
 
-// operationResult is result in src/workkeel-tasks.mjs.
+// operationResult is result in the Workkeel 2.x module workkeel-tasks.
 func operationResult(item *jsv.Object, replayed bool) *jsv.Object {
 	status := "applied"
 	if replayed {
@@ -97,7 +97,7 @@ func operationResult(item *jsv.Object, replayed bool) *jsv.Object {
 		"boundary_enforcement", "host-responsibility", "external_release", "not-performed")
 }
 
-// appendEvent is append in src/workkeel-tasks.mjs.
+// appendEvent is append in the Workkeel 2.x module workkeel-tasks.
 func appendEvent(item *jsv.Object, action string, request *jsv.Object) error {
 	version := item.Get("version").(float64) + 1
 	item.Set("version", version)
@@ -125,7 +125,7 @@ func appendEvent(item *jsv.Object, action string, request *jsv.Object) error {
 	return nil
 }
 
-// exactRevision is exactRevision in src/workkeel-tasks.mjs.
+// exactRevision is exactRevision in the Workkeel 2.x module workkeel-tasks.
 func exactRevision(target string, revision jsv.Value) (string, error) {
 	r, ok := revision.(string)
 	if !ok || !revisionPattern.MatchString(r) {
@@ -142,8 +142,8 @@ func exactRevision(target string, revision jsv.Value) (string, error) {
 	return full, nil
 }
 
-// deliveredRevision is deliveredRevision in src/workkeel-tasks.mjs: "" for
-// any name other than the delivered commit.
+// deliveredRevision is deliveredRevision in the Workkeel 2.x module
+// workkeel-tasks: "" for any name other than the delivered commit.
 func deliveredRevision(target string, item *jsv.Object, revision jsv.Value) (string, error) {
 	delivered, _ := jsv.Get(item.Get("delivery"), "revision").(string)
 	r, ok := revision.(string)
@@ -160,7 +160,8 @@ func deliveredRevision(target string, item *jsv.Object, revision jsv.Value) (str
 	return delivered, nil
 }
 
-// authoritySnapshot is authoritySnapshot in src/workkeel-tasks.mjs.
+// authoritySnapshot is authoritySnapshot in the Workkeel 2.x module
+// workkeel-tasks.
 func authoritySnapshot(target string, refs []string) ([]jsv.Value, error) {
 	pins := []jsv.Value{}
 	for _, ref := range refs {
@@ -180,7 +181,7 @@ type evidenceFile struct {
 	path, source, content string
 }
 
-// readEvidence is readEvidence in src/workkeel-tasks.mjs.
+// readEvidence is readEvidence in the Workkeel 2.x module workkeel-tasks.
 func readEvidence(target string, refsValue jsv.Value, revision jsv.Value, required bool) ([]evidenceFile, error) {
 	refs, ok := jsv.Arr(refsValue)
 	distinct := ok && len(refs) <= 64
@@ -238,7 +239,7 @@ func readEvidence(target string, refsValue jsv.Value, revision jsv.Value, requir
 	return files, nil
 }
 
-// refsOf is refsOf in src/workkeel-tasks.mjs.
+// refsOf is refsOf in the Workkeel 2.x module workkeel-tasks.
 func refsOf(files []evidenceFile) []jsv.Value {
 	out := make([]jsv.Value, len(files))
 	for i, f := range files {
@@ -247,7 +248,7 @@ func refsOf(files []evidenceFile) []jsv.Value {
 	return out
 }
 
-// dependencies is dependencies in src/workkeel-tasks.mjs.
+// dependencies is dependencies in the Workkeel 2.x module workkeel-tasks.
 func dependencies(target string, item *jsv.Object, seen map[string]bool) ([]jsv.Value, error) {
 	id, _ := item.Get("id").(string)
 	if seen[id] {
@@ -288,7 +289,7 @@ func dependencies(target string, item *jsv.Object, seen map[string]bool) ([]jsv.
 	return pins, nil
 }
 
-// changedFiles is changedFiles in src/workkeel-tasks.mjs.
+// changedFiles is changedFiles in the Workkeel 2.x module workkeel-tasks.
 func changedFiles(target, from, revision string) (product, records []string, err error) {
 	out, err := gitCheck(target, "diff", "--no-renames", "--name-only", "-z", from, revision, "--")
 	if err != nil {
@@ -308,15 +309,15 @@ type candidateIssue struct {
 	path, code, cause string
 }
 
-// candidateFiles is candidateFiles in src/workkeel-tasks.mjs; only the issues
-// are returned, as assertCandidate reads them.
+// candidateFiles is candidateFiles in the Workkeel 2.x module workkeel-tasks;
+// only the issues are returned, as assertCandidate reads them.
 func candidateFiles(target string, item *jsv.Object, revision string, handoff bool) ([]candidateIssue, error) {
 	issues, _, err := candidateFileReport(target, item, revision, handoff)
 	return issues, err
 }
 
-// candidateFileReport is candidateFiles in src/workkeel-tasks.mjs: the issues
-// and the administrative paths that drifted.
+// candidateFileReport is candidateFiles in the Workkeel 2.x module
+// workkeel-tasks: the issues and the administrative paths that drifted.
 func candidateFileReport(target string, item *jsv.Object, revision string, handoff bool) ([]candidateIssue, []string, error) {
 	base := jsString(item.Get("base_revision"))
 	if _, err := gitCheck(target, "merge-base", "--is-ancestor", base, revision); err != nil {
@@ -371,7 +372,7 @@ func candidateFileReport(target string, item *jsv.Object, revision string, hando
 	return issues, drifted, nil
 }
 
-// assertCandidate is assertCandidate in src/workkeel-tasks.mjs.
+// assertCandidate is assertCandidate in the Workkeel 2.x module workkeel-tasks.
 func assertCandidate(target string, item *jsv.Object, revision string, handoff bool) error {
 	issues, err := candidateFiles(target, item, revision, handoff)
 	if err != nil || len(issues) == 0 {
@@ -408,7 +409,7 @@ func assertCandidate(target string, item *jsv.Object, revision string, handoff b
 	return plain("Candidate verification failed inside the approved write roots: " + strings.Join(causes, "; ") + "; paths (up to 10): " + jsv.Compact(paths) + more)
 }
 
-// deliveryRisk is deliveryRisk in src/workkeel-tasks.mjs.
+// deliveryRisk is deliveryRisk in the Workkeel 2.x module workkeel-tasks.
 func deliveryRisk(target string, item *jsv.Object, policy jsv.Value, revision string) (tier jsv.Value, paths []jsv.Value, from string, err error) {
 	rules, err := riskRules(policy)
 	if err != nil {
@@ -469,7 +470,8 @@ func deliveryRisk(target string, item *jsv.Object, policy jsv.Value, revision st
 }
 
 // logCommits is the topo-ordered commit list with parents and subjects the
-// commit walks in src/workkeel-tasks.mjs read: "%H%x1f%P%x1f%s".
+// commit walks in the Workkeel 2.x module workkeel-tasks read:
+// "%H%x1f%P%x1f%s".
 type logCommit struct {
 	revision string
 	parents  []string
@@ -533,7 +535,7 @@ func jsSlice(s string, n int) string {
 
 const maxPreClaimCommits = 100
 
-// preClaimCommits is preClaimCommits in src/workkeel-tasks.mjs.
+// preClaimCommits is preClaimCommits in the Workkeel 2.x module workkeel-tasks.
 func preClaimCommits(target string, item *jsv.Object, base, head string) (*jsv.Object, []jsv.Value, error) {
 	if _, err := readNativeGit(target, "merge-base", "--is-ancestor", base, head); err != nil {
 		if isStop(err) {
@@ -602,7 +604,7 @@ func preClaimCommits(target string, item *jsv.Object, base, head string) (*jsv.O
 	return jsv.O("base_revision", base, "head_revision", head, "commits", list), list, nil
 }
 
-// assertDelivery is assertDelivery in src/workkeel-tasks.mjs.
+// assertDelivery is assertDelivery in the Workkeel 2.x module workkeel-tasks.
 func assertDelivery(target string, item *jsv.Object) error {
 	if !jsv.Truthy(item.Get("delivery")) {
 		return plain("No delivered candidate")
@@ -614,7 +616,8 @@ func assertDelivery(target string, item *jsv.Object) error {
 	return err
 }
 
-// assertSeparation is assertSeparation in src/workkeel-tasks.mjs.
+// assertSeparation is assertSeparation in the Workkeel 2.x module
+// workkeel-tasks.
 func assertSeparation(item *jsv.Object, actor, policy jsv.Value) error {
 	implementer := jsv.Get(item.Get("delivery"), "implementer")
 	if jsv.StrictEqual(jsv.Get(actor, "agent_id"), jsv.Get(implementer, "agent_id")) ||
@@ -641,7 +644,8 @@ func assertSeparation(item *jsv.Object, actor, policy jsv.Value) error {
 	return nil
 }
 
-// assertReviewReport is assertReviewReport in src/workkeel-tasks.mjs.
+// assertReviewReport is assertReviewReport in the Workkeel 2.x module
+// workkeel-tasks.
 func assertReviewReport(item *jsv.Object, request *jsv.Object, revision string, files []evidenceFile) error {
 	delivered := map[string]bool{}
 	deliveries := []jsv.Value{item.Get("delivery")}
@@ -679,7 +683,8 @@ func assertReviewReport(item *jsv.Object, request *jsv.Object, revision string, 
 	return plain("High-risk review requires the reviewer's own workkeel.review-report/v1 evidence naming this task, candidate, reviewer and judgment")
 }
 
-// assertElevatedClose is assertElevatedClose in src/workkeel-tasks.mjs.
+// assertElevatedClose is assertElevatedClose in the Workkeel 2.x module
+// workkeel-tasks.
 func assertElevatedClose(target string, item *jsv.Object, actor jsv.Value) error {
 	tier := taskRisk(item)
 	if !elevatedRisk(tier) {
@@ -715,7 +720,8 @@ func assertElevatedClose(target string, item *jsv.Object, actor jsv.Value) error
 	return nil
 }
 
-// commitsAfterReview is commitsAfterReview in src/workkeel-tasks.mjs.
+// commitsAfterReview is commitsAfterReview in the Workkeel 2.x module
+// workkeel-tasks.
 func commitsAfterReview(target, reviewed string) ([]logCommit, error) {
 	commits, err := logCommits(target, reviewed+"..HEAD")
 	if err != nil {
@@ -739,7 +745,8 @@ func commitsAfterReview(target, reviewed string) ([]logCommit, error) {
 	return out, nil
 }
 
-// assertNoUnreviewedCommits is assertNoUnreviewedCommits in src/workkeel-tasks.mjs.
+// assertNoUnreviewedCommits is assertNoUnreviewedCommits in the Workkeel 2.x
+// module workkeel-tasks.
 func assertNoUnreviewedCommits(target string, item *jsv.Object, reverted bool) error {
 	reviewed := jsString(jsv.Get(item.Get("review"), "revision"))
 	candidateHead, err := taskCandidateHeadStrict(target, item)
@@ -789,7 +796,7 @@ func taskCandidateHeadStrict(target string, item *jsv.Object) (*jsv.Object, erro
 	return out, nil
 }
 
-// revertedReview is revertedReview in src/workkeel-tasks.mjs.
+// revertedReview is revertedReview in the Workkeel 2.x module workkeel-tasks.
 func revertedReview(target string, item *jsv.Object) (*jsv.Object, error) {
 	ref, err := fileRef(item.Get("id"))
 	if err != nil {
@@ -838,16 +845,18 @@ func revertedReview(target string, item *jsv.Object) (*jsv.Object, error) {
 	return nil, nil
 }
 
-// reviewRecoveryStop is REVIEW_RECOVERY_STOP in src/workkeel-tasks.mjs.
+// reviewRecoveryStop is REVIEW_RECOVERY_STOP in the Workkeel 2.x module
+// workkeel-tasks.
 const reviewRecoveryStop = "This task has a review recovery chain from Workkeel 2.x for its current delivery. Workkeel 3.0.0 cannot review or close it; finish the review and close with Workkeel 2.1.0, or cancel the task."
 
-// durableTemporaryName is DURABLE_TEMPORARY_NAME in src/files.mjs.
+// durableTemporaryName is DURABLE_TEMPORARY_NAME in the Workkeel 2.x module
+// files.
 var durableTemporaryName = regexp.MustCompile(`^\.workkeel-durable-[A-Za-z0-9-]+$`)
 
-// assertNoRecoveryChain is assertNoRecoveryChain in src/workkeel-tasks.mjs: a
-// Workkeel 2.x review recovery chain for the current delivery stops review
-// and close before any write. A directory holding only durable temporary
-// files is no chain.
+// assertNoRecoveryChain is assertNoRecoveryChain in the Workkeel 2.x module
+// workkeel-tasks: a Workkeel 2.x review recovery chain for the current delivery
+// stops review and close before any write. A directory holding only durable
+// temporary files is no chain.
 func assertNoRecoveryChain(target string, item *jsv.Object) error {
 	delivery := item.Get("delivery")
 	if !jsv.Truthy(delivery) {
@@ -938,13 +947,13 @@ func preflightRecords(target string, ids []jsv.Value, scan bool) error {
 	return nil
 }
 
-// assertNoRecoveryChainBeforeCharge is assertNoRecoveryChainBeforeCharge in
-// src/workkeel-tasks.mjs: the chain check review and close make before the
-// loop ledger is charged. A task that cannot be read and an identical replay
-// are left to the checks under the lock (a stop is kept); a failed
-// read of the chain itself is returned. A request that reuses an operation ID
-// with other input is checked too; its replay error comes later. The loop
-// ledger stop follows it.
+// assertNoRecoveryChainBeforeCharge is assertNoRecoveryChainBeforeCharge in the
+// Workkeel 2.x module workkeel-tasks: the chain check review and close make
+// before the loop ledger is charged. A task that cannot be read and an
+// identical replay are left to the checks under the lock (a stop is kept); a
+// failed read of the chain itself is returned. A request that reuses an
+// operation ID with other input is checked too; its replay error comes later.
+// The loop ledger stop follows it.
 func assertNoRecoveryChainBeforeCharge(target, id, action string, request *jsv.Object) error {
 	item, err := readNativeTask(target, id)
 	if err != nil {
@@ -961,14 +970,14 @@ func assertNoRecoveryChainBeforeCharge(target, id, action string, request *jsv.O
 	return assertNoRecoveryChain(target, item)
 }
 
-// loopLedgerStop is LOOP_LEDGER_STOP in src/workkeel-tasks.mjs.
+// loopLedgerStop is LOOP_LEDGER_STOP in the Workkeel 2.x module workkeel-tasks.
 const loopLedgerStop = "This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project."
 
-// assertNoLoopLedger is assertNoLoopLedger in src/workkeel-tasks.mjs. It runs
-// under the project mutation lock, before any write. ENOENT for the project
-// root or any path component of .ai-org/loop/run.json means no ledger; any
-// other result of the read, a file of any content or an error, stops the
-// command. A read that stops (stopError) stops the command.
+// assertNoLoopLedger is assertNoLoopLedger in the Workkeel 2.x module
+// workkeel-tasks. It runs under the project mutation lock, before any write.
+// ENOENT for the project root or any path component of .ai-org/loop/run.json
+// means no ledger; any other result of the read, a file of any content or an
+// error, stops the command. A read that stops (stopError) stops the command.
 func assertNoLoopLedger(target string) error {
 	_, err := readTaskFile(target, ".ai-org/loop/run.json", false)
 	switch {
@@ -999,8 +1008,8 @@ type intakeExpectations struct {
 	authorityPins jsv.Value
 }
 
-// createNativeTask is createNativeTask in src/workkeel-tasks.mjs; expect is
-// nil except for intake apply.
+// createNativeTask is createNativeTask in the Workkeel 2.x module
+// workkeel-tasks; expect is nil except for intake apply.
 func (s *session) createNativeTask(targetInput string, draft jsv.Value, input jsv.Value, expect *intakeExpectations) (*jsv.Object, error) {
 	request, err := s.assertRequest(input, nil)
 	if err != nil {
@@ -1152,7 +1161,8 @@ var lifecycleFields = map[string][]string{
 	"rework":  {"summary", "mode"}, "close": {"revision", "summary", "rollback", "evidence"}, "cancel": {"summary", "evidence"},
 }
 
-// mutateNativeTask is mutateNativeTask in src/workkeel-tasks.mjs.
+// mutateNativeTask is mutateNativeTask in the Workkeel 2.x module
+// workkeel-tasks.
 func (s *session) mutateNativeTask(targetInput, id, action string, input jsv.Value) (*jsv.Object, error) {
 	fields, ok := lifecycleFields[action]
 	if !ok {
@@ -1340,9 +1350,9 @@ func (s *session) claim(target, id string, item *jsv.Object, request *jsv.Object
 	return nil
 }
 
-// release is the release branch of mutateNativeTask in
-// src/workkeel-tasks.mjs: the claim is recorded as a released attempt and the
-// task returns to intake.
+// release is the release branch of mutateNativeTask in the Workkeel 2.x module
+// workkeel-tasks: the claim is recorded as a released attempt and the task
+// returns to intake.
 func release(item *jsv.Object, request *jsv.Object) error {
 	claim := item.Get("claim")
 	if item.Get("state") != "build" || !jsv.Truthy(claim) || !jsv.StrictEqual(jsv.Get(claim, "id"), request.Get("claim_id")) ||

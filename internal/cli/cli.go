@@ -18,12 +18,13 @@ import (
 	"github.com/zsz1210/workkeel/internal/native"
 )
 
-// Version is the product version. It must equal TEMPLATE_VERSION in
-// src/workkeel-version.mjs; the contract tests compare both outputs.
+// Version is the product version. It equals TEMPLATE_VERSION in the Workkeel
+// 2.x module workkeel-version; the contract tests compare the output with the
+// frozen 2.x goldens.
 const Version = "2.1.0"
 
-// helpText must equal HELP in src/workkeel-cli.mjs; the contract tests
-// compare both outputs byte for byte.
+// helpText is HELP in the Workkeel 2.x module workkeel-cli; the contract tests
+// compare the output byte for byte with the frozen 2.x goldens.
 const helpText = `Workkeel — repository-native task coordination for coding agents
 
 workkeel start [target]                     read-only next-step guidance
@@ -38,8 +39,9 @@ Commands print JSON. A different Agent reviews; an approving Principal closes.
 See docs/getting-started/workkeel.md.
 `
 
-// advancedHelpText must equal ADVANCED_HELP in src/workkeel-cli.mjs; the
-// contract tests compare both outputs byte for byte.
+// advancedHelpText is ADVANCED_HELP in the Workkeel 2.x module workkeel-cli;
+// the contract tests compare the output byte for byte with the frozen 2.x
+// goldens.
 const advancedHelpText = `Workkeel — repository-native task coordination for coding agents
 
 Core lifecycle, every form:
@@ -105,12 +107,12 @@ func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	return 0
 }
 
-// nativeCommand mirrors the routing at the top of workkeelMain in
-// src/workkeel-cli.mjs for help, help advanced and version: it looks only at
+// nativeCommand mirrors the routing at the top of workkeelMain in the Workkeel
+// 2.x module workkeel-cli for help, help advanced and version: it looks only at
 // the first argument (and at the second for "help advanced"), and ignores the
-// rest as Node does. native.Run routes the read-only commands after parsing. Routing is
-// decided here rather than by cobra's own lookup, which skips leading flags
-// and would send "-h version" to version instead of help.
+// rest as Workkeel 2.x does. native.Run routes the read-only commands after
+// parsing. Routing is decided here rather than by cobra's own lookup, which
+// skips leading flags and would send "-h version" to version instead of help.
 func nativeCommand(args []string) (string, bool) {
 	if len(args) == 0 {
 		return "help", true

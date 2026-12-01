@@ -30,7 +30,8 @@ type option struct {
 	inline        bool
 }
 
-// commandLine is the result of parseCommandLine in src/workkeel-cli-flags.mjs.
+// commandLine is the result of parseCommandLine in the Workkeel 2.x module
+// workkeel-cli-flags.
 type commandLine struct {
 	command     string
 	action      jsv.Value // string or nil
@@ -56,8 +57,9 @@ func (c *commandLine) str(key string) (string, bool) {
 
 func optionLike(v string) bool { return jsv.Len(v) > 1 && strings.HasPrefix(v, "-") }
 
-// parseCommandLine is parseCommandLine in src/workkeel-cli-flags.mjs, with
-// node:util parseArgs in strict mode reproduced for this option table.
+// parseCommandLine is parseCommandLine in the Workkeel 2.x module
+// workkeel-cli-flags, with node:util parseArgs in strict mode reproduced for
+// this option table.
 func parseCommandLine(args []string) (*commandLine, error) {
 	var tokens []option
 	var positionals []string

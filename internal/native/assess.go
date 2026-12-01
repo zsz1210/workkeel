@@ -7,9 +7,9 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// The advisory review assessment of src/workkeel-review-assessment.mjs. It
-// observes files, the task record and Git; it runs no command, calls no
-// model and writes nothing.
+// The advisory review assessment of the Workkeel 2.x module
+// workkeel-review-assessment. It observes files, the task record and Git; it
+// runs no command, calls no model and writes nothing.
 
 const assessMaxBuffer = 1024 * 1024
 
@@ -18,8 +18,8 @@ var (
 	unknownVersion = []string{"unknown", "latest", "*", "unresolved"}
 )
 
-// assessGit is git() in src/workkeel-review-assessment.mjs: readNativeGit
-// with a 1 MiB maxBuffer, errors unwrapped.
+// assessGit is git() in the Workkeel 2.x module workkeel-review-assessment:
+// readNativeGit with a 1 MiB maxBuffer, errors unwrapped.
 func assessGit(target string, args ...string) (string, error) {
 	return readNativeGitText(target, args, assessMaxBuffer)
 }
@@ -226,8 +226,9 @@ func (a *assessment) dependencySnapshot(task *jsv.Object, ancestors []string) ([
 	return result, nil
 }
 
-// inspectTaskCandidate is inspectTaskCandidate in src/workkeel-tasks.mjs for
-// the request the assessment builds: action handoff or review, no evidence.
+// inspectTaskCandidate is inspectTaskCandidate in the Workkeel 2.x module
+// workkeel-tasks for the request the assessment builds: action handoff or
+// review, no evidence.
 func (s *session) inspectTaskCandidate(target, id, action string, request *jsv.Object) (*jsv.Object, error) {
 	fields := map[string][]string{"handoff": {"claim_id", "revision", "summary", "evidence", "unresolved", "rollback"},
 		"review": {"revision", "judgment", "summary", "evidence", "review_attempt_id"}}
@@ -405,7 +406,8 @@ func uniqueStrings(list []string) []jsv.Value {
 	return out
 }
 
-// assessNativeTask is assessNativeTask in src/workkeel-review-assessment.mjs.
+// assessNativeTask is assessNativeTask in the Workkeel 2.x module
+// workkeel-review-assessment.
 func (s *session) assessNativeTask(targetInput, id string, input jsv.Value) (*jsv.Object, error) {
 	if err := checkAssessInput(input); err != nil {
 		return nil, err
@@ -870,7 +872,7 @@ func jsSlice1(s string) string {
 }
 
 // runTaskAssess is the task assess branch of runCommand in
-// src/workkeel-cli.mjs: without --request the input is {}.
+// the Workkeel 2.x module workkeel-cli: without --request the input is {}.
 func (s *session) runTaskAssess(line *commandLine) (*jsv.Object, error) {
 	if err := allow(line, "--id", "--request"); err != nil {
 		return nil, err

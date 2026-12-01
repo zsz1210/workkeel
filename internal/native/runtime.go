@@ -7,9 +7,9 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// The runtime plan of src/workkeel-runtime.mjs: per-thread model transport
-// settings for a complete task contract. It neither starts an agent nor
-// contacts a provider.
+// The runtime plan of the Workkeel 2.x module workkeel-runtime: per-thread
+// model transport settings for a complete task contract. It neither starts an
+// agent nor contacts a provider.
 
 var (
 	subscriptionModel = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)
@@ -17,7 +17,7 @@ var (
 )
 
 // codexModelConnectionParams is codexModelConnectionParams in
-// src/workkeel-runtime.mjs.
+// the Workkeel 2.x module workkeel-runtime.
 func codexModelConnectionParams(connection jsv.Value) (*jsv.Object, error) {
 	c := jsv.Obj(connection)
 	kind := jsv.Get(connection, "kind")
@@ -80,7 +80,8 @@ func codexModelConnectionParams(connection jsv.Value) (*jsv.Object, error) {
 			"wire_api", "responses", "requires_openai_auth", false))), nil
 }
 
-// planTaskRuntime is planTaskRuntime in src/workkeel-runtime.mjs.
+// planTaskRuntime is planTaskRuntime in the Workkeel 2.x module
+// workkeel-runtime.
 func planTaskRuntime(contract *jsv.Object) (*jsv.Object, error) {
 	validation, err := validateTaskContract(contract, float64(nowMillis().UnixMilli()), true)
 	if err != nil {
@@ -121,7 +122,7 @@ func planTaskRuntime(contract *jsv.Object) (*jsv.Object, error) {
 }
 
 // runRuntimePlan is the runtime plan branch of runCommand in
-// src/workkeel-cli.mjs.
+// the Workkeel 2.x module workkeel-cli.
 func (s *session) runRuntimePlan(line *commandLine) (*jsv.Object, error) {
 	if err := allow(line, "--id"); err != nil {
 		return nil, err

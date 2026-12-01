@@ -14,7 +14,8 @@ import (
 // Unit tests for the phase 5c guards in the shared code: the JSON nesting
 // limit, lone surrogates at the file system boundary, a missing PATH and the
 // writer record shape of every record a lifecycle write reads. The contract
-// script contract-parity-5c.txtar compares the commands with Node.
+// script contract-parity-5c.txtar compares the commands with the Workkeel 2.x
+// goldens.
 
 func TestParseJSONHandsOffDeepNesting(t *testing.T) {
 	deep := strings.Repeat("[", jsv.MaxDepth+1) + strings.Repeat("]", jsv.MaxDepth+1)
@@ -186,7 +187,7 @@ func TestPreflightRecords(t *testing.T) {
 	}
 
 	// A dependency is read the same way: t-c depends on t-a, and t-a in state
-	// test with its claim and no delivery goes to Node before it is used.
+	// test with its claim and no delivery stops (stopError) before it is used.
 	item, err := readNativeTask(dir, "t-a")
 	if err != nil {
 		t.Fatal(err)

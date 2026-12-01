@@ -12,15 +12,15 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// This file is the read-only host usage reader of src/workkeel-usage-reader.mjs
-// as `task metrics` uses it. Task metrics read every binding but keep only one
-// task's runs, and every failure that concerns that task (or no task) ends in
-// the same error, so the port decides, for each binding, whether it loads,
-// which task it names, whether its later checks pass and, for the task asked
-// for, the measurement it projects. A binding with a dispatch ticket is not
-// read past its own checks (user decision D7 P9 = A: 2.x dispatch-bound usage
-// is ignored, never deleted or rewritten). Any value whose JavaScript reading
-// Go cannot reproduce exactly stops the command.
+// This file is the read-only host usage reader of the Workkeel 2.x module
+// workkeel-usage-reader as `task metrics` uses it. Task metrics read every
+// binding but keep only one task's runs, and every failure that concerns that
+// task (or no task) ends in the same error, so the port decides, for each
+// binding, whether it loads, which task it names, whether its later checks pass
+// and, for the task asked for, the measurement it projects. A binding with a
+// dispatch ticket is not read past its own checks (user decision D7 P9 = A: 2.x
+// dispatch-bound usage is ignored, never deleted or rewritten). Any value whose
+// JavaScript reading Go cannot reproduce exactly stops the command.
 
 const hostUsageRoot = ".ai-org/host-usage"
 
@@ -501,9 +501,10 @@ func hostInventory(target string) ([]string, error) {
 	return out, nil
 }
 
-// hostTaskMeasurements is readHostMeasurements in src/workkeel-usage-reader.mjs
-// as readTaskMeasurements uses it: the runs of task id, in inventory order.
-// A host usage error for task id, or for no task, is the error Node throws.
+// hostTaskMeasurements is readHostMeasurements in the Workkeel 2.x module
+// workkeel-usage-reader as readTaskMeasurements uses it: the runs of task id,
+// in inventory order. A host usage error for task id, or for no task, is the
+// error Node throws.
 func (s *session) hostTaskMeasurements(target, id string) ([]jsv.Value, error) {
 	unavailable := plain("Native host measurement journal unavailable")
 	exists, err := existsEntry(target, hostUsageRoot)

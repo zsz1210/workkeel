@@ -7,10 +7,10 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// Task observations of src/workkeel-task-summary.mjs (recordTaskObservation)
-// and src/workkeel-iteration.mjs: attributed records under
-// .ai-org/observations/<task>, written under the project mutation lock. They
-// never change task state or grant acceptance.
+// Task observations of the Workkeel 2.x module workkeel-task-summary
+// (recordTaskObservation) and the Workkeel 2.x module workkeel-iteration:
+// attributed records under .ai-org/observations/<task>, written under the
+// project mutation lock. They never change task state or grant acceptance.
 
 var (
 	observationSHA      = regexp.MustCompile(`^[a-f0-9]{40}(?:[a-f0-9]{24})?$`)
@@ -52,7 +52,7 @@ func nonNegativeSafeInteger(v jsv.Value) bool {
 	return isSafeInteger(v) && ok && n >= 0
 }
 
-// progressCount is count in src/workkeel-iteration.mjs.
+// progressCount is count in the Workkeel 2.x module workkeel-iteration.
 func progressCount(v jsv.Value) bool { return v == nil || nonNegativeSafeInteger(v) }
 
 // jsGreater is a > b for the JSON values the progress checks compare:
@@ -68,7 +68,7 @@ func jsGreater(a, b jsv.Value) bool {
 }
 
 // validateDeliveryProgress is validateDeliveryProgress in
-// src/workkeel-iteration.mjs.
+// the Workkeel 2.x module workkeel-iteration.
 func validateDeliveryProgress(p jsv.Value, value *jsv.Object) error {
 	if err := exactKeys(p, append(append([]string{"total"}, progressStages...), "quality_authority"), nil); err != nil {
 		return err
@@ -100,7 +100,8 @@ func validateDeliveryProgress(p jsv.Value, value *jsv.Object) error {
 	return nil
 }
 
-// validateIteration is validateIteration in src/workkeel-iteration.mjs.
+// validateIteration is validateIteration in the Workkeel 2.x module
+// workkeel-iteration.
 func validateIteration(i jsv.Value, value *jsv.Object) error {
 	if err := exactKeys(i, []string{"id", "issue_id", "hypothesis", "change", "conditions_sha256", "baseline_ref", "result_ref", "resolution", "failure_kind", "metrics"}, nil); err != nil {
 		return err
@@ -132,7 +133,8 @@ func validateIteration(i jsv.Value, value *jsv.Object) error {
 	return nil
 }
 
-// iterationEvidence is iterationEvidence in src/workkeel-iteration.mjs.
+// iterationEvidence is iterationEvidence in the Workkeel 2.x module
+// workkeel-iteration.
 func iterationEvidence(value *jsv.Object) []jsv.Value {
 	var refs []jsv.Value
 	if p := value.Get("delivery_progress"); jsv.Truthy(p) {
@@ -148,7 +150,8 @@ func iterationEvidence(value *jsv.Object) []jsv.Value {
 	return refs
 }
 
-// safeObservationLink is safeObservationLink in src/workkeel-task-summary.mjs.
+// safeObservationLink is safeObservationLink in the Workkeel 2.x module
+// workkeel-task-summary.
 func safeObservationLink(v jsv.Value, kind string) bool {
 	s, ok := v.(string)
 	if !ok || jsv.Len(s) > 500 {
@@ -160,7 +163,8 @@ func safeObservationLink(v jsv.Value, kind string) bool {
 	return pullRequestLink.MatchString(s)
 }
 
-// validateObservation is validateObservation in src/workkeel-task-summary.mjs.
+// validateObservation is validateObservation in the Workkeel 2.x module
+// workkeel-task-summary.
 func validateObservation(v jsv.Value, task *jsv.Object, now float64) (*jsv.Object, error) {
 	if err := exactKeys(v, []string{"schema_version", "task_id", "task_version", "actor", "candidate_revision", "observed_at", "source",
 		"sample_kind", "comparison_group", "checks", "links", "note"}, []string{"pre_delivery_review", "delivery_progress", "iteration"}); err != nil {
@@ -254,7 +258,8 @@ func validateObservation(v jsv.Value, task *jsv.Object, now float64) (*jsv.Objec
 	return value, nil
 }
 
-// observationEvidence is checkEvidence in src/workkeel-task-summary.mjs.
+// observationEvidence is checkEvidence in the Workkeel 2.x module
+// workkeel-task-summary.
 func observationEvidence(target string, value *jsv.Object) ([]jsv.Value, error) {
 	var refs []jsv.Value
 	checks, _ := jsv.Arr(value.Get("checks"))
@@ -283,18 +288,18 @@ func observationEvidence(target string, value *jsv.Object) ([]jsv.Value, error) 
 	return pins, nil
 }
 
-// observationRecords is the validated history observation() in
-// src/workkeel-task-summary.mjs reads: the records in file-name order, and
-// the evidence pins of all of them by path (the Map pins: a path keeps the
-// position of its first pin and the value of its last).
+// observationRecords is the validated history observation() in the Workkeel 2.x
+// module workkeel-task-summary reads: the records in file-name order, and the
+// evidence pins of all of them by path (the Map pins: a path keeps the position
+// of its first pin and the value of its last).
 type observationRecords struct {
 	exists  bool
 	records []*jsv.Object
 	pins    []jsv.Value
 }
 
-// observationHistory is the reading part of observation() in
-// src/workkeel-task-summary.mjs: the validated records, in directory order
+// observationHistory is the reading part of observation() in the Workkeel 2.x
+// module workkeel-task-summary: the validated records, in directory order
 // (writers look records up by unique IDs; the summary sorts them).
 func (s *session) observationHistory(target string, task *jsv.Object, now float64) ([]*jsv.Object, error) {
 	history, err := s.readObservations(target, task, now)
@@ -390,9 +395,9 @@ func (s *session) readObservations(target string, task *jsv.Object, now float64)
 	return out, nil
 }
 
-// recordTaskObservation is recordTaskObservation in
-// src/workkeel-task-summary.mjs. Every check, and every stop, comes before
-// the first directory or file is created.
+// recordTaskObservation is recordTaskObservation in the Workkeel 2.x module
+// workkeel-task-summary. Every check, and every stop, comes before the first
+// directory or file is created.
 func (s *session) recordTaskObservation(target, id string, input jsv.Value) (*jsv.Object, error) {
 	return withProjectMutationLock(target, func() (*jsv.Object, error) {
 		task, err := readNativeTask(target, id)
@@ -498,8 +503,8 @@ func (s *session) recordTaskObservation(target, id string, input jsv.Value) (*js
 	})
 }
 
-// runTaskObserve is the task observe branch of runCommand in
-// src/workkeel-cli.mjs: the ID is required before the request is read.
+// runTaskObserve is the task observe branch of runCommand in the Workkeel 2.x
+// module workkeel-cli: the ID is required before the request is read.
 func (s *session) runTaskObserve(line *commandLine) (*jsv.Object, error) {
 	if err := allow(line, "--id", "--request"); err != nil {
 		return nil, err

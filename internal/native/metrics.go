@@ -13,11 +13,12 @@ func validExecutionID(id string) bool {
 	return executionID.MatchString(id) && id != "constructor" && id != "prototype"
 }
 
-// readTaskMeasurements is readTaskMeasurements in src/workkeel-measurements.mjs,
-// except that 2.0 workflow execution journals (.ai-org/execution/<run-id>)
-// are not read (user decision D7 R3 = A: removed-subsystem data is ignored,
-// never deleted or rewritten). Node's check of the entry names stays. Native
-// host usage records are read here (src/workkeel-usage-reader.mjs).
+// readTaskMeasurements is readTaskMeasurements in the Workkeel 2.x module
+// workkeel-measurements, except that 2.0 workflow execution journals
+// (.ai-org/execution/<run-id>) are not read (user decision D7 R3 = A:
+// removed-subsystem data is ignored, never deleted or rewritten). Node's check
+// of the entry names stays. Native host usage records are read here (the
+// Workkeel 2.x module workkeel-usage-reader).
 func (s *session) readTaskMeasurements(target string, id jsv.Value) (*jsv.Object, error) {
 	task, err := readNativeTask(target, id)
 	if err != nil {
@@ -67,13 +68,13 @@ func (s *session) readTaskMeasurements(target string, id jsv.Value) (*jsv.Object
 			"Measurements do not accept tasks or establish model quality.")), nil
 }
 
-// finiteNumber is finite() in src/workkeel-measurements.mjs.
+// finiteNumber is finite() in the Workkeel 2.x module workkeel-measurements.
 func finiteNumber(v jsv.Value) (float64, bool) {
 	n, ok := v.(float64)
 	return n, ok && !math.IsInf(n, 0) && n == n && n >= 0
 }
 
-// measurementSum is sum() in src/workkeel-measurements.mjs.
+// measurementSum is sum() in the Workkeel 2.x module workkeel-measurements.
 func measurementSum(values []float64, token bool) jsv.Value {
 	total := 0.0
 	for _, v := range values {
@@ -85,8 +86,8 @@ func measurementSum(values []float64, token bool) jsv.Value {
 	return nil
 }
 
-// summarizeHostMeasurements is summarizeMeasurements in
-// src/workkeel-measurements.mjs for host runs only, with observed set by
+// summarizeHostMeasurements is summarizeMeasurements in the Workkeel 2.x module
+// workkeel-measurements for host runs only, with observed set by
 // hasObservedRun: a host operation never has complete coverage.
 func summarizeHostMeasurements(runs []jsv.Value) (*jsv.Object, *jsv.Object) {
 	var operations []jsv.Value

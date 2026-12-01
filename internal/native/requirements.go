@@ -9,7 +9,7 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// exactKeys is exactKeys in src/workkeel-execution-policy.mjs.
+// exactKeys is exactKeys in the Workkeel 2.x module workkeel-execution-policy.
 func exactKeys(v jsv.Value, required, optional []string) error {
 	o := jsv.Obj(v)
 	if o == nil || !keysWithin(o, append(append([]string{}, required...), optional...), required) {
@@ -37,7 +37,7 @@ func utf16Contains(haystack, needle string) bool {
 	return false
 }
 
-// boundedText is text() in src/workkeel-requirements.mjs.
+// boundedText is text() in the Workkeel 2.x module workkeel-requirements.
 func boundedText(v jsv.Value, max int) bool {
 	s, ok := v.(string)
 	return ok && jsv.Trim(s) != "" && jsv.Len(s) <= max
@@ -89,8 +89,8 @@ type requirementSet struct {
 	sha256     string
 }
 
-// loadTaskRequirements is loadTaskRequirements in src/workkeel-requirements.mjs
-// with enforceCoverage true.
+// loadTaskRequirements is loadTaskRequirements in the Workkeel 2.x module
+// workkeel-requirements with enforceCoverage true.
 func loadTaskRequirements(target string, contract *jsv.Object, requiredRefs []string) (*requirementSet, error) {
 	set := &requirementSet{}
 	env := contract.Get("environment")

@@ -36,9 +36,10 @@ func note(v jsv.Value) bool {
 	return ok && jsv.Trim(s) != "" && jsv.Len(s) <= 1000
 }
 
-// scoreKeys is keys() in src/workkeel-scoring.mjs. Node finds the first key
-// outside allowed and tests it for truthiness, so when that first key is ""
-// no unknown field is reported, even if a later key is also not allowed.
+// scoreKeys is keys() in the Workkeel 2.x module workkeel-scoring. Node finds
+// the first key outside allowed and tests it for truthiness, so when that first
+// key is "" no unknown field is reported, even if a later key is also not
+// allowed.
 func scoreKeys(v jsv.Value, allowed, required []string) error {
 	o := jsv.Obj(v)
 	if o == nil {
@@ -65,7 +66,8 @@ func isInteger(v jsv.Value) bool {
 	return ok && !math.IsInf(n, 0) && n == math.Trunc(n)
 }
 
-// validateReviewScore is validateReviewScore in src/workkeel-scoring.mjs.
+// validateReviewScore is validateReviewScore in the Workkeel 2.x module
+// workkeel-scoring.
 func validateReviewScore(score jsv.Value) (*jsv.Object, error) {
 	if err := scoreKeys(score, []string{"model", "reasoning_effort", "external_score", "findings"}, []string{"external_score"}); err != nil {
 		return nil, err
@@ -142,7 +144,8 @@ func validateReviewScore(score jsv.Value) (*jsv.Object, error) {
 		"findings", findings), nil
 }
 
-// readReviewEvidence is readReviewEvidence in src/workkeel-scoring.mjs.
+// readReviewEvidence is readReviewEvidence in the Workkeel 2.x module
+// workkeel-scoring.
 func readReviewEvidence(target string, review, ref jsv.Value) (string, error) {
 	path, _ := jsv.Get(ref, "path").(string)
 	if jsv.Get(ref, "source") != "candidate" {
@@ -181,7 +184,8 @@ func deliveredPaths(item *jsv.Object) map[string]bool {
 	return out
 }
 
-// reviewScore is reviewScore in src/workkeel-scoring.mjs; a nil result is null.
+// reviewScore is reviewScore in the Workkeel 2.x module workkeel-scoring; a nil
+// result is null.
 func reviewScore(target string, item *jsv.Object, review jsv.Value, errs *[]jsv.Value) (*jsv.Object, error) {
 	delivered := deliveredPaths(item)
 	var found []*jsv.Object
@@ -258,7 +262,8 @@ func rejectedAttempts(item *jsv.Object) []jsv.Value {
 	return out
 }
 
-// taskScoreRecord is taskScoreRecord in src/workkeel-scoring.mjs.
+// taskScoreRecord is taskScoreRecord in the Workkeel 2.x module
+// workkeel-scoring.
 func taskScoreRecord(target string, item *jsv.Object, errs *[]jsv.Value) (*jsv.Object, error) {
 	rejected := rejectedAttempts(item)
 	var reviews []jsv.Value
@@ -317,7 +322,7 @@ func taskScoreRecord(target string, item *jsv.Object, errs *[]jsv.Value) (*jsv.O
 		"external_score", external, "rework", jsv.O("rounds", len(rejected), "reasons", reasons)), nil
 }
 
-// average is average in src/workkeel-scoring.mjs.
+// average is average in the Workkeel 2.x module workkeel-scoring.
 func average(values []float64) jsv.Value {
 	if len(values) == 0 {
 		return nil
@@ -329,7 +334,7 @@ func average(values []float64) jsv.Value {
 	return jsRound(sum/float64(len(values))*100) / 100
 }
 
-// readScoreStats is readScoreStats in src/workkeel-scoring.mjs.
+// readScoreStats is readScoreStats in the Workkeel 2.x module workkeel-scoring.
 func (s *session) readScoreStats(target string) (*jsv.Object, error) {
 	errs := []jsv.Value{}
 	var records []*jsv.Object
@@ -422,7 +427,8 @@ func (s *session) readScoreStats(target string) (*jsv.Object, error) {
 			"Only the actual reviewer's own workkeel.review-report/v1 file for that candidate and judgment is scored; author or delivered reports are ignored. Rework reasons without P-level findings use the rework summary.")), nil
 }
 
-// taskObservationRecord is taskObservationRecord in src/workkeel-scoring.mjs.
+// taskObservationRecord is taskObservationRecord in the Workkeel 2.x module
+// workkeel-scoring.
 func taskObservationRecord(target string, item *jsv.Object, errs *[]jsv.Value, cutoff float64) (*jsv.Object, error) {
 	var available []jsv.Value
 	for _, a := range rejectedAttempts(item) {

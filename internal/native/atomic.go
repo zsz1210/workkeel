@@ -10,12 +10,13 @@ import (
 	"sync/atomic"
 )
 
-// The atomic writers of src/files.mjs. Each writes a temporary file next to
-// the target and then renames (replace) or hard-links (create) it into place,
-// so a reader or a crash sees either the old file or the complete new one,
-// never a partly written target. A crash can leave the temporary file behind;
-// it is never mistaken for the target. The durable writers also sync the
-// temporary file before publishing it and the directory after, as Node does.
+// The atomic writers of the Workkeel 2.x module files. Each writes a temporary
+// file next to the target and then renames (replace) or hard-links (create) it
+// into place, so a reader or a crash sees either the old file or the complete
+// new one, never a partly written target. A crash can leave the temporary file
+// behind; it is never mistaken for the target. The durable writers also sync
+// the temporary file before publishing it and the directory after, as Node
+// does.
 //
 // Every failure is reported as Node reports it: a path operation (open,
 // rename, link, unlink) names its path, a file handle operation (write,
@@ -98,8 +99,9 @@ func unlinkTemporary(path string, err error) error {
 }
 
 // writeFile is fs.writeFile(path, content) (flag "w") and, with durable,
-// writeAndSync in src/files.mjs (flag "wx", mode 0600, then fsync). The
-// close in the finally block replaces an earlier error when it fails too.
+// writeAndSync in the Workkeel 2.x module files (flag "wx", mode 0600, then
+// fsync). The close in the finally block replaces an earlier error when it
+// fails too.
 func writeFile(path, content string, durable bool) error {
 	flag, mode := os.O_TRUNC, os.FileMode(0o666)
 	if durable {
@@ -148,7 +150,7 @@ func linkSavedRequest(from, to string) error {
 	return nil
 }
 
-// atomicWrite is atomicWrite in src/files.mjs.
+// atomicWrite is atomicWrite in the Workkeel 2.x module files.
 func atomicWrite(target, content string) error {
 	dir := filepath.Dir(target)
 	if err := mkdirAll(dir); err != nil {
@@ -164,8 +166,8 @@ func atomicWrite(target, content string) error {
 	return renameFile(temporary, target)
 }
 
-// atomicCreate is atomicCreate in src/files.mjs: it fails with EEXIST when
-// the target exists.
+// atomicCreate is atomicCreate in the Workkeel 2.x module files: it fails with
+// EEXIST when the target exists.
 func atomicCreate(target, content string) error {
 	dir := filepath.Dir(target)
 	if err := mkdirAll(dir); err != nil {
@@ -182,13 +184,13 @@ func atomicCreate(target, content string) error {
 	return unlinkTemporary(temporary, err)
 }
 
-// ignoredSyncErrors are the codes syncDirectory in src/files.mjs ignores,
-// where a directory cannot be opened or synced.
+// ignoredSyncErrors are the codes syncDirectory in the Workkeel 2.x module
+// files ignores, where a directory cannot be opened or synced.
 var ignoredSyncErrors = []string{"EINVAL", "ENOTSUP", "EPERM", "EISDIR", "EBADF"}
 
-// syncDirectory is syncDirectory in src/files.mjs: open and fsync failures
-// with an ignored code pass, others fail, and a failed close in its finally
-// block fails the write either way.
+// syncDirectory is syncDirectory in the Workkeel 2.x module files: open and
+// fsync failures with an ignored code pass, others fail, and a failed close in
+// its finally block fails the write either way.
 func syncDirectory(dir string) error {
 	f, err := ops.openDir(dir)
 	if err != nil {
@@ -227,13 +229,14 @@ func durableWrite(target, content string, publish func(from, to string) error) e
 	return unlinkTemporary(temporary, err)
 }
 
-// durableAtomicWrite is durableAtomicWrite in src/files.mjs: the file and its
-// directory are synced, so the replacement survives a power loss.
+// durableAtomicWrite is durableAtomicWrite in the Workkeel 2.x module files:
+// the file and its directory are synced, so the replacement survives a power
+// loss.
 func durableAtomicWrite(target, content string) error {
 	return durableWrite(target, content, renameFile)
 }
 
-// durableAtomicCreate is durableAtomicCreate in src/files.mjs.
+// durableAtomicCreate is durableAtomicCreate in the Workkeel 2.x module files.
 func durableAtomicCreate(target, content string) error {
 	return durableWrite(target, content, linkFile)
 }

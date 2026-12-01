@@ -7,9 +7,9 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// risk_paths glob matching. Node compiles each pattern with picomatch 4.0.7
-// and the options { dot: true, windows: false } (matchers in
-// src/workkeel-risk.mjs). Workkeel 3 matches only this grammar natively:
+// risk_paths glob matching. Node compiles each pattern with picomatch 4.0.7 and
+// the options { dot: true, windows: false } (matchers in the Workkeel 2.x
+// module workkeel-risk). Workkeel 3 matches only this grammar natively:
 //
 //	pattern      = segment *( "/" segment )
 //	segment      = "**" / 1*( literal / "*" / "?" / alternatives )
@@ -34,7 +34,7 @@ import (
 // as JavaScript runs it. The Go tests compare both the source and the matches
 // with picomatch itself.
 
-// riskRule is one entry of matchers in src/workkeel-risk.mjs.
+// riskRule is one entry of matchers in the Workkeel 2.x module workkeel-risk.
 type riskRule struct {
 	tier    string
 	pattern []uint16
@@ -55,8 +55,8 @@ func (r *riskRule) test(input string) bool {
 	return r.re.match(units)
 }
 
-// riskRules is matchers in src/workkeel-risk.mjs. Any pattern outside the
-// supported grammar stops the operation before it writes anything.
+// riskRules is matchers in the Workkeel 2.x module workkeel-risk. Any pattern
+// outside the supported grammar stops the operation before it writes anything.
 func riskRules(policy jsv.Value) ([]*riskRule, error) {
 	paths := jsv.Obj(jsv.Get(policy, "risk_paths"))
 	if paths == nil {

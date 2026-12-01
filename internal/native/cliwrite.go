@@ -13,10 +13,11 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// The flag forms of the write commands in src/workkeel-cli-flags.mjs: task
-// new builds a short draft and task claim|handoff|review|rework|close|cancel
-// build a lifecycle request. Each request is saved under .git/workkeel before
-// it is sent, so a retried command resends exactly the same request.
+// The flag forms of the write commands in the Workkeel 2.x module
+// workkeel-cli-flags: task new builds a short draft and task
+// claim|handoff|review|rework|close|cancel build a lifecycle request. Each
+// request is saved under .git/workkeel before it is sent, so a retried command
+// resends exactly the same request.
 
 // setLike are the repeated flags compared as sets (SET_LIKE).
 var setLike = []string{"--write", "--read", "--include", "--exclude", "--evidence", "--unresolved", "--skill"}
@@ -31,7 +32,7 @@ func optionValue(v any) jsv.Value {
 	return jsv.Undefined
 }
 
-// commandKey is commandKey in src/workkeel-cli-flags.mjs.
+// commandKey is commandKey in the Workkeel 2.x module workkeel-cli-flags.
 func commandKey(action string, id jsv.Value, options map[string]any) string {
 	names := make([]string, 0, len(options))
 	for k := range options {
@@ -53,7 +54,8 @@ func commandKey(action string, id jsv.Value, options map[string]any) string {
 	return sha256String(jsv.Compact(jsv.O("action", action, "id", id, "options", entries)))
 }
 
-// savedRequestPath is savedRequestPath in src/workkeel-cli-flags.mjs.
+// savedRequestPath is savedRequestPath in the Workkeel 2.x module
+// workkeel-cli-flags.
 func savedRequestPath(target string, parts ...string) (string, error) {
 	out, err := readNativeGit(target, "rev-parse", "--absolute-git-dir")
 	if err != nil {
@@ -62,7 +64,8 @@ func savedRequestPath(target string, parts ...string) (string, error) {
 	return filepath.Join(append([]string{jsv.Trim(out), "workkeel", "cli-operations"}, parts...)...), nil
 }
 
-// readSaved is readSaved in src/workkeel-cli-flags.mjs: nil when absent.
+// readSaved is readSaved in the Workkeel 2.x module workkeel-cli-flags: nil
+// when absent.
 func readSaved(file string) (jsv.Value, bool, error) {
 	text, err := readTextFile(file)
 	if err != nil {
@@ -89,7 +92,7 @@ type savedAttempt struct {
 	value  *jsv.Object
 }
 
-// savedAttempts is savedAttempts in src/workkeel-cli-flags.mjs.
+// savedAttempts is savedAttempts in the Workkeel 2.x module workkeel-cli-flags.
 func savedAttempts(dir, key string) ([]savedAttempt, error) {
 	names, err := readDirNames(dir)
 	if err != nil {
@@ -141,7 +144,7 @@ func preflightUnsupported(target string, ids []jsv.Value, scan bool) error {
 	return nil
 }
 
-// saveAttempt is saveAttempt in src/workkeel-cli-flags.mjs.
+// saveAttempt is saveAttempt in the Workkeel 2.x module workkeel-cli-flags.
 func saveAttempt(dir string, number int, value *jsv.Object) (*jsv.Object, error) {
 	if err := mkdirAll(dir); err != nil {
 		return nil, err
@@ -165,7 +168,7 @@ func saveAttempt(dir string, number int, value *jsv.Object) (*jsv.Object, error)
 	return o, nil
 }
 
-// targetFields is TARGET_FIELDS in src/workkeel-cli-flags.mjs.
+// targetFields is TARGET_FIELDS in the Workkeel 2.x module workkeel-cli-flags.
 var targetFields = map[string][]string{"claim": {}, "cancel": {}, "release": {"claim_id"}, "handoff": {"claim_id", "revision"},
 	"review": {"revision"}, "close": {"revision"}, "rework": {"revision"}}
 
@@ -178,7 +181,7 @@ func (c *commandLine) value(key string) jsv.Value {
 	return jsv.Undefined
 }
 
-// currentTarget is currentTarget in src/workkeel-cli-flags.mjs.
+// currentTarget is currentTarget in the Workkeel 2.x module workkeel-cli-flags.
 func currentTarget(action string, item *jsv.Object, request *jsv.Object, options *commandLine) *jsv.Object {
 	out := jsv.NewObject()
 	for _, field := range targetFields[action] {
@@ -197,7 +200,8 @@ func currentTarget(action string, item *jsv.Object, request *jsv.Object, options
 	return out
 }
 
-// recordedTarget is recordedTarget in src/workkeel-cli-flags.mjs.
+// recordedTarget is recordedTarget in the Workkeel 2.x module
+// workkeel-cli-flags.
 func recordedTarget(action string, value *jsv.Object) (*jsv.Object, error) {
 	if t := value.Get("target"); jsv.Truthy(t) {
 		o := jsv.Obj(t)
@@ -224,7 +228,8 @@ func noneText(v jsv.Value, none string) string {
 	return jsString(v)
 }
 
-// assertSameTarget is assertSameTarget in src/workkeel-cli-flags.mjs.
+// assertSameTarget is assertSameTarget in the Workkeel 2.x module
+// workkeel-cli-flags.
 func assertSameTarget(action string, first, next *jsv.Object) error {
 	if first == nil {
 		return nil
@@ -242,7 +247,8 @@ func assertSameTarget(action string, first, next *jsv.Object) error {
 	return nil
 }
 
-// assertReusable is assertReusable in src/workkeel-cli-flags.mjs.
+// assertReusable is assertReusable in the Workkeel 2.x module
+// workkeel-cli-flags.
 func assertReusable(action string, item *jsv.Object, options *commandLine, first, target *jsv.Object) error {
 	if err := assertSameTarget(action, first, target); err != nil {
 		return err
@@ -279,7 +285,8 @@ func latestOperation(item *jsv.Object) jsv.Value {
 	return jsv.Undefined
 }
 
-// lifecycleRequestFromFlags is lifecycleRequestFromFlags in src/workkeel-cli-flags.mjs.
+// lifecycleRequestFromFlags is lifecycleRequestFromFlags in the Workkeel 2.x
+// module workkeel-cli-flags.
 func (s *session) lifecycleRequestFromFlags(target, id, action string, options *commandLine, item *jsv.Object) (*jsv.Object, error) {
 	project, err := s.readTaskProject(target)
 	if err != nil {
@@ -462,10 +469,9 @@ func (s *session) lifecycleRequestFromFlags(target, id, action string, options *
 	if err := assertReusable(action, item, options, first, aim); err != nil {
 		return nil, err
 	}
-	// Every operation but cancel checks the task's risk floor against
-	// risk_paths (context in src/workkeel-tasks.mjs), and handoff matches the
-	// delivered files; an unsupported pattern stops before the request is
-	// saved.
+	// Every operation but cancel checks the task's risk floor against risk_paths
+	// (context in the Workkeel 2.x module workkeel-tasks), and handoff matches the
+	// delivered files; an unsupported pattern stops before the request is saved.
 	if action != "cancel" {
 		if _, err := riskRules(project.policy); err != nil {
 			return nil, err
@@ -530,7 +536,8 @@ func requestOf(saved *jsv.Object) (*jsv.Object, error) {
 
 var abbreviatedRevision = regexp.MustCompile(`^[a-f0-9]{4,39}$`)
 
-// runLifecycleFromFlags is runLifecycleFromFlags in src/workkeel-cli-flags.mjs.
+// runLifecycleFromFlags is runLifecycleFromFlags in the Workkeel 2.x module
+// workkeel-cli-flags.
 func (s *session) runLifecycleFromFlags(target, id, action string, options *commandLine) (*jsv.Object, error) {
 	if contains([]string{"claim", "handoff", "review", "close"}, action) {
 		if _, err := requireHeadRevision(target); err != nil {
@@ -592,7 +599,8 @@ func (c *commandLine) with(key string, v any) *commandLine {
 	return &out
 }
 
-// completeTaskContract is completeTaskContract in src/workkeel-task-draft.mjs.
+// completeTaskContract is completeTaskContract in the Workkeel 2.x module
+// workkeel-task-draft.
 func completeTaskContract(input jsv.Value, policy jsv.Value, actor jsv.Value) (*jsv.Object, error) {
 	in := jsv.Obj(input)
 	if in == nil {
@@ -691,7 +699,8 @@ func jsLength(v jsv.Value) (int, error) {
 	return 0, stopInput("Unsupported task draft: a text field holds another type")
 }
 
-// draftFromFlags is draftFromFlags in src/workkeel-cli-flags.mjs.
+// draftFromFlags is draftFromFlags in the Workkeel 2.x module
+// workkeel-cli-flags.
 func (s *session) draftFromFlags(target string, options *commandLine) (jsv.Value, jsv.Value, error) {
 	project, err := s.readTaskProject(target)
 	if err != nil {
@@ -781,7 +790,8 @@ func (s *session) draftFromFlags(target string, options *commandLine) (jsv.Value
 	return kept.Get("draft"), kept.Get("request"), nil
 }
 
-// runCreateFromFlags is runCreateFromFlags in src/workkeel-cli-flags.mjs.
+// runCreateFromFlags is runCreateFromFlags in the Workkeel 2.x module
+// workkeel-cli-flags.
 func (s *session) runCreateFromFlags(target string, options *commandLine) (*jsv.Object, error) {
 	draft, request, err := s.draftFromFlags(target, options)
 	if err != nil {

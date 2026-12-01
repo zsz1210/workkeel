@@ -7,9 +7,9 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// TestValidateReviewScoreKeysMatchNode covers keys() in
-// src/workkeel-scoring.mjs: the first key outside the allowed list is an
-// unknown field unless it is "", which is falsy there.
+// TestValidateReviewScoreKeysMatchNode covers keys() in the Workkeel 2.x module
+// workkeel-scoring: the first key outside the allowed list is an unknown field
+// unless it is "", which is falsy there.
 func TestValidateReviewScoreKeysMatchNode(t *testing.T) {
 	const ext = `"external_score":{"rubric":"code","scores":{"requirements":5,"correctness":4,"tests":4,"maintainability":5}}`
 	cases := []struct {

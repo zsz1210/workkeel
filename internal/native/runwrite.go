@@ -4,8 +4,8 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// readOnlyCommand is readOnly in src/workkeel-cli.mjs for the commands this
-// package routes.
+// readOnlyCommand is readOnly in the Workkeel 2.x module workkeel-cli for the
+// commands this package routes.
 func readOnlyCommand(command string, action jsv.Value) bool {
 	switch command {
 	case "start", "status", "doctor", "stats":
@@ -27,8 +27,9 @@ func readOnlyCommand(command string, action jsv.Value) bool {
 	return false
 }
 
-// checkCompatibility is checkCompatibility in src/workkeel-cli.mjs: reads
-// warn when this CLI is incompatible with the pin; mutations stop.
+// checkCompatibility is checkCompatibility in the Workkeel 2.x module
+// workkeel-cli: reads warn when this CLI is incompatible with the pin;
+// mutations stop.
 func (s *session) checkCompatibility(target, command string, action jsv.Value) error {
 	if readOnlyCommand(command, action) {
 		c, err := readProjectCompatibility(target)
@@ -51,7 +52,8 @@ func (s *session) checkCompatibility(target, command string, action jsv.Value) e
 	return nil
 }
 
-// runInit is the init branch of runCommand in src/workkeel-cli.mjs.
+// runInit is the init branch of runCommand in the Workkeel 2.x module
+// workkeel-cli.
 func (s *session) runInit(line *commandLine) (*jsv.Object, error) {
 	if line.truthy("--policy") {
 		if err := allow(line, "--policy"); err != nil {
@@ -74,7 +76,8 @@ func (s *session) runInit(line *commandLine) (*jsv.Object, error) {
 	return s.initializeTaskProject(line.target, policy)
 }
 
-// runUpgrade is the upgrade branch of runCommand in src/workkeel-cli.mjs.
+// runUpgrade is the upgrade branch of runCommand in the Workkeel 2.x module
+// workkeel-cli.
 func (s *session) runUpgrade(line *commandLine) (*jsv.Object, error) {
 	if err := allow(line, "--actor"); err != nil {
 		return nil, err
@@ -90,7 +93,8 @@ func (s *session) runUpgrade(line *commandLine) (*jsv.Object, error) {
 	return s.upgradeTaskProject(line.target, actor)
 }
 
-// runPolicyUpdate is the policy update branch of runCommand in src/workkeel-cli.mjs.
+// runPolicyUpdate is the policy update branch of runCommand in the Workkeel 2.x
+// module workkeel-cli.
 func (s *session) runPolicyUpdate(line *commandLine) (*jsv.Object, error) {
 	if err := allow(line, "--policy", "--actor"); err != nil {
 		return nil, err
@@ -114,8 +118,8 @@ func (s *session) runPolicyUpdate(line *commandLine) (*jsv.Object, error) {
 	return s.updateProjectPolicy(line.target, input.document, actor)
 }
 
-// runTaskWrite is the task new, create and lifecycle branches of runCommand
-// in src/workkeel-cli.mjs: the short-draft flags, the request-file
+// runTaskWrite is the task new, create and lifecycle branches of runCommand in
+// the Workkeel 2.x module workkeel-cli: the short-draft flags, the request-file
 // (integration) form, task create --source and the lifecycle flags.
 func (s *session) runTaskWrite(line *commandLine, action string) (*jsv.Object, error) {
 	if action == "new" || action == "create" && !line.truthy("--source") {
@@ -179,8 +183,8 @@ func (s *session) runTaskWrite(line *commandLine, action string) (*jsv.Object, e
 	return output, nil
 }
 
-// runCreateFromSource is the task create --source branch of runCommand in
-// src/workkeel-cli.mjs: the operation ID is derived from the draft.
+// runCreateFromSource is the task create --source branch of runCommand in the
+// Workkeel 2.x module workkeel-cli: the operation ID is derived from the draft.
 func (s *session) runCreateFromSource(line *commandLine) (*jsv.Object, error) {
 	if err := allow(line, "--source", "--actor"); err != nil {
 		return nil, err
@@ -202,8 +206,8 @@ func (s *session) runCreateFromSource(line *commandLine) (*jsv.Object, error) {
 	return s.createNativeTask(line.target, draft.document, jsv.O("operation_id", operationID, "expected_version", 0, "actor", actor), nil)
 }
 
-// warnUnlabeledRework is warnUnlabeledRework in src/workkeel-cli.mjs. Node
-// prints it at once, before the compatibility warnings.
+// warnUnlabeledRework is warnUnlabeledRework in the Workkeel 2.x module
+// workkeel-cli. Node prints it at once, before the compatibility warnings.
 func (s *session) warnUnlabeledRework(summary string) {
 	if m := reworkLabel.FindStringSubmatch(summary); m != nil && contains(reworkCategories, m[1]) {
 		return

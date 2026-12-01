@@ -6,7 +6,8 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// readStartGuide is readStartGuide in src/workkeel-onboarding.mjs.
+// readStartGuide is readStartGuide in the Workkeel 2.x module
+// workkeel-onboarding.
 func (s *session) readStartGuide(target string, requestRef jsv.Value) (*jsv.Object, error) {
 	guide := jsv.O("schema_version", "workkeel.start/v1", "mutation_status", "no-write",
 		"execution_authorized", false, "ready", false, "stage", "project", "required", []jsv.Value{},
@@ -142,7 +143,8 @@ var previousBridges = map[string][]string{
 	"CLAUDE.md": {"<!-- workkeel:begin -->\n@WORKKEEL.md\n\nUse this project's AGENTS.md instructions when present. Match and read applicable Skills before acting; report applied steps and verification, not merely which files were read.\n<!-- workkeel:end -->"},
 }
 
-// previewInstructions is previewInstructions in src/workkeel-onboarding.mjs.
+// previewInstructions is previewInstructions in the Workkeel 2.x module
+// workkeel-onboarding.
 func (s *session) previewInstructions(target string) (*jsv.Object, error) {
 	if _, err := s.readTaskProject(target); err != nil {
 		return nil, err
@@ -199,7 +201,7 @@ func (s *session) previewInstructions(target string) (*jsv.Object, error) {
 		"mutation_status", "no-write", "limitation", "Discovery does not prove that an agent followed the instructions or applied a Skill."), nil
 }
 
-// assertApprover is assertApprover in src/workkeel-project.mjs.
+// assertApprover is assertApprover in the Workkeel 2.x module workkeel-project.
 func assertApprover(policy, actor jsv.Value) error {
 	if err := assertActor(policy, actor); err != nil {
 		return err
@@ -211,7 +213,8 @@ func assertApprover(policy, actor jsv.Value) error {
 	return nil
 }
 
-// previewTaskIntake is previewTaskIntake in src/workkeel-intake.mjs.
+// previewTaskIntake is previewTaskIntake in the Workkeel 2.x module
+// workkeel-intake.
 func (s *session) previewTaskIntake(target string, brief jsv.Value) (*jsv.Object, error) {
 	if err := exactKeys(brief, []string{"schema_version", "id", "goal", "actor", "acceptance", "environment", "authorization"},
 		[]string{"include", "exclude", "execution", "dependencies", "risk_tier", "skills", "operation_id"}); err != nil {

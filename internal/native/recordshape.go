@@ -20,13 +20,13 @@ func writerRecordShape(item *jsv.Object) error {
 }
 
 // stateShaped checks the fields every writer sets with the state it records
-// (createNativeTask and mutateNativeTask in src/workkeel-tasks.mjs): only a
-// task in build holds a claim; intake has no delivery, review, closeout or
-// dependency pins; build has a base and pins but no delivery yet; test,
-// release_gate and done carry the delivery, with a failed review, a passed
-// one, or none yet in test; done and cancelled have a closeout, done one
-// with the closed revision. Base and pins survive release and rework, and
-// cancel keeps whatever delivery and review the task had.
+// (createNativeTask and mutateNativeTask in the Workkeel 2.x module
+// workkeel-tasks): only a task in build holds a claim; intake has no delivery,
+// review, closeout or dependency pins; build has a base and pins but no
+// delivery yet; test, release_gate and done carry the delivery, with a failed
+// review, a passed one, or none yet in test; done and cancelled have a
+// closeout, done one with the closed revision. Base and pins survive release
+// and rework, and cancel keeps whatever delivery and review the task had.
 func stateShaped(item *jsv.Object) bool {
 	claim, delivery, review, closeout := item.Get("claim"), item.Get("delivery"), item.Get("review"), item.Get("closeout")
 	judgment := jsv.Get(review, "judgment")

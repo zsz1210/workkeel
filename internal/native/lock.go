@@ -33,7 +33,8 @@ func nodeTmpdir() string {
 	return dir
 }
 
-// projectMutationLockPath is projectMutationLockPath in src/workkeel-lock.mjs.
+// projectMutationLockPath is projectMutationLockPath in the Workkeel 2.x module
+// workkeel-lock.
 func projectMutationLockPath(target string) (string, error) {
 	abs, err := resolvePath(target)
 	if err != nil {
@@ -45,10 +46,11 @@ func projectMutationLockPath(target string) (string, error) {
 // lockSleep waits between lock attempts; tests may shorten it.
 var lockSleep = time.Sleep
 
-// withProjectMutationLock is withProjectMutationLock in src/workkeel-lock.mjs:
-// one mutation per project at a time, not reentrant. A lock file older than
-// five minutes is stale and unlinked (never a directory, as fs.unlink cannot
-// remove one). Node and Go use the same lock file, so they exclude each other.
+// withProjectMutationLock is withProjectMutationLock in the Workkeel 2.x module
+// workkeel-lock: one mutation per project at a time, not reentrant. A lock file
+// older than five minutes is stale and unlinked (never a directory, as
+// fs.unlink cannot remove one). Workkeel 2.x uses the same lock file, so a 2.x
+// and a Workkeel 3 command on one project exclude each other.
 func withProjectMutationLock[T any](target string, operation func() (T, error)) (T, error) {
 	var zero T
 	lockPath, err := projectMutationLockPath(target)

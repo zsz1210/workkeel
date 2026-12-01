@@ -159,7 +159,8 @@ func instantiate(p string, rng *rand.Rand, words []string) string {
 
 // TestRiskGlobMatchesPicomatch compares, for every pattern of the corpus, the
 // regular expression source, the scan base and glob, and every match with
-// picomatch 4.0.7 under the options src/workkeel-risk.mjs uses.
+// picomatch 4.0.7 under the options that the Workkeel 2.x module workkeel-risk
+// uses.
 func TestRiskGlobMatchesPicomatch(t *testing.T) {
 	patterns, paths := riskGlobCorpus()
 	type result struct {
@@ -235,9 +236,9 @@ func TestRiskGlobTable(t *testing.T) {
 	}
 }
 
-// TestRiskTiersMatchNode compares contractRiskFloor (with rootRisk and its
-// tree rule) and candidateRisk (with fileRisk and administrative records)
-// with src/workkeel-risk.mjs over policies of the supported grammar.
+// TestRiskTiersMatchNode compares contractRiskFloor (with rootRisk and its tree
+// rule) and candidateRisk (with fileRisk and administrative records) with the
+// Workkeel 2.x module workkeel-risk over policies of the supported grammar.
 func TestRiskTiersMatchNode(t *testing.T) {
 	policies := []map[string][]string{
 		{},
@@ -380,7 +381,7 @@ func TestUnsupportedRiskPatterns(t *testing.T) {
 	}
 }
 
-// TestLockMember reads the policy of a lock the full parser leaves to Node,
+// TestLockMember reads the policy of a lock the full parser stops on,
 // the way JSON.parse would: any depth elsewhere, the last repeated key,
 // escaped key names and brackets inside strings.
 func TestLockMember(t *testing.T) {

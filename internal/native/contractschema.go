@@ -8,8 +8,9 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// The task contract JSON schema of src/task-contract.mjs (taskContractSchema,
-// compiled by Ajv with allErrors, strict and ownProperties), checked in Go.
+// The task contract JSON schema of the Workkeel 2.x module task-contract
+// (taskContractSchema, compiled by Ajv with allErrors, strict and
+// ownProperties), checked in Go.
 //
 // The verdict is Ajv's: a document is valid exactly when Ajv accepts it. The
 // messages are Workkeel's own (user decision D5 = B for 3.0), not Ajv's text.
@@ -171,8 +172,8 @@ type contractField struct {
 	schema schemaNode
 }
 
-// schemaObject is object() in src/task-contract.mjs: {type: "object",
-// properties, required: every property, additionalProperties: false}.
+// schemaObject is object() in the Workkeel 2.x module task-contract: {type:
+// "object", properties, required: every property, additionalProperties: false}.
 type schemaObject []contractField
 
 func (o schemaObject) validate(v jsv.Value, path string, orNull bool, errs *[]string) {

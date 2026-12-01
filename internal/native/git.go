@@ -83,8 +83,8 @@ func nativeGitEnv() []string {
 
 var cleanFilter = regexp.MustCompile(`(?i)^filter\..*\.(?:clean|process)$`)
 
-// readNativeGitBytes is readNativeGit in src/workkeel-project.mjs with
-// encoding "buffer".
+// readNativeGitBytes is readNativeGit in the Workkeel 2.x module
+// workkeel-project with encoding "buffer".
 func readNativeGitBytes(target string, args []string) ([]byte, error) {
 	return readNativeGitOutput(target, args, 4*1024*1024, true)
 }

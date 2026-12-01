@@ -8,11 +8,12 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// localSettingsDirectory is LOCAL_SETTINGS_DIRECTORY in src/workkeel-project.mjs.
+// localSettingsDirectory is LOCAL_SETTINGS_DIRECTORY in the Workkeel 2.x module
+// workkeel-project.
 const localSettingsDirectory = ".workkeel"
 
-// readLocalActor is readLocalActor in src/workkeel-project.mjs: the default
-// agent_id in .workkeel/local.json, or nil.
+// readLocalActor is readLocalActor in the Workkeel 2.x module workkeel-project:
+// the default agent_id in .workkeel/local.json, or nil.
 func readLocalActor(target string) (jsv.Value, error) {
 	ref := localSettingsDirectory + "/local.json"
 	exists, err := existsEntry(target, ref)
@@ -30,7 +31,7 @@ func readLocalActor(target string) (jsv.Value, error) {
 	return id, nil
 }
 
-// resolveActor is resolveActor in src/workkeel-cli-flags.mjs.
+// resolveActor is resolveActor in the Workkeel 2.x module workkeel-cli-flags.
 func resolveActor(target string, project taskProject, agentID jsv.Value) (*jsv.Object, error) {
 	id := agentID
 	if jsv.IsNullish(id) {
@@ -52,7 +53,7 @@ func resolveActor(target string, project taskProject, agentID jsv.Value) (*jsv.O
 	return nil, plain("Agent " + jsString(id) + " is not registered in this project's policy")
 }
 
-// assertSafeTarget is assertSafeTarget in src/files.mjs.
+// assertSafeTarget is assertSafeTarget in the Workkeel 2.x module files.
 func assertSafeTarget(input string) (string, error) {
 	target, err := resolvePath(input)
 	if err != nil {
@@ -110,7 +111,7 @@ func makeDirectory(target, relative string) (string, error) {
 	return current, nil
 }
 
-// defaultPolicy is defaultPolicy in src/workkeel-project.mjs.
+// defaultPolicy is defaultPolicy in the Workkeel 2.x module workkeel-project.
 func defaultPolicy(principal, builder, reviewer jsv.Value) (*jsv.Object, error) {
 	if jsv.IsUndefined(principal) {
 		principal = "owner"
@@ -131,7 +132,8 @@ func defaultPolicy(principal, builder, reviewer jsv.Value) (*jsv.Object, error) 
 	return policy, nil
 }
 
-// initializeTaskProject is initializeTaskProject in src/workkeel-project.mjs.
+// initializeTaskProject is initializeTaskProject in the Workkeel 2.x module
+// workkeel-project.
 func (s *session) initializeTaskProject(targetInput string, policy jsv.Value) (*jsv.Object, error) {
 	safe, err := assertSafeTarget(targetInput)
 	if err != nil {
@@ -196,8 +198,9 @@ func (s *session) initializeTaskProject(targetInput string, policy jsv.Value) (*
 	})
 }
 
-// storedLock is storedLock in src/workkeel-project.mjs: the lock document
-// exactly as stored, refused if it changed since project was read.
+// storedLock is storedLock in the Workkeel 2.x module workkeel-project: the
+// lock document exactly as stored, refused if it changed since project was
+// read.
 func storedLock(target string, project taskProject, verb string) (*jsv.Object, error) {
 	input, err := readTaskContractInput(target, "workkeel.lock")
 	if err != nil {
@@ -209,7 +212,8 @@ func storedLock(target string, project taskProject, verb string) (*jsv.Object, e
 	return input.document.(*jsv.Object), nil
 }
 
-// updateProjectPolicy is updateProjectPolicy in src/workkeel-project.mjs.
+// updateProjectPolicy is updateProjectPolicy in the Workkeel 2.x module
+// workkeel-project.
 func (s *session) updateProjectPolicy(targetInput string, policy jsv.Value, actor jsv.Value) (*jsv.Object, error) {
 	target, err := realpath(targetInput)
 	if err != nil {
@@ -246,7 +250,8 @@ func (s *session) updateProjectPolicy(targetInput string, policy jsv.Value, acto
 	})
 }
 
-// upgradeTaskProject is upgradeTaskProject in src/workkeel-project.mjs.
+// upgradeTaskProject is upgradeTaskProject in the Workkeel 2.x module
+// workkeel-project.
 func (s *session) upgradeTaskProject(targetInput string, actor jsv.Value) (*jsv.Object, error) {
 	target, err := realpath(targetInput)
 	if err != nil {

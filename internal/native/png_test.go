@@ -230,8 +230,8 @@ func itoa(i int) string {
 }
 
 // TestScreenshotPNGMatchesNode runs the corpus through assertScreenshotPNG of
-// src/workkeel-browser-check.mjs and the Go port: both must accept or reject
-// each input alike, with the same message.
+// the Workkeel 2.x module workkeel-browser-check and the Go port: both must
+// accept or reject each input alike, with the same message.
 func TestScreenshotPNGMatchesNode(t *testing.T) {
 	corpus := pngCorpus(t)
 	for name, data := range mutations(corpus, 5000) {

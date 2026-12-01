@@ -8,10 +8,11 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// TemplateVersion is TEMPLATE_VERSION in src/workkeel-version.mjs.
+// TemplateVersion is TEMPLATE_VERSION in the Workkeel 2.x module
+// workkeel-version.
 const TemplateVersion = "2.1.0"
 
-// packageName is PACKAGE_NAME in src/workkeel-version.mjs.
+// packageName is PACKAGE_NAME in the Workkeel 2.x module workkeel-version.
 const packageName = "@zsz1210/workkeel"
 
 // semverFull is node-semver 7's FULL pattern (strict, not loose).
@@ -116,7 +117,8 @@ type compatibility struct {
 	nextAction jsv.Value
 }
 
-// cliCompatibility is cliCompatibility in src/workkeel-compat.mjs.
+// cliCompatibility is cliCompatibility in the Workkeel 2.x module
+// workkeel-compat.
 func cliCompatibility(lockVersion jsv.Value) compatibility {
 	lock, ok := parseSemver(lockVersion)
 	cli, _ := parseSemver(TemplateVersion)
@@ -141,7 +143,8 @@ func cliCompatibility(lockVersion jsv.Value) compatibility {
 }
 
 // warnings collects the compatibility warnings of one command, as the module
-// state in src/workkeel-compat.mjs does; the CLI prints them on stderr.
+// state in the Workkeel 2.x module workkeel-compat does; the CLI prints them on
+// stderr.
 type warnings struct{ list []*jsv.Object }
 
 func (w *warnings) add(warning *jsv.Object) {

@@ -11,7 +11,7 @@ import (
 
 // Unit tests for the batch 5b read-only commands: task assess, task
 // evidence-check, runtime plan and skills audit. The contract scripts compare
-// whole commands with Node; these compare the helpers.
+// whole commands with the Workkeel 2.x goldens; these compare the helpers.
 
 func TestCodexModelConnectionParamsMatchesNode(t *testing.T) {
 	inputs := []string{

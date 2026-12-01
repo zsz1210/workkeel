@@ -7,10 +7,10 @@ import (
 )
 
 // auditReadable reports whether readTaskFile succeeds for ref, and with
-// nonEmpty that the content is not blank. Errors other than a stop are
-// the caught failures of src/workkeel-skill-audit.mjs. A path with a lone
-// surrogate never reads in Node: the file system name is U+FFFD, so the final
-// realpath comparison fails.
+// nonEmpty that the content is not blank. Errors other than a stop are the
+// caught failures of the Workkeel 2.x module workkeel-skill-audit. A path with
+// a lone surrogate never reads in Node: the file system name is U+FFFD, so the
+// final realpath comparison fails.
 func auditReadable(target, ref string, nonEmpty bool) (bool, error) {
 	if wellFormed(ref) != ref {
 		return false, nil
@@ -22,7 +22,8 @@ func auditReadable(target, ref string, nonEmpty bool) (bool, error) {
 	return !nonEmpty || jsv.Trim(file.content) != "", nil
 }
 
-// auditSkillUse is auditSkillUse in src/workkeel-skill-audit.mjs.
+// auditSkillUse is auditSkillUse in the Workkeel 2.x module
+// workkeel-skill-audit.
 func auditSkillUse(target string, request jsv.Value) (*jsv.Object, error) {
 	if err := exactKeys(request, []string{"expected", "selected", "records"}, nil); err != nil {
 		return nil, err
@@ -125,7 +126,7 @@ func auditSkillUse(target string, request jsv.Value) (*jsv.Object, error) {
 }
 
 // runSkillsAudit is the skills audit branch of runCommand in
-// src/workkeel-cli.mjs.
+// the Workkeel 2.x module workkeel-cli.
 func (s *session) runSkillsAudit(line *commandLine) (*jsv.Object, error) {
 	if err := allow(line, "--request"); err != nil {
 		return nil, err

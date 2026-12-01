@@ -564,7 +564,8 @@ func Compact(v Value) string {
 	return b.String()
 }
 
-// FormatJSON is formatJson in src/files.mjs: JSON.stringify(v, null, 2) + "\n".
+// FormatJSON is formatJson in the Workkeel 2.x module files: JSON.stringify(v,
+// null, 2) + "\n".
 func FormatJSON(v Value) string { return Stringify(v) + "\n" }
 
 func write(b *strings.Builder, v Value, gap, indent string) {

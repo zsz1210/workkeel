@@ -8,9 +8,9 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// The review assessment input schema of src/workkeel-review-assessment.mjs.
-// Ajv reports only whether the input is valid (the error is fixed text), so
-// each schema here is a predicate.
+// The review assessment input schema of the Workkeel 2.x module
+// workkeel-review-assessment. Ajv reports only whether the input is valid (the
+// error is fixed text), so each schema here is a predicate.
 
 type schemaCheck func(jsv.Value) bool
 
@@ -154,7 +154,8 @@ func dimensionName(entry jsv.Value) jsv.Value {
 	return jsv.Get(entry, "name")
 }
 
-// checkAssessInput is checkInput in src/workkeel-review-assessment.mjs.
+// checkAssessInput is checkInput in the Workkeel 2.x module
+// workkeel-review-assessment.
 func checkAssessInput(input jsv.Value) error {
 	if !validAssessInput(input) || jsv.Obj(input).Len() > 0 && !jsv.Truthy(jsv.Get(input, "schema_version")) ||
 		len(jsv.Compact(input)) > 1024*1024 {

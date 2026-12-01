@@ -323,8 +323,9 @@ func normalizeRun(run capturedRun, known []byte) capturedRun {
 }
 
 var (
-	// The timing fields of an ongoing lifecycle as src/workkeel-task-timing.mjs
-	// writes them: as_of, ongoing, elapsed_ms, then a flat phases object.
+	// The timing fields of an ongoing lifecycle as the Workkeel 2.x module
+	// workkeel-task-timing writes them: as_of, ongoing, elapsed_ms, then a flat
+	// phases object.
 	ongoingLifecycle = regexp.MustCompile(`"as_of":\s*"([^"]+)",\s*"ongoing":\s*true,\s*"elapsed_ms":\s*(\d+),\s*"phases":\s*\{([^{}]*)\}`)
 	phaseEntry       = regexp.MustCompile(`"([a-z_]+)":\s*(\d+)`)
 	taskStateField   = regexp.MustCompile(`"task_state":\s*"([a-z_]+)"`)

@@ -211,7 +211,7 @@ func init() {
 	// nested arrays to a task record (record ID DEPTH), a host usage
 	// measurement of task ID's claim (measurement ID DEPTH) or a request
 	// (request FILE DEPTH JSON). Digests stream the pretty deep value without
-	// building it, as the Node helper does.
+	// building it, as the Workkeel 2.x test helper did.
 	register("parity-5c:deep", func(h *hctx) error {
 		mode, name := h.arg(0), h.arg(1)
 		depth, err := strconv.Atoi(h.arg(2))

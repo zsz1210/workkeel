@@ -10,9 +10,10 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// The completion evidence check of src/workkeel-completion-evidence.mjs:
-// coverage of the approved criteria by evidence files with pinned digests. It
-// is not semantic correctness or independent acceptance.
+// The completion evidence check of the Workkeel 2.x module
+// workkeel-completion-evidence: coverage of the approved criteria by evidence
+// files with pinned digests. It is not semantic correctness or independent
+// acceptance.
 
 const maxCompletionEvidenceBytes = 10 * 1024 * 1024
 
@@ -127,7 +128,7 @@ func completionEvidence(root, taskID string, readPaths []jsv.Value, ref jsv.Valu
 }
 
 // checkCompletionEvidence is checkCompletionEvidence in
-// src/workkeel-completion-evidence.mjs.
+// the Workkeel 2.x module workkeel-completion-evidence.
 func checkCompletionEvidence(target, taskID string, report jsv.Value) (*jsv.Object, error) {
 	root, err := realpath(target)
 	if err != nil {
@@ -289,7 +290,7 @@ func checkCompletionEvidence(target, taskID string, report jsv.Value) (*jsv.Obje
 }
 
 // runEvidenceCheck is the task evidence-check branch of runCommand in
-// src/workkeel-cli.mjs: the request is read before the task.
+// the Workkeel 2.x module workkeel-cli: the request is read before the task.
 func (s *session) runEvidenceCheck(line *commandLine) (*jsv.Object, error) {
 	if err := allow(line, "--id", "--request"); err != nil {
 		return nil, err

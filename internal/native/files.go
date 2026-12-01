@@ -21,8 +21,8 @@ func sha256Hex(data []byte) string {
 	return hex.EncodeToString(sum[:])
 }
 
-// sha256String is sha256 in src/files.mjs for a JavaScript string: lone
-// surrogates are encoded as U+FFFD.
+// sha256String is sha256 in the Workkeel 2.x module files for a JavaScript
+// string: lone surrogates are encoded as U+FFFD.
 func sha256String(s string) string { return sha256Hex([]byte(wellFormed(s))) }
 
 // wellFormed replaces lone surrogates (WTF-8) with U+FFFD, as Node encodes
@@ -112,7 +112,7 @@ func lstat(path string) (os.FileInfo, error) {
 
 var unsafePathChars = regexp.MustCompile(`[\\\x00-\x1f\x7f*?\[\]{}:]`)
 
-// repositoryPath is repositoryPath in src/task-contract.mjs.
+// repositoryPath is repositoryPath in the Workkeel 2.x module task-contract.
 func repositoryPath(v jsv.Value, allowRoot bool) bool {
 	s, ok := v.(string)
 	if !ok {
@@ -138,11 +138,11 @@ type taskFile struct {
 	bytesDigest string
 }
 
-// readTaskFile is readTaskFile in src/task-contract.mjs: a bounded read of a
-// regular repository file with no symlink components. A source with a lone
-// surrogate is looked up, opened and named in errors as U+FFFD, and its final
-// realpath, which then holds U+FFFD, never equals current: Node reports such
-// a file as changed while reading.
+// readTaskFile is readTaskFile in the Workkeel 2.x module task-contract: a
+// bounded read of a regular repository file with no symlink components. A
+// source with a lone surrogate is looked up, opened and named in errors as
+// U+FFFD, and its final realpath, which then holds U+FFFD, never equals
+// current: Node reports such a file as changed while reading.
 func readTaskFile(target, source string, preserveBOM bool) (taskFile, error) {
 	if !repositoryPath(source, false) {
 		return taskFile{}, plain("Contract input must be a normalized repository-relative file path")
@@ -215,7 +215,8 @@ type contractInput struct {
 	digest   string
 }
 
-// readTaskContractInput is readTaskContractInput in src/task-contract.mjs.
+// readTaskContractInput is readTaskContractInput in the Workkeel 2.x module
+// task-contract.
 func readTaskContractInput(target, source string) (contractInput, error) {
 	file, err := readTaskFile(target, source, false)
 	if err != nil {
@@ -231,7 +232,7 @@ func readTaskContractInput(target, source string) (contractInput, error) {
 	return contractInput{document: doc, digest: file.digest}, nil
 }
 
-// existsEntry is existsEntry in src/workkeel-project.mjs.
+// existsEntry is existsEntry in the Workkeel 2.x module workkeel-project.
 func existsEntry(target, relative string) (bool, error) {
 	p := wellFormed(filepath.Join(target, relative))
 	if _, err := os.Lstat(p); err != nil {
@@ -245,7 +246,8 @@ func existsEntry(target, relative string) (bool, error) {
 
 var internalDirectory = regexp.MustCompile(`^[A-Za-z0-9._/-]+$`)
 
-// safeDirectory is safeDirectory in src/workkeel-project.mjs (read-only form).
+// safeDirectory is safeDirectory in the Workkeel 2.x module workkeel-project
+// (read-only form).
 func safeDirectory(target, relative string) (string, error) {
 	current, err := realpath(target)
 	if err != nil {

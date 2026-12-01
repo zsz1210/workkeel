@@ -43,11 +43,12 @@ func isASCIILetter(b byte) bool { return b >= 'A' && b <= 'Z' || b >= 'a' && b <
 func isASCIIUpper(b byte) bool  { return b >= 'A' && b <= 'Z' }
 func isASCIILower(b byte) bool  { return b >= 'a' && b <= 'z' }
 
-// assertScreenshotPNG is assertScreenshotPNG in src/workkeel-browser-check.mjs:
-// a complete, non-interlaced, eight-bit RGB or RGBA PNG whose chunks, CRCs,
-// zlib stream and scanline filter bytes are all valid, with the decoded size
-// bounded before inflation. Every failure is the same error, so only whether
-// the bytes pass matters; the checks run in Node's order all the same.
+// assertScreenshotPNG is assertScreenshotPNG in the Workkeel 2.x module
+// workkeel-browser-check: a complete, non-interlaced, eight-bit RGB or RGBA PNG
+// whose chunks, CRCs, zlib stream and scanline filter bytes are all valid, with
+// the decoded size bounded before inflation. Every failure is the same error,
+// so only whether the bytes pass matters; the checks run in Node's order all
+// the same.
 func assertScreenshotPNG(data []byte) error {
 	invalid := plain(screenshotPNGInvalid)
 	if len(data) < 8 || !bytes.Equal(data[:8], pngSignature) {

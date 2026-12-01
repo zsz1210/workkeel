@@ -20,7 +20,7 @@ func riskRank(v jsv.Value) int {
 	return -1
 }
 
-// maxRisk is maxRisk in src/workkeel-risk.mjs.
+// maxRisk is maxRisk in the Workkeel 2.x module workkeel-risk.
 func maxRisk(tiers ...jsv.Value) jsv.Value {
 	var best jsv.Value = "low"
 	for _, t := range tiers {
@@ -35,7 +35,7 @@ func under(file, root string) bool {
 	return root == "." || file == root || strings.HasPrefix(file, root+"/")
 }
 
-// taskRisk is taskRisk in src/workkeel-risk.mjs.
+// taskRisk is taskRisk in the Workkeel 2.x module workkeel-risk.
 func taskRisk(item *jsv.Object) jsv.Value {
 	deliveries := []jsv.Value{item.Get("delivery")}
 	attempts, _ := jsv.Arr(item.Get("attempts"))
@@ -64,8 +64,8 @@ func defaultTier(file string) string {
 	return "standard"
 }
 
-// fileRisk is fileRisk in src/workkeel-risk.mjs: the highest matching tier of
-// an exact changed file, else its default tier.
+// fileRisk is fileRisk in the Workkeel 2.x module workkeel-risk: the highest
+// matching tier of an exact changed file, else its default tier.
 func fileRisk(rules []*riskRule, file string) jsv.Value {
 	var hits []jsv.Value
 	for _, rule := range rules {
@@ -79,8 +79,9 @@ func fileRisk(rules []*riskRule, file string) jsv.Value {
 	return defaultTier(file)
 }
 
-// rootRisk is rootRisk in src/workkeel-risk.mjs: a write root matched by a
-// pattern, or inside the base of a "base/**" pattern, takes its tier.
+// rootRisk is rootRisk in the Workkeel 2.x module workkeel-risk: a write root
+// matched by a pattern, or inside the base of a "base/**" pattern, takes its
+// tier.
 func rootRisk(rules []*riskRule, root string) jsv.Value {
 	var hits []jsv.Value
 	for _, rule := range rules {
@@ -94,8 +95,9 @@ func rootRisk(rules []*riskRule, root string) jsv.Value {
 	return defaultTier(root)
 }
 
-// contractRiskFloor is contractRiskFloor in src/workkeel-risk.mjs. A
-// risk_paths pattern outside the supported grammar is an error.
+// contractRiskFloor is contractRiskFloor in the Workkeel 2.x module
+// workkeel-risk. A risk_paths pattern outside the supported grammar is an
+// error.
 func contractRiskFloor(policy jsv.Value, contract *jsv.Object) (jsv.Value, error) {
 	rules, err := riskRules(policy)
 	if err != nil {
@@ -117,8 +119,8 @@ func contractRiskFloor(policy jsv.Value, contract *jsv.Object) (jsv.Value, error
 	return floor, nil
 }
 
-// candidateRisk is candidateRisk in src/workkeel-risk.mjs: the tier of the
-// files a candidate changed and up to 32 of the paths at that tier.
+// candidateRisk is candidateRisk in the Workkeel 2.x module workkeel-risk: the
+// tier of the files a candidate changed and up to 32 of the paths at that tier.
 // Administrative records have no default tier but never escape an explicit
 // risk_paths entry.
 func candidateRisk(rules []*riskRule, files, administrative []string) (jsv.Value, []jsv.Value) {
@@ -153,7 +155,7 @@ func candidateRisk(rules []*riskRule, files, administrative []string) (jsv.Value
 	return tier, paths
 }
 
-// assertTaskRisk is assertTaskRisk in src/workkeel-risk.mjs.
+// assertTaskRisk is assertTaskRisk in the Workkeel 2.x module workkeel-risk.
 func assertTaskRisk(policy jsv.Value, contract *jsv.Object) error {
 	tier := jsv.Get(contract.Get("verification"), "risk_tier")
 	floor, err := contractRiskFloor(policy, contract)
@@ -166,7 +168,8 @@ func assertTaskRisk(policy jsv.Value, contract *jsv.Object) error {
 	return assertCriticalApprovalRecord(tier, contract)
 }
 
-// assertCriticalApprovalRecord is assertCriticalApprovalRecord in src/workkeel-risk.mjs.
+// assertCriticalApprovalRecord is assertCriticalApprovalRecord in the Workkeel
+// 2.x module workkeel-risk.
 func assertCriticalApprovalRecord(tier jsv.Value, contract *jsv.Object) error {
 	if tier == "critical" && !jsv.Truthy(jsv.Get(contract.Get("authorization"), "approval_ref")) {
 		return plain("Critical work needs an authorization.approval_ref approval record; cancel and re-create the task with one")

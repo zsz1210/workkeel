@@ -41,8 +41,8 @@ func init() {
 		}
 		return v
 	}
-	// executionDigest is src/workkeel-execution-policy.mjs executionDigest:
-	// the SHA-256 of formatJson(value).
+	// executionDigest is executionDigest in the Workkeel 2.x module
+	// workkeel-execution-policy: the SHA-256 of formatJson(value).
 	executionDigest := func(v jsv.Value) string { return sha256Hex([]byte(formatJSON(v))) }
 
 	// old-data:same A B exits 1 unless the JSON documents A and B are equal,

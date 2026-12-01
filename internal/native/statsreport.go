@@ -52,7 +52,8 @@ type reportSettings struct {
 	previous jsv.Value
 }
 
-// newReportWindow is reportWindow in src/workkeel-stats-report.mjs.
+// newReportWindow is reportWindow in the Workkeel 2.x module
+// workkeel-stats-report.
 func newReportWindow(o reportSettings) (reportWindow, error) {
 	if o.days != 7 {
 		return reportWindow{}, plain("--days must be 7 for the weekly report")
@@ -115,7 +116,7 @@ var (
 	taskFileName    = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,95}\.json$`)
 )
 
-// backupRule is backupRule in src/workkeel-stats-legacy.mjs.
+// backupRule is backupRule in the Workkeel 2.x module workkeel-stats-legacy.
 func backupRule(name string) string {
 	if backupDirectory.MatchString(name) {
 		return "backup-directory"
@@ -161,8 +162,8 @@ func reworkCategory(note jsv.Value) string {
 	return "unknown"
 }
 
-// projectReworkIterations is projectReworkIterations in src/workkeel-scoring.mjs
-// for a source without goal operations.
+// projectReworkIterations is projectReworkIterations in the Workkeel 2.x module
+// workkeel-scoring for a source without goal operations.
 func projectReworkIterations(taskID jsv.Value, history []jsv.Value, reviews []*jsv.Object) ([]*jsv.Object, error) {
 	at := func(v jsv.Value) (float64, error) {
 		s, ok := v.(string)
@@ -240,15 +241,16 @@ func projectReworkIterations(taskID jsv.Value, history []jsv.Value, reviews []*j
 
 // legacyProjectStats is the error for stats --report on a 0.1.0-beta.1
 // project (user decision D7 R1 = B): Node reads its records with
-// src/workkeel-stats-legacy.mjs; Workkeel 3 does not.
+// the Workkeel 2.x module workkeel-stats-legacy; Workkeel 3 does not.
 func legacyProjectStats(target string) error {
 	return unsupported("Unsupported 0.1.0-beta.1 project %s: Workkeel 3 does not read workkeel.project/v1 task records; run stats --report for this project with Workkeel 2.x", jsv.Compact(target))
 }
 
-// observeSource is observeSource in src/workkeel-stats-report.mjs, with two
-// differences (user decision D7): a 0.1.0-beta.1 project is an error (R1),
-// and .ai-org/goals, the 2.x goal operation history, is not read (R2;
-// removed-subsystem data is ignored, never deleted or rewritten).
+// observeSource is observeSource in the Workkeel 2.x module
+// workkeel-stats-report, with two differences (user decision D7): a
+// 0.1.0-beta.1 project is an error (R1), and .ai-org/goals, the 2.x goal
+// operation history, is not read (R2; removed-subsystem data is ignored, never
+// deleted or rewritten).
 func (s *session) observeSource(target string, w reportWindow) (observedSource, error) {
 	out := observedSource{format: "current", errors: []jsv.Value{}, excluded: []jsv.Value{}}
 	if input, err := readTaskContractInput(target, "workkeel.lock"); err == nil {
@@ -456,7 +458,7 @@ func plainAverage(xs []float64) jsv.Value {
 
 var nonWord = regexp.MustCompile(`[^\p{L}\p{N}]+`)
 
-// summarize is summarize in src/workkeel-stats-report.mjs.
+// summarize is summarize in the Workkeel 2.x module workkeel-stats-report.
 func summarize(tasks []*jsv.Object, errs []jsv.Value, incomplete bool) summary {
 	unavailable := len(tasks) == 0 && len(errs) > 0
 	byRisk := jsv.NewObject()
@@ -662,7 +664,8 @@ func taskValues(tasks []*jsv.Object) []jsv.Value {
 	return out
 }
 
-// readStatsReport is readStatsReport in src/workkeel-stats-report.mjs.
+// readStatsReport is readStatsReport in the Workkeel 2.x module
+// workkeel-stats-report.
 func (s *session) readStatsReport(target string, settings reportSettings) (*jsv.Object, error) {
 	w, err := newReportWindow(settings)
 	if err != nil {
@@ -693,7 +696,8 @@ func (s *session) readStatsReport(target string, settings reportSettings) (*jsv.
 		"next_steps", nextSteps(sum.suggestions), "limitations", jsv.Norm(reportLimitations)), nil
 }
 
-// readSourceList is readSourceList in src/workkeel-stats-report.mjs.
+// readSourceList is readSourceList in the Workkeel 2.x module
+// workkeel-stats-report.
 func readSourceList(file string) ([]string, error) {
 	abs, err := resolvePath(file)
 	if err != nil {
@@ -723,7 +727,8 @@ func readSourceList(file string) ([]string, error) {
 	return out, nil
 }
 
-// readMultiSourceStatsReport is readMultiSourceStatsReport in src/workkeel-stats-report.mjs.
+// readMultiSourceStatsReport is readMultiSourceStatsReport in the Workkeel 2.x
+// module workkeel-stats-report.
 func (s *session) readMultiSourceStatsReport(roots []string, settings reportSettings) (*jsv.Object, error) {
 	if len(roots) == 0 {
 		return nil, plain("At least one --project or --projects-file entry is required")
@@ -899,14 +904,16 @@ func (s *session) readMultiSourceStatsReport(roots []string, settings reportSett
 		"next_steps", nextSteps(sum.suggestions), "limitations", limitations), nil
 }
 
-// strictFailure is strictFailure in src/workkeel-stats-report.mjs.
+// strictFailure is strictFailure in the Workkeel 2.x module
+// workkeel-stats-report.
 func strictFailure(report *jsv.Object) bool {
 	reason := report.Get("stop_reason")
 	errs, _ := jsv.Arr(jsv.Get(report.Get("coverage"), "errors"))
 	return reason == "source-error" || reason == "wall-clock-limit" || len(errs) > 0
 }
 
-// formatStatsReport is formatStatsReport in src/workkeel-stats-report.mjs.
+// formatStatsReport is formatStatsReport in the Workkeel 2.x module
+// workkeel-stats-report.
 func formatStatsReport(report *jsv.Object) string {
 	show := func(v jsv.Value) string {
 		if v == nil {

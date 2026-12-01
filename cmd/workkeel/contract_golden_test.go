@@ -676,8 +676,8 @@ func (l *layer) applyAll(names []string) []string {
 }
 
 // lockDir finds the directory below $WORK (at most three levels deep) whose
-// path hashes to the lock hash, as src/workkeel-lock.mjs computes it:
-// sha256 of the resolved path, first 20 hex digits.
+// path hashes to the lock hash, as the Workkeel 2.x module workkeel-lock
+// computes it: sha256 of the resolved path, first 20 hex digits.
 func (st *goldenState) lockDir(hash string) (string, bool) {
 	roots := []string{st.work}
 	if real, err := filepath.EvalSymlinks(st.work); err == nil && real != st.work {

@@ -8,7 +8,7 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// workTypes is WORK_TYPES in src/workkeel-material.mjs.
+// workTypes is WORK_TYPES in the Workkeel 2.x module workkeel-material.
 var workTypes = []string{"initial", "repair", "takeover", "review", "rereview", "reconsideration"}
 
 var reviewWorkTypes = []string{"review", "rereview", "reconsideration"}
@@ -32,14 +32,14 @@ var (
 	safeRefChars         = regexp.MustCompile(`^[A-Za-z0-9_.\-/]+$`)
 )
 
-// materialText is text() in src/workkeel-material.mjs: a non-blank string of
-// at most 8000 UTF-8 bytes (Buffer.byteLength).
+// materialText is text() in the Workkeel 2.x module workkeel-material: a
+// non-blank string of at most 8000 UTF-8 bytes (Buffer.byteLength).
 func materialText(v jsv.Value) bool {
 	s, ok := v.(string)
 	return ok && jsv.Trim(s) != "" && len(wellFormed(s)) <= 8000
 }
 
-// safeMaterialRef is safeRef() in src/workkeel-material.mjs.
+// safeMaterialRef is safeRef() in the Workkeel 2.x module workkeel-material.
 func safeMaterialRef(v jsv.Value) bool {
 	s, ok := v.(string)
 	if !ok || !safeRefChars.MatchString(s) || strings.HasPrefix(s, "/") {
@@ -66,7 +66,8 @@ func posixDirname(p string) string {
 	return p[:i]
 }
 
-// sourceRevision is sourceRevision in src/workkeel-continuation-state.mjs.
+// sourceRevision is sourceRevision in the Workkeel 2.x module
+// workkeel-continuation-state.
 func sourceRevision(target string) (string, error) {
 	env := environ()
 	out, err := runGit([]string{"-C", target, "rev-parse", "--verify", "HEAD"}, env, 4096)
@@ -81,7 +82,7 @@ func sourceRevision(target string) (string, error) {
 }
 
 // assertCandidateSource is assertCandidateSource in
-// src/workkeel-continuation-state.mjs.
+// the Workkeel 2.x module workkeel-continuation-state.
 func assertCandidateSource(target, revision, ref, content string) error {
 	env := environ()
 	out, err := runGit([]string{"-C", target, "show", revision + ":" + ref}, env, 1024*1024)
@@ -95,7 +96,7 @@ func assertCandidateSource(target, revision, ref, content string) error {
 }
 
 // requirementInstructions is requirementInstructions in
-// src/workkeel-requirements.mjs.
+// the Workkeel 2.x module workkeel-requirements.
 func requirementInstructions(set *requirementSet) string {
 	if len(set.documents) == 0 {
 		return ""
@@ -116,9 +117,9 @@ func requirementInstructions(set *requirementSet) string {
 	return strings.Join(lines, "\n")
 }
 
-// assertRequirementAlignment is assertRequirementAlignment in
-// src/workkeel-requirements.mjs. alignment is jsv.Undefined when the request
-// has no requirements_alignment field.
+// assertRequirementAlignment is assertRequirementAlignment in the Workkeel 2.x
+// module workkeel-requirements. alignment is jsv.Undefined when the request has
+// no requirements_alignment field.
 func assertRequirementAlignment(set *requirementSet, alignment jsv.Value) error {
 	if len(set.documents) == 0 && jsv.IsUndefined(alignment) {
 		return nil
@@ -158,7 +159,8 @@ type materialSource struct {
 	purposes  []string
 }
 
-// prepareTaskMaterial is prepareTaskMaterial in src/workkeel-material.mjs.
+// prepareTaskMaterial is prepareTaskMaterial in the Workkeel 2.x module
+// workkeel-material.
 func prepareTaskMaterial(target string, contract *jsv.Object, request jsv.Value) (*jsv.Object, error) {
 	if err := exactKeys(request, []string{"kind", "instruction", "write_paths", "materials"},
 		[]string{"candidate_revision", "prior_revision", "requirements_alignment"}); err != nil {

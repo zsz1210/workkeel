@@ -51,12 +51,12 @@ func iterateEvidence(v jsv.Value) ([]jsv.Value, error) {
 	return nil, plain("request.evidence is not iterable")
 }
 
-// assertRequirementOutcomes is assertRequirementOutcomes in
-// src/workkeel-requirements.mjs: with applicable decisions, exactly one
-// workkeel.requirement-outcomes/v1 report for the phase and the candidate
-// among the evidence, bound to the task, contract, candidate, decision pins
-// and actor, that observes every applicable requirement with checked
-// evidence. It runs before any write.
+// assertRequirementOutcomes is assertRequirementOutcomes in the Workkeel 2.x
+// module workkeel-requirements: with applicable decisions, exactly one
+// workkeel.requirement-outcomes/v1 report for the phase and the candidate among
+// the evidence, bound to the task, contract, candidate, decision pins and
+// actor, that observes every applicable requirement with checked evidence. It
+// runs before any write.
 func assertRequirementOutcomes(target string, item *jsv.Object, request outcomeRequest, phase string) error {
 	set, err := loadTaskRequirements(target, jsv.Obj(item.Get("contract")), nil)
 	if err != nil {

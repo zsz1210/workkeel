@@ -1,5 +1,5 @@
 // Code generated from Node 24.20.0 (ICU 78.3, tz 2026a). DO NOT EDIT.
-// Regenerate with internal/native/testdata/genzones.mjs.
+// Regenerate with the generator kept in the workkeel-tools repository (frozen/).
 
 package native
 

@@ -9,9 +9,10 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// removedCommands is REMOVED_COMMANDS in src/workkeel-cli.mjs: each removed
-// command with the version that removed it and the next action its error
-// names. workkeelMain answers them before parsing, so before any project read.
+// removedCommands is REMOVED_COMMANDS in the Workkeel 2.x module workkeel-cli:
+// each removed command with the version that removed it and the next action its
+// error names. workkeelMain answers them before parsing, so before any project
+// read.
 var removedCommands = map[string][2]string{
 	"monitor":         {"2.0.0", "Read task state with `workkeel status` and `workkeel task show|summary|metrics`."},
 	"workspace":       {"2.0.0", "Run `workkeel status` in each project. Workkeel does not read or change existing workspace state directories."},
@@ -27,7 +28,7 @@ var removedCommands = map[string][2]string{
 	"autonomy":        {"3.0.0", "Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service."},
 }
 
-// removedCommand is removedCommand in src/workkeel-cli.mjs.
+// removedCommand is removedCommand in the Workkeel 2.x module workkeel-cli.
 func removedCommand(w io.Writer, command string) int {
 	removed := removedCommands[command]
 	_, _ = io.WriteString(w, jsv.Compact(jsv.O("schema_version", "workkeel.operation-error/v1", "code", "command-removed",
@@ -104,7 +105,7 @@ func Run(args []string, stdout, stderr io.Writer) (code int) {
 	return code
 }
 
-// writeWarnings is printWarnings in src/workkeel-cli.mjs.
+// writeWarnings is printWarnings in the Workkeel 2.x module workkeel-cli.
 func writeWarnings(w *bytes.Buffer, s *session) {
 	for _, warning := range s.warnings.list {
 		line := jsv.O("schema_version", "workkeel.warning/v1")
@@ -129,7 +130,7 @@ func writeFailure(w *bytes.Buffer, s *session, command string, action jsv.Value,
 		"mutation_status", "inspect-before-retry", "next_action", next)) + "\n")
 }
 
-// allow is allow in src/workkeel-cli.mjs.
+// allow is allow in the Workkeel 2.x module workkeel-cli.
 func allow(line *commandLine, keys ...string) error {
 	for _, k := range line.order {
 		if !contains(keys, k) {
@@ -139,7 +140,7 @@ func allow(line *commandLine, keys ...string) error {
 	return nil
 }
 
-// required is required in src/workkeel-cli.mjs.
+// required is required in the Workkeel 2.x module workkeel-cli.
 func required(line *commandLine, key string) (string, error) {
 	v, _ := line.str(key)
 	if v == "" {
@@ -160,8 +161,9 @@ func (line *commandLine) truthy(key string) bool {
 	return false
 }
 
-// runCommand is the read-only part of runCommand in src/workkeel-cli.mjs.
-// It writes the command's stdout to out and returns the exit code.
+// runCommand is the read-only part of runCommand in the Workkeel 2.x module
+// workkeel-cli. It writes the command's stdout to out and returns the exit
+// code.
 func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) {
 	target := line.target
 	multiSource := line.command == "stats" && (line.truthy("--project") || line.truthy("--projects-file"))
@@ -343,14 +345,14 @@ func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) 
 	return printOutput(out, output), nil
 }
 
-// errUnsupportedCommand is the error the last branch of runCommand in
-// src/workkeel-cli.mjs throws: for an unknown command, and for context,
-// runtime or skills with an action other than prepare, plan or audit.
+// errUnsupportedCommand is the error the last branch of runCommand in the
+// Workkeel 2.x module workkeel-cli throws: for an unknown command, and for
+// context, runtime or skills with an action other than prepare, plan or audit.
 var errUnsupportedCommand = plain("Unsupported Workkeel command")
 
-// unknownIntakeAction is the intake branch of runCommand in
-// src/workkeel-cli.mjs for an action other than preview or apply: the brief
-// is read before the action is refused.
+// unknownIntakeAction is the intake branch of runCommand in the Workkeel 2.x
+// module workkeel-cli for an action other than preview or apply: the brief is
+// read before the action is refused.
 func (s *session) unknownIntakeAction(line *commandLine) error {
 	if err := allow(line, "--request", "--fingerprint"); err != nil {
 		return err
@@ -379,7 +381,7 @@ func policyExit(v jsv.Value) int {
 	return 0
 }
 
-// statsReport is statsReport in src/workkeel-cli.mjs.
+// statsReport is statsReport in the Workkeel 2.x module workkeel-cli.
 func (s *session) statsReport(line *commandLine, out *bytes.Buffer, multiSource bool) (int, error) {
 	if err := allow(line, "--report", "--days", "--previous", "--cutoff", "--timezone", "--project", "--projects-file", "--strict"); err != nil {
 		return 0, err
@@ -430,9 +432,9 @@ func (s *session) statsReport(line *commandLine, out *bytes.Buffer, multiSource 
 	return 0, nil
 }
 
-// runIntakeApply is the intake branch of runCommand in src/workkeel-cli.mjs
-// for intake apply: the brief is read before --fingerprint is required, and
-// a stale fingerprint stops before the task is created.
+// runIntakeApply is the intake branch of runCommand in the Workkeel 2.x module
+// workkeel-cli for intake apply: the brief is read before --fingerprint is
+// required, and a stale fingerprint stops before the task is created.
 func (s *session) runIntakeApply(line *commandLine) (*jsv.Object, error) {
 	if err := allow(line, "--request", "--fingerprint"); err != nil {
 		return nil, err
@@ -460,8 +462,8 @@ func (s *session) runIntakeApply(line *commandLine) (*jsv.Object, error) {
 		&intakeExpectations{policyDigest: preview.Get("policy_digest").(string), authorityPins: preview.Get("pins")})
 }
 
-// runIntakePreview is the intake branch of runCommand in src/workkeel-cli.mjs
-// for intake preview.
+// runIntakePreview is the intake branch of runCommand in the Workkeel 2.x
+// module workkeel-cli for intake preview.
 func (s *session) runIntakePreview(line *commandLine) (*jsv.Object, error) {
 	if err := allow(line, "--request"); err != nil {
 		return nil, err
@@ -478,7 +480,7 @@ func (s *session) runIntakePreview(line *commandLine) (*jsv.Object, error) {
 }
 
 // runInstructions is the instructions branch of runCommand in
-// src/workkeel-cli.mjs.
+// the Workkeel 2.x module workkeel-cli.
 func (s *session) runInstructions(line *commandLine) (*jsv.Object, error) {
 	if line.action == "preview" {
 		if err := allow(line); err != nil {
@@ -500,7 +502,7 @@ func (s *session) runInstructions(line *commandLine) (*jsv.Object, error) {
 }
 
 // runContextPrepare is the context prepare branch of runCommand in
-// src/workkeel-cli.mjs: the task is read before the request.
+// the Workkeel 2.x module workkeel-cli: the task is read before the request.
 func (s *session) runContextPrepare(line *commandLine) (*jsv.Object, error) {
 	if err := allow(line, "--id", "--request"); err != nil {
 		return nil, err

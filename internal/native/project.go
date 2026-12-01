@@ -26,7 +26,7 @@ type session struct {
 // nowMillis is new Date(): the current time at millisecond precision.
 func nowMillis() time.Time { return time.Now().Truncate(time.Millisecond) }
 
-// assertGitRoot is assertGitRoot in src/workkeel-project.mjs.
+// assertGitRoot is assertGitRoot in the Workkeel 2.x module workkeel-project.
 func assertGitRoot(target string) error {
 	out, err := readNativeGit(target, "rev-parse", "--show-toplevel")
 	if err != nil {
@@ -49,7 +49,8 @@ func assertGitRoot(target string) error {
 	return nil
 }
 
-// requireHeadRevision is requireHeadRevision in src/workkeel-project.mjs.
+// requireHeadRevision is requireHeadRevision in the Workkeel 2.x module
+// workkeel-project.
 func requireHeadRevision(target string) (string, error) {
 	out, err := readNativeGit(target, "rev-parse", "--verify", "--quiet", "HEAD^{commit}")
 	if err == nil {
@@ -111,7 +112,8 @@ func identifierList(v jsv.Value) bool {
 	return true
 }
 
-// validPolicySchema is the Ajv check of policySchema in src/workkeel-project.mjs.
+// validPolicySchema is the Ajv check of policySchema in the Workkeel 2.x module
+// workkeel-project.
 func validPolicySchema(v jsv.Value) bool {
 	p := jsv.Obj(v)
 	if p == nil || !keysWithin(p, []string{"schema_version", "principals", "agents", "approvers", "review_separation", "risk_paths", "requirements_refs"},
@@ -176,7 +178,8 @@ var (
 	requirementUnsafe = regexp.MustCompile(`[\\:\x00-\x1f\x7f*?\[\]{}]`)
 )
 
-// validRiskPattern is validRiskPattern in src/workkeel-risk.mjs.
+// validRiskPattern is validRiskPattern in the Workkeel 2.x module
+// workkeel-risk.
 func validRiskPattern(v jsv.Value) bool {
 	s, ok := v.(string)
 	if !ok || s == "" || jsv.Len(s) > 256 || jsv.Trim(s) != s || riskPatternUnsafe.MatchString(s) ||
@@ -191,7 +194,7 @@ func validRiskPattern(v jsv.Value) bool {
 	return true
 }
 
-// assertPolicy is assertPolicy in src/workkeel-project.mjs.
+// assertPolicy is assertPolicy in the Workkeel 2.x module workkeel-project.
 func assertPolicy(v jsv.Value) error {
 	if !validPolicySchema(v) {
 		return plain("Invalid task policy; use explicit Principals, Agents, approvers and review separation")
@@ -256,7 +259,7 @@ func valueIn(v jsv.Value, list []jsv.Value) bool {
 	return false
 }
 
-// assertActor is assertActor in src/workkeel-project.mjs.
+// assertActor is assertActor in the Workkeel 2.x module workkeel-project.
 func assertActor(policy jsv.Value, actor jsv.Value) error {
 	fail := plain("Actor must match a registered Agent and Principal; attribution is not authentication")
 	o := jsv.Obj(actor)
@@ -286,7 +289,8 @@ type taskProject struct {
 
 var lockFields = []string{"cli", "policy", "schema_version"}
 
-// readTaskProject is readTaskProject in src/workkeel-project.mjs.
+// readTaskProject is readTaskProject in the Workkeel 2.x module
+// workkeel-project.
 func (s *session) readTaskProject(target string) (taskProject, error) {
 	if err := assertGitRoot(target); err != nil {
 		return taskProject{}, err

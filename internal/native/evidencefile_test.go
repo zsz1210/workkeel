@@ -11,8 +11,9 @@ import (
 )
 
 // TestEvidenceFileMatchesNode checks pins with checkEvidenceFile and
-// checkEvidencePin of src/workkeel-evidence-file.mjs and the Go port in the
-// same directory: both must return the same value or throw the same message.
+// checkEvidencePin of the Workkeel 2.x module workkeel-evidence-file and the Go
+// port in the same directory: both must return the same value or throw the same
+// message.
 func TestEvidenceFileMatchesNode(t *testing.T) {
 	dir := t.TempDir()
 	root, err := filepath.EvalSymlinks(dir)
