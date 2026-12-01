@@ -24,11 +24,11 @@ env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
 mkdir project
 cd project
 exec git init -q -b main
-exec node $WORK/tree.mjs $WORK/files .
+exec wkhelper observation-summary:tree $WORK/files .
 contract -native -exit 0 init .
 exec git add -A
 exec git commit -q -m baseline
-exec node $NODE_ENTRY task new . --goal 'Write the guide' --acceptance 'The guide exists' --write docs --id t-sum --actor builder
+exec workkeel task new . --goal 'Write the guide' --acceptance 'The guide exists' --write docs --id t-sum --actor builder
 
 # No observation directory, then an empty one: unobserved.
 contract -native -exit 0 task summary . --id t-sum
@@ -39,8 +39,8 @@ stdout '"status": "unobserved"'
 ! stdout '"status": "unavailable"'
 
 # One observation at intake: unbound (no candidate).
-exec node $WORK/obs.mjs obs.json t-sum '{"observed_at":"2026-01-02T00:00:00.000Z","note":"First."}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-02T00:00:00.000Z","note":"First."}'
+exec workkeel task observe . --id t-sum --request obs.json
 contract -native -exit 0 task summary . --id t-sum
 stdout '"status": "unbound"'
 stdout '"note": "First."'
@@ -48,37 +48,37 @@ stdout '"note": "First."'
 # Several observations: the newest observed_at comes first; two with the same
 # time keep their file-name order (a stable sort). Checks with pinned
 # evidence, links and a comparison group are kept as recorded.
-exec node $WORK/obs.mjs obs.json t-sum '{"observed_at":"2026-01-05T00:00:00.000Z","note":"Tie A.","checks":[{"name":"unit","status":"pass","evidence_ref":"notes/log.md"},{"name":"lint","status":"unknown","evidence_ref":null}],"links":{"conversation":"codex://threads/01234567-89ab-cdef-0123-456789abcdef","pull_request":"https://github.com/acme/repo/pull/7"}}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
-exec node $WORK/obs.mjs obs.json t-sum '{"observed_at":"2026-01-05T00:00:00.000Z","note":"Tie B.","sample_kind":"real-task","comparison_group":"g2"}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
-exec node $WORK/obs.mjs obs.json t-sum '{"observed_at":"2026-01-03T00:00:00.000+09:00","note":"Offset."}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-05T00:00:00.000Z","note":"Tie A.","checks":[{"name":"unit","status":"pass","evidence_ref":"notes/log.md"},{"name":"lint","status":"unknown","evidence_ref":null}],"links":{"conversation":"codex://threads/01234567-89ab-cdef-0123-456789abcdef","pull_request":"https://github.com/acme/repo/pull/7"}}'
+exec workkeel task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-05T00:00:00.000Z","note":"Tie B.","sample_kind":"real-task","comparison_group":"g2"}'
+exec workkeel task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-03T00:00:00.000+09:00","note":"Offset."}'
+exec workkeel task observe . --id t-sum --request obs.json
 contract -native -exit 0 task summary . --id t-sum
 stdout '"status": "unbound"'
 
 # The claim moves the task to build. Pre-delivery reviews, delivery progress
 # and iterations bind the candidate commit; before handoff the task has no
 # delivery, so every bound observation is stale and progress is not-delivered.
-exec node $NODE_ENTRY task claim . --id t-sum --actor builder
-exec node $WORK/write.mjs docs/guide.md 'The guide.\n'
+exec workkeel task claim . --id t-sum --actor builder
+exec wkhelper observation-summary:write docs/guide.md 'The guide.\n'
 exec git add docs/guide.md
 exec git commit -q -m guide
 exec git rev-parse HEAD
 stdout-env CAND
-exec node $WORK/obs.mjs obs.json t-sum '{"observed_at":"2026-01-06T00:00:00.000Z","candidate_revision":"@CAND@","pre_delivery_review":{"review_id":"pr-1","judgment":"fail","findings_count":3,"evidence_ref":"notes/review.md"}}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
-exec node $WORK/obs.mjs obs.json t-sum '{"observed_at":"2026-01-07T00:00:00.000Z","candidate_revision":"@CAND@","pre_delivery_review":{"findings_count":0,"review_id":"pr-2","judgment":"pass","evidence_ref":"notes/review.md"}}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-06T00:00:00.000Z","candidate_revision":"@CAND@","pre_delivery_review":{"review_id":"pr-1","judgment":"fail","findings_count":3,"evidence_ref":"notes/review.md"}}'
+exec workkeel task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-07T00:00:00.000Z","candidate_revision":"@CAND@","pre_delivery_review":{"findings_count":0,"review_id":"pr-2","judgment":"pass","evidence_ref":"notes/review.md"}}'
+exec workkeel task observe . --id t-sum --request obs.json
 contract -native -exit 0 task summary . --id t-sum
 stdout '"status": "stale"'
 stdout '"recorded_count": 2'
 stdout '"failures_count": 1'
 stdout '"findings_count": 3'
-exec node $WORK/obs.mjs obs.json t-sum '{"observed_at":"2026-01-08T00:00:00.000Z","candidate_revision":"@CAND@","delivery_progress":{"quality_authority":"Owner","total":10,"produced":{"evidence_ref":"notes/log.md","count":6},"functionally_verified":{"count":4,"evidence_ref":"notes/review.md"},"quality_accepted":{"count":null,"evidence_ref":null}}}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
-exec node $WORK/obs.mjs obs.json t-sum '{"observed_at":"2026-01-09T00:00:00.000Z","candidate_revision":"@CAND@","delivery_progress":{"total":12,"produced":{"count":12,"evidence_ref":"notes/log.md"},"functionally_verified":{"count":0,"evidence_ref":"notes/log.md"},"quality_accepted":{"count":null,"evidence_ref":null},"quality_authority":null}}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-08T00:00:00.000Z","candidate_revision":"@CAND@","delivery_progress":{"quality_authority":"Owner","total":10,"produced":{"evidence_ref":"notes/log.md","count":6},"functionally_verified":{"count":4,"evidence_ref":"notes/review.md"},"quality_accepted":{"count":null,"evidence_ref":null}}}'
+exec workkeel task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-09T00:00:00.000Z","candidate_revision":"@CAND@","delivery_progress":{"total":12,"produced":{"count":12,"evidence_ref":"notes/log.md"},"functionally_verified":{"count":0,"evidence_ref":"notes/log.md"},"quality_accepted":{"count":null,"evidence_ref":null},"quality_authority":null}}'
+exec workkeel task observe . --id t-sum --request obs.json
 contract -native -exit 0 task summary . --id t-sum
 stdout '"revision_status": "not-delivered"'
 stdout '"evidence_status": "verified"'
@@ -87,54 +87,54 @@ stdout '"evidence_status": "unreported"'
 # Iterations: four in group g1 (real-task), one environment rerun, unknown
 # metrics, one fixture iteration outside the group, and one in another group
 # at the same time as the first (a tie).
-exec node $WORK/iter.mjs obs.json t-sum 2026-01-10 it-1 real-task g1 product '{"ai_active_ms":1200,"input_tokens":null,"output_tokens":5,"generated_bytes":0,"retained_bytes":null}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
-exec node $WORK/iter.mjs obs.json t-sum 2026-01-11 it-2 real-task g1 environment '{"ai_active_ms":null,"input_tokens":null,"output_tokens":null,"generated_bytes":null,"retained_bytes":null}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:iter obs.json t-sum 2026-01-10 it-1 real-task g1 product '{"ai_active_ms":1200,"input_tokens":null,"output_tokens":5,"generated_bytes":0,"retained_bytes":null}'
+exec workkeel task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:iter obs.json t-sum 2026-01-11 it-2 real-task g1 environment '{"ai_active_ms":null,"input_tokens":null,"output_tokens":null,"generated_bytes":null,"retained_bytes":null}'
+exec workkeel task observe . --id t-sum --request obs.json
 contract -native -exit 0 task summary . --id t-sum
 stdout '"recorded_rounds": 2'
 stdout '"environment_reruns": 1'
 stdout '"pending": 1'
-exec node $WORK/iter.mjs obs.json t-sum 2026-01-12 it-3 fixture g1 none '{"ai_active_ms":1,"input_tokens":2,"output_tokens":3,"generated_bytes":4,"retained_bytes":5}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
-exec node $WORK/iter.mjs obs.json t-sum 2026-01-13 it-4 real-task g1 unknown '{"ai_active_ms":7,"input_tokens":8,"output_tokens":null,"generated_bytes":9,"retained_bytes":10}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
-exec node $WORK/iter.mjs obs.json t-sum 2026-01-14 it-5 real-task g1 product '{"ai_active_ms":11,"input_tokens":12,"output_tokens":13,"generated_bytes":14,"retained_bytes":15}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
-exec node $WORK/iter.mjs obs.json t-sum 2026-01-10 it-6 real-task g3 product '{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:iter obs.json t-sum 2026-01-12 it-3 fixture g1 none '{"ai_active_ms":1,"input_tokens":2,"output_tokens":3,"generated_bytes":4,"retained_bytes":5}'
+exec workkeel task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:iter obs.json t-sum 2026-01-13 it-4 real-task g1 unknown '{"ai_active_ms":7,"input_tokens":8,"output_tokens":null,"generated_bytes":9,"retained_bytes":10}'
+exec workkeel task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:iter obs.json t-sum 2026-01-14 it-5 real-task g1 product '{"ai_active_ms":11,"input_tokens":12,"output_tokens":13,"generated_bytes":14,"retained_bytes":15}'
+exec workkeel task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:iter obs.json t-sum 2026-01-10 it-6 real-task g3 product '{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}'
+exec workkeel task observe . --id t-sum --request obs.json
 contract -native -exit 0 task summary . --id t-sum
 stdout '"complete": true'
 stdout '"comparison_group": "g1"'
 
 # Handoff delivers the candidate: the newest observation now matches it.
-exec node $NODE_ENTRY task handoff . --id t-sum --actor builder --summary 'Guide written' --evidence docs/guide.md
-exec node $WORK/obs.mjs obs.json t-sum '{"observed_at":"2026-01-16T00:00:00.000Z","candidate_revision":"@CAND@","note":"Delivered."}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
+exec workkeel task handoff . --id t-sum --actor builder --summary 'Guide written' --evidence docs/guide.md
+exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-16T00:00:00.000Z","candidate_revision":"@CAND@","note":"Delivered."}'
+exec workkeel task observe . --id t-sum --request obs.json
 contract -native -exit 0 task summary . --id t-sum
 stdout '"status": "candidate-matched"'
 stdout '"revision_status": "candidate-matched"'
 # A candidate in a one-element array passes the pattern (RegExp test converts
 # it), but is not the delivered string: stale.
-exec node $WORK/obs.mjs obs.json t-sum '{"observed_at":"2026-01-17T00:00:00.000Z","candidate_revision":["@CAND@"],"note":"Array candidate."}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-17T00:00:00.000Z","candidate_revision":["@CAND@"],"note":"Array candidate."}'
+exec workkeel task observe . --id t-sum --request obs.json
 contract -native -exit 0 task summary . --id t-sum
 stdout '"status": "stale"'
 # An unbound newest observation.
-exec node $WORK/obs.mjs obs.json t-sum '{"observed_at":"2026-01-18T00:00:00.000Z","note":"Unbound again."}'
-exec node $NODE_ENTRY task observe . --id t-sum --request obs.json
+exec wkhelper observation-summary:obs obs.json t-sum '{"observed_at":"2026-01-18T00:00:00.000Z","note":"Unbound again."}'
+exec workkeel task observe . --id t-sum --request obs.json
 contract -native -exit 0 task summary . --id t-sum
 stdout '"status": "unbound"'
 
 # Review and close: a done task keeps its observation summary.
-exec node $NODE_ENTRY task review . --id t-sum --actor reviewer --judgment pass --summary 'Fine' --evidence docs/guide.md
-exec node $NODE_ENTRY task close . --id t-sum --actor builder --summary 'Accepted' --rollback 'Revert guide' --evidence docs/guide.md
+exec workkeel task review . --id t-sum --actor reviewer --judgment pass --summary 'Fine' --evidence docs/guide.md
+exec workkeel task close . --id t-sum --actor builder --summary 'Accepted' --rollback 'Revert guide' --evidence docs/guide.md
 contract -native -exit 0 task summary . --id t-sum
 stdout '"task_state": "done"'
 stdout '"status": "unbound"'
 # Its evidence file changes after close: the history is unavailable.
 cp notes/log.md $WORK/log.md
-exec node $WORK/write.mjs notes/log.md 'changed log'
+exec wkhelper observation-summary:write notes/log.md 'changed log'
 contract -native -exit 0 task summary . --id t-sum
 stdout '"status": "unavailable"'
 stdout 'observation-unavailable'
@@ -144,37 +144,37 @@ contract -native -exit 0 task summary . --id t-sum
 ! stdout '"status": "unavailable"'
 
 # A cancelled task with an observation.
-exec node $NODE_ENTRY task new . --goal 'Drop me' --acceptance 'Nothing' --write docs --id t-cancel --actor builder
-exec node $WORK/obs.mjs obs.json t-cancel '{"note":"Before cancel."}'
-exec node $NODE_ENTRY task observe . --id t-cancel --request obs.json
-exec node $NODE_ENTRY task claim . --id t-cancel --actor builder
-exec node $NODE_ENTRY task cancel . --id t-cancel --actor builder --summary 'Not needed' --evidence notes/log.md
+exec workkeel task new . --goal 'Drop me' --acceptance 'Nothing' --write docs --id t-cancel --actor builder
+exec wkhelper observation-summary:obs obs.json t-cancel '{"note":"Before cancel."}'
+exec workkeel task observe . --id t-cancel --request obs.json
+exec workkeel task claim . --id t-cancel --actor builder
+exec workkeel task cancel . --id t-cancel --actor builder --summary 'Not needed' --evidence notes/log.md
 contract -native -exit 0 task summary . --id t-cancel
 stdout '"task_state": "cancelled"'
 stdout '"status": "unbound"'
 
 # Pre-delivery findings past Number.MAX_SAFE_INTEGER: the total is null.
-exec node $NODE_ENTRY task new . --goal 'Big findings' --acceptance 'Counted' --write big --id t-big --actor builder
-exec node $NODE_ENTRY task claim . --id t-big --actor builder
-exec node $WORK/obs.mjs obs.json t-big '{"observed_at":"2026-01-02T00:00:00.000Z","candidate_revision":"@CAND@","pre_delivery_review":{"review_id":"big-1","judgment":"fail","findings_count":9007199254740991,"evidence_ref":"notes/review.md"}}'
-exec node $NODE_ENTRY task observe . --id t-big --request obs.json
+exec workkeel task new . --goal 'Big findings' --acceptance 'Counted' --write big --id t-big --actor builder
+exec workkeel task claim . --id t-big --actor builder
+exec wkhelper observation-summary:obs obs.json t-big '{"observed_at":"2026-01-02T00:00:00.000Z","candidate_revision":"@CAND@","pre_delivery_review":{"review_id":"big-1","judgment":"fail","findings_count":9007199254740991,"evidence_ref":"notes/review.md"}}'
+exec workkeel task observe . --id t-big --request obs.json
 contract -native -exit 0 task summary . --id t-big
 stdout '"findings_count": 9007199254740991'
-exec node $WORK/obs.mjs obs.json t-big '{"observed_at":"2026-01-03T00:00:00.000Z","candidate_revision":"@CAND@","pre_delivery_review":{"review_id":"big-2","judgment":"fail","findings_count":1,"evidence_ref":"notes/review.md"}}'
-exec node $NODE_ENTRY task observe . --id t-big --request obs.json
+exec wkhelper observation-summary:obs obs.json t-big '{"observed_at":"2026-01-03T00:00:00.000Z","candidate_revision":"@CAND@","pre_delivery_review":{"review_id":"big-2","judgment":"fail","findings_count":1,"evidence_ref":"notes/review.md"}}'
+exec workkeel task observe . --id t-big --request obs.json
 contract -native -exit 0 task summary . --id t-big
 stdout '"findings_count": null'
 stdout '"failures_count": 2'
 
 # Unavailable histories. t-bad has one valid observation; each step breaks
 # the history one way and restores it.
-exec node $NODE_ENTRY task new . --goal 'Broken history' --acceptance 'Reported' --write docs --id t-bad --actor builder
-exec node $WORK/obs.mjs obs.json t-bad '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/log.md"}]}'
-exec node $NODE_ENTRY task observe . --id t-bad --request obs.json
+exec workkeel task new . --goal 'Broken history' --acceptance 'Reported' --write docs --id t-bad --actor builder
+exec wkhelper observation-summary:obs obs.json t-bad '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/log.md"}]}'
+exec workkeel task observe . --id t-bad --request obs.json
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unbound"'
 # A file that is not <sha256>.json, a leftover temporary file, a directory.
-exec node $WORK/write.mjs .ai-org/observations/t-bad/notes.txt 'x'
+exec wkhelper observation-summary:write .ai-org/observations/t-bad/notes.txt 'x'
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 rm .ai-org/observations/t-bad/notes.txt
@@ -183,15 +183,15 @@ contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 rm .ai-org/observations/t-bad/0000000000000000000000000000000000000000000000000000000000000000.json
 # A tampered record, a record under the wrong name, unparsable JSON.
-exec node $WORK/tamper.mjs t-bad
+exec wkhelper observation-summary:tamper t-bad
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
-exec node $WORK/tamper.mjs t-bad undo
-exec node $WORK/rec.mjs t-bad '{"note":"Renamed."}' rename
+exec wkhelper observation-summary:tamper t-bad undo
+exec wkhelper observation-summary:rec t-bad '{"note":"Renamed."}' rename
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
-exec node $WORK/rec.mjs t-bad clear
-exec node $WORK/write.mjs .ai-org/observations/t-bad/1111111111111111111111111111111111111111111111111111111111111111.json '{"record":'
+exec wkhelper observation-summary:rec t-bad clear
+exec wkhelper observation-summary:write .ai-org/observations/t-bad/1111111111111111111111111111111111111111111111111111111111111111.json '{"record":'
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 rm .ai-org/observations/t-bad/1111111111111111111111111111111111111111111111111111111111111111.json
@@ -200,56 +200,56 @@ rm .ai-org/observations/t-bad/11111111111111111111111111111111111111111111111111
 # at intake, a candidate object whose own toString is not callable, a
 # duplicate review ID, a duplicate iteration ID, an evidence pin list that
 # no longer matches.
-exec node $WORK/rec.mjs t-bad '{"extra":1}'
+exec wkhelper observation-summary:rec t-bad '{"extra":1}'
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
-exec node $WORK/rec.mjs t-bad clear
-exec node $WORK/rec.mjs t-bad '{"observed_at":"2999-01-01T00:00:00.000Z"}'
+exec wkhelper observation-summary:rec t-bad clear
+exec wkhelper observation-summary:rec t-bad '{"observed_at":"2999-01-01T00:00:00.000Z"}'
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
-exec node $WORK/rec.mjs t-bad clear
-exec node $WORK/rec.mjs t-bad '{"actor":{"agent_id":"ghost","principal_id":"owner"}}'
+exec wkhelper observation-summary:rec t-bad clear
+exec wkhelper observation-summary:rec t-bad '{"actor":{"agent_id":"ghost","principal_id":"owner"}}'
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
-exec node $WORK/rec.mjs t-bad clear
-exec node $WORK/rec.mjs t-bad '{"task_version":2}'
+exec wkhelper observation-summary:rec t-bad clear
+exec wkhelper observation-summary:rec t-bad '{"task_version":2}'
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
-exec node $WORK/rec.mjs t-bad clear
-exec node $WORK/rec.mjs t-bad '{"candidate_revision":"@CAND@","pre_delivery_review":{"review_id":"r","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
+exec wkhelper observation-summary:rec t-bad clear
+exec wkhelper observation-summary:rec t-bad '{"candidate_revision":"@CAND@","pre_delivery_review":{"review_id":"r","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
-exec node $WORK/rec.mjs t-bad clear
-exec node $WORK/rec.mjs t-bad '{"candidate_revision":{"toString":null}}'
+exec wkhelper observation-summary:rec t-bad clear
+exec wkhelper observation-summary:rec t-bad '{"candidate_revision":{"toString":null}}'
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
-exec node $WORK/rec.mjs t-bad clear
-exec node $WORK/rec.mjs t-bad '{"candidate_revision":{"a":1}}'
+exec wkhelper observation-summary:rec t-bad clear
+exec wkhelper observation-summary:rec t-bad '{"candidate_revision":{"a":1}}'
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
-exec node $WORK/rec.mjs t-bad clear
-exec node $WORK/rec.mjs t-bad '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/log.md"}]}' nopins
+exec wkhelper observation-summary:rec t-bad clear
+exec wkhelper observation-summary:rec t-bad '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/log.md"}]}' nopins
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
-exec node $WORK/rec.mjs t-bad clear
-exec node $WORK/rec.mjs t-bad '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/empty.md"}]}'
+exec wkhelper observation-summary:rec t-bad clear
+exec wkhelper observation-summary:rec t-bad '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/empty.md"}]}'
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
-exec node $WORK/rec.mjs t-bad clear
+exec wkhelper observation-summary:rec t-bad clear
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unbound"'
 # 65 records exceed the history limit; 64 are read.
-exec node $WORK/fill.mjs t-bad 64
+exec wkhelper observation-summary:fill t-bad 64
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unbound"'
-exec node $WORK/fill.mjs t-bad 65
+exec wkhelper observation-summary:fill t-bad 65
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
-exec node $WORK/fill.mjs t-bad 0
+exec wkhelper observation-summary:fill t-bad 0
 # The observation path is a file, a symlink to a directory, or behind a
 # symlinked observations directory.
 mv .ai-org/observations/t-bad $WORK/t-bad-dir
-exec node $WORK/write.mjs .ai-org/observations/t-bad 'x'
+exec wkhelper observation-summary:write .ai-org/observations/t-bad 'x'
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 rm .ai-org/observations/t-bad
@@ -263,51 +263,51 @@ stdout '"status": "unbound"'
 # A project policy that no longer registers the actor: the task's policy
 # changed and its observation is unavailable.
 cp workkeel.lock $WORK/policy.lock
-exec node $WORK/drop-agent.mjs builder
+exec wkhelper observation-summary:drop-agent builder
 contract -native -exit 0 task summary . --id t-bad
 stdout '"status": "unavailable"'
 stdout 'policy-changed'
 cp $WORK/policy.lock workkeel.lock
 
 # Duplicate review and iteration IDs in the stored history.
-exec node $NODE_ENTRY task new . --goal 'Duplicates' --acceptance 'Reported' --write dup --id t-dup --actor builder
-exec node $NODE_ENTRY task claim . --id t-dup --actor builder
-exec node $WORK/rec.mjs t-dup '{"task_version":2,"candidate_revision":"@CAND@","note":"One.","pre_delivery_review":{"review_id":"same","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
-exec node $WORK/rec.mjs t-dup '{"task_version":2,"candidate_revision":"@CAND@","note":"Two.","pre_delivery_review":{"review_id":"same","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
+exec workkeel task new . --goal 'Duplicates' --acceptance 'Reported' --write dup --id t-dup --actor builder
+exec workkeel task claim . --id t-dup --actor builder
+exec wkhelper observation-summary:rec t-dup '{"task_version":2,"candidate_revision":"@CAND@","note":"One.","pre_delivery_review":{"review_id":"same","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
+exec wkhelper observation-summary:rec t-dup '{"task_version":2,"candidate_revision":"@CAND@","note":"Two.","pre_delivery_review":{"review_id":"same","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
 contract -native -exit 0 task summary . --id t-dup
 stdout '"status": "unavailable"'
-exec node $WORK/rec.mjs t-dup clear
-exec node $WORK/iter.mjs it1.json t-dup 2026-01-02 same real-task g1 product '{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}'
-exec node $WORK/rec.mjs t-dup @it1.json
-exec node $WORK/iter.mjs it2.json t-dup 2026-01-03 same real-task g1 none '{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}'
-exec node $WORK/rec.mjs t-dup @it2.json
+exec wkhelper observation-summary:rec t-dup clear
+exec wkhelper observation-summary:iter it1.json t-dup 2026-01-02 same real-task g1 product '{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}'
+exec wkhelper observation-summary:rec t-dup @it1.json
+exec wkhelper observation-summary:iter it2.json t-dup 2026-01-03 same real-task g1 none '{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}'
+exec wkhelper observation-summary:rec t-dup @it2.json
 contract -native -exit 0 task summary . --id t-dup
 stdout '"status": "unavailable"'
-exec node $WORK/rec.mjs t-dup clear
+exec wkhelper observation-summary:rec t-dup clear
 contract -native -exit 0 task summary . --id t-dup
 stdout '"status": "unobserved"'
 
 # Stored observed_at values in ISO 8601 variants that Date.parse reads (a
 # short or long fraction, an offset without a colon) are read
 # and ordered as Node does (row P10, user decision D6).
-exec node $WORK/rec.mjs t-dup '{"task_version":2,"observed_at":"2026-01-02T00:00:00.1Z"}'
-exec node $WORK/rec.mjs t-dup '{"task_version":2,"observed_at":"2026-01-02T09:00:00.05+0900","note":"Earlier."}'
-exec node $WORK/rec.mjs t-dup '{"task_version":2,"observed_at":"2026-01-02T00:00:00.0999999999Z","note":"Later."}'
+exec wkhelper observation-summary:rec t-dup '{"task_version":2,"observed_at":"2026-01-02T00:00:00.1Z"}'
+exec wkhelper observation-summary:rec t-dup '{"task_version":2,"observed_at":"2026-01-02T09:00:00.05+0900","note":"Earlier."}'
+exec wkhelper observation-summary:rec t-dup '{"task_version":2,"observed_at":"2026-01-02T00:00:00.0999999999Z","note":"Later."}'
 contract -native -exit 0 task summary . --id t-dup
 stdout '"status": "unbound"'
 stdout '"note": "Later."'
-exec node $WORK/rec.mjs t-dup clear
+exec wkhelper observation-summary:rec t-dup clear
 
 # Go-only: a stored observed_at that is not a valid ISO 8601 date but that
 # Date.parse reads (February 30 rolls over to March 2) is an explicit error,
 # never "unavailable" (Node shows it).
-exec node $WORK/rec.mjs t-dup '{"task_version":2,"observed_at":"2026-02-30T00:00:00Z"}'
+exec wkhelper observation-summary:rec t-dup '{"task_version":2,"observed_at":"2026-02-30T00:00:00Z"}'
 ! contract -native task summary . --id t-dup
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 ! grep '^file' $WORK/contract-diff.txt
 ! stdout .
 stderr '"message":"Unsupported date \\"2026-02-30T00:00:00Z\\": Workkeel 3 reads ISO 8601 dates only'
-exec node $WORK/rec.mjs t-dup clear
+exec wkhelper observation-summary:rec t-dup clear
 
 -- gitconfig --
 -- files/.gitignore --

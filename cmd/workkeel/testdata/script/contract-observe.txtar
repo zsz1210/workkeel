@@ -19,7 +19,7 @@ env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
 mkdir project
 cd project
 exec git init -q -b main
-exec node $WORK/tree.mjs $WORK/files .
+exec wkhelper observe:tree $WORK/files .
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Initialize the project with workkeel init'
 contract -native -exit 0 init .
@@ -27,10 +27,10 @@ exec git add -A
 exec git commit -q -m baseline
 exec git rev-parse HEAD
 stdout-env HEAD
-exec node $NODE_ENTRY task new . --goal 'Write the guide' --acceptance 'The guide exists' --write docs --id t-obs --actor builder
+exec workkeel task new . --goal 'Write the guide' --acceptance 'The guide exists' --write docs --id t-obs --actor builder
 
 # A first observation, then the same request again (a replay).
-exec node $WORK/obs.mjs obs.json '{}'
+exec wkhelper observe:obs obs.json '{}'
 contract -native -exit 0 task observe . --id t-obs --request obs.json
 stdout '"replayed": false'
 stdout '"acceptance_granted": false'
@@ -38,264 +38,264 @@ exists .ai-org/observations/.gitignore
 contract -native -exit 0 task observe . --id t-obs --request obs.json
 stdout '"replayed": true'
 # Checks with pinned evidence, links and a group.
-exec node $WORK/obs.mjs obs.json '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/log.md"},{"name":"lint","status":"unknown","evidence_ref":null}],"links":{"conversation":"codex://threads/01234567-89ab-cdef-0123-456789abcdef","pull_request":"https://github.com/acme/repo/pull/7"},"comparison_group":"g1","sample_kind":"real-task"}'
+exec wkhelper observe:obs obs.json '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/log.md"},{"name":"lint","status":"unknown","evidence_ref":null}],"links":{"conversation":"codex://threads/01234567-89ab-cdef-0123-456789abcdef","pull_request":"https://github.com/acme/repo/pull/7"},"comparison_group":"g1","sample_kind":"real-task"}'
 contract -native -exit 0 task observe . --id t-obs --request obs.json
 stdout '"replayed": false'
 
 # The task moves on: an observation of the old version is stale.
-exec node $NODE_ENTRY task claim . --id t-obs --actor builder
+exec workkeel task claim . --id t-obs --actor builder
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Stale task observation; inspect the current task'
-exec node $WORK/obs.mjs obs.json '{"task_version":3}'
+exec wkhelper observe:obs obs.json '{"task_version":3}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid task observation binding'
 
 # A pre-delivery review needs a candidate and a build-stage version; its ID
 # binds the whole observation. A candidate in a one-element array passes the
 # pattern, as RegExp test converts it to a string.
-exec node $WORK/obs.mjs obs.json '{"pre_delivery_review":{"review_id":"pr-1","judgment":"fail","findings_count":2,"evidence_ref":"notes/review.md"}}'
+exec wkhelper observe:obs obs.json '{"pre_delivery_review":{"review_id":"pr-1","judgment":"fail","findings_count":2,"evidence_ref":"notes/review.md"}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Pre-delivery review requires a candidate and a build-stage task version'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","pre_delivery_review":{"review_id":"pr-1","judgment":"fail","findings_count":2,"evidence_ref":"notes/review.md"}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","pre_delivery_review":{"review_id":"pr-1","judgment":"fail","findings_count":2,"evidence_ref":"notes/review.md"}}'
 contract -native -exit 0 task observe . --id t-obs --request obs.json
 stdout '"replayed": false'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","note":"Other note","pre_delivery_review":{"review_id":"pr-1","judgment":"fail","findings_count":2,"evidence_ref":"notes/review.md"}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","note":"Other note","pre_delivery_review":{"review_id":"pr-1","judgment":"fail","findings_count":2,"evidence_ref":"notes/review.md"}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Pre-delivery review ID already binds a different observation'
-exec node $WORK/obs.mjs obs.json '{"task_version":1,"candidate_revision":"@HEAD@","pre_delivery_review":{"review_id":"pr-2","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
+exec wkhelper observe:obs obs.json '{"task_version":1,"candidate_revision":"@HEAD@","pre_delivery_review":{"review_id":"pr-2","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Pre-delivery review requires a candidate and a build-stage task version'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":["@HEAD@"],"pre_delivery_review":{"review_id":"pr-3","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":["@HEAD@"],"pre_delivery_review":{"review_id":"pr-3","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
 contract -native -exit 0 task observe . --id t-obs --request obs.json
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","pre_delivery_review":{"review_id":"-bad","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","pre_delivery_review":{"review_id":"-bad","judgment":"pass","findings_count":0,"evidence_ref":"notes/review.md"}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid pre-delivery review'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","pre_delivery_review":{"review_id":"pr-4","judgment":"pass","findings_count":-1,"evidence_ref":"notes/review.md"}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","pre_delivery_review":{"review_id":"pr-4","judgment":"pass","findings_count":-1,"evidence_ref":"notes/review.md"}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid pre-delivery review'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","pre_delivery_review":{"review_id":"pr-4","judgment":"pass","findings_count":0}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","pre_delivery_review":{"review_id":"pr-4","judgment":"pass","findings_count":0}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Missing or unknown execution fields'
-exec node $WORK/obs.mjs obs.json '{"pre_delivery_review":null}'
+exec wkhelper observe:obs obs.json '{"pre_delivery_review":null}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Missing or unknown execution fields'
 
 # Delivery progress.
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":5,"evidence_ref":"notes/log.md"},"functionally_verified":{"count":4,"evidence_ref":"notes/log.md"},"quality_accepted":{"count":0,"evidence_ref":"notes/review.md"},"quality_authority":null}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":5,"evidence_ref":"notes/log.md"},"functionally_verified":{"count":4,"evidence_ref":"notes/log.md"},"quality_accepted":{"count":0,"evidence_ref":"notes/review.md"},"quality_authority":null}}'
 contract -native -exit 0 task observe . --id t-obs --request obs.json
-exec node $WORK/obs.mjs obs.json '{"delivery_progress":{"total":10,"produced":{"count":null,"evidence_ref":null},"functionally_verified":{"count":null,"evidence_ref":null},"quality_accepted":{"count":null,"evidence_ref":null},"quality_authority":null}}'
+exec wkhelper observe:obs obs.json '{"delivery_progress":{"total":10,"produced":{"count":null,"evidence_ref":null},"functionally_verified":{"count":null,"evidence_ref":null},"quality_accepted":{"count":null,"evidence_ref":null},"quality_authority":null}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Progress requires a bounded total and exact revision'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10001,"produced":{"count":null,"evidence_ref":null},"functionally_verified":{"count":null,"evidence_ref":null},"quality_accepted":{"count":null,"evidence_ref":null},"quality_authority":null}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10001,"produced":{"count":null,"evidence_ref":null},"functionally_verified":{"count":null,"evidence_ref":null},"quality_accepted":{"count":null,"evidence_ref":null},"quality_authority":null}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Progress requires a bounded total and exact revision'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":3,"evidence_ref":null},"functionally_verified":{"count":null,"evidence_ref":null},"quality_accepted":{"count":null,"evidence_ref":null},"quality_authority":null}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":3,"evidence_ref":null},"functionally_verified":{"count":null,"evidence_ref":null},"quality_accepted":{"count":null,"evidence_ref":null},"quality_authority":null}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Measured progress requires evidence, including measured zero'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":11,"evidence_ref":"notes/log.md"},"functionally_verified":{"count":null,"evidence_ref":null},"quality_accepted":{"count":null,"evidence_ref":null},"quality_authority":null}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":11,"evidence_ref":"notes/log.md"},"functionally_verified":{"count":null,"evidence_ref":null},"quality_accepted":{"count":null,"evidence_ref":null},"quality_authority":null}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Measured progress requires evidence'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":null,"evidence_ref":null},"functionally_verified":{"count":null,"evidence_ref":null},"quality_accepted":{"count":1,"evidence_ref":"notes/log.md"},"quality_authority":null}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":null,"evidence_ref":null},"functionally_verified":{"count":null,"evidence_ref":null},"quality_accepted":{"count":1,"evidence_ref":"notes/log.md"},"quality_authority":null}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Quality acceptance requires named authority'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":2,"evidence_ref":"notes/log.md"},"functionally_verified":{"count":3,"evidence_ref":"notes/log.md"},"quality_accepted":{"count":null,"evidence_ref":null},"quality_authority":null}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":2,"evidence_ref":"notes/log.md"},"functionally_verified":{"count":3,"evidence_ref":"notes/log.md"},"quality_accepted":{"count":null,"evidence_ref":null},"quality_authority":null}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Progress counts contradict stage coverage'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":2,"evidence_ref":"notes/log.md"},"functionally_verified":{"count":null,"evidence_ref":null},"quality_accepted":{"count":3,"evidence_ref":"notes/log.md"},"quality_authority":"Owner"}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":2,"evidence_ref":"notes/log.md"},"functionally_verified":{"count":null,"evidence_ref":null},"quality_accepted":{"count":3,"evidence_ref":"notes/log.md"},"quality_authority":"Owner"}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Progress counts contradict stage coverage'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":2}}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","delivery_progress":{"total":10,"produced":{"count":2}}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Missing or unknown execution fields'
 
 # Iterations: a record, an ID rebinding and each validation error. RegExp
 # test converts a one-element array to its string, so it passes.
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","iteration":{"id":"it-1","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"@SHA64@","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"improved","failure_kind":"product","metrics":{"ai_active_ms":1200,"input_tokens":null,"output_tokens":5,"generated_bytes":0,"retained_bytes":null}}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","iteration":{"id":"it-1","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"@SHA64@","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"improved","failure_kind":"product","metrics":{"ai_active_ms":1200,"input_tokens":null,"output_tokens":5,"generated_bytes":0,"retained_bytes":null}}}'
 contract -native -exit 0 task observe . --id t-obs --request obs.json
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","note":"Changed","iteration":{"id":"it-1","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"@SHA64@","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"improved","failure_kind":"product","metrics":{"ai_active_ms":1200,"input_tokens":null,"output_tokens":5,"generated_bytes":0,"retained_bytes":null}}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","note":"Changed","iteration":{"id":"it-1","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"@SHA64@","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"improved","failure_kind":"product","metrics":{"ai_active_ms":1200,"input_tokens":null,"output_tokens":5,"generated_bytes":0,"retained_bytes":null}}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Iteration ID already binds a different observation'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","iteration":{"id":"it-2","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":["@SHA64@"],"baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"improved","failure_kind":"product","metrics":{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","iteration":{"id":"it-2","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":["@SHA64@"],"baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"improved","failure_kind":"product","metrics":{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}}}'
 contract -native -exit 0 task observe . --id t-obs --request obs.json
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","iteration":{"id":"it-3","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"ABC","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"improved","failure_kind":"product","metrics":{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","iteration":{"id":"it-3","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"ABC","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"improved","failure_kind":"product","metrics":{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Iteration requires exact candidate, issue and comparable evidence'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","iteration":{"id":"it-3","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"@SHA64@","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"done","failure_kind":"product","metrics":{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","iteration":{"id":"it-3","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"@SHA64@","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"done","failure_kind":"product","metrics":{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid iteration outcome'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","iteration":{"id":"it-3","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"@SHA64@","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"resolved","failure_kind":"none","metrics":{"ai_active_ms":1.5,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","iteration":{"id":"it-3","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"@SHA64@","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"resolved","failure_kind":"none","metrics":{"ai_active_ms":1.5,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid iteration measurement'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@","iteration":{"id":"it-3","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"@SHA64@","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"resolved","failure_kind":"none","metrics":{"ai_active_ms":1}}}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@","iteration":{"id":"it-3","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"@SHA64@","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"resolved","failure_kind":"none","metrics":{"ai_active_ms":1}}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Missing or unknown execution fields'
-exec node $WORK/obs.mjs obs.json '{"iteration":{"id":"it-3","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"@SHA64@","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"resolved","failure_kind":"none","metrics":{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}}}'
+exec wkhelper observe:obs obs.json '{"iteration":{"id":"it-3","issue_id":"bug-1","hypothesis":"Cache","change":"Clear it","conditions_sha256":"@SHA64@","baseline_ref":"notes/log.md","result_ref":"notes/review.md","resolution":"resolved","failure_kind":"none","metrics":{"ai_active_ms":1,"input_tokens":1,"output_tokens":1,"generated_bytes":1,"retained_bytes":1}}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Iteration requires exact candidate'
 
 # Metadata, timestamp, grouping, checks and links.
-exec node $WORK/obs.mjs obs.json '{"extra":1}'
+exec wkhelper observe:obs obs.json '{"extra":1}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Missing or unknown execution fields'
-exec node $WORK/write.mjs obs.json '[]'
+exec wkhelper observe:write obs.json '[]'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Missing or unknown execution fields'
-exec node $WORK/obs.mjs obs.json '{"schema_version":"workkeel.task-observation/v2"}'
+exec wkhelper observe:obs obs.json '{"schema_version":"workkeel.task-observation/v2"}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid task observation binding'
-exec node $WORK/obs.mjs obs.json '{"task_id":"other"}'
+exec wkhelper observe:obs obs.json '{"task_id":"other"}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid task observation binding'
-exec node $WORK/obs.mjs obs.json '{"task_version":0}'
+exec wkhelper observe:obs obs.json '{"task_version":0}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
-exec node $WORK/obs.mjs obs.json '{"task_version":1.5}'
+exec wkhelper observe:obs obs.json '{"task_version":1.5}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"abc"}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"abc"}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid observation metadata'
-exec node $WORK/obs.mjs obs.json '{"candidate_revision":"@HEAD@@SHA24@"}'
+exec wkhelper observe:obs obs.json '{"candidate_revision":"@HEAD@@SHA24@"}'
 contract -native -exit 0 task observe . --id t-obs --request obs.json
-exec node $WORK/obs.mjs obs.json '{"source":" "}'
+exec wkhelper observe:obs obs.json '{"source":" "}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid observation metadata'
-exec node $WORK/sized.mjs obs.json source 161
+exec wkhelper observe:sized obs.json source 161
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid observation metadata'
-exec node $WORK/sized.mjs obs.json source 160
+exec wkhelper observe:sized obs.json source 160
 contract -native -exit 0 task observe . --id t-obs --request obs.json
-exec node $WORK/sized.mjs obs.json note 2001
+exec wkhelper observe:sized obs.json note 2001
 contract -native -exit 1 task observe . --id t-obs --request obs.json
-exec node $WORK/obs.mjs obs.json '{"observed_at":"2026-01-01"}'
+exec wkhelper observe:obs obs.json '{"observed_at":"2026-01-01"}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid observation timestamp'
-exec node $WORK/obs.mjs obs.json '{"observed_at":"2999-01-01T00:00:00Z"}'
+exec wkhelper observe:obs obs.json '{"observed_at":"2999-01-01T00:00:00Z"}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid observation timestamp'
-exec node $WORK/obs.mjs obs.json '{"observed_at":7}'
+exec wkhelper observe:obs obs.json '{"observed_at":7}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid observation timestamp'
 # ISO 8601 variants that Date.parse reads are read the same way (WOR-12
 # 9a-5a, user decision D6).
-exec node $WORK/obs.mjs obs.json '{"observed_at":"2026-01-01T00:00:00.1Z"}'
+exec wkhelper observe:obs obs.json '{"observed_at":"2026-01-01T00:00:00.1Z"}'
 contract -native -exit 0 task observe . --id t-obs --request obs.json
-exec node $WORK/obs.mjs obs.json '{"observed_at":"2026-01-01T09:00:00.12345+0900"}'
+exec wkhelper observe:obs obs.json '{"observed_at":"2026-01-01T09:00:00.12345+0900"}'
 contract -native -exit 0 task observe . --id t-obs --request obs.json
 # Go-only (user decision D6): any other date, and an ISO-shaped one with a
 # field out of range, is an explicit error before any write ("! contract
 # -native": the runs differ in stderr only; both exit 1 and write nothing).
-exec node $WORK/obs.mjs obs.json '{"observed_at":"2026-01-01Tjunk"}'
+exec wkhelper observe:obs obs.json '{"observed_at":"2026-01-01Tjunk"}'
 ! contract -native task observe . --id t-obs --request obs.json
 grep '^stderr \(normalized\):' $WORK/contract-diff.txt
 ! grep '^exit code' $WORK/contract-diff.txt
 ! grep '^file' $WORK/contract-diff.txt
 stderr '"message":"Unsupported date \\"2026-01-01Tjunk\\": Workkeel 3 reads ISO 8601 dates only, such as 2026-11-30 or 2026-11-30T09:00:00.000Z"'
-exec node $WORK/obs.mjs obs.json '{"observed_at":"2026-13-01T00:00:00Z"}'
+exec wkhelper observe:obs obs.json '{"observed_at":"2026-13-01T00:00:00Z"}'
 ! contract -native task observe . --id t-obs --request obs.json
 ! grep '^file' $WORK/contract-diff.txt
 stderr 'Unsupported date \\"2026-13-01T00:00:00Z\\"'
 # Date.parse rolls February 30 over to March 2 and Node records it; Go
 # stops before writing (only Node's run wrote the record).
-exec node $WORK/obs.mjs obs.json '{"observed_at":"2026-02-30T00:00:00Z"}'
+exec wkhelper observe:obs obs.json '{"observed_at":"2026-02-30T00:00:00Z"}'
 ! contract -native task observe . --id t-obs --request obs.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 grep '^file only written by node: \.ai-org/observations/t-obs/' $WORK/contract-diff.txt
 ! grep '^file only written by go' $WORK/contract-diff.txt
 ! grep '^file .*normalized' $WORK/contract-diff.txt
 stderr 'Unsupported date \\"2026-02-30T00:00:00Z\\"'
-exec node $WORK/obs.mjs obs.json '{"sample_kind":"guess"}'
+exec wkhelper observe:obs obs.json '{"sample_kind":"guess"}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid measurement grouping'
-exec node $WORK/obs.mjs obs.json '{"comparison_group":""}'
+exec wkhelper observe:obs obs.json '{"comparison_group":""}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid measurement grouping'
-exec node $WORK/obs.mjs obs.json '{"checks":{}}'
+exec wkhelper observe:obs obs.json '{"checks":{}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid check inventory'
-exec node $WORK/sized.mjs obs.json checks 41
+exec wkhelper observe:sized obs.json checks 41
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid check inventory'
-exec node $WORK/obs.mjs obs.json '{"checks":[{"name":"unit","status":"skipped","evidence_ref":null}]}'
+exec wkhelper observe:obs obs.json '{"checks":[{"name":"unit","status":"skipped","evidence_ref":null}]}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid check observation'
-exec node $WORK/obs.mjs obs.json '{"checks":[{"name":"unit","status":"pass"}]}'
+exec wkhelper observe:obs obs.json '{"checks":[{"name":"unit","status":"pass"}]}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Missing or unknown execution fields'
-exec node $WORK/obs.mjs obs.json '{"links":{"conversation":"https://example.com","pull_request":null}}'
+exec wkhelper observe:obs obs.json '{"links":{"conversation":"https://example.com","pull_request":null}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Unsupported observation link'
-exec node $WORK/obs.mjs obs.json '{"links":{"conversation":null,"pull_request":"https://github.com/a/b/pull/0"}}'
+exec wkhelper observe:obs obs.json '{"links":{"conversation":null,"pull_request":"https://github.com/a/b/pull/0"}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Unsupported observation link'
-exec node $WORK/obs.mjs obs.json '{"links":{"conversation":null}}'
+exec wkhelper observe:obs obs.json '{"links":{"conversation":null}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Missing or unknown execution fields'
-exec node $WORK/obs.mjs obs.json '{"actor":{"agent_id":"ghost","principal_id":"owner"}}'
+exec wkhelper observe:obs obs.json '{"actor":{"agent_id":"ghost","principal_id":"owner"}}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Actor must match a registered Agent and Principal'
 
 # Check evidence: missing, empty, a symlink, not UTF-8, a path escape.
-exec node $WORK/obs.mjs obs.json '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/missing.md"}]}'
+exec wkhelper observe:obs obs.json '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/missing.md"}]}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'ENOENT'
-exec node $WORK/obs.mjs obs.json '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/empty.md"}]}'
+exec wkhelper observe:obs obs.json '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/empty.md"}]}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Check evidence is empty'
 symlink notes/link.md -> log.md
-exec node $WORK/obs.mjs obs.json '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/link.md"}]}'
+exec wkhelper observe:obs obs.json '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/link.md"}]}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Contract input must be a regular file with no symlink components'
 rm notes/link.md
-exec node $WORK/raw.mjs notes/raw.md
-exec node $WORK/obs.mjs obs.json '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/raw.md"}]}'
+exec wkhelper observe:raw notes/raw.md
+exec wkhelper observe:obs obs.json '{"checks":[{"name":"unit","status":"pass","evidence_ref":"notes/raw.md"}]}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Contract input is not valid UTF-8'
-exec node $WORK/obs.mjs obs.json '{"checks":[{"name":"unit","status":"pass","evidence_ref":"../x.md"}]}'
+exec wkhelper observe:obs obs.json '{"checks":[{"name":"unit","status":"pass","evidence_ref":"../x.md"}]}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'normalized repository-relative file path'
 
 # The stored history is checked before every write: a changed evidence file,
 # a tampered record, an unexpected file and a changed ignore file stop it.
-exec node $WORK/obs.mjs obs.json '{"note":"After the checks"}'
+exec wkhelper observe:obs obs.json '{"note":"After the checks"}'
 cp notes/log.md $WORK/log.md
-exec node $WORK/write.mjs notes/log.md 'changed log'
+exec wkhelper observe:write notes/log.md 'changed log'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Observation evidence changed'
 cp $WORK/log.md notes/log.md
-exec node $WORK/tamper.mjs t-obs
+exec wkhelper observe:tamper t-obs
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Observation integrity failure'
-exec node $WORK/tamper.mjs t-obs undo
-exec node $WORK/write.mjs .ai-org/observations/t-obs/notes.txt 'x'
+exec wkhelper observe:tamper t-obs undo
+exec wkhelper observe:write .ai-org/observations/t-obs/notes.txt 'x'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid observation file'
 rm .ai-org/observations/t-obs/notes.txt
 # A crash during an earlier write left a durable temporary file.
-exec node $WORK/write.mjs .ai-org/observations/t-obs/.workkeel-durable-4242-0000000000000001 '{"rec'
+exec wkhelper observe:write .ai-org/observations/t-obs/.workkeel-durable-4242-0000000000000001 '{"rec'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Invalid observation file'
 rm .ai-org/observations/t-obs/.workkeel-durable-4242-0000000000000001
-exec node $WORK/write.mjs .ai-org/observations/.gitignore '!*'
+exec wkhelper observe:write .ai-org/observations/.gitignore '!*'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Observation ignore policy changed; inspect before recording'
-exec node $WORK/write.mjs .ai-org/observations/.gitignore '*\n'
+exec wkhelper observe:write .ai-org/observations/.gitignore '*\n'
 contract -native -exit 0 task observe . --id t-obs --request obs.json
 stdout '"replayed": false'
 
 # The 64-record limit.
-exec node $WORK/fill.mjs t-obs 64
-exec node $WORK/obs.mjs obs.json '{"note":"Beyond the limit"}'
+exec wkhelper observe:fill t-obs 64
+exec wkhelper observe:obs obs.json '{"note":"Beyond the limit"}'
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Observation limit reached; preserve this history'
-exec node $WORK/fill.mjs t-obs 65
+exec wkhelper observe:fill t-obs 65
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Observation history exceeds limit'
-exec node $WORK/fill.mjs t-obs 0
+exec wkhelper observe:fill t-obs 0
 
 # The project mutation lock: a held lock makes both runs wait and fail.
-exec node $WORK/lock-path.mjs
+exec wkhelper observe:lock-path
 stdout-env LOCK
-exec node $WORK/hold.mjs $WORK/ready 15000 &
-exec node $WORK/wait-file.mjs $WORK/ready
+exec wkhelper observe:hold $WORK/ready 15000 &
+exec wkhelper observe:wait-file $WORK/ready
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Another Workkeel mutation is still active'
 wait
@@ -317,7 +317,7 @@ contract -native -exit 1 task observe . --id t-obs --request missing.json
 stderr 'ENOENT: no such file or directory, lstat'
 contract -native -exit 1 task observe . --id t-obs --request malformed.json
 stderr 'Contract input is not valid JSON'
-exec node $WORK/raw.mjs raw.json
+exec wkhelper observe:raw raw.json
 contract -native -exit 1 task observe . --id t-obs --request raw.json
 stderr 'Contract input is not valid UTF-8'
 symlink link.json -> obs.json
@@ -328,7 +328,7 @@ contract -native -exit 1 task observe . --id t-obs --request ../obs.json
 stderr 'normalized repository-relative file path'
 contract -native -exit 1 task observe $WORK/missing --id t-obs --request obs.json
 # A pin this CLI cannot write to stops the observation.
-exec node $WORK/pin-lock.mjs 2.9.0
+exec wkhelper observe:pin-lock 2.9.0
 contract -native -exit 1 task observe . --id t-obs --request obs.json
 stderr 'cannot change a project pinned to 2.9.0'
 
