@@ -241,6 +241,31 @@ grep '^file only written by node: \.git/workkeel/cli-operations/create/' $WORK/c
 stderr 'Unsupported gateway base_url host'
 exec node $WORK/rm-task.mjs t-idna-other
 
+# close of a task without a review reads the task's earlier records from Git
+# history: an older committed record of this ID with an IDNA host stops the
+# flag form before it saves its retry request (only Node saved one).
+exec node $WORK/draft.mjs t-hist '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://exämple.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"write_paths":["hist"],"network":{"mode":"allowlist","hosts":["xn--exmple-cua.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec node $NODE_ENTRY task create . --source .workkeel/t-hist.json --request .workkeel/t-hist-request.json
+exec git add -A
+exec git commit -q -m 'earlier record'
+exec node $WORK/rm-task.mjs t-hist
+exec node $WORK/draft.mjs t-hist '{"environment":{"write_paths":["hist"]}}'
+exec node $NODE_ENTRY task create . --source .workkeel/t-hist.json --request .workkeel/t-hist-request.json
+exec node $NODE_ENTRY task claim . --id t-hist --actor builder
+mkdir hist
+cp $WORK/hist.txt hist/notes.txt
+exec git add -A
+exec git commit -q -m 'hist work'
+exec node $NODE_ENTRY task handoff . --id t-hist --actor builder --summary 'Hist done' --evidence hist/notes.txt
+exec git add -A
+exec git commit -q -m 'hist handoff'
+cp .ai-org/work-items/t-hist.json $WORK/hist-before.json
+! contract -native task close . --id t-hist --actor builder --summary Accepted --rollback 'Revert the notes'
+grep '^file only written by node: \.git/workkeel/cli-operations/' $WORK/contract-diff.txt
+! grep '^file only written by go' $WORK/contract-diff.txt
+cmp .ai-org/work-items/t-hist.json $WORK/hist-before.json
+stderr 'Unsupported gateway base_url host \\"exämple.com\\"'
+
 # Local time (a date and time without an offset) is read with ICU's offsets
 # of the process time zone when TZ names a zone ID exactly (Node = Go, part
 # 1 rules), for written years 2020 through 2050; for a POSIX rule, another
@@ -324,6 +349,8 @@ fs.writeFileSync(process.argv[2], JSON.stringify({ schema_version: "workkeel.tas
   task_version: item.version, actor: { agent_id: "builder", principal_id: "owner" }, candidate_revision: null,
   observed_at: "2026-01-01T00:00:00.000Z", source: "fixture", sample_kind: "fixture", comparison_group: null,
   checks: [], links: { conversation: null, pull_request: null }, note: "Observed.", ...JSON.parse(process.argv[4]) }));
+-- hist.txt --
+Notes.
 -- rm-task.mjs --
 // Removes the record of task argv[2], so later reads of the store work.
 import fs from "node:fs";

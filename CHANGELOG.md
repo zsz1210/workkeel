@@ -164,9 +164,11 @@ repository migration does not republish old tags, archives or npm versions.
   collation.
 - The flag forms of `task new` and of the lifecycle operations (`task claim`,
   `release`, `handoff`, `review`, `rework`, `close`, `cancel`) check the
-  stored contracts they will read (the task, its dependencies, and for claim
-  every task) for these dates and gateway URLs before they save their retry
-  request under `.git/workkeel/`, so such an error leaves nothing behind.
+  stored contracts they will read (the task, its dependencies, for claim
+  every task, and for close of a task without a review its earlier records
+  in Git history) for these dates and gateway URLs before they save their
+  retry request under `.git/workkeel/`, so such an error leaves nothing
+  behind.
 
 ### Changes
 

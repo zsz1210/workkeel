@@ -485,6 +485,13 @@ func (s *session) lifecycleRequestFromFlags(target, id, action string, options *
 	if err := preflightUnsupported(target, []jsv.Value{id}, action == "claim"); err != nil {
 		return nil, err
 	}
+	// close of a task without a review reads its earlier records from Git
+	// history (closeTask → revertedReview); check those snapshots too.
+	if action == "close" && !jsv.Truthy(item.Get("review")) {
+		if _, err := revertedReview(target, item); err != nil && isUnsupported(err) {
+			return nil, err
+		}
+	}
 	kept, err := saveAttempt(dir, attempt, jsv.O("key", key, "request", request, "target", aim))
 	if err != nil {
 		return nil, err
