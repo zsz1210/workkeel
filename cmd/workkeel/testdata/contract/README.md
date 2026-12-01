@@ -87,6 +87,15 @@ same on every run (see `contract_golden_test.go` for the exact rules):
   more, with a digit, such as a commit ID) that the starting files held at
   that place in every recording; replay requires that value.
 
+## Known limit
+
+Go's clock and IDs are not under the test's control, so `replay` checks some
+time-derived values by form only: a `<volatile-N>` that is not bound (a
+current phase's start, a commit ID or fingerprint over records with times),
+`<phase-since:MS>`, and which of two places a `<time@...|...>` slot copied
+when both held the same millisecond. `check` still compares these exactly
+with live Node, so run it after changes while Node remains.
+
 A step stores the exit code, stdout, stderr, the files the Node run changed,
 added (`files`) or removed (`removed`), and the mutation locks before and after
 the run. Unchanged files are compared with the step's starting files. Text that

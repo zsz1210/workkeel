@@ -140,8 +140,8 @@ func nodeAnswer(t *testing.T, script string, stdin []byte, tz string, run func()
 	stdin = []byte(hide.Replace(string(stdin)))
 	exec := run
 	run = func() []byte { return []byte(hide.Replace(string(exec()))) }
-	want := storedNodeAnswer(t, script, stdin, tz, run)
-	return []byte(show.Replace(string(want)))
+	shown := func(b []byte) []byte { return []byte(show.Replace(string(b))) }
+	return shown(storedNodeAnswer(t, script, stdin, tz, run, shown))
 }
 
 // hasNodeAnswer tells whether an answer is stored for the snippet, input and
@@ -165,7 +165,11 @@ func hasNodeAnswer(t *testing.T, script string, stdin []byte, tz string) bool {
 	return ok
 }
 
-func storedNodeAnswer(t *testing.T, script string, stdin []byte, tz string, run func() []byte) []byte {
+// storedNodeAnswer returns the stored answer (record mode: run's answer,
+// stored). Check mode compares the stored answer with run's after show, which
+// names the directories again: a stored $X_REAL and a live $X are the same
+// path where it is real already.
+func storedNodeAnswer(t *testing.T, script string, stdin []byte, tz string, run func() []byte, show func([]byte) []byte) []byte {
 	t.Helper()
 	sum := sha256.Sum256([]byte(script + "\x00" + string(stdin) + "\x00" + tz))
 	key := hex.EncodeToString(sum[:])
@@ -212,7 +216,7 @@ func storedNodeAnswer(t *testing.T, script string, stdin []byte, tz string, run 
 		t.Fatalf("no stored Node answer %s in %s for this snippet and input; record it with %s=record", key, path, nodeAnswersEnv)
 	}
 	if mode == "check" {
-		if got := run(); !bytes.Equal(got, want) {
+		if got, want := show(run()), show(want); !bytes.Equal(got, want) {
 			at := 0
 			for at < len(got) && at < len(want) && got[at] == want[at] {
 				at++

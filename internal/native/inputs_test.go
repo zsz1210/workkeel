@@ -39,8 +39,9 @@ func (c tzCase) String() string {
 // the stored answer is the one for TZ set to that zone (UTC for its aliases):
 // record mode stores the unset answer under that key, and refuses an answer
 // that differs from the one for TZ set to the zone; check mode compares the
-// unset answer with it. ok is false when no answer is stored for this host's
-// zone (replay, check), or the host has no such zone: the caller skips the case.
+// unset answer with it, or with live Node when no answer is stored for this
+// host's zone. ok is false when no answer is stored for this host's zone in
+// replay mode, or the host has no such zone: the caller skips the case.
 func nodeTZ(t *testing.T, c tzCase, script string, input any) (out []byte, ok bool) {
 	t.Helper()
 	data, err := json.Marshal(input)
@@ -55,8 +56,13 @@ func nodeTZ(t *testing.T, c tzCase, script string, input any) (out []byte, ok bo
 			return nil, false
 		}
 		key = "TZ " + tzCase{true, zone}.String()
-		if os.Getenv(nodeAnswersEnv) != "record" && !hasNodeAnswer(t, script, data, key) {
-			t.Logf("TZ unset: no stored Node answer for this host's zone %s; record one on such a host", zone)
+		if mode := os.Getenv(nodeAnswersEnv); mode != "record" && !hasNodeAnswer(t, script, data, key) {
+			if mode == "check" {
+				// Node is here: compare with it directly.
+				t.Logf("TZ unset: no stored Node answer for this host's zone %s; comparing with live Node", zone)
+				return runNodeTZ(t, c, script, data), true
+			}
+			t.Logf("TZ unset: no stored Node answer for this host's zone %s; check mode compares with live Node", zone)
 			return nil, false
 		}
 	}
