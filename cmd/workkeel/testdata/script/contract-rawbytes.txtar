@@ -44,8 +44,8 @@ env-unquote TMPDIR $WORK/lock-\xff\xfe
 contract -native -exit 0 task claim . --id raw-goal --actor builder
 
 # A Node writer holding the lock under that TMPDIR excludes a Go writer.
-exec node $WORK/hold.mjs $WORK/ready 12000 &
-exec node $WORK/wait-file.mjs $WORK/ready
+exec wkhelper rawbytes:hold $WORK/ready 12000 &
+exec wkhelper rawbytes:wait-file $WORK/ready
 contract -native -exit 1 task new . --goal 'Blocked' --acceptance 'Waits' --write notes --id blocked --actor builder
 stderr 'Another Workkeel mutation is still active: .*/lock-��/workkeel-mutation-[0-9a-f]{20}\.lock'
 wait

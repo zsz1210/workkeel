@@ -32,11 +32,11 @@ env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
 mkdir project
 cd project
 exec git init -q -b main
-exec node $NODE_ENTRY init .
+exec workkeel init .
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline
-exec node $NODE_ENTRY task new . --goal 'Write the guide' --acceptance 'The guide exists' --write docs --id t-base --actor builder
+exec workkeel task new . --goal 'Write the guide' --acceptance 'The guide exists' --write docs --id t-base --actor builder
 
 # Part 1: Node = Go.
 
@@ -93,13 +93,13 @@ stderr '--cutoff needs an explicit UTC offset'
 
 # expires_at in ISO 8601 variants the contract schema and Date.parse accept:
 # future ones keep the contract complete, a past one leaves it incomplete.
-exec node $WORK/draft.mjs t-exp-frac '{"authorization":{"expires_at":"2999-01-01T00:00:00.1+09:00"}}'
+exec wkhelper inputs:draft t-exp-frac '{"authorization":{"expires_at":"2999-01-01T00:00:00.1+09:00"}}'
 contract -native -exit 0 task create . --source .workkeel/t-exp-frac.json --request .workkeel/t-exp-frac-request.json
-exec node $WORK/draft.mjs t-exp-lower '{"authorization":{"expires_at":"2999-01-01t00:00:00z"}}'
+exec wkhelper inputs:draft t-exp-lower '{"authorization":{"expires_at":"2999-01-01t00:00:00z"}}'
 contract -native -exit 0 task create . --source .workkeel/t-exp-lower.json --request .workkeel/t-exp-lower-request.json
-exec node $WORK/draft.mjs t-exp-long '{"authorization":{"expires_at":"2999-01-01T00:00:00.0999999999+0900"}}'
+exec wkhelper inputs:draft t-exp-long '{"authorization":{"expires_at":"2999-01-01T00:00:00.0999999999+0900"}}'
 contract -native -exit 0 task create . --source .workkeel/t-exp-long.json --request .workkeel/t-exp-long-request.json
-exec node $WORK/draft.mjs t-exp-past '{"authorization":{"expires_at":"2020-01-01T00:00:00.5Z"}}'
+exec wkhelper inputs:draft t-exp-past '{"authorization":{"expires_at":"2020-01-01T00:00:00.5Z"}}'
 contract -native -exit 1 task create . --source .workkeel/t-exp-past.json --request .workkeel/t-exp-past-request.json
 stderr 'authorization.expired'
 contract -native -exit 0 task summary . --id t-exp-long
@@ -109,15 +109,15 @@ contract -native -exit 0 status .
 
 # Gateway base URLs that WHATWG URL parsing normalizes, created, shown and
 # planned. The host in the network allowlist is the parsed hostname.
-exec node $WORK/draft.mjs t-gw-case '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"HTTPS://API.EXAMPLE.COM/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:draft t-gw-case '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"HTTPS://API.EXAMPLE.COM/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 contract -native -exit 0 task create . --source .workkeel/t-gw-case.json --request .workkeel/t-gw-case-request.json
-exec node $WORK/draft.mjs t-gw-pct '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"openai-compatible","base_url":"https://api.example.com/tenant%2Fone/v1/a b/%2e%2E/é/{x}","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:draft t-gw-pct '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"openai-compatible","base_url":"https://api.example.com/tenant%2Fone/v1/a b/%2e%2E/é/{x}","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 contract -native -exit 0 task create . --source .workkeel/t-gw-pct.json --request .workkeel/t-gw-pct-request.json
-exec node $WORK/draft.mjs t-gw-hex '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://0x7f.1:04000\\v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["127.0.0.1"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:draft t-gw-hex '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://0x7f.1:04000\\v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["127.0.0.1"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 contract -native -exit 0 task create . --source .workkeel/t-gw-hex.json --request .workkeel/t-gw-hex-request.json
-exec node $WORK/draft.mjs t-gw-empty '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":" https:@API.example.com:0443/v1?#","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:draft t-gw-empty '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":" https:@API.example.com:0443/v1?#","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 contract -native -exit 0 task create . --source .workkeel/t-gw-empty.json --request .workkeel/t-gw-empty-request.json
-exec node $WORK/draft.mjs t-gw-lone '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com/\ud800/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:draft t-gw-lone '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com/\ud800/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 contract -native -exit 0 task create . --source .workkeel/t-gw-lone.json --request .workkeel/t-gw-lone-request.json
 contract -native -exit 0 runtime plan . --id t-gw-lone
 stdout '"base_url": "https://api.example.com/%EF%BF%BD/v1"'
@@ -134,25 +134,25 @@ stdout '"base_url": "https://api.example.com/v1\?#"'
 # Rejected the same way: credentials, a query, a host outside the
 # allowlist once normalized, an IPv6 loopback (not an allowed network host),
 # a port out of range and an unparsable host.
-exec node $WORK/draft.mjs t-gw-user '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://a@b@api.example.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:draft t-gw-user '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://a@b@api.example.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 contract -native -exit 1 task create . --source .workkeel/t-gw-user.json --request .workkeel/t-gw-user-request.json
 stderr 'base_url requires HTTPS or loopback HTTP'
-exec node $WORK/draft.mjs t-gw-query '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com/v1?a","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:draft t-gw-query '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com/v1?a","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 contract -native -exit 1 task create . --source .workkeel/t-gw-query.json --request .workkeel/t-gw-query-request.json
-exec node $WORK/draft.mjs t-gw-dot '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://API.example.com./v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:draft t-gw-dot '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://API.example.com./v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 contract -native -exit 1 task create . --source .workkeel/t-gw-dot.json --request .workkeel/t-gw-dot-request.json
 stderr 'gateway must match the data and network boundaries'
-exec node $WORK/draft.mjs t-gw-v6 '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://[0:0::1]:4000/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["localhost"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:draft t-gw-v6 '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"http://[0:0::1]:4000/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["localhost"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 contract -native -exit 1 task create . --source .workkeel/t-gw-v6.json --request .workkeel/t-gw-v6-request.json
-exec node $WORK/draft.mjs t-gw-port '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com:65536/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:draft t-gw-port '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com:65536/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 contract -native -exit 1 task create . --source .workkeel/t-gw-port.json --request .workkeel/t-gw-port-request.json
-exec node $WORK/draft.mjs t-gw-bad '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api%example.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:draft t-gw-bad '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api%example.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 contract -native -exit 1 task create . --source .workkeel/t-gw-bad.json --request .workkeel/t-gw-bad-request.json
 
 # A stored contract checked by a lifecycle operation: an ISO expires_at
 # variant does not stop task claim in the flag form.
-exec node $WORK/draft.mjs t-claim-frac '{"authorization":{"expires_at":"2999-01-01T00:00:00.5+0900"},"environment":{"write_paths":["claim-frac"]}}'
-exec node $NODE_ENTRY task create . --source .workkeel/t-claim-frac.json --request .workkeel/t-claim-frac-request.json
+exec wkhelper inputs:draft t-claim-frac '{"authorization":{"expires_at":"2999-01-01T00:00:00.5+0900"},"environment":{"write_paths":["claim-frac"]}}'
+exec workkeel task create . --source .workkeel/t-claim-frac.json --request .workkeel/t-claim-frac-request.json
 contract -native -exit 0 task claim . --id t-claim-frac --actor builder
 
 # Part 2: Go-only.
@@ -184,7 +184,7 @@ grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported date \\"2026-02-30T00:00:00Z\\"'
 # An expires_at the contract schema accepts (RFC 3339 allows a space) is
 # rejected before anything is written; Node creates the task.
-exec node $WORK/draft.mjs t-exp-space '{"authorization":{"expires_at":"2999-01-01 00:00:00Z"}}'
+exec wkhelper inputs:draft t-exp-space '{"authorization":{"expires_at":"2999-01-01 00:00:00Z"}}'
 ! contract -native task create . --source .workkeel/t-exp-space.json --request .workkeel/t-exp-space-request.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 grep '^file only written by node: \.ai-org/work-items/t-exp-space\.json$' $WORK/contract-diff.txt
@@ -196,7 +196,7 @@ cmp stderr $WORK/golden/space-expiry.txt
 # Known limitation of 3.0 (user decision, 9a-5a review 1, option B): a
 # gateway host that needs IDNA (non-ASCII). Node creates the task with the
 # punycode host; Go stops with an explicit error before writing.
-exec node $WORK/draft.mjs t-gw-idna '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://exämple.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["xn--exmple-cua.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:draft t-gw-idna '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://exämple.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["xn--exmple-cua.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 ! contract -native task create . --source .workkeel/t-gw-idna.json --request .workkeel/t-gw-idna-request.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 grep '^file only written by node: \.ai-org/work-items/t-gw-idna\.json$' $WORK/contract-diff.txt
@@ -207,8 +207,8 @@ cmp stderr $WORK/golden/idna-host.txt
 # A lifecycle operation on a task whose stored contract has such an
 # expires_at (created by Workkeel 2.x): the flag form of task claim stops
 # before it saves its retry request under .git/workkeel; Node claims it.
-exec node $WORK/draft.mjs t-claim-space '{"authorization":{"expires_at":"2999-01-01 00:00:00Z"},"environment":{"write_paths":["claim-space"]}}'
-exec node $NODE_ENTRY task create . --source .workkeel/t-claim-space.json --request .workkeel/t-claim-space-request.json
+exec wkhelper inputs:draft t-claim-space '{"authorization":{"expires_at":"2999-01-01 00:00:00Z"},"environment":{"write_paths":["claim-space"]}}'
+exec wkhelper inputs:node-create t-claim-space '{"authorization":{"expires_at":"2999-01-01T00:00:00Z"}}'
 cp .ai-org/work-items/t-claim-space.json $WORK/claim-before.json
 ! contract -native task claim . --id t-claim-space --actor builder
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
@@ -223,10 +223,10 @@ cmp stderr $WORK/golden/space-claim.txt
 # store and task new reads an existing record of its ID; both stop before
 # they save their retry request. Node claims the task; both reject the
 # repeated ID, but only Node saved the task new request first.
-exec node $WORK/draft.mjs t-claim-ok '{"environment":{"write_paths":["claim-ok"]}}'
-exec node $NODE_ENTRY task create . --source .workkeel/t-claim-ok.json --request .workkeel/t-claim-ok-request.json
-exec node $WORK/draft.mjs t-idna-other '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://exämple.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"write_paths":["idna"],"network":{"mode":"allowlist","hosts":["xn--exmple-cua.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
-exec node $NODE_ENTRY task create . --source .workkeel/t-idna-other.json --request .workkeel/t-idna-other-request.json
+exec wkhelper inputs:draft t-claim-ok '{"environment":{"write_paths":["claim-ok"]}}'
+exec workkeel task create . --source .workkeel/t-claim-ok.json --request .workkeel/t-claim-ok-request.json
+exec wkhelper inputs:draft t-idna-other '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://exämple.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"write_paths":["idna"],"network":{"mode":"allowlist","hosts":["xn--exmple-cua.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:node-create t-idna-other '{"execution":{"model_connection":{"base_url":"https://xn--exmple-cua.com/v1"}}}'
 cp .ai-org/work-items/t-claim-ok.json $WORK/claim-ok-before.json
 ! contract -native task claim . --id t-claim-ok --actor builder
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
@@ -239,24 +239,24 @@ stderr 'Unsupported gateway base_url host \\"exämple.com\\"'
 grep '^file only written by node: \.git/workkeel/cli-operations/create/' $WORK/contract-diff.txt
 ! grep '^file only written by go' $WORK/contract-diff.txt
 stderr 'Unsupported gateway base_url host'
-exec node $WORK/rm-task.mjs t-idna-other
+exec wkhelper inputs:rm-task t-idna-other
 
 # close of a task without a review reads the task's earlier records from Git
 # history: an older committed record of this ID with an IDNA host stops the
 # flag form before it saves its retry request (only Node saved one).
-exec node $WORK/draft.mjs t-hist '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://exämple.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"write_paths":["hist"],"network":{"mode":"allowlist","hosts":["xn--exmple-cua.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
-exec node $NODE_ENTRY task create . --source .workkeel/t-hist.json --request .workkeel/t-hist-request.json
+exec wkhelper inputs:draft t-hist '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://exämple.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"write_paths":["hist"],"network":{"mode":"allowlist","hosts":["xn--exmple-cua.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
+exec wkhelper inputs:node-create t-hist '{"execution":{"model_connection":{"base_url":"https://xn--exmple-cua.com/v1"}}}'
 exec git add -A
 exec git commit -q -m 'earlier record'
-exec node $WORK/rm-task.mjs t-hist
-exec node $WORK/draft.mjs t-hist '{"environment":{"write_paths":["hist"]}}'
-exec node $NODE_ENTRY task create . --source .workkeel/t-hist.json --request .workkeel/t-hist-request.json
-exec node $NODE_ENTRY task claim . --id t-hist --actor builder
+exec wkhelper inputs:rm-task t-hist
+exec wkhelper inputs:draft t-hist '{"environment":{"write_paths":["hist"]}}'
+exec workkeel task create . --source .workkeel/t-hist.json --request .workkeel/t-hist-request.json
+exec workkeel task claim . --id t-hist --actor builder
 mkdir hist
 cp $WORK/hist.txt hist/notes.txt
 exec git add -A
 exec git commit -q -m 'hist work'
-exec node $NODE_ENTRY task handoff . --id t-hist --actor builder --summary 'Hist done' --evidence hist/notes.txt
+exec workkeel task handoff . --id t-hist --actor builder --summary 'Hist done' --evidence hist/notes.txt
 exec git add -A
 exec git commit -q -m 'hist handoff'
 cp .ai-org/work-items/t-hist.json $WORK/hist-before.json
@@ -272,17 +272,17 @@ stderr 'Unsupported gateway base_url host \\"exämple.com\\"'
 # spelling or an ID such as JST, which V8 resolves through the C library, it
 # is an error. Last, since TZ then stays set.
 env TZ=Asia/Tokyo
-exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2026-01-01T09:00:00"}'
+exec wkhelper inputs:obs obs.json t-base '{"observed_at":"2026-01-01T09:00:00"}'
 contract -native -exit 0 task observe . --id t-base --request obs.json
 env TZ=America/New_York
-exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2026-03-08T02:30:00.25","note":"Skipped hour."}'
+exec wkhelper inputs:obs obs.json t-base '{"observed_at":"2026-03-08T02:30:00.25","note":"Skipped hour."}'
 contract -native -exit 0 task observe . --id t-base --request obs.json
-exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2025-11-02T01:30","note":"Repeated hour."}'
+exec wkhelper inputs:obs obs.json t-base '{"observed_at":"2025-11-02T01:30","note":"Repeated hour."}'
 contract -native -exit 0 task observe . --id t-base --request obs.json
 contract -native -exit 0 task summary . --id t-base
 stdout '"note": "Skipped hour."'
 env TZ=UTC+9
-exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2026-01-01T10:00:00"}'
+exec wkhelper inputs:obs obs.json t-base '{"observed_at":"2026-01-01T10:00:00"}'
 ! contract -native task observe . --id t-base --request obs.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 grep '^file only written by node: \.ai-org/observations/t-base/' $WORK/contract-diff.txt
@@ -294,16 +294,16 @@ grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 ! grep '^file only written by go' $WORK/contract-diff.txt
 stderr 'without Z or an offset'
 env TZ=UTC
-exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2020-01-01T00:00:00","note":"First covered day."}'
+exec wkhelper inputs:obs obs.json t-base '{"observed_at":"2020-01-01T00:00:00","note":"First covered day."}'
 contract -native -exit 0 task observe . --id t-base --request obs.json
 env TZ=JST
-exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2026-01-01T11:00:00"}'
+exec wkhelper inputs:obs obs.json t-base '{"observed_at":"2026-01-01T11:00:00"}'
 ! contract -native task observe . --id t-base --request obs.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 ! grep '^file only written by go' $WORK/contract-diff.txt
 stderr 'without Z or an offset'
 env TZ=Asia/Tokyo
-exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2019-12-31T23:00:00"}'
+exec wkhelper inputs:obs obs.json t-base '{"observed_at":"2019-12-31T23:00:00"}'
 ! contract -native task observe . --id t-base --request obs.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stderr 'without Z or an offset only from 2020 through 2050'

@@ -24,7 +24,7 @@ exec git add -A
 exec git commit -q -m baseline
 contract -native -exit 0 task new . --goal 'Raw name' --acceptance 'Done' --write '�.txt' --id raw-task --actor builder
 contract -native -exit 0 task claim . --id raw-task --actor builder
-exec node $WORK/raw-name.mjs
+exec wkhelper utf8:raw-name
 exec git commit -q -m 'raw name'
 contract -native -exit 1 task handoff . --id raw-task --actor builder --summary 'Raw name added' --evidence .gitignore
 stderr 'Candidate changes paths outside approved write roots: \\"��.txt\\"'
@@ -34,7 +34,7 @@ stderr 'Candidate changes paths outside approved write roots: \\"��.txt\\"'
 # decodes them.
 contract -native -exit 0 start .
 contract -native -exit 0 task show . --id raw-task
-exec node $WORK/raw-list.mjs $WORK/raw-projects.txt
+exec wkhelper utf8:raw-list $WORK/raw-projects.txt
 contract -native stats --report --projects-file $WORK/raw-projects.txt --cutoff 2030-01-01T00:00:00Z --timezone UTC --json
 stdout '��'
 
