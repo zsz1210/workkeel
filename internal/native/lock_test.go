@@ -122,6 +122,8 @@ func TestMutationLockStale(t *testing.T) {
 
 // Node and Go use the same lock file: while Go holds the lock, Node's
 // withProjectMutationLock gives up with the same error and path Go reports.
+// This tests Go and a running Node CLI together, so it always runs Node and
+// has no stored answer (WOR-12 9a-6a); it goes with the Node CLI in 9a-6b.
 func TestMutationLockSharedWithNode(t *testing.T) {
 	target := lockTarget(t)
 	path, _ := projectMutationLockPath(target)
@@ -141,10 +143,14 @@ func TestMutationLockSharedWithNode(t *testing.T) {
 		if err := json.Unmarshal(body, &lock); err != nil || int(lock.Pid) != os.Getpid() || lock.CreatedAt == "" {
 			t.Errorf("lock contents %q", body)
 		}
-		out := node(t, `const { withProjectMutationLock, projectMutationLockPath } = await import(src + "/workkeel-lock.mjs");
+		input, err := json.Marshal(target)
+		if err != nil {
+			return false, err
+		}
+		out := runNode(t, `const { withProjectMutationLock, projectMutationLockPath } = await import(src + "/workkeel-lock.mjs");
 let error = null;
 try { await withProjectMutationLock(input, async () => {}); } catch (e) { error = e.message; }
-process.stdout.write(JSON.stringify({ path: projectMutationLockPath(input), error }));`, target)
+process.stdout.write(JSON.stringify({ path: projectMutationLockPath(input), error }));`, input)
 		return true, json.Unmarshal(out, &got)
 	})
 	if err != nil {

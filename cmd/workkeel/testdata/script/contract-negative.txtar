@@ -65,16 +65,17 @@ env WRAP_MODE=shift-stored-time
 ! contract -nopath task summary . --id demo-task
 grep '^stdout \(normalized\):' $WORK/contract-diff.txt
 # 2001-... is not in the starting files, so it counts as generated and shows as
-# a placeholder against the stored time Node printed.
-grep '^-\s+"at": "20\d\d-\d\d-\d\dT[0-9:.]+Z",?$' $WORK/contract-diff.txt
+# a placeholder against the stored time Node printed (<run-time> when
+# the Node run is a golden, WORKKEEL_CONTRACT_MODE=replay).
+grep '^-\s+"at": "(20\d\d-\d\d-\d\dT[0-9:.]+Z|<run-time>)",?$' $WORK/contract-diff.txt
 grep '^\+\s+"at": "<timestamp>",?$' $WORK/contract-diff.txt
 
 # A mutation whose lock under $TMPDIR is left behind fails the contract,
 # although its output and files agree. Last, since the lock then stays.
 env WRAP_MODE=leak-lock
 ! contract task probe . --id demo-task
-grep -count=1 '^mutation lock left behind by go: \$TMPDIR/workkeel-mutation-[0-9a-f]{20}\.lock$' $WORK/contract-diff.txt
-grep -count=1 '^mutation locks after the run: node \[\], go \[workkeel-mutation-[0-9a-f]{20}\.lock\]$' $WORK/contract-diff.txt
+grep -count=1 '^mutation lock left behind by go: \$TMPDIR/workkeel-mutation-([0-9a-f]{20}|<lock:project>)\.lock$' $WORK/contract-diff.txt
+grep -count=1 '^mutation locks after the run: node \[\], go \[workkeel-mutation-([0-9a-f]{20}|<lock:project>)\.lock\]$' $WORK/contract-diff.txt
 grep -count=2 '^.' $WORK/contract-diff.txt
 
 -- gitconfig --

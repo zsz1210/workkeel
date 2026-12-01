@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -35,14 +36,35 @@ func TestScripts(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Fatalf("the contract tests compare with Node and need node on PATH: %v", err)
 	}
+	scriptDir, err := filepath.Abs(filepath.Join("testdata", "script"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	goldenDir, err := filepath.Abs(filepath.Join("testdata", "contract"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := contractModeFromEnv(); err != nil {
+		t.Fatal(err)
+	}
 	testscript.Run(t, testscript.Params{
-		Dir: filepath.Join("testdata", "script"),
+		Dir: scriptDir,
 		Setup: func(env *testscript.Env) error {
 			env.Setenv("NODE_ENTRY", entry)
 			env.Setenv("WORKKEEL_NODE_ENTRY", entry)
-			return nil
+			// The contract command's golden files (contract_golden_test.go).
+			return setupGolden(env, scriptDir, goldenDir)
 		},
 		Cmds: scriptCmds(),
+		// [node-live] holds when the contract mode runs Node (check, record,
+		// live), so scripts confirm their stored Node answers only then.
+		Condition: func(cond string) (bool, error) {
+			if cond != "node-live" {
+				return false, fmt.Errorf("unknown condition %q", cond)
+			}
+			mode, err := contractModeFromEnv()
+			return mode != modeReplay, err
+		},
 		// UPDATE_SCRIPTS=1 go test rewrites checked-in goldens that cmp
 		// compares with, from the current output. Review the diff.
 		UpdateScripts: os.Getenv("UPDATE_SCRIPTS") != "",
@@ -102,7 +124,10 @@ func nowEnvCmd(ts *testscript.TestScript, neg bool, args []string) {
 	if err != nil {
 		ts.Fatalf("now-env: %v", err)
 	}
-	ts.Setenv(args[0], time.Now().Add(d).UTC().Format("2006-01-02T15:04:05.000Z"))
+	now := time.Now().Add(d).UTC().Truncate(time.Millisecond)
+	ts.Setenv(args[0], now.Format("2006-01-02T15:04:05.000Z"))
+	// Contract goldens name this value instead of keeping the time.
+	goldenStateOf(ts).noteNowEnv(args[0], now)
 }
 
 // stdoutEnvCmd implements "stdout-env NAME": it sets NAME to the previous

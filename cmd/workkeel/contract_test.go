@@ -39,6 +39,10 @@ import (
 // runs the Go entry. The Go run's files, stdout and stderr stay in place,
 // so later script lines (stdout, cmp, the next contract step) see the Go result.
 //
+// WORKKEEL_CONTRACT_MODE decides whether the Node run is live or a recorded
+// golden (testdata/contract/NAME.json); see contract_golden_test.go. In the
+// default replay mode only the Go entry runs.
+//
 // Usage: [!] contract [-native] [-verdict] [-nopath|-emptypath] [-unquote] [-exit N] args...
 //
 // -verdict compares only the verdict of a schema-invalid task contract or
@@ -60,10 +64,17 @@ import (
 // differ, and writes the problems to $WORK/contract-diff.txt; negative scripts
 // use it to show that the harness catches a difference.
 //
+// After each step, $WORK/contract-node.stdout holds the Node run's stdout and
+// $WORK/contract-go.stdout the Go run's, both in golden form (see
+// contract_golden_test.go); a Go line that matches its golden line is
+// written as the golden line, so the two files differ only where the runs do.
+//
 // The current directory must be a project directory below $WORK, not $WORK
 // itself, so the snapshot cannot contain itself. $TMPDIR (set by testscript
 // inside $WORK) must not be inside it either.
 func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
+	st := goldenStateOf(ts)
+	command := strings.Join(append([]string{"contract"}, args...), " ")
 	native := false
 	if len(args) >= 1 && args[0] == "-native" {
 		native, args = true, args[1:]
@@ -109,40 +120,59 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 	if tmp == "" || !strictlyInside(work, tmp) || strictlyInside(dir, tmp) || tmp == dir {
 		ts.Fatalf("contract: TMPDIR must be a directory in $WORK outside the project (now %q)", tmp)
 	}
+	// Replay mode does not run Node, so it needs no snapshot to restore.
 	snapshot := filepath.Join(work, ".contract-snapshot")
-	ts.Check(removeTree(snapshot))
-	ts.Check(copyTree(dir, snapshot))
+	if st.mode != modeReplay {
+		ts.Check(removeTree(snapshot))
+		ts.Check(copyTree(dir, snapshot))
+	}
 	before, err := readContractTree(dir)
 	ts.Check(err)
 	locksBefore := mutationLocks(ts, tmp)
-	savedLocks := saveLocks(ts, tmp, locksBefore)
+	sr := goldenStepRun{before: before, locksBefore: locksBefore, dir: dir}
+	l := st.layerFor(sr)
+	command = string(l.apply([]byte(command)))
+	st.steps++
+	var golden goldenStep
+	if st.mode == modeReplay || st.mode == modeCheck {
+		golden = st.nextStep(ts, command)
+	}
 
 	nodeProgram, nodeArgs := "node", append([]string{ts.Getenv("NODE_ENTRY")}, args...)
 	goProgram, goArgs := "workkeel", args
 	if pathEnv != nil {
-		node, entry := scriptExecutable(ts, "node"), scriptExecutable(ts, "workkeel")
-		nodeProgram, nodeArgs = "/usr/bin/env", append(append(slices.Clone(pathEnv), node), nodeArgs...)
+		entry := scriptExecutable(ts, "workkeel")
 		goEnv := slices.Clone(pathEnv)
-		if !native {
-			goEnv = append(goEnv, "WORKKEEL_NODE="+node)
+		// Replay runs no Node, and a -native Go run needs none.
+		if st.mode != modeReplay || !native {
+			node := scriptExecutable(ts, "node")
+			nodeProgram, nodeArgs = "/usr/bin/env", append(append(slices.Clone(pathEnv), node), nodeArgs...)
+			if !native {
+				goEnv = append(goEnv, "WORKKEEL_NODE="+node)
+			}
 		}
 		goProgram, goArgs = "/usr/bin/env", append(append(goEnv, entry), args...)
 	}
-	nodeRun := runCaptured(ts, nodeProgram, nodeArgs)
-	nodeRun.files, err = readContractTree(dir)
-	ts.Check(err)
-	nodeLocks := mutationLocks(ts, tmp)
+	var nodeRun capturedRun
+	var nodeLocks []string
+	if st.mode != modeReplay {
+		savedLocks := saveLocks(ts, tmp, locksBefore)
+		nodeRun = runCaptured(ts, nodeProgram, nodeArgs)
+		nodeRun.files, err = readContractTree(dir)
+		ts.Check(err)
+		nodeLocks = mutationLocks(ts, tmp)
 
-	// Restore the starting state for the Go run: project files and locks.
-	ts.Check(clearDir(dir))
-	ts.Check(copyTree(snapshot, dir))
-	ts.Check(removeTree(snapshot))
-	for _, lock := range nodeLocks {
-		if !slices.Contains(locksBefore, lock) {
-			ts.Check(os.Remove(filepath.Join(tmp, lock)))
+		// Restore the starting state for the Go run: project files and locks.
+		ts.Check(clearDir(dir))
+		ts.Check(copyTree(snapshot, dir))
+		ts.Check(removeTree(snapshot))
+		for _, lock := range nodeLocks {
+			if !slices.Contains(locksBefore, lock) {
+				ts.Check(os.Remove(filepath.Join(tmp, lock)))
+			}
 		}
+		restoreLocks(ts, tmp, savedLocks)
 	}
-	restoreLocks(ts, tmp, savedLocks)
 
 	if native {
 		entry, node := ts.Getenv("WORKKEEL_NODE_ENTRY"), ts.Getenv("WORKKEEL_NODE")
@@ -159,34 +189,70 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 	goLocks := mutationLocks(ts, tmp)
 
 	var problems []string
-	if want >= 0 && nodeRun.code != want {
-		problems = append(problems, fmt.Sprintf("exit code: node %d, want %d", nodeRun.code, want))
-	}
 	if verdict {
-		var found bool
-		nodeRun, found = maskSchemaErrors(nodeRun)
-		if !found {
-			problems = append(problems, "-verdict: the Node run printed no schema error message")
-		}
 		goRun, _ = maskSchemaErrors(goRun)
 	}
-	problems = append(problems, comparePair(before, nodeRun, goRun)...)
-	problems = append(problems, compareLocks("node", locksBefore, nodeLocks)...)
-	problems = append(problems, compareLocks("go", locksBefore, goLocks)...)
-	if !slices.Equal(nodeLocks, goLocks) {
-		problems = append(problems, fmt.Sprintf("mutation locks after the run: node %v, go %v", nodeLocks, goLocks))
+	if st.mode != modeReplay {
+		// The live comparison of the Node run with the Go run.
+		if want >= 0 && nodeRun.code != want {
+			problems = append(problems, fmt.Sprintf("exit code: node %d, want %d", nodeRun.code, want))
+		}
+		found := false
+		if verdict {
+			nodeRun, found = maskSchemaErrors(nodeRun)
+			if !found {
+				problems = append(problems, "-verdict: the Node run printed no schema error message")
+			}
+		}
+		problems = append(problems, comparePair(before, nodeRun, goRun)...)
+		problems = append(problems, compareLocks("node", locksBefore, nodeLocks)...)
+		problems = append(problems, compareLocks("go", locksBefore, goLocks)...)
+		if !slices.Equal(nodeLocks, goLocks) {
+			problems = append(problems, fmt.Sprintf("mutation locks after the run: node %v, go %v", nodeLocks, goLocks))
+		}
+		switch st.mode {
+		case modeRecord:
+			st.records = append(st.records, st.recordStep(l, sr, command, verdict, found, nodeRun, nodeLocks))
+		case modeCheck:
+			recorded := st.recordStep(l, sr, command, verdict, found, nodeRun, nodeLocks)
+			// A golden that no longer matches live Node fails the step
+			// whether or not a difference was expected.
+			if drift := driftProblems(st.rel(), golden, recorded); drift != nil {
+				ts.Fatalf("contract %s: %s", "workkeel "+strings.Join(args, " "), strings.Join(drift, "\n"))
+			}
+		}
 	}
+	// The Go run against the golden Node run. In check mode both comparisons
+	// must reach the same verdict; contract-diff.txt keeps the live problems.
+	var replayed []string
+	if st.mode == modeReplay || st.mode == modeCheck {
+		replayed = replayProblems(l, sr, golden, want, verdict, goRun, goLocks)
+	}
+	if st.mode == modeReplay {
+		problems = replayed
+	}
+	// Scripts that inspect both answers read them in golden form.
+	nodeText := golden.Stdout
+	if st.mode == modeRecord || st.mode == modeLive {
+		nodeText = goldenForm(l, before, nodeRun).stdout
+	}
+	ts.Check(os.WriteFile(filepath.Join(work, "contract-node.stdout"), nodeText, 0o644))
+	ts.Check(os.WriteFile(filepath.Join(work, "contract-go.stdout"), templateView(nodeText, goldenForm(l, before, goRun).stdout), 0o644))
 
 	label := "workkeel " + strings.Join(args, " ")
 	switch {
 	case neg && len(problems) == 0:
 		ts.Fatalf("contract %s: Node and Go agree, but a difference was expected", label)
+	case neg && st.mode == modeCheck && len(replayed) == 0:
+		ts.Fatalf("contract %s: Go agrees with the golden, but a difference was expected", label)
 	case neg:
 		// Negative scripts grep this file for the expected problem.
 		ts.Check(os.WriteFile(filepath.Join(work, "contract-diff.txt"), []byte(strings.Join(problems, "\n")+"\n"), 0o644))
 		ts.Logf("contract %s: difference detected as expected:\n%s", label, strings.Join(problems, "\n"))
 	case len(problems) > 0:
 		ts.Fatalf("contract %s: Node and Go differ:\n%s", label, strings.Join(problems, "\n"))
+	case len(replayed) > 0:
+		ts.Fatalf("contract %s: Go and the golden (%s) differ:\n%s", label, st.rel(), strings.Join(replayed, "\n"))
 	default:
 		ts.Logf("contract %s: exit %d, %d files agree", label, goRun.code, len(goRun.files))
 	}

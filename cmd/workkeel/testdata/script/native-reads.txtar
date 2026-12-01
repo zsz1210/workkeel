@@ -1,7 +1,7 @@
 # The read-only commands start, status, doctor, policy show, task
 # show|summary|metrics and every stats form are answered by the Go entry
-# itself. The project is set up with Node; then delegation is pointed at
-# nothing, and each command must still succeed with Node's output.
+# itself. The project is set up with Node; each command is a contract step
+# whose Go run has delegation pointed at nothing.
 [!exec:git] skip 'needs git'
 
 env GIT_CONFIG_NOSYSTEM=1
@@ -31,56 +31,30 @@ exec node $NODE_ENTRY task review . --id demo-task --actor reviewer --judgment p
 exec node $NODE_ENTRY task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
 exec node $NODE_ENTRY task new . --goal 'Document the greeting' --acceptance 'Docs exist' --write docs --id doc-task --actor builder
 exec node $NODE_ENTRY task claim . --id doc-task --actor builder
-mkdir $WORK/node $WORK/go
 now-env CUTOFF 1h
 
-# Node's answers, saved before Node is switched off.
-exec node $NODE_ENTRY start .
-cp stdout $WORK/node/start
-exec node $NODE_ENTRY status .
-cp stdout $WORK/node/status
-exec node $NODE_ENTRY status . --stale-after 1000000
-cp stdout $WORK/node/status-stale
-exec node $NODE_ENTRY doctor .
-cp stdout $WORK/node/doctor
-exec node $NODE_ENTRY policy show .
-cp stdout $WORK/node/policy
-exec node $NODE_ENTRY task show . --id demo-task
-cp stdout $WORK/node/show
-exec node $NODE_ENTRY stats .
-cp stdout $WORK/node/stats
-exec node $NODE_ENTRY stats . --json
-cp stdout $WORK/node/stats-json
-exec node $NODE_ENTRY stats . --report --cutoff $CUTOFF --timezone Asia/Tokyo
-cp stdout $WORK/node/report
-exec node $NODE_ENTRY stats . --report --cutoff $CUTOFF --timezone UTC --json
-cp stdout $WORK/node/report-json
-exec node $NODE_ENTRY stats --report --project . --project $WORK/missing --cutoff $CUTOFF --timezone UTC --json
-cp stdout $WORK/node/multi
-exec node $NODE_ENTRY stats --report --projects-file $WORK/projects.txt --cutoff $CUTOFF --timezone UTC
-cp stdout $WORK/node/list
-exitcode 1 node $NODE_ENTRY task show . --id missing-task
-cp stderr $WORK/node/show-missing
-exitcode 1 node $NODE_ENTRY status . --bogus
-cp stderr $WORK/node/bogus
+# Each read is a contract step: Node's answer (a golden, WOR-12 9a-6a) against
+# the Go entry with delegation pointed at nothing (-native).
+contract -native -exit 0 start .
+contract -native -exit 0 status .
+! stderr .
+contract -native -exit 0 status . --stale-after 1000000
+contract -native -exit 0 doctor .
+contract -native -exit 0 policy show .
+contract -native -exit 0 task show . --id demo-task
+contract -native -exit 0 stats .
+contract -native -exit 0 stats . --json
+contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone Asia/Tokyo
+contract -native -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
+contract -native -exit 0 stats --report --project . --project $WORK/missing --cutoff $CUTOFF --timezone UTC --json
+contract -native -exit 0 stats --report --projects-file $WORK/projects.txt --cutoff $CUTOFF --timezone UTC
+contract -native -exit 1 task show . --id missing-task
+contract -native -exit 1 status . --bogus
 
 # Point delegation at nothing: these commands must not need Node.
 env WORKKEEL_NODE_ENTRY=$WORK/missing.mjs
 env WORKKEEL_NODE=$WORK/missing-node
 
-exec workkeel start .
-cmp stdout $WORK/node/start
-exec workkeel status .
-cmp stdout $WORK/node/status
-! stderr .
-exec workkeel status . --stale-after 1000000
-cmp stdout $WORK/node/status-stale
-exec workkeel doctor .
-cmp stdout $WORK/node/doctor
-exec workkeel policy show .
-cmp stdout $WORK/node/policy
-exec workkeel task show . --id demo-task
-cmp stdout $WORK/node/show
 exec workkeel task summary . --id demo-task
 stdout '"schema_version": "workkeel.task-summary/v1"'
 stdout '"locally_accepted": true'
@@ -88,22 +62,6 @@ exec workkeel task summary . --id doc-task
 stdout '"ongoing": true'
 exec workkeel task metrics . --id doc-task
 stdout '"schema_version": "workkeel.task-measurements/v1"'
-exec workkeel stats .
-cmp stdout $WORK/node/stats
-exec workkeel stats . --json
-cmp stdout $WORK/node/stats-json
-exec workkeel stats . --report --cutoff $CUTOFF --timezone Asia/Tokyo
-cmp stdout $WORK/node/report
-exec workkeel stats . --report --cutoff $CUTOFF --timezone UTC --json
-cmp stdout $WORK/node/report-json
-exec workkeel stats --report --project . --project $WORK/missing --cutoff $CUTOFF --timezone UTC --json
-cmp stdout $WORK/node/multi
-exec workkeel stats --report --projects-file $WORK/projects.txt --cutoff $CUTOFF --timezone UTC
-cmp stdout $WORK/node/list
-exitcode 1 workkeel task show . --id missing-task
-cmp stderr $WORK/node/show-missing
-exitcode 1 workkeel status . --bogus
-cmp stderr $WORK/node/bogus
 
 # A command the Go entry does not answer still goes to Node, which is not there.
 ! exec workkeel task bogus . --id doc-task --actor builder --summary 'Not now'

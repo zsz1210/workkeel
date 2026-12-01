@@ -136,20 +136,14 @@ exec node $WORK/old-history.mjs t-old recover
 exec node $WORK/snap.mjs $WORK/before.txt
 ! contract -native task summary . --id t-old
 ! grep '^exit code' $WORK/contract-diff.txt
-cp stdout $WORK/summary-go.json
-exec node $NODE_ENTRY task summary . --id t-old
-cp stdout $WORK/summary-node.json
-exec node $WORK/timeline.mjs $WORK/summary-node.json $WORK/summary-go.json
+exec node $WORK/timeline.mjs $WORK/contract-node.stdout $WORK/contract-go.stdout
 cmp stdout $WORK/timeline-recovered.golden
 exec node $WORK/snap.mjs $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 # Without the saved requests Node shows no reason; Go the same fixed text.
 rm .ai-org/artifacts
 ! contract -native task summary . --id t-old
-cp stdout $WORK/summary-go.json
-exec node $NODE_ENTRY task summary . --id t-old
-cp stdout $WORK/summary-node.json
-exec node $WORK/timeline.mjs $WORK/summary-node.json $WORK/summary-go.json
+exec node $WORK/timeline.mjs $WORK/contract-node.stdout $WORK/contract-go.stdout
 cmp stdout $WORK/timeline-unrecovered.golden
 
 # R1: a 0.1.0-beta.1 project. Node reads it with its legacy reader; Go stops
@@ -224,8 +218,10 @@ if (read(process.argv[2]) !== read(process.argv[3])) {
 // (the time of the run) and the timeline they must be equal, key order
 // included, and so must every timeline event apart from its reason, outcome
 // and reason_source. Prints those three fields of each event, Node's then Go's.
+// The summaries are the contract step's golden-form stdout, where a
+// placeholder such as <volatile-3> may stand for a number: it is quoted first.
 import fs from "node:fs";
-const read = file => JSON.parse(fs.readFileSync(file, "utf8"));
+const read = file => JSON.parse(fs.readFileSync(file, "utf8").replace(/(?<=[:\[,]\s*)(<(?:[^<>"]|<[^<>"]*>)*>)/g, '"$1"'));
 const node = read(process.argv[2]), go = read(process.argv[3]);
 const text = value => JSON.stringify(value, (key, v) => key === "as_of" ? undefined : v);
 const rest = ({ timeline, ...other }) => text(other);

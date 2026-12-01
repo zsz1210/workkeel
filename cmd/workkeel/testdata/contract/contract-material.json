@@ -1,0 +1,877 @@
+{
+  "source": {
+    "workkeel": "2.1.0",
+    "node": "v24.20.0"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request initial.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 2,
+      "command": "contract -native -exit 0 init .",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"workkeelw.mjs\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
+      "stderr": "",
+      "files": {
+        "WORKKEEL.md": {
+          "mode": "0600",
+          "data": "# Workkeel project instructions\n\nUse the pinned `node ./workkeelw.mjs`; never hand-edit records under `.ai-org/`.\nClaim before work and stay inside the task's approved paths, tools, network and data.\nMatch and read applicable Skills; report what was applied, checked and left unverified.\nHand off the exact committed candidate with evidence; `task evidence-check` helps map criteria.\nA different registered Agent reviews it; an approving Principal closes it. Closing never publishes.\nCommit `workkeel.lock`, `workkeelw.mjs` and this file now; commit `.ai-org/` after task records are created.\nIgnore `.workkeel/` (local settings). Make a baseline Git commit before starting task work.\nDetails: https://github.com/zsz1210/workkeel/blob/main/docs/getting-started/workkeel.md\n"
+        },
+        "workkeel.lock": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"cli\": {\n    \"package_name\": \"@zsz1210/workkeel\",\n    \"version\": \"2.1.0\"\n  },\n  \"policy\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  }\n}\n"
+        },
+        "workkeelw.mjs": {
+          "mode": "0600",
+          "data": "import { spawnSync } from \"node:child_process\";\nimport { createRequire } from \"node:module\";\nimport fs from \"node:fs\";\nimport path from \"node:path\";\nimport { fileURLToPath } from \"node:url\";\nconst root = path.dirname(fileURLToPath(import.meta.url));\nconst pin = JSON.parse(fs.readFileSync(path.join(root, \"workkeel.lock\"), \"utf8\")).cli;\n// The exact-version pattern published by semver.org, checked before any spawn or download.\nconst VERSION = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-((?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\\.(?:0|[1-9]\\d*|\\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$/;\nif (pin?.package_name !== \"@zsz1210/workkeel\" || typeof pin.version !== \"string\" || !VERSION.test(pin.version)) throw Error(\"workkeel.lock must pin an exact Workkeel version\");\nconst installed = path.join(root, \"node_modules\", \"@zsz1210\", \"workkeel\", \"bin\", \"workkeel.mjs\");\nfunction globalCli() {\n  if (process.platform === \"win32\") return null;\n  for (const directory of (process.env.PATH ?? \"\").split(path.delimiter)) {\n    try {\n      const real = fs.realpathSync(path.resolve(directory, \"workkeel\"));\n      if (path.basename(real) !== \"workkeel.mjs\" || path.basename(path.dirname(real)) !== \"bin\" || !fs.statSync(real).isFile()) continue;\n      const manifest = JSON.parse(fs.readFileSync(path.join(path.dirname(real), \"..\", \"package.json\"), \"utf8\"));\n      if (manifest.name === \"@zsz1210/workkeel\") return real;\n    } catch { /* Ignore missing entries and unrelated executables. */ }\n  }\n  return null;\n}\nconst source = process.env.WORKKEEL_CLI_PATH || (fs.existsSync(installed) ? installed : globalCli());\nif (source) {\n  // The CLI itself checks semver compatibility with the pin on every command.\n  const check = spawnSync(process.execPath, [source, \"version\"], { cwd: root, encoding: \"utf8\" });\n  if (check.status !== 0 || !createRequire(path.resolve(root, source))(\"semver\").valid(check.stdout.trim())) throw Error(\"Workkeel override did not report a version\");\n} else if (process.env.WORKKEEL_ALLOW_PACKAGE_FETCH !== \"1\") {\n  console.error(\"Pinned Workkeel CLI is not installed. Run npm i -D @zsz1210/workkeel, npm i -g @zsz1210/workkeel, or set WORKKEEL_CLI_PATH to a compatible source bin/workkeel.mjs. Explicit package fetch is available with WORKKEEL_ALLOW_PACKAGE_FETCH=1. No download was attempted.\");\n  process.exit(1);\n}\nconst run = source\n  ? spawnSync(process.execPath, [source, ...process.argv.slice(2)], { cwd: root, stdio: \"inherit\" })\n  : spawnSync(\"npm\", [\"exec\", \"--yes\", \"--package\", pin.package_name + \"@\" + pin.version, \"--\", \"workkeel\", ...process.argv.slice(2)], { cwd: root, stdio: \"inherit\" });\nprocess.exitCode = run.status ?? 1;\n"
+        }
+      }
+    },
+    {
+      "step": 3,
+      "command": "contract -native -exit 0 task new . --goal Write the guide --acceptance The guide exists --write docs --write src --read . --id t-plain --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-plain\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-plain.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-plain\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"t-plain\",\n    \"goal\": \"Write the guide\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\",\n        \"src\"\n      ],\n      \"read_paths\": [\n        \".\"\n      ],\n      \"cwd\": \".\",\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"f3c9ee93e576e742d26c6591df058a5f1a83434e\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-ea147742cc4137532f50b74f\",\n      \"request_sha256\": \"da6dfc157cfaa375583c8a6a32fc6fd3f7dfa55bcc3fc19651fa66a12f1436f6\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/create/bbbbdcae26771f2f2969f4b3d343df31/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"bbbbdcae26771f2f2969f4b3d343df31791b47562fb2b9e6f8bdce572734da9e\",\"draft\":{\"id\":\"t-plain\",\"goal\":\"Write the guide\",\"scope\":{\"include\":[\"Write the guide\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"The guide exists\"]},\"environment\":{\"write_paths\":[\"docs\",\"src\"],\"read_paths\":[\".\"]}},\"request\":{\"operation_id\":\"cli-create-ea147742cc4137532f50b74f\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      }
+    },
+    {
+      "step": 4,
+      "command": "contract -native -exit 0 task new . --goal Narrow --acceptance Narrow done --write docs --read docs --id t-narrow --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-narrow\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-narrow.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-narrow\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"t-narrow\",\n    \"goal\": \"Narrow\",\n    \"scope\": {\n      \"include\": [\n        \"Narrow\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"Narrow done\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"read_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"dc9549af02d604698dd5f4c1fa39eda17809f7dc642265889520821ce518996b\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"f3c9ee93e576e742d26c6591df058a5f1a83434e\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-e0d5df3f4b55cd1a1685f845\",\n      \"request_sha256\": \"ca543d8c332596a79e93119587f6e0e2e8db9fa0cf0c1a2a6b0d7fb8be56ebde\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/create/068c13d875ff102d06ec30d1c129f2d9/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"068c13d875ff102d06ec30d1c129f2d91f109337b6632ba32a2bd3f536d79af4\",\"draft\":{\"id\":\"t-narrow\",\"goal\":\"Narrow\",\"scope\":{\"include\":[\"Narrow\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"Narrow done\"]},\"environment\":{\"write_paths\":[\"docs\"],\"read_paths\":[\"docs\"]}},\"request\":{\"operation_id\":\"cli-create-e0d5df3f4b55cd1a1685f845\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      }
+    },
+    {
+      "step": 5,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request initial.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"Write the guide\",\n    \"write_paths\": [\n      \"docs\"\n    ],\n    \"materials\": [\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"required\",\n        \"purpose\": \"guide\"\n      },\n      {\n        \"path\": \"src/sub/app.js\",\n        \"use\": \"reference\",\n        \"purpose\": \"code\",\n        \"kinds\": [\n          \"initial\",\n          \"repair\"\n        ]\n      },\n      {\n        \"path\": \"notes/findings.md\",\n        \"use\": \"required\",\n        \"purpose\": \"findings\",\n        \"kinds\": [\n          \"review\"\n        ]\n      }\n    ]\n  },\n  \"sources\": [\n    {\n      \"path\": \"docs/guide.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"guide\"\n      ],\n      \"sha256\": \"bc553ffe57e544498b12a9865dbf3abc2004c474e349c52c378eaa402287424b\",\n      \"bytes\": 8\n    },\n    {\n      \"path\": \"src/sub/app.js\",\n      \"use\": \"reference\",\n      \"purposes\": [\n        \"code\"\n      ],\n      \"sha256\": \"5f44a61409ecb0597a163d6bc4027327187cb118643213d9efdda774faa7edb9\",\n      \"bytes\": 22\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    },\n    {\n      \"path\": \"src/sub/WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"81e844f10b14c7232488ec71ad1260159be44e5fd0585931da454427522beaa8\",\n      \"bytes\": 19\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nWrite the guide\\nImplement the current task and its required dependencies.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): [\\\"docs\\\"]\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"docs/guide.md\\\" (guide)\\nreference: \\\"src/sub/app.js\\\" (code)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nrequired: \\\"src/sub/WORKKEEL.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"3621e5b4f45e98c9883b4c8b7c9422101df1850d0cfa49dcdcffe2893cb24761\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 6,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request initial.json --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 7,
+      "command": "contract -native -exit 1 context prepare .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --id\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 8,
+      "command": "contract -native -exit 1 context prepare . --request initial.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --id\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 9,
+      "command": "contract -native -exit 1 context prepare . --id t-plain",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 10,
+      "command": "contract -native -exit 1 context prepare . --id nope --request initial.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/.ai-org/work-items/nope.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 11,
+      "command": "contract -native -exit 1 context prepare . --id nope",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/.ai-org/work-items/nope.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 12,
+      "command": "contract -native -exit 1 context prepare . --id ../t-plain --request initial.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 13,
+      "command": "contract -native -unquote -exit 1 context prepare . --id t-plain\\xff --request initial.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 14,
+      "command": "contract -native -unquote -exit 1 context prepare . --id t-plain --request initial\\xff.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/initial�.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 15,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request missing.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/missing.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 16,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request malformed.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid JSON\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 17,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request raw.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid UTF-8\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 18,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request link.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 19,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request ../initial.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a normalized repository-relative file path\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 20,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 21,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 22,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 23,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid work type or bounded material request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 24,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid work type or bounded material request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 25,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid work type or bounded material request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 26,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid work type or bounded material request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 27,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid work type or bounded material request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 28,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\n    \"write_paths\": [],\n    \"materials\": []\n  },\n  \"sources\": [\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    }\n  ],\n  \"prompt\": \"Work type: initial\\naaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\\nImplement the current task and its required dependencies.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): []\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"c0b84580e2dbba4f9676608714052632fe50b256150dc92542acd075596eb46e\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 29,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid work type or bounded material request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 30,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid work type or bounded material request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 31,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"x\",\n    \"write_paths\": [],\n    \"materials\": [\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      }\n    ]\n  },\n  \"sources\": [\n    {\n      \"path\": \"docs/guide.md\",\n      \"use\": \"reference\",\n      \"purposes\": [\n        \"x\"\n      ],\n      \"sha256\": \"bc553ffe57e544498b12a9865dbf3abc2004c474e349c52c378eaa402287424b\",\n      \"bytes\": 8\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nx\\nImplement the current task and its required dependencies.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): []\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nreference: \\\"docs/guide.md\\\" (x)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"e996f37ea47c393e96e661ca25ab44486df8b1c07a2caae792029c9e39bf6d8b\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 32,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid work type or bounded material request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 33,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Candidate revision is only valid for review work types\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 34,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Prior revision is only valid for reconsideration\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 35,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Material write scope must select exact approved roots\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 36,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Material write scope must select exact approved roots\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 37,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Material write scope must select exact approved roots\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 38,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"x\",\n    \"write_paths\": [\n      \"src\",\n      \"docs\"\n    ],\n    \"materials\": []\n  },\n  \"sources\": [\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nx\\nImplement the current task and its required dependencies.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): [\\\"src\\\",\\\"docs\\\"]\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"9d9be2158a4def0f0a56b628554065b869c02923cf0ec3e03047a487e8391b08\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 39,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"x\",\n    \"write_paths\": [],\n    \"materials\": []\n  },\n  \"sources\": [\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nx\\nImplement the current task and its required dependencies.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): []\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"7f293e7de1056eebe6f32dc1c5c2713bb881ef5d735665c4899960522bea02fd\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 40,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review material requires a pinned candidate and read-only scope\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 41,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review material requires a pinned candidate and read-only scope\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 42,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review material requires a pinned candidate and read-only scope\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 43,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review candidate differs from current HEAD\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 44,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review candidate differs from current HEAD\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 45,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review candidate differs from current HEAD\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 46,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review material requires a pinned candidate and read-only scope\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 47,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Cannot convert object to primitive value\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 48,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Cannot convert object to primitive value\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 49,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review material requires a pinned candidate and read-only scope\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 50,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review material requires a pinned candidate and read-only scope\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 51,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review material requires a pinned candidate and read-only scope\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 52,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review material requires a pinned candidate and read-only scope\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 53,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Cannot convert object to primitive value\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 54,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Work type requires source material\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 55,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Work type requires diff material\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 56,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"review\",\n    \"instruction\": \"x\",\n    \"write_paths\": [],\n    \"materials\": [\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"required\",\n        \"purpose\": \"source\"\n      },\n      {\n        \"path\": \"notes/diff.md\",\n        \"use\": \"required\",\n        \"purpose\": \"diff\"\n      }\n    ],\n    \"candidate_revision\": \"<volatile-1>\"\n  },\n  \"sources\": [\n    {\n      \"path\": \"docs/guide.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"source\"\n      ],\n      \"sha256\": \"bc553ffe57e544498b12a9865dbf3abc2004c474e349c52c378eaa402287424b\",\n      \"bytes\": 8\n    },\n    {\n      \"path\": \"notes/diff.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"diff\"\n      ],\n      \"sha256\": \"7c4604d03f399eac32a48edbb7be1710838b70c83ad0e94b60137920945d6c40\",\n      \"bytes\": 5\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: review\\nx\\nReview the exact candidate and relevant complete source against acceptance criteria. Report reproducible findings and unverified outcomes.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): []\\nCandidate: <volatile-1>\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"docs/guide.md\\\" (source)\\nrequired: \\\"notes/diff.md\\\" (diff)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"<volatile-2>\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 57,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review source differs from pinned candidate: docs/guide.md\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 58,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Command failed: git -C $WORK/project show <volatile-1>:docs/new.md\\nfatal: path 'docs/new.md' exists on disk, but not in '<volatile-1>'\\n\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 59,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Work type requires source material\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 60,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"rereview\",\n    \"instruction\": \"x\",\n    \"write_paths\": [],\n    \"materials\": [\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"required\",\n        \"purpose\": \"source\"\n      },\n      {\n        \"path\": \"notes/diff.md\",\n        \"use\": \"required\",\n        \"purpose\": \"diff\"\n      },\n      {\n        \"path\": \"notes/findings.md\",\n        \"use\": \"required\",\n        \"purpose\": \"findings\"\n      }\n    ],\n    \"candidate_revision\": \"<volatile-1>\"\n  },\n  \"sources\": [\n    {\n      \"path\": \"docs/guide.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"source\"\n      ],\n      \"sha256\": \"bc553ffe57e544498b12a9865dbf3abc2004c474e349c52c378eaa402287424b\",\n      \"bytes\": 8\n    },\n    {\n      \"path\": \"notes/diff.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"diff\"\n      ],\n      \"sha256\": \"7c4604d03f399eac32a48edbb7be1710838b70c83ad0e94b60137920945d6c40\",\n      \"bytes\": 5\n    },\n    {\n      \"path\": \"notes/findings.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"findings\"\n      ],\n      \"sha256\": \"560af8ce86e563303f12c8e38f7fc4e5adc0ed1856bebaa448ebd702d2f2c9a9\",\n      \"bytes\": 9\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: rereview\\nx\\nReview the repair diff, previous findings and affected dependencies. State this review's coverage; do not upgrade partial coverage to whole-candidate acceptance.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): []\\nCandidate: <volatile-1>\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"docs/guide.md\\\" (source)\\nrequired: \\\"notes/diff.md\\\" (diff)\\nrequired: \\\"notes/findings.md\\\" (findings)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"<volatile-2>\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 61,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Reconsideration requires the unchanged prior candidate\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 62,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"reconsideration\",\n    \"instruction\": \"x\",\n    \"write_paths\": [],\n    \"materials\": [\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"required\",\n        \"purpose\": \"source\"\n      },\n      {\n        \"path\": \"notes/counter.md\",\n        \"use\": \"required\",\n        \"purpose\": \"counterevidence\"\n      },\n      {\n        \"path\": \"notes/findings.md\",\n        \"use\": \"required\",\n        \"purpose\": \"findings\"\n      }\n    ],\n    \"candidate_revision\": \"<volatile-1>\",\n    \"prior_revision\": \"<volatile-1>\"\n  },\n  \"sources\": [\n    {\n      \"path\": \"docs/guide.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"source\"\n      ],\n      \"sha256\": \"bc553ffe57e544498b12a9865dbf3abc2004c474e349c52c378eaa402287424b\",\n      \"bytes\": 8\n    },\n    {\n      \"path\": \"notes/counter.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"counterevidence\"\n      ],\n      \"sha256\": \"2eec6d9812a362b77e82ed449e9843ad711fe689051bb5260e0fc68742cf36f2\",\n      \"bytes\": 16\n    },\n    {\n      \"path\": \"notes/findings.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"findings\"\n      ],\n      \"sha256\": \"560af8ce86e563303f12c8e38f7fc4e5adc0ed1856bebaa448ebd702d2f2c9a9\",\n      \"bytes\": 9\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: reconsideration\\nx\\nReconsider only the named finding on the unchanged candidate, using counterevidence and the complete relevant parser/call chain. Return a point judgment, never a new global PASS.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): []\\nCandidate: <volatile-1>\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"docs/guide.md\\\" (source)\\nrequired: \\\"notes/counter.md\\\" (counterevidence)\\nrequired: \\\"notes/findings.md\\\" (findings)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"<volatile-2>\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 63,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Work type requires findings material\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 64,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Work type requires findings material\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 65,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"takeover\",\n    \"instruction\": \"x\",\n    \"write_paths\": [\n      \"src\"\n    ],\n    \"materials\": [\n      {\n        \"path\": \"notes/checkpoint.md\",\n        \"use\": \"required\",\n        \"purpose\": \"checkpoint\"\n      },\n      {\n        \"path\": \"notes/checkpoint.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"again\"\n      }\n    ]\n  },\n  \"sources\": [\n    {\n      \"path\": \"notes/checkpoint.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"checkpoint\",\n        \"again\"\n      ],\n      \"sha256\": \"74c24dae6de5def220b3b9c31540dbb31934b9e5b6dbd37427ee1f21abe7e7e6\",\n      \"bytes\": 11\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    }\n  ],\n  \"prompt\": \"Work type: takeover\\nx\\nInspect the confirmed partial state and complete the remaining approved work. Historical checks are not acceptance of new edits.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): [\\\"src\\\"]\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"notes/checkpoint.md\\\" (checkpoint, again)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"5cca7488aeb6b1f6607269de8c463e9ab62856769cdad674b81b12c0592e1e9e\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 66,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid material selection\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 67,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid material selection\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 68,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid material selection\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 69,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid material selection\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 70,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid material selection\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 71,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid material selection\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 72,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid material selection\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 73,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid material selection\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 74,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid material selection\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 75,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"x\",\n    \"write_paths\": [],\n    \"materials\": [\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"required\",\n        \"purpose\": \"x\",\n        \"kinds\": []\n      }\n    ]\n  },\n  \"sources\": [\n    {\n      \"path\": \"docs/guide.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"x\"\n      ],\n      \"sha256\": \"bc553ffe57e544498b12a9865dbf3abc2004c474e349c52c378eaa402287424b\",\n      \"bytes\": 8\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nx\\nImplement the current task and its required dependencies.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): []\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"docs/guide.md\\\" (x)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"1be8bf7d1f27940d88dbe9899cfd95c4beeab5b51e01d0587ec5b04a6f23fd80\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 76,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 77,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 78,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"x\",\n    \"write_paths\": [],\n    \"materials\": [\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"a\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"required\",\n        \"purpose\": \"b\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"a\"\n      }\n    ]\n  },\n  \"sources\": [\n    {\n      \"path\": \"docs/guide.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"a\",\n        \"b\"\n      ],\n      \"sha256\": \"bc553ffe57e544498b12a9865dbf3abc2004c474e349c52c378eaa402287424b\",\n      \"bytes\": 8\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nx\\nImplement the current task and its required dependencies.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): []\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"docs/guide.md\\\" (a, b)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"81cc496220c2a305e4983979f6ab69039e17ceec03d4c20d7b007dd1b73b5077\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 79,
+      "command": "contract -native -exit 1 context prepare . --id t-narrow --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Selected material is outside approved read roots\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 80,
+      "command": "contract -native -exit 0 context prepare . --id t-narrow --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"dc9549af02d604698dd5f4c1fa39eda17809f7dc642265889520821ce518996b\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"x\",\n    \"write_paths\": [\n      \"docs\"\n    ],\n    \"materials\": [\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"x\"\n      }\n    ]\n  },\n  \"sources\": [\n    {\n      \"path\": \"docs/guide.md\",\n      \"use\": \"reference\",\n      \"purposes\": [\n        \"x\"\n      ],\n      \"sha256\": \"bc553ffe57e544498b12a9865dbf3abc2004c474e349c52c378eaa402287424b\",\n      \"bytes\": 8\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nx\\nImplement the current task and its required dependencies.\\nGoal: \\\"Narrow\\\"\\nWrite roots (within the full contract): [\\\"docs\\\"]\\nAcceptance: [\\\"Narrow done\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nreference: \\\"docs/guide.md\\\" (x)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"ad4a715ae077677d2740c1b91a3a3ab992da8cfbd4a209b5b2a49780b3f240f1\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 81,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/docs/missing.md'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 82,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Empty material: docs/blank.md\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 83,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Empty material: docs/blank.md\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 84,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 85,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 86,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 87,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid UTF-8\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 88,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 89,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 90,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Selected material exceeds 1 MiB; split work without truncating requirements\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 91,
+      "command": "contract -native -exit 0 task new . --goal One file --acceptance File done --write notes/findings.md --read . --id t-file --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-file\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-file.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-file\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"t-file\",\n    \"goal\": \"One file\",\n    \"scope\": {\n      \"include\": [\n        \"One file\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"File done\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"notes/findings.md\"\n      ],\n      \"read_paths\": [\n        \".\"\n      ],\n      \"cwd\": \".\",\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"4b7af828296aa535b601783ce986a8803b2e20c2e0a095446b12d2fa6109410b\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"<volatile-1>\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-7cab03d21b860c49b904e5cc\",\n      \"request_sha256\": \"246273e24ab4db6fa2df25c5725a5ec1ff5556dc6826c08ec3843b76d3dff77a\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/create/7e325a4e7a3002cfcbd2ff610bdb107d/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"7e325a4e7a3002cfcbd2ff610bdb107da29709e26c957dc96d952735e37968c6\",\"draft\":{\"id\":\"t-file\",\"goal\":\"One file\",\"scope\":{\"include\":[\"One file\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"File done\"]},\"environment\":{\"write_paths\":[\"notes/findings.md\"],\"read_paths\":[\".\"]}},\"request\":{\"operation_id\":\"cli-create-7cab03d21b860c49b904e5cc\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      }
+    },
+    {
+      "step": 92,
+      "command": "contract -native -exit 0 context prepare . --id t-file --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"4b7af828296aa535b601783ce986a8803b2e20c2e0a095446b12d2fa6109410b\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"x\",\n    \"write_paths\": [\n      \"notes/findings.md\"\n    ],\n    \"materials\": []\n  },\n  \"sources\": [\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nx\\nImplement the current task and its required dependencies.\\nGoal: \\\"One file\\\"\\nWrite roots (within the full contract): [\\\"notes/findings.md\\\"]\\nAcceptance: [\\\"File done\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"1370d55246ec81bb7e1b63f7d501c21b3b5232a50c7caa11a3f87a62f9a2b8ac\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 93,
+      "command": "contract -native -exit 1 context prepare . --id req-task --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: alignment must cover each active decision\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 94,
+      "command": "contract -native -exit 1 context prepare . --id req-task --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: alignment must cover each active decision\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 95,
+      "command": "contract -native -exit 1 context prepare . --id req-task --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid requirement alignment\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 96,
+      "command": "contract -native -exit 1 context prepare . --id req-task --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 97,
+      "command": "contract -native -exit 1 context prepare . --id req-task --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid requirement alignment\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 98,
+      "command": "contract -native -exit 1 context prepare . --id req-task --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: instruction conflict or uncertainty: R1\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 99,
+      "command": "contract -native -exit 0 context prepare . --id req-task --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"ae987d6b2caf7f98cb5485ffe99de842154d9579a820fbbe0e9bcc41660dc4c2\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"x\",\n    \"write_paths\": [\n      \"docs\"\n    ],\n    \"materials\": [\n      {\n        \"path\": \"decision.md\",\n        \"use\": \"reference\",\n        \"purpose\": \"background\"\n      }\n    ],\n    \"requirements_alignment\": [\n      {\n        \"id\": \"R1\",\n        \"status\": \"aligned\",\n        \"observation\": \"The guide is planned\"\n      }\n    ]\n  },\n  \"sources\": [\n    {\n      \"path\": \"requirements.json\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"contract-required\"\n      ],\n      \"sha256\": \"a14d2d045d10c8385d07d15a6f11dad5ba3d3a2552146c96bc90401dd6b09175\",\n      \"bytes\": 828\n    },\n    {\n      \"path\": \"approval.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"contract-required\"\n      ],\n      \"sha256\": \"f67530a3e8ac00fe36de4965869966311f9060701a8f2b21fb2231bc6c44ac68\",\n      \"bytes\": 37\n    },\n    {\n      \"path\": \"docs/skill.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"contract-required\"\n      ],\n      \"sha256\": \"74daeff849609b74a42500aff45eb6229a086907ab1b2badae4c29ed4fc10e3c\",\n      \"bytes\": 8\n    },\n    {\n      \"path\": \"decision.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"original-decision\",\n        \"background\"\n      ],\n      \"sha256\": \"add8b2c1d4aa72a5557657b3e8f6ef4f20caba11ec9f97f2b12b730a64738bee\",\n      \"bytes\": 33\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nx\\nImplement the current task and its required dependencies.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): [\\\"docs\\\"]\\nAcceptance: [\\\"The guide exists\\\"]\\nApproved decision sources (summaries and existing UI cannot replace these):\\nR1: The guide exists\\nOriginal decision.md: \\\"The guide must exist\\\"\\nBefore work, compare the assigned instruction, exclusions and selected references with these original decisions. Report semantic conflicts or omissions; do not silently rewrite a decision or treat an old/current implementation as approval.\\nRead-only discovery assesses these requirements; it does not claim product fulfillment. Prioritize known unmet requirements and user-reported failures before speculative improvements.\\nDelivery and independent review need separate workkeel.requirement-outcomes/v1 reports for every applicable requirement, exact candidate, original source pins and actual evidence. A hash or passing unrelated test is not semantic or visual proof.\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"requirements.json\\\" (contract-required)\\nrequired: \\\"approval.md\\\" (contract-required)\\nrequired: \\\"docs/skill.md\\\" (contract-required)\\nrequired: \\\"decision.md\\\" (original-decision, background)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"f2e2ba5b709500b48bf54f776c0a49832d323eb19a15a28c28797b15d3e49642\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 100,
+      "command": "contract -native -exit 1 context prepare . --id req-task --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: original decision source changed or quote is missing\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 101,
+      "command": "contract -native -exit 1 context prepare . --id req-task --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"document?.schema_version?.startsWith is not a function\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 102,
+      "command": "contract -native -exit 1 context prepare . --id req-task --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: alignment must cover each active decision\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 103,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"x\",\n    \"write_paths\": [],\n    \"materials\": [],\n    \"requirements_alignment\": []\n  },\n  \"sources\": [\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nx\\nImplement the current task and its required dependencies.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): []\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"750c14dfc2ee0b7cb487151facc9c61b48c59357ccc3ddb10eea0a9635b53536\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 104,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: alignment must cover each active decision\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 105,
+      "command": "contract -native -exit 0 context prepare . --id req-task --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"ae987d6b2caf7f98cb5485ffe99de842154d9579a820fbbe0e9bcc41660dc4c2\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"x\",\n    \"write_paths\": [\n      \"docs\"\n    ],\n    \"materials\": [],\n    \"requirements_alignment\": [\n      {\n        \"id\": \"R1\",\n        \"status\": \"aligned\",\n        \"observation\": \"The guide is planned\"\n      }\n    ]\n  },\n  \"sources\": [\n    {\n      \"path\": \"requirements.json\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"contract-required\"\n      ],\n      \"sha256\": \"0011207da26bef35dd4f5125879d3bcf653d809176c2c298b2fe7c9dc1c34beb\",\n      \"bytes\": 455\n    },\n    {\n      \"path\": \"approval.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"contract-required\"\n      ],\n      \"sha256\": \"f67530a3e8ac00fe36de4965869966311f9060701a8f2b21fb2231bc6c44ac68\",\n      \"bytes\": 37\n    },\n    {\n      \"path\": \"docs/skill.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"contract-required\"\n      ],\n      \"sha256\": \"74daeff849609b74a42500aff45eb6229a086907ab1b2badae4c29ed4fc10e3c\",\n      \"bytes\": 8\n    },\n    {\n      \"path\": \"decision.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"original-decision\"\n      ],\n      \"sha256\": \"cf753a3ff899d4d21e80ac3e09f0ddc69bef6d7a3e7cde4a329a423c21aa8a64\",\n      \"bytes\": 21\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nx\\nImplement the current task and its required dependencies.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): [\\\"docs\\\"]\\nAcceptance: [\\\"The guide exists\\\"]\\nApproved decision sources (summaries and existing UI cannot replace these):\\nR1: The guide exists\\nOriginal decision.md: \\\"\\\\ud83d\\\"\\nBefore work, compare the assigned instruction, exclusions and selected references with these original decisions. Report semantic conflicts or omissions; do not silently rewrite a decision or treat an old/current implementation as approval.\\nRead-only discovery assesses these requirements; it does not claim product fulfillment. Prioritize known unmet requirements and user-reported failures before speculative improvements.\\nDelivery and independent review need separate workkeel.requirement-outcomes/v1 reports for every applicable requirement, exact candidate, original source pins and actual evidence. A hash or passing unrelated test is not semantic or visual proof.\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"requirements.json\\\" (contract-required)\\nrequired: \\\"approval.md\\\" (contract-required)\\nrequired: \\\"docs/skill.md\\\" (contract-required)\\nrequired: \\\"decision.md\\\" (original-decision)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"7bb353616b83602b3ce3911a0858ef4aa1d3f1f1e9894de663153cc3e13a01d8\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 106,
+      "command": "contract -native -exit 0 context prepare . --id req-task --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"ae987d6b2caf7f98cb5485ffe99de842154d9579a820fbbe0e9bcc41660dc4c2\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"x\",\n    \"write_paths\": [\n      \"docs\"\n    ],\n    \"materials\": [],\n    \"requirements_alignment\": [\n      {\n        \"id\": \"R1\",\n        \"status\": \"aligned\",\n        \"observation\": \"The guide is planned\"\n      }\n    ]\n  },\n  \"sources\": [\n    {\n      \"path\": \"requirements.json\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"contract-required\"\n      ],\n      \"sha256\": \"b11e2ca7931238528278aed01fb591ea12f919edb54703d90578e5be3d3cfe93\",\n      \"bytes\": 461\n    },\n    {\n      \"path\": \"approval.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"contract-required\"\n      ],\n      \"sha256\": \"f67530a3e8ac00fe36de4965869966311f9060701a8f2b21fb2231bc6c44ac68\",\n      \"bytes\": 37\n    },\n    {\n      \"path\": \"docs/skill.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"contract-required\"\n      ],\n      \"sha256\": \"74daeff849609b74a42500aff45eb6229a086907ab1b2badae4c29ed4fc10e3c\",\n      \"bytes\": 8\n    },\n    {\n      \"path\": \"decision.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"original-decision\"\n      ],\n      \"sha256\": \"cf753a3ff899d4d21e80ac3e09f0ddc69bef6d7a3e7cde4a329a423c21aa8a64\",\n      \"bytes\": 21\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nx\\nImplement the current task and its required dependencies.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): [\\\"docs\\\"]\\nAcceptance: [\\\"The guide exists\\\"]\\nApproved decision sources (summaries and existing UI cannot replace these):\\nR1: The guide exists\\nOriginal decision.md: \\\"\\\\ude00 guide\\\"\\nBefore work, compare the assigned instruction, exclusions and selected references with these original decisions. Report semantic conflicts or omissions; do not silently rewrite a decision or treat an old/current implementation as approval.\\nRead-only discovery assesses these requirements; it does not claim product fulfillment. Prioritize known unmet requirements and user-reported failures before speculative improvements.\\nDelivery and independent review need separate workkeel.requirement-outcomes/v1 reports for every applicable requirement, exact candidate, original source pins and actual evidence. A hash or passing unrelated test is not semantic or visual proof.\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"requirements.json\\\" (contract-required)\\nrequired: \\\"approval.md\\\" (contract-required)\\nrequired: \\\"docs/skill.md\\\" (contract-required)\\nrequired: \\\"decision.md\\\" (original-decision)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"12975b5cfe38e45525d09cfe3d01b34fd3a560e01cc1b474e503620c88cd7830\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 107,
+      "command": "contract -native -exit 1 context prepare . --id req-task --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: original decision source changed or quote is missing\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 108,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"Write \\ud800 the guide — ガイド\\u0007\\ttab\",\n    \"write_paths\": [\n      \"docs\"\n    ],\n    \"materials\": [\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"required\",\n        \"purpose\": \"guide \\udc00 ✓\"\n      }\n    ]\n  },\n  \"sources\": [\n    {\n      \"path\": \"docs/guide.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"guide \\udc00 ✓\"\n      ],\n      \"sha256\": \"bc553ffe57e544498b12a9865dbf3abc2004c474e349c52c378eaa402287424b\",\n      \"bytes\": 8\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nWrite \\ud800 the guide — ガイド\\u0007\\ttab\\nImplement the current task and its required dependencies.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): [\\\"docs\\\"]\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"docs/guide.md\\\" (guide \\udc00 ✓)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"ce039bdac0ee4dce1356afa825b756bc8b6933e185389b5719df8a8a1b93dd5d\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 109,
+      "command": "contract -native -exit 0 task claim . --id t-plain --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-plain\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-plain.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-plain\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"contract\": {\n    \"id\": \"t-plain\",\n    \"goal\": \"Write the guide\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\",\n        \"src\"\n      ],\n      \"read_paths\": [\n        \".\"\n      ],\n      \"cwd\": \".\",\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"f3c9ee93e576e742d26c6591df058a5f1a83434e\"\n  },\n  \"authority_pins\": [],\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"base_revision\": \"<volatile-1>\",\n  \"dependency_pins\": [],\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-ea147742cc4137532f50b74f\",\n      \"request_sha256\": \"da6dfc157cfaa375583c8a6a32fc6fd3f7dfa55bcc3fc19651fa66a12f1436f6\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<run-time>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-7>\",\n      \"hash\": \"<stored-history-hash-8>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-89b79f8108240628-1\",\n      \"request_sha256\": \"<volatile-2>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-8>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/t-plain/89b79f810824062847da531e30968110/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"89b79f810824062847da531e309681103673262eea1641dca9aa1210c2974c26\",\"request\":{\"operation_id\":\"cli-claim-2-89b79f8108240628-1\",\"expected_version\":1,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"base_revision\":\"<volatile-1>\"},\"target\":{}}"
+        }
+      }
+    },
+    {
+      "step": 110,
+      "command": "contract -native -exit 0 task handoff . --id t-plain --actor builder --summary Guide edited --evidence docs/guide.md",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-plain\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-plain.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-plain\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"contract\": {\n    \"id\": \"t-plain\",\n    \"goal\": \"Write the guide\",\n    \"scope\": {\n      \"include\": [\n        \"Write the guide\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\",\n        \"src\"\n      ],\n      \"read_paths\": [\n        \".\"\n      ],\n      \"cwd\": \".\",\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"f3c9ee93e576e742d26c6591df058a5f1a83434e\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": \"<volatile-2>\",\n  \"dependency_pins\": [],\n  \"delivery\": {\n    \"revision\": \"<volatile-1>\",\n    \"summary\": \"Guide edited\",\n    \"implementer\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"claim_id\": \"<stored-claim-id-1>\",\n    \"evidence\": [\n      {\n        \"path\": \"docs/guide.md\",\n        \"source\": \"candidate\"\n      }\n    ]\n  },\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-ea147742cc4137532f50b74f\",\n      \"request_sha256\": \"da6dfc157cfaa375583c8a6a32fc6fd3f7dfa55bcc3fc19651fa66a12f1436f6\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<run-time>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-7>\",\n      \"hash\": \"<stored-history-hash-8>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-89b79f8108240628-1\",\n      \"request_sha256\": \"<volatile-3>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<run-time>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-8>\",\n      \"record_sha256\": \"<stored-history-hash-9>\",\n      \"hash\": \"<stored-history-hash-10>\"\n    },\n    {\n      \"sequence\": 3,\n      \"action\": \"handoff\",\n      \"operation_id\": \"cli-handoff-3-b877594aeab8a005-1\",\n      \"request_sha256\": \"<volatile-4>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"test\",\n      \"revision\": \"<volatile-1>\",\n      \"previous_hash\": \"<stored-history-hash-10>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"summary\": \"Guide edited\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/t-plain/b877594aeab8a0058bd48213b92e6863/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"b877594aeab8a0058bd48213b92e68638c871cf7fdce8e2074f424235cd6029a\",\"request\":{\"operation_id\":\"cli-handoff-3-b877594aeab8a005-1\",\"expected_version\":2,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1>\",\"summary\":\"Guide edited\",\"evidence\":[\"docs/guide.md\"],\"unresolved\":[]},\"target\":{\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1>\"}}"
+        }
+      }
+    },
+    {
+      "step": 111,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"review\",\n    \"instruction\": \"x\",\n    \"write_paths\": [],\n    \"materials\": [\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"required\",\n        \"purpose\": \"source\"\n      },\n      {\n        \"path\": \"notes/diff.md\",\n        \"use\": \"required\",\n        \"purpose\": \"diff\"\n      }\n    ],\n    \"candidate_revision\": \"<volatile-1>\"\n  },\n  \"sources\": [\n    {\n      \"path\": \"docs/guide.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"source\"\n      ],\n      \"sha256\": \"b07fff8b8343b06c274df985221b4e5aed5fb84f8ee330a1b82def0453f4718a\",\n      \"bytes\": 17\n    },\n    {\n      \"path\": \"notes/diff.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"diff\"\n      ],\n      \"sha256\": \"7c4604d03f399eac32a48edbb7be1710838b70c83ad0e94b60137920945d6c40\",\n      \"bytes\": 5\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: review\\nx\\nReview the exact candidate and relevant complete source against acceptance criteria. Report reproducible findings and unverified outcomes.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): []\\nCandidate: <volatile-1>\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"docs/guide.md\\\" (source)\\nrequired: \\\"notes/diff.md\\\" (diff)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"<volatile-2>\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 112,
+      "command": "contract -native -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Review candidate differs from current HEAD\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 113,
+      "command": "contract -exit 1 context prepare . --id t-plain --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"stdout maxBuffer length exceeded\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 114,
+      "command": "contract -native -exit 0 context prepare . --id t-plain --request initial.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"49e187a6619d9e824ffe51d81ae22ad09d5b579b581f76919849e96fea309093\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"Write the guide\",\n    \"write_paths\": [\n      \"docs\"\n    ],\n    \"materials\": [\n      {\n        \"path\": \"docs/guide.md\",\n        \"use\": \"required\",\n        \"purpose\": \"guide\"\n      },\n      {\n        \"path\": \"src/sub/app.js\",\n        \"use\": \"reference\",\n        \"purpose\": \"code\",\n        \"kinds\": [\n          \"initial\",\n          \"repair\"\n        ]\n      },\n      {\n        \"path\": \"notes/findings.md\",\n        \"use\": \"required\",\n        \"purpose\": \"findings\",\n        \"kinds\": [\n          \"review\"\n        ]\n      }\n    ]\n  },\n  \"sources\": [\n    {\n      \"path\": \"docs/guide.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"guide\"\n      ],\n      \"sha256\": \"b07fff8b8343b06c274df985221b4e5aed5fb84f8ee330a1b82def0453f4718a\",\n      \"bytes\": 17\n    },\n    {\n      \"path\": \"src/sub/app.js\",\n      \"use\": \"reference\",\n      \"purposes\": [\n        \"code\"\n      ],\n      \"sha256\": \"5f44a61409ecb0597a163d6bc4027327187cb118643213d9efdda774faa7edb9\",\n      \"bytes\": 22\n    },\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    },\n    {\n      \"path\": \"src/sub/WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"81e844f10b14c7232488ec71ad1260159be44e5fd0585931da454427522beaa8\",\n      \"bytes\": 19\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nWrite the guide\\nImplement the current task and its required dependencies.\\nGoal: \\\"Write the guide\\\"\\nWrite roots (within the full contract): [\\\"docs\\\"]\\nAcceptance: [\\\"The guide exists\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"docs/guide.md\\\" (guide)\\nreference: \\\"src/sub/app.js\\\" (code)\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nrequired: \\\"src/sub/WORKKEEL.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"98ee1eaa4efbb4c43b8811f3462adf750450ebb0276aaa4259b8905288325561\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 115,
+      "command": "contract -native -exit 0 context prepare . --id t-narrow --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-material/v1\",\n  \"contract_sha256\": \"dc9549af02d604698dd5f4c1fa39eda17809f7dc642265889520821ce518996b\",\n  \"request\": {\n    \"kind\": \"initial\",\n    \"instruction\": \"x\",\n    \"write_paths\": [\n      \"docs\"\n    ],\n    \"materials\": []\n  },\n  \"sources\": [\n    {\n      \"path\": \"WORKKEEL.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"231edc58941684f71a7b7080d47863367cac2b4c07c7c37632c7adceaa475e15\",\n      \"bytes\": 773\n    },\n    {\n      \"path\": \"docs/AGENTS.md\",\n      \"use\": \"required\",\n      \"purposes\": [\n        \"project-instructions\"\n      ],\n      \"sha256\": \"6f2c383ddacf4314435dd28190f54441badadc9bef5eee5742a3eb82b27e152d\",\n      \"bytes\": 14\n    }\n  ],\n  \"prompt\": \"Work type: initial\\nx\\nImplement the current task and its required dependencies.\\nGoal: \\\"Narrow\\\"\\nWrite roots (within the full contract): [\\\"docs\\\"]\\nAcceptance: [\\\"Narrow done\\\"]\\nRead required material completely; references can be expanded when relevant. Required nested instructions and matching Skills still apply. Source hashes do not prove reading or test execution.\\nrequired: \\\"WORKKEEL.md\\\" (project-instructions)\\nrequired: \\\"docs/AGENTS.md\\\" (project-instructions)\\nReport work performed, actual checks and unverified outcomes within this work type's scope.\",\n  \"sha256\": \"8260d2d00421614d3d1b2fecb8c244979a268970f46366851e3439d747fb4bb2\",\n  \"authority\": \"navigation-only\"\n}\n",
+      "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"9.0.0\",\"cli_version\":\"2.1.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 9.0.0 or a newer 9.x release; the project is pinned to 9.0.0.\"}\n"
+    }
+  ]
+}

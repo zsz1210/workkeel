@@ -10,19 +10,37 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// node runs an ES module snippet with `input` parsed from stdin and `src` the
-// checkout's src/ directory URL, and returns its stdout. The Node modules are
-// the specification these tests compare with.
+// node returns the stdout of an ES module snippet with `input` parsed from
+// stdin and `src` the checkout's src/ directory URL. The Node modules are the
+// specification these tests compare with; their answers are stored (see
+// nodeAnswer), so Node runs only in check and record mode.
 func node(t *testing.T, script string, input any) []byte {
+	t.Helper()
+	data, err := json.Marshal(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return nodeAnswer(t, script, data, "", func() []byte { return runNode(t, script, data) })
+}
+
+// nodeIn is node for a snippet whose input and answer name the directory
+// dir (a t.TempDir): stored answers name it $TEMP (see hiddenDir).
+func nodeIn(t *testing.T, dir, script string, input any) []byte {
+	t.Helper()
+	data, err := json.Marshal(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return nodeAnswer(t, script, data, "", func() []byte { return runNode(t, script, data) }, hiddenDir{dir, "$TEMP"})
+}
+
+// runNode runs the snippet with Node.
+func runNode(t *testing.T, script string, data []byte) []byte {
 	t.Helper()
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Fatalf("these tests compare with Node and need node on PATH: %v", err)
 	}
 	src, err := filepath.Abs(filepath.Join("..", "..", "src"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	data, err := json.Marshal(input)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -41,6 +41,12 @@ func nodeTZ(t *testing.T, c tzCase, script string, input any) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return nodeAnswer(t, script, data, "TZ "+c.String(), func() []byte { return runNodeTZ(t, c, script, data) })
+}
+
+// runNodeTZ runs the snippet with Node and TZ as c says.
+func runNodeTZ(t *testing.T, c tzCase, script string, data []byte) []byte {
+	t.Helper()
 	var env []string
 	for _, kv := range os.Environ() {
 		if !strings.HasPrefix(kv, "TZ=") {

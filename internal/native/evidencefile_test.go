@@ -91,7 +91,7 @@ func TestEvidenceFileMatchesNode(t *testing.T) {
 		Error string `json:"error"`
 	}
 	input := map[string]any{"target": dir, "pins": pins, "readPaths": readPaths}
-	out := node(t, `const { checkEvidenceFile, checkEvidencePin } = await import(src + "/workkeel-evidence-file.mjs");
+	out := nodeIn(t, dir, `const { checkEvidenceFile, checkEvidencePin } = await import(src + "/workkeel-evidence-file.mjs");
 const results = [];
 for (const readPaths of input.readPaths) for (const pin of input.pins) {
   for (const run of [() => checkEvidenceFile(input.target, readPaths, "t-1", pin), () => checkEvidencePin(input.target, readPaths, pin)]) {

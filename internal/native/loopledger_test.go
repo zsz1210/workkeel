@@ -124,19 +124,24 @@ func TestAssertNoLoopLedger(t *testing.T) {
 }
 
 // The Go message is LOOP_LEDGER_STOP in src/workkeel-tasks.mjs, byte for byte.
+// Node's value is a stored answer (see nodeAnswer); check and record mode
+// read it from src/.
 func TestLoopLedgerStopMatchesNode(t *testing.T) {
-	src, err := os.ReadFile(filepath.Join("..", "..", "src", "workkeel-tasks.mjs"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	m := regexp.MustCompile(`(?m)^export const LOOP_LEDGER_STOP = ("[^"\n]*");$`).FindSubmatch(src)
-	if m == nil {
-		t.Fatal("LOOP_LEDGER_STOP not found")
-	}
-	node, err := strconv.Unquote(string(m[1]))
-	if err != nil {
-		t.Fatal(err)
-	}
+	node := string(nodeAnswer(t, "LOOP_LEDGER_STOP in src/workkeel-tasks.mjs", nil, "", func() []byte {
+		src, err := os.ReadFile(filepath.Join("..", "..", "src", "workkeel-tasks.mjs"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		m := regexp.MustCompile(`(?m)^export const LOOP_LEDGER_STOP = ("[^"\n]*");$`).FindSubmatch(src)
+		if m == nil {
+			t.Fatal("LOOP_LEDGER_STOP not found")
+		}
+		value, err := strconv.Unquote(string(m[1]))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return []byte(value)
+	}))
 	if node != loopLedgerStop {
 		t.Errorf("go %q, node %q", loopLedgerStop, node)
 	}
