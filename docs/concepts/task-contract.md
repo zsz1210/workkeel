@@ -141,7 +141,8 @@ hostname in the network allowlist, network operation approval and data policy
 embedded credentials, query strings and fragments are rejected. The URL is
 normalized as a browser does (for example `HTTPS://API.EXAMPLE.COM/v1` becomes
 `https://api.example.com/v1`, and `127.1` becomes `127.0.0.1`); the allowlist
-names the normalized hostname. Write a non-ASCII hostname in its `xn--` form. Only the name of
+names the normalized hostname. A non-ASCII hostname is rejected (a known
+limitation of 3.0); write it in its `xn--` form. Only the name of
 a credential environment variable is stored. It is never read by this command.
 Do not place credentials in URL paths, model aliases, free text or policy files.
 

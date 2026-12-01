@@ -189,8 +189,9 @@ grep '^file only written by node: \.ai-org/work-items/t-exp-space\.json$' $WORK/
 ! stdout .
 cmp stderr $WORK/golden/space-expiry.txt
 
-# A gateway host that needs IDNA (non-ASCII): Node creates the task with the
-# punycode host; Go stops before writing.
+# Known limitation of 3.0 (user decision, 9a-5a review 1, option B): a
+# gateway host that needs IDNA (non-ASCII). Node creates the task with the
+# punycode host; Go stops with an explicit error before writing.
 exec node $WORK/draft.mjs t-gw-idna '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://exämple.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["xn--exmple-cua.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 ! contract -native task create . --source .workkeel/t-gw-idna.json --request .workkeel/t-gw-idna-request.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt

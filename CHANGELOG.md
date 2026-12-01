@@ -148,10 +148,12 @@ repository migration does not republish old tags, archives or npm versions.
   cutoff outside those years are errors (`Unsupported --timezone ...`,
   `Unsupported --cutoff ...`); 2.x accepted both. An unknown name is still
   `Invalid --timezone`.
-- A gateway `base_url` whose host has a non-ASCII character, which 2.x
-  converted with IDNA, is an error (`Unsupported gateway base_url host ...`)
-  wherever the contract is checked; write the host in its `xn--` form. Every
-  other base URL is read and normalized as 2.x did.
+- Known limitation of 3.0: a gateway `base_url` whose host has a non-ASCII
+  character, which 2.x converted with IDNA (UTS #46), is an error
+  (`Unsupported gateway base_url host ...`) wherever the contract is checked,
+  before anything is written; write the host in its `xn--` form (for example
+  `xn--exmple-cua.com` for `exämple.com`). Every other base URL is read and
+  normalized as 2.x did.
 - `task assess` reads dimension entries (tests, oracles, inputs,
   configuration, runtime, tools, packages) only when every path or name is
   printable ASCII and no two in one list are equal ignoring letter case and
