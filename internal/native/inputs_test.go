@@ -34,14 +34,52 @@ func (c tzCase) String() string {
 	return fmt.Sprintf("%q", c.value)
 }
 
-// nodeTZ is node with the TZ environment variable as c says.
-func nodeTZ(t *testing.T, c tzCase, script string, input any) []byte {
+// nodeTZ is node with the TZ environment variable as c says. With TZ unset,
+// Node uses the zone /etc/localtime names, as Go does (localZoneSpans), so
+// the stored answer is the one for TZ set to that zone (UTC for its aliases):
+// record mode stores the unset answer under that key, and refuses an answer
+// that differs from the one for TZ set to the zone; check mode compares the
+// unset answer with it. ok is false when no answer is stored for this host's
+// zone (replay, check), or the host has no such zone: the caller skips the case.
+func nodeTZ(t *testing.T, c tzCase, script string, input any) (out []byte, ok bool) {
 	t.Helper()
 	data, err := json.Marshal(input)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return nodeAnswer(t, script, data, "TZ "+c.String(), func() []byte { return runNodeTZ(t, c, script, data) })
+	key := "TZ " + c.String()
+	if !c.set {
+		zone := hostZone()
+		if zone == "" {
+			t.Logf("TZ unset: /etc/localtime names no zone; no Node answer to compare with")
+			return nil, false
+		}
+		key = "TZ " + tzCase{true, zone}.String()
+		if os.Getenv(nodeAnswersEnv) != "record" && !hasNodeAnswer(t, script, data, key) {
+			t.Logf("TZ unset: no stored Node answer for this host's zone %s; record one on such a host", zone)
+			return nil, false
+		}
+	}
+	return nodeAnswer(t, script, data, key, func() []byte { return runNodeTZ(t, c, script, data) }), true
+}
+
+// hostZone is the zone /etc/localtime names, as localZoneSpans reads it,
+// with the aliases of UTC as UTC.
+func hostZone() string {
+	target, err := os.Readlink("/etc/localtime")
+	if err != nil {
+		return ""
+	}
+	i := strings.LastIndex(target, "zoneinfo/")
+	if i < 0 {
+		return ""
+	}
+	zone := target[i+len("zoneinfo/"):]
+	switch zone {
+	case "Etc/UTC", "Etc/UCT", "Etc/Universal", "Etc/Zulu", "UCT", "Universal", "Zulu", "Etc/GMT", "Etc/GMT0", "Etc/GMT+0", "Etc/GMT-0", "GMT", "GMT0", "Etc/Greenwich", "Greenwich":
+		return "UTC"
+	}
+	return zone
 }
 
 // runNodeTZ runs the snippet with Node and TZ as c says.
@@ -187,7 +225,10 @@ func parseDateCase(t *testing.T, c tzCase, supported bool, inputs []string) (acc
 	if _, ok := localZoneSpans(); ok != supported {
 		t.Fatalf("TZ=%s: localZoneSpans ok = %v, want %v", c, ok, supported)
 	}
-	out := nodeTZ(t, c, `process.stdout.write(JSON.stringify(input.map(s => { const v = Date.parse(s); return Number.isNaN(v) ? null : v; })));`, inputs)
+	out, ok := nodeTZ(t, c, `process.stdout.write(JSON.stringify(input.map(s => { const v = Date.parse(s); return Number.isNaN(v) ? null : v; })));`, inputs)
+	if !ok {
+		return 0
+	}
 	var want []*float64
 	if err := json.Unmarshal(out, &want); err != nil {
 		t.Fatal(err)
@@ -677,7 +718,7 @@ func TestLocalZonesMatchNode(t *testing.T) {
 	for _, z := range append(in, out...) {
 		c := tzCase{true, z}
 		t.Setenv("TZ", z)
-		got := nodeTZ(t, c, `process.stdout.write(JSON.stringify(input.map(s => Date.parse(s))))`, walls)
+		got, _ := nodeTZ(t, c, `process.stdout.write(JSON.stringify(input.map(s => Date.parse(s))))`, walls)
 		var want []*float64
 		if err := json.Unmarshal(got, &want); err != nil {
 			t.Fatal(err)

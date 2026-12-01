@@ -212,12 +212,12 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 		}
 		switch st.mode {
 		case modeRecord:
-			st.records = append(st.records, st.recordStep(l, sr, command, verdict, found, nodeRun, nodeLocks))
+			st.records = append(st.records, st.recordStep(l.withBind(), sr, command, verdict, found, nodeRun, nodeLocks))
 		case modeCheck:
 			recorded := st.recordStep(l, sr, command, verdict, found, nodeRun, nodeLocks)
 			// A golden that no longer matches live Node fails the step
 			// whether or not a difference was expected.
-			if drift := driftProblems(st.rel(), golden, recorded); drift != nil {
+			if drift := driftProblems(l, st.rel(), golden, recorded); drift != nil {
 				ts.Fatalf("contract %s: %s", "workkeel "+strings.Join(args, " "), strings.Join(drift, "\n"))
 			}
 		}
@@ -237,7 +237,7 @@ func contractCmd(ts *testscript.TestScript, neg bool, args []string) {
 		nodeText = goldenForm(l, before, nodeRun).stdout
 	}
 	ts.Check(os.WriteFile(filepath.Join(work, "contract-node.stdout"), nodeText, 0o644))
-	ts.Check(os.WriteFile(filepath.Join(work, "contract-go.stdout"), templateView(nodeText, goldenForm(l, before, goRun).stdout), 0o644))
+	ts.Check(os.WriteFile(filepath.Join(work, "contract-go.stdout"), templateView(nodeText, goldenForm(l, before, goRun).stdout, l.slots()), 0o644))
 
 	label := "workkeel " + strings.Join(args, " ")
 	switch {

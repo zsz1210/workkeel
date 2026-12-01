@@ -100,24 +100,31 @@ func dirHider(t *testing.T, dirs []hiddenDir) (hide, show *strings.Replacer) {
 	}
 	dirs = append([]hiddenDir{{cwd, "$PKG"}}, dirs...)
 	type pair struct{ path, name string }
-	var pairs []pair
+	var hidden, shown []pair
 	for _, d := range dirs {
-		pairs = append(pairs, pair{d.Path, d.Name})
-		if real, err := filepath.EvalSymlinks(d.Path); err == nil && real != d.Path {
-			pairs = append(pairs, pair{real, d.Name + "_REAL"})
+		// The real path is named $X_REAL; when the path is real already
+		// (as on most Linux hosts), $X_REAL in a stored answer shows as it.
+		real, err := filepath.EvalSymlinks(d.Path)
+		if err != nil {
+			real = d.Path
 		}
+		hidden = append(hidden, pair{d.Path, d.Name})
+		if real != d.Path {
+			hidden = append(hidden, pair{real, d.Name + "_REAL"})
+		}
+		shown = append(shown, pair{d.Path, d.Name}, pair{real, d.Name + "_REAL"})
 	}
 	// Longer first, so no path is cut by one it contains; on show, longer
 	// names first, so $X_REAL is not read as $X.
-	sort.SliceStable(pairs, func(i, j int) bool { return len(pairs[i].path) > len(pairs[j].path) })
+	sort.SliceStable(hidden, func(i, j int) bool { return len(hidden[i].path) > len(hidden[j].path) })
 	var h []string
-	for _, p := range pairs {
+	for _, p := range hidden {
 		q, _ := json.Marshal(p.path)
 		h = append(h, string(q[1:len(q)-1]), p.name, p.path, p.name)
 	}
-	sort.SliceStable(pairs, func(i, j int) bool { return len(pairs[i].name) > len(pairs[j].name) })
+	sort.SliceStable(shown, func(i, j int) bool { return len(shown[i].name) > len(shown[j].name) })
 	var s []string
-	for _, p := range pairs {
+	for _, p := range shown {
 		s = append(s, p.name, p.path)
 	}
 	return strings.NewReplacer(h...), strings.NewReplacer(s...)
@@ -137,6 +144,27 @@ func nodeAnswer(t *testing.T, script string, stdin []byte, tz string, run func()
 	return []byte(show.Replace(string(want)))
 }
 
+// hasNodeAnswer tells whether an answer is stored for the snippet, input and
+// TZ key (with the package directory hidden, as nodeAnswer does).
+func hasNodeAnswer(t *testing.T, script string, stdin []byte, tz string) bool {
+	t.Helper()
+	hide, _ := dirHider(t, nil)
+	sum := sha256.Sum256([]byte(script + "\x00" + hide.Replace(string(stdin)) + "\x00" + tz))
+	test, _, _ := strings.Cut(t.Name(), "/")
+	nodeAnswers.Lock()
+	defer nodeAnswers.Unlock()
+	file, ok := nodeAnswers.loaded[test]
+	if !ok {
+		var err error
+		if file, err = loadNodeAnswers(filepath.Join("testdata", "node-answers"), test); err != nil {
+			return false
+		}
+		nodeAnswers.loaded[test] = file
+	}
+	_, ok = file[hex.EncodeToString(sum[:])]
+	return ok
+}
+
 func storedNodeAnswer(t *testing.T, script string, stdin []byte, tz string, run func() []byte) []byte {
 	t.Helper()
 	sum := sha256.Sum256([]byte(script + "\x00" + string(stdin) + "\x00" + tz))
@@ -154,6 +182,9 @@ func storedNodeAnswer(t *testing.T, script string, stdin []byte, tz string, run 
 		if !ok {
 			file = nodeAnswerFile{}
 			nodeAnswers.recorded[test] = file
+		}
+		if old, ok := file[key]; ok && !bytes.Equal(old, out) {
+			t.Fatalf("Node answered the same snippet, input and TZ key %s two ways in one recording", key)
 		}
 		file[key] = out
 		if err := writeNodeAnswers(dir, test, file); err != nil {
@@ -317,4 +348,21 @@ func loadNodeAnswers(dir, test string) (nodeAnswerFile, error) {
 		file[key] = a
 	}
 	return file, nil
+}
+
+// A stored answer may name $TEMP_REAL (recorded where the temporary directory
+// is a symbolic link, as on macOS); where the path is real already, it shows
+// as that path.
+func TestDirHiderShowsRealNameForRealPath(t *testing.T) {
+	real, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	hide, show := dirHider(t, []hiddenDir{{real, "$TEMP"}})
+	if got := show.Replace("$TEMP_REAL/a and $TEMP/b"); got != real+"/a and "+real+"/b" {
+		t.Fatalf("shown %q", got)
+	}
+	if got := hide.Replace(real + "/a"); got != "$TEMP/a" {
+		t.Fatalf("hidden %q", got)
+	}
 }

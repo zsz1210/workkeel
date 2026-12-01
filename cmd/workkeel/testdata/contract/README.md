@@ -50,7 +50,10 @@ Record mode needs `-count` of at least 2 (3 is the convention): each script
 runs that many times and a golden is written only after all its runs pass.
 Words that differ between the runs (Git commit IDs over generated records,
 hashes over records with times, durations between earlier steps) become
-`<volatile-N>`; everything else is kept exactly. Review the
+`<volatile-N>`, bound to the starting files where they held the value;
+everything else is kept exactly. When two stored times happen to be equal in
+every recording, a slot lists both places, so two recording sessions can
+differ in such lists; replay accepts either. Review the
 diff of the goldens before committing; a new `<volatile-N>` needs a reason.
 A single script can be re-recorded with `-run 'TestScripts/NAME$'`.
 
@@ -63,18 +66,26 @@ same on every run (see `contract_golden_test.go` for the exact rules):
   (as in a live comparison).
 - `<stored-claim-id-N>`, `<stored-history-hash-N>`: values an earlier step
   generated and stored; fixture values from the script stay exact.
-- `<since:T>`: an ongoing lifecycle's elapsed time or current phase, as the
-  instant T it was measured from.
+- `<time@t:PATH#K|...>`: a time an earlier step stored: replay requires the
+  value the step's starting files hold at that place (the K-th time in PATH).
+  A slot lists every place that held the value in all recordings (at most
+  two); each holds the same value, so either may be the one the run copied.
+- `<since:T>`: an ongoing lifecycle's elapsed time as the instant T it was
+  measured from (the task's stored start, bound as above);
+  `<phase-since:MS>`: the same for the current phase, in milliseconds, which
+  is computed from earlier phases and stays an unbound word.
 - `<now-env:NAME>`, `<now-env:NAME-7d>`: the time a `now-env NAME` command set,
   or a whole number of days before or after it; `<run-time>`: any other time
-  from this run's clock (from the script's start to two hours later), stored
-  times of earlier steps included. Times from the script file stay exact.
-  ` local` marks the long en-US form (with its zone name).
+  from this run's clock (from the script's start to two hours later) that the
+  starting files do not hold. Times from the script file stay exact. ` local`
+  marks the long en-US form (with its zone name).
 - `$WORK`: the script's work directory; `workkeel-mutation-<lock:DIR>.lock`:
   the mutation lock of the project at `$WORK/DIR`.
 - `<volatile-N>`: a word that differed between recordings; replay accepts any
   word there, and every `<volatile-N>` with the same N in a step must hold the
-  same value.
+  same value. `<volatile-N@w:PATH#K|...>`: such a word (eight characters or
+  more, with a digit, such as a commit ID) that the starting files held at
+  that place in every recording; replay requires that value.
 
 A step stores the exit code, stdout, stderr, the files the Node run changed,
 added (`files`) or removed (`removed`), and the mutation locks before and after

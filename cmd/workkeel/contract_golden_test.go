@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"sort"
 	"strconv"
@@ -58,19 +59,24 @@ import (
 //     script file becomes <stored-claim-id-N> or <stored-history-hash-N>,
 //     numbered in order of first appearance in the starting files. Both runs
 //     read the same starting files, so the numbering is shared and a stored
-//     value that is misreported as another one still differs. A stored
-//     timestamp becomes <run-time> (below).
+//     value that is misreported as another one still differs. A stored time
+//     is bound to where the starting files hold it: <time@t:PATH#K> (see
+//     layer).
 //   - An ongoing lifecycle (comparePair rule 2) keeps no measured durations:
-//     elapsed_ms and the current phase become <since:T>, where T is as_of
-//     minus the duration, the instant the measurement started. Two runs that
-//     agree on T are exactly the runs whose durations differ by their as_of
-//     difference, as rule 2 requires; T itself is normalized like any time.
+//     elapsed_ms becomes <since:T>, where T is as_of minus the duration, the
+//     instant the measurement started (the task's stored start, bound like a
+//     stored time). Two runs that agree on T are exactly the runs whose
+//     durations differ by their as_of difference, as rule 2 requires. The
+//     current phase becomes <phase-since:MS>, the same instant for that phase,
+//     which is computed from earlier phases and stays an unbound word.
 //   - Times from this run's clock that are not tokens of the step: a now-env
 //     value becomes <now-env:NAME> (whole days from it <now-env:NAME-7d>),
-//     any other time from the script's start to two hours later <run-time>
-//     (see runTime). Times in the script file stay exact.
-//   - Single words that still differ between recordings become <volatile-N>
-//     (see mergeRecordings).
+//     any other time from the script's start to two hours later that the
+//     starting files do not hold <run-time> (see runTime). Times in the script
+//     file stay exact.
+//   - Single words that still differ between recordings become <volatile-N>,
+//     bound to the starting files when they held the value (see
+//     mergeRecordings).
 //
 // A golden step stores the exit code, stdout, stderr, the files the Node run
 // changed, added or removed compared with the starting files (unchanged files
@@ -114,7 +120,10 @@ type goldenFile struct {
 type goldenStep struct {
 	Step    int    `json:"step"`
 	Command string `json:"command"`
-	Exit    int    `json:"exit"`
+	// If holds the platform conditions of the script line, such as
+	// "darwin": replay on another platform skips the step, as the script does.
+	If   string `json:"if,omitempty"`
+	Exit int    `json:"exit"`
 	// SchemaErrors is set for -verdict steps: whether the Node run printed a
 	// schema error message.
 	SchemaErrors *bool                 `json:"schema_errors,omitempty"`
@@ -124,6 +133,10 @@ type goldenStep struct {
 	Removed      []string              `json:"removed,omitempty"`
 	LocksBefore  []string              `json:"locks_before,omitempty"`
 	Locks        []string              `json:"locks,omitempty"`
+
+	// wordLocs holds, while recording, the locators of each long word of the
+	// step's texts in the starting files (see longWord).
+	wordLocs map[string][]string
 }
 
 // goldenText is text that is written as a JSON string when it is UTF-8 and
@@ -190,6 +203,11 @@ type goldenState struct {
 	started time.Time            // when the script started
 	nowEnv  map[string]time.Time // values set by now-env, by variable name
 
+	// conds holds, for each contract line of the script whose conditions
+	// hold on this platform, its conditions ("" for none), in script order.
+	conds    []string
+	condsErr error
+
 	loaded  bool
 	golden  goldenFile // replay, check: the golden file
 	next    int        // replay, check: index of the next step
@@ -215,6 +233,7 @@ func setupGolden(env *testscript.Env, scriptDir, goldenDir string) error {
 	}
 	st := &goldenState{mode: mode, name: name, path: filepath.Join(goldenDir, name+".json"), source: source, work: env.WorkDir,
 		started: time.Now(), nowEnv: map[string]time.Time{}}
+	st.conds, st.condsErr = contractLineConds(source)
 	env.Values[goldenKey{}] = st
 	t := env.T()
 	env.Defer(func() {
@@ -249,6 +268,16 @@ func (st *goldenState) finish() error {
 		if st.steps == 0 {
 			return nil
 		}
+		if st.condsErr != nil {
+			return fmt.Errorf("contract: %s: %v", st.name, st.condsErr)
+		}
+		if len(st.conds) != len(st.records) {
+			return fmt.Errorf("contract: %s: %d contract steps ran, but the script has %d contract lines for this platform; record mode cannot tell which line each step is",
+				st.name, len(st.records), len(st.conds))
+		}
+		for i := range st.records {
+			st.records[i].If = st.conds[i]
+		}
 		recs, done := addRecording(st.name, st.records)
 		if !done {
 			return nil
@@ -270,6 +299,7 @@ func (st *goldenState) finish() error {
 		}
 		return os.WriteFile(st.path, data, 0o644)
 	case modeReplay, modeCheck:
+		st.skipOtherPlatforms()
 		if st.loaded && st.next != len(st.golden.Steps) {
 			return fmt.Errorf("contract: %s: the script ran %d contract steps, the golden %s holds %d; re-record with %s=record",
 				st.name, st.next, st.rel(), len(st.golden.Steps), contractModeEnv)
@@ -312,15 +342,85 @@ func (st *goldenState) nextStep(ts *testscript.TestScript, command string) golde
 		}
 		st.loaded = true
 	}
+	st.skipOtherPlatforms()
 	if st.next >= len(st.golden.Steps) {
 		ts.Fatalf("contract: %s holds %d steps, the script runs more; re-record with %s=record", st.rel(), len(st.golden.Steps), contractModeEnv)
 	}
 	g := st.golden.Steps[st.next]
 	st.next++
-	if ok, _ := matchTemplate([]byte(g.Command), []byte(command), map[string]string{}); g.Step != st.next || !ok {
+	if ok, _ := matchTemplate([]byte(g.Command), []byte(command), &slotEnv{values: map[string]string{}}); g.Step != st.next || !ok {
 		ts.Fatalf("contract: step %d is %q, but %s step %d is %q; re-record with %s=record", st.next, command, st.rel(), g.Step, g.Command, contractModeEnv)
 	}
 	return g
+}
+
+// skipOtherPlatforms passes over golden steps whose script line does not run
+// on this platform.
+func (st *goldenState) skipOtherPlatforms() {
+	for st.loaded && st.next < len(st.golden.Steps) {
+		if ok, err := platformConds(st.golden.Steps[st.next].If); err != nil || ok {
+			return
+		}
+		st.next++
+	}
+}
+
+var (
+	contractLine = regexp.MustCompile(`^\s*((?:\[[^\]]*\]\s*)*)(?:!\s*)?contract(?:\s|$)`)
+	condGroup    = regexp.MustCompile(`\[([^\]]*)\]`)
+)
+
+// contractLineConds lists the conditions of the script's contract lines that
+// run on this platform, in order. Only platform conditions (GOOS names,
+// unix, with ! for negation) are supported on contract lines.
+func contractLineConds(source []byte) ([]string, error) {
+	script := string(source)
+	if i := strings.Index(script, "\n-- "); i >= 0 {
+		script = script[:i+1]
+	}
+	if strings.HasPrefix(script, "-- ") {
+		script = ""
+	}
+	var out []string
+	for _, line := range strings.Split(script, "\n") {
+		m := contractLine.FindStringSubmatch(line)
+		if m == nil {
+			continue
+		}
+		var conds []string
+		for _, c := range condGroup.FindAllStringSubmatch(m[1], -1) {
+			conds = append(conds, strings.TrimSpace(c[1]))
+		}
+		cond := strings.Join(conds, " ")
+		ok, err := platformConds(cond)
+		if err != nil {
+			return nil, fmt.Errorf("%q: %v", strings.TrimSpace(line), err)
+		}
+		if ok {
+			out = append(out, cond)
+		}
+	}
+	return out, nil
+}
+
+// platformConds evaluates space-separated platform conditions; "" holds.
+func platformConds(conds string) (bool, error) {
+	for _, c := range strings.Fields(conds) {
+		name, neg := strings.CutPrefix(c, "!")
+		var v bool
+		switch name {
+		case "unix":
+			v = runtime.GOOS != "windows" && runtime.GOOS != "plan9"
+		case "aix", "android", "darwin", "dragonfly", "freebsd", "illumos", "ios", "js", "linux", "netbsd", "openbsd", "plan9", "solaris", "wasip1", "windows":
+			v = runtime.GOOS == name
+		default:
+			return false, fmt.Errorf("condition [%s] on a contract line: only platform conditions are supported", c)
+		}
+		if v == neg {
+			return false, nil
+		}
+	}
+	return true, nil
 }
 
 // goldenStepRun is what golden form needs from one contract step.
@@ -330,13 +430,136 @@ type goldenStepRun struct {
 	dir         string // the project directory (the script's current directory)
 }
 
-// layer is the golden-form rewrite of one step: $WORK, lock names and stored
-// values. It depends only on the step's starting state, so the Node run, the
-// Go run and the starting files share it.
+// layer is the golden-form rewrite of one step: $WORK, lock names, stored
+// values and times. It depends only on the step's starting state, so the Node
+// run, the Go run and the starting files share it.
+//
+// A layer has two forms. The replay form (bind false) keeps a time that is
+// stored in the starting files or read from this run's clock as it is; the
+// golden matches it with a slot (see matchTemplate). The record form (bind
+// true), used to write goldens, turns such a time into <time@LOC|...>, LOC
+// naming where the starting files hold that value (t:PATH#K, the K-th time in
+// PATH), or <run-time> when they do not hold it. Starting files are indexed in
+// base form ($WORK, lock names and stored ids replaced, times as they are), so
+// the index is the same in both forms and on every run.
 type layer struct {
 	st       *goldenState
 	replacer *strings.Replacer
 	pairs    []string
+	before   map[string]contractFile
+	bind     bool
+	index    *beforeIndex           // record form: every starting file
+	paths    map[string][2][]string // replay: times and long words by path
+}
+
+// beforeIndex lists the times and the long words (see longWord) of each
+// starting file in base form, and where each value occurs.
+type beforeIndex struct {
+	times, words       map[string][]string // by path: the values in order
+	timeLocs, wordLocs map[string][]string // by value: its locators
+}
+
+// withBind is the record form of the layer.
+func (l *layer) withBind() *layer {
+	c := *l
+	c.bind = true
+	return &c
+}
+
+// longWord tells whether a word can be bound to the starting files: at least
+// eight characters with a digit, such as a commit ID, a hash or a part of a
+// claim id.
+func longWord(w []byte) bool {
+	return len(w) >= 8 && bytes.ContainsAny(w, "0123456789")
+}
+
+func (l *layer) idx() *beforeIndex {
+	if l.index != nil {
+		return l.index
+	}
+	ix := &beforeIndex{times: map[string][]string{}, words: map[string][]string{}, timeLocs: map[string][]string{}, wordLocs: map[string][]string{}}
+	for _, path := range sortedPaths(l.before) {
+		p := string(l.base([]byte(path)))
+		if strings.ContainsAny(p, "|<>#") {
+			continue
+		}
+		text := l.base(l.before[path].data)
+		isoTimes(text, func(m []byte) []byte {
+			loc := fmt.Sprintf("t:%s#%d", p, len(ix.times[p]))
+			ix.times[p] = append(ix.times[p], string(m))
+			ix.timeLocs[string(m)] = append(ix.timeLocs[string(m)], loc)
+			return m
+		})
+		for _, w := range wordRun.FindAll(text, -1) {
+			if longWord(w) {
+				loc := fmt.Sprintf("w:%s#%d", p, len(ix.words[p]))
+				ix.words[p] = append(ix.words[p], string(w))
+				ix.wordLocs[string(w)] = append(ix.wordLocs[string(w)], loc)
+			}
+		}
+	}
+	// The index is built once per step and shared by both forms.
+	l.index = ix
+	return ix
+}
+
+// pathValues lists the times (kind "t") or long words ("w") of one starting
+// file in base form; replay builds it only for the files its slots name.
+func (l *layer) pathValues(kind, path string) []string {
+	if l.index != nil {
+		if kind == "w" {
+			return l.index.words[path]
+		}
+		return l.index.times[path]
+	}
+	if l.paths == nil {
+		l.paths = map[string][2][]string{}
+	}
+	if v, ok := l.paths[path]; ok {
+		if kind == "w" {
+			return v[1]
+		}
+		return v[0]
+	}
+	var v [2][]string
+	for raw, f := range l.before {
+		if string(l.base([]byte(raw))) != path {
+			continue
+		}
+		text := l.base(f.data)
+		isoTimes(text, func(m []byte) []byte { v[0] = append(v[0], string(m)); return m })
+		for _, w := range wordRun.FindAll(text, -1) {
+			if longWord(w) {
+				v[1] = append(v[1], string(w))
+			}
+		}
+	}
+	l.paths[path] = v
+	if kind == "w" {
+		return v[1]
+	}
+	return v[0]
+}
+
+// lookup returns the value a locator names in this step's starting files.
+func (l *layer) lookup(loc string) (string, bool) {
+	kind, rest, ok := strings.Cut(loc, ":")
+	if !ok {
+		return "", false
+	}
+	i := strings.LastIndex(rest, "#")
+	if i < 0 {
+		return "", false
+	}
+	k, err := strconv.Atoi(rest[i+1:])
+	if err != nil {
+		return "", false
+	}
+	list := l.pathValues(kind, rest[:i])
+	if k < 0 || k >= len(list) {
+		return "", false
+	}
+	return list[k], true
 }
 
 var lockNameHash = regexp.MustCompile(`workkeel-mutation-([0-9a-f]{20})\.lock`)
@@ -357,14 +580,11 @@ func (st *goldenState) layerFor(sr goldenStepRun) *layer {
 						continue
 					}
 					seen[v] = true
+					// Stored times are not replaced: they are bound to where the
+					// starting files hold them (see layer).
 					if kind.numbered {
 						counts[kind.name]++
 						pairs = append(pairs, v, fmt.Sprintf("<stored-%s-%d>", kind.name, counts[kind.name]))
-					} else {
-						// A stored time is a time of this run, like any other:
-						// whether a computed time equals a stored one can
-						// depend on the clock (two readings in one millisecond).
-						pairs = append(pairs, v, "<run-time>")
 					}
 				}
 			}
@@ -378,7 +598,9 @@ func (st *goldenState) layerFor(sr goldenStepRun) *layer {
 	for _, w := range work {
 		pairs = append(pairs, w, "$WORK")
 	}
-	return newLayer(st, pairs)
+	l := newLayer(st, pairs)
+	l.before = sr.before
+	return l
 }
 
 func newLayer(st *goldenState, pairs []string) *layer {
@@ -412,12 +634,17 @@ const day = 24 * time.Hour
 
 // runTime names a time that comes from the clock of this run rather than
 // from the script: a now-env value (<now-env:NAME>), a whole number of days
-// before or after one (<now-env:NAME-7d>), or any other time from the start
-// of the script to two hours from now (<run-time>). A time that occurs in the
-// script file, or any other time, stays as it is. precision is the unit the
-// text shows; zone is the largest zone offset the text may carry (0 for UTC).
-// A long local form is named with its zone, which can change with the season.
-func (st *goldenState) runTime(text []byte, t time.Time, precision, zone time.Duration, suffix string) []byte {
+// before or after one (<now-env:NAME-7d>), or, for an ISO time, a time the
+// starting files hold (<time@LOC|...> in record form) or any other time from
+// the start of the script to two hours from now (<run-time>); the replay form
+// keeps those last two as they are (see layer). A long local form other than
+// a now-env time is <run-time local>. A time that occurs in the script file,
+// or any other time, stays as it is. precision is the unit the text shows;
+// zone is the largest zone offset the text may carry (0 for UTC). A long
+// local form is named with its zone, which can change with the season.
+func (l *layer) runTime(text []byte, t time.Time, precision, zone time.Duration, suffix string) []byte {
+	st := l.st
+	iso := suffix == ""
 	if bytes.Contains(st.source, text) {
 		return text
 	}
@@ -445,6 +672,16 @@ func (st *goldenState) runTime(text []byte, t time.Time, precision, zone time.Du
 			return []byte(fmt.Sprintf("<now-env:%s-%dd%s>", n, -days, suffix))
 		default:
 			return []byte(fmt.Sprintf("<now-env:%s+%dd%s>", n, days, suffix))
+		}
+	}
+	if iso {
+		// The replay form keeps the time for a slot to match; only the
+		// record form needs to know where the starting files hold it.
+		if !l.bind {
+			return text
+		}
+		if locs := l.idx().timeLocs[string(text)]; len(locs) > 0 {
+			return []byte("<time@" + strings.Join(locs, "|") + ">")
 		}
 	}
 	if !t.Before(st.started.Add(-time.Minute-zone)) && !t.After(time.Now().Add(2*time.Hour+zone)) {
@@ -479,13 +716,13 @@ func isoTimes(b []byte, f func([]byte) []byte) []byte {
 	return append(out, b[last:]...)
 }
 
-func (st *goldenState) runTimes(b []byte) []byte {
+func (l *layer) runTimes(b []byte) []byte {
 	b = isoTimes(b, func(m []byte) []byte {
 		t, err := time.Parse(time.RFC3339Nano, string(m))
 		if err != nil {
 			return m
 		}
-		return st.runTime(m, t, time.Millisecond, 0, "")
+		return l.runTime(m, t, time.Millisecond, 0, "")
 	})
 	if !bytes.Contains(b, []byte(".m. ")) {
 		return b
@@ -498,13 +735,16 @@ func (st *goldenState) runTimes(b []byte) []byte {
 		if err != nil {
 			return m
 		}
-		return st.runTime(m, t, time.Second, 14*time.Hour, " local")
+		return l.runTime(m, t, time.Second, 14*time.Hour, " local")
 	})
 }
 
-// apply rewrites one text: lock names first (they need the real hash), then
-// the replacements, then times from this run's clock.
-func (l *layer) apply(b []byte) []byte {
+// apply rewrites one text: base, then times from this run's clock.
+func (l *layer) apply(b []byte) []byte { return l.runTimes(l.base(b)) }
+
+// base rewrites lock names (they need the real hash), then $WORK and stored
+// ids.
+func (l *layer) base(b []byte) []byte {
 	if lockNameHash.Match(b) {
 		b = lockNameHash.ReplaceAllFunc(b, func(m []byte) []byte {
 			if dir, ok := l.st.lockDir(string(lockNameHash.FindSubmatch(m)[1])); ok {
@@ -513,7 +753,7 @@ func (l *layer) apply(b []byte) []byte {
 			return m
 		})
 	}
-	return l.st.runTimes([]byte(l.replacer.Replace(string(b))))
+	return []byte(l.replacer.Replace(string(b)))
 }
 
 func (l *layer) applyAll(names []string) []string {
@@ -591,9 +831,13 @@ func sinceRun(run capturedRun) capturedRun {
 }
 
 // sinceText replaces the measured durations of each ongoing lifecycle in
-// text by the instant the measurement started: elapsed_ms and the current
-// phase (currentPhase) become <since:T> with T = as_of - duration. Other
-// phases stay as they are. Without a current phase only elapsed_ms changes.
+// text by the instant the measurement started: elapsed_ms becomes <since:T>
+// with T = as_of - duration, the task's stored start (bound to the starting
+// files by the layer), and the current phase (currentPhase)
+// <phase-since:MS>, the same instant in milliseconds since 1970. That one is
+// computed from earlier phases, so it is not a stored time and stays an
+// unbound word. Other phases stay as they are. Without a current phase only
+// elapsed_ms changes.
 func sinceText(text []byte) []byte {
 	matches := ongoingLifecycle.FindAllSubmatchIndex(text, -1)
 	if len(matches) == 0 {
@@ -614,6 +858,13 @@ func sinceText(text []byte) []byte {
 			}
 			return []byte("<since:" + asOf.Add(-time.Duration(n)*time.Millisecond).UTC().Format("2006-01-02T15:04:05.000Z") + ">")
 		}
+		phaseSince := func(digits []byte) []byte {
+			n, err := strconv.ParseInt(string(digits), 10, 64)
+			if err != nil {
+				return digits
+			}
+			return []byte(fmt.Sprintf("<phase-since:%d>", asOf.UnixMilli()-n))
+		}
 		type span struct {
 			start, end int
 			repl       []byte
@@ -622,7 +873,7 @@ func sinceText(text []byte) []byte {
 		if phase != "" {
 			for _, p := range phaseEntry.FindAllSubmatchIndex(text[m[6]:m[7]], -1) {
 				if string(text[m[6]+p[2]:m[6]+p[3]]) == phase {
-					spans = append(spans, span{m[6] + p[4], m[6] + p[5], since(text[m[6]+p[4] : m[6]+p[5]])})
+					spans = append(spans, span{m[6] + p[4], m[6] + p[5], phaseSince(text[m[6]+p[4] : m[6]+p[5]])})
 				}
 			}
 		}
@@ -666,6 +917,22 @@ func (st *goldenState) recordStep(l *layer, sr goldenStepRun, command string, ve
 	if len(step.Locks) == 0 {
 		step.Locks = nil
 	}
+	if l.bind {
+		step.wordLocs = map[string][]string{}
+		texts := [][]byte{[]byte(step.Command), step.Stdout, step.Stderr}
+		for _, path := range sortedPaths(g.files) {
+			if f, ok := step.Files[path]; ok {
+				texts = append(texts, f.Data)
+			}
+		}
+		for _, text := range texts {
+			for _, w := range wordRun.FindAll(text, -1) {
+				if locs := l.idx().wordLocs[string(w)]; longWord(w) && len(locs) > 0 {
+					step.wordLocs[string(w)] = locs
+				}
+			}
+		}
+	}
 	return step
 }
 
@@ -706,10 +973,10 @@ func replayProblems(l *layer, sr goldenStepRun, g goldenStep, want int, verdict 
 	if nodeRun.code != goG.code {
 		problems = append(problems, fmt.Sprintf("exit code: node %d, go %d", nodeRun.code, goG.code))
 	}
-	values := map[string]string{}
-	problems = append(problems, compareTemplate("stdout", nodeRun.stdout, goG.stdout, values)...)
-	problems = append(problems, compareTemplate("stderr", nodeRun.stderr, goG.stderr, values)...)
-	problems = append(problems, compareTemplateTrees(nodeRun.files, goG.files, values)...)
+	env := l.slots()
+	problems = append(problems, compareTemplate("stdout", nodeRun.stdout, goG.stdout, env)...)
+	problems = append(problems, compareTemplate("stderr", nodeRun.stderr, goG.stderr, env)...)
+	problems = append(problems, compareTemplateTrees(nodeRun.files, goG.files, env)...)
 	locksBefore := l.applyAll(sr.locksBefore)
 	if !slices.Equal(locksBefore, g.LocksBefore) && len(locksBefore)+len(g.LocksBefore) > 0 {
 		problems = append(problems, fmt.Sprintf("mutation locks before the run: golden %v, now %v", g.LocksBefore, locksBefore))
@@ -725,7 +992,7 @@ func replayProblems(l *layer, sr goldenStepRun, g goldenStep, want int, verdict 
 
 // compareTemplateTrees is compareTrees with golden Node files that may hold
 // volatile slots.
-func compareTemplateTrees(node, goFiles map[string]contractFile, values map[string]string) []string {
+func compareTemplateTrees(node, goFiles map[string]contractFile, env *slotEnv) []string {
 	all := map[string]contractFile{}
 	for p, f := range node {
 		all[p] = f
@@ -746,20 +1013,20 @@ func compareTemplateTrees(node, goFiles map[string]contractFile, values map[stri
 			if n.mode != g.mode {
 				problems = append(problems, fmt.Sprintf("file mode %s: node %v, go %v", p, n.mode, g.mode))
 			}
-			problems = append(problems, compareTemplate("file "+p, n.data, g.data, values)...)
+			problems = append(problems, compareTemplate("file "+p, n.data, g.data, env)...)
 		}
 	}
 	return problems
 }
 
 // driftProblems compares a golden step with the step recorded from a live
-// Node run now (check mode): the same fields, with the golden's volatile
-// slots matching the live values.
-func driftProblems(path string, golden, now goldenStep) []string {
+// Node run now (check mode), in replay form: the same fields, with the
+// golden's slots matching the live values.
+func driftProblems(l *layer, path string, golden, now goldenStep) []string {
 	var problems []string
-	values := map[string]string{}
+	env := l.slots()
 	field := func(name string, tmpl, got []byte) {
-		problems = append(problems, compareTemplate(name, tmpl, got, values)...)
+		problems = append(problems, compareTemplate(name, tmpl, got, env)...)
 	}
 	field("command", []byte(golden.Command), []byte(now.Command))
 	if golden.Exit != now.Exit {
@@ -811,26 +1078,48 @@ func driftProblems(path string, golden, now goldenStep) []string {
 	return []string{fmt.Sprintf("golden drift: %s step %d no longer matches live Node:\n%s", path, golden.Step, strings.Join(problems, "\n"))}
 }
 
-// Volatile slots. Some values in a Node run are not generated by the step
-// itself and are not stored tokens either, yet differ from run to run,
-// because they are computed from values an earlier step generated: Git
-// commit IDs over committed records, hashes and fingerprints over records
-// with times, durations between earlier steps, a cutoff from now-env. Record
-// mode runs each script several times (go test -count=N, N >= 2) and compares
-// the recordings word by word (a word is a run of [0-9A-Za-z_]). A word that
-// differs between recordings becomes <volatile-K> in the golden; all other
-// text is kept exactly. On replay a slot matches any word, and slots with the
-// same K must hold the same value everywhere in the step, because the
-// recordings held one value there. Words are maximal, so every slot is next
-// to a non-word byte or the text edge and the match is unambiguous.
+// Slots. Some values in a Node run are not generated by the step itself and
+// are not stored tokens either, yet differ from run to run, because they are
+// computed from values an earlier step generated: Git commit IDs over
+// committed records, hashes and fingerprints over records with times,
+// durations between earlier steps. Record mode runs each script several times
+// (go test -count=N, N >= 2) and compares the recordings atom by atom: a word
+// (a run of [0-9A-Za-z_]) or a time slot written by the record form of the
+// layer. A word that differs between recordings becomes <volatile-K>; when
+// the starting files held its value at the same places in every recording
+// (a long word, see longWord), it becomes <volatile-K@LOC|...> and must equal
+// the value at one of those places on replay. Time slots are merged the same
+// way: <time@LOC|...> keeps the places all recordings share, <run-time> is a
+// time that is not bound. All other text is kept exactly. At most
+// maxLocators places are kept; each holds the same value.
+//
+// On replay a <volatile-K> slot matches any word, and slots with the same K
+// must hold the same value everywhere in the step, because the recordings
+// held one value there. Words are maximal, so every slot is next to a
+// non-word byte or the text edge and the match is unambiguous. A time slot
+// matches one ISO-8601 time.
+
+const maxLocators = 2
 
 var (
-	wordRun      = regexp.MustCompile(`[0-9A-Za-z_]+`)
-	volatileSlot = regexp.MustCompile(`<volatile-(\d+)>`)
+	wordRun = regexp.MustCompile(`[0-9A-Za-z_]+`)
+	// templateAtom is what recordings are compared by: a time slot or a word.
+	templateAtom = regexp.MustCompile(`<time@[^<>]*>|<run-time>|[0-9A-Za-z_]+`)
+	// templateSlot is a slot in a golden: a volatile word or a time.
+	templateSlot = regexp.MustCompile(`<volatile-(\d+)(?:@([^<>]*))?>|<time@([^<>]*)>|<run-time>`)
 
 	recordingsMu sync.Mutex
 	recordings   = map[string][][]goldenStep{}
 )
+
+// slotEnv is what matching a golden needs within one step: the value each
+// volatile slot number took, and the starting files' values by locator.
+type slotEnv struct {
+	values map[string]string
+	lookup func(loc string) (string, bool)
+}
+
+func (l *layer) slots() *slotEnv { return &slotEnv{values: map[string]string{}, lookup: l.lookup} }
 
 // recordCount is the -count of this test run, the number of recordings each
 // script contributes in record mode.
@@ -868,7 +1157,21 @@ func (s *slotIDs) id(values [][]byte) int {
 	return s.ids[key]
 }
 
-// mergeRecordings turns several recordings of a script into golden steps.
+// sharedLocators is the intersection of the recordings' locator lists,
+// sorted, at most maxLocators long.
+func sharedLocators(lists [][]string) []string {
+	if len(lists) == 0 {
+		return nil
+	}
+	shared := slices.Clone(lists[0])
+	for _, l := range lists[1:] {
+		shared = slices.DeleteFunc(shared, func(x string) bool { return !slices.Contains(l, x) })
+	}
+	sort.Strings(shared)
+	shared = slices.Compact(shared)
+	return shared[:min(len(shared), maxLocators)]
+}
+
 func mergeRecordings(recs [][]goldenStep) ([]goldenStep, error) {
 	if len(recs) < 2 {
 		return nil, fmt.Errorf("record mode needs at least two recordings to find volatile values: run go test -count=3")
@@ -893,7 +1196,11 @@ func mergeRecordings(recs [][]goldenStep) ([]goldenStep, error) {
 		where := fmt.Sprintf("step %d (%s)", step.Step, step.Command)
 		var err error
 		merge := func(name string, f func(goldenStep) []byte) []byte {
-			t, e := templateOf(ids, at(f))
+			locs := make([]map[string][]string, len(recs))
+			for k := range recs {
+				locs[k] = recs[k][i].wordLocs
+			}
+			t, e := templateOf(ids, at(f), locs)
 			if e != nil && err == nil {
 				err = fmt.Errorf("%s: %s: %v", where, name, e)
 			}
@@ -938,51 +1245,84 @@ func mergeRecordings(recs [][]goldenStep) ([]goldenStep, error) {
 }
 
 // templateOf merges one text from several recordings: equal texts stay as
-// they are; otherwise the texts must have the same words at the same places
-// with the same bytes between them, and each word that differs becomes a
-// volatile slot.
-func templateOf(ids *slotIDs, vals [][]byte) ([]byte, error) {
-	if volatileSlot.Match(vals[0]) {
+// they are; otherwise the texts must have the same atoms at the same places
+// with the same bytes between them; each word that differs becomes a
+// volatile slot and time slots keep their shared locators. locs holds each
+// recording's word locators.
+func templateOf(ids *slotIDs, vals [][]byte, locs []map[string][]string) ([]byte, error) {
+	if bytes.Contains(vals[0], []byte("<volatile-")) {
 		return nil, fmt.Errorf("the text already contains a <volatile-N> marker")
 	}
 	allEqual := true
 	for _, v := range vals[1:] {
 		allEqual = allEqual && bytes.Equal(v, vals[0])
 	}
-	if allEqual {
+	if allEqual && !bytes.Contains(vals[0], []byte("<time@")) {
 		return vals[0], nil
 	}
-	words := make([][][]int, len(vals))
+	differ := func(k int) error {
+		return fmt.Errorf("recordings differ in more than single words:\n%s", diff.Diff("recording 1", vals[0], fmt.Sprintf("recording %d", k+1), vals[k]))
+	}
+	atoms := make([][][]int, len(vals))
 	for k, v := range vals {
-		words[k] = wordRun.FindAllIndex(v, -1)
-		if len(words[k]) != len(words[0]) {
-			return nil, fmt.Errorf("recordings differ in more than single words:\n%s", diff.Diff("recording 1", vals[0], fmt.Sprintf("recording %d", k+1), v))
+		atoms[k] = templateAtom.FindAllIndex(v, -1)
+		if len(atoms[k]) != len(atoms[0]) {
+			return nil, differ(k)
 		}
 	}
+	isTime := func(a []byte) bool { return a[0] == '<' }
+	timeLocs := func(a []byte) []string {
+		if string(a) == "<run-time>" {
+			return nil
+		}
+		return strings.Split(strings.TrimSuffix(strings.TrimPrefix(string(a), "<time@"), ">"), "|")
+	}
 	var out []byte
-	prev := make([]int, len(vals)) // end of the previous word in each recording
-	for w := range words[0] {
-		sep := vals[0][prev[0]:words[0][w][0]]
-		word := make([][]byte, len(vals))
+	prev := make([]int, len(vals)) // end of the previous atom in each recording
+	for w := range atoms[0] {
+		sep := vals[0][prev[0]:atoms[0][w][0]]
+		atom := make([][]byte, len(vals))
 		differs := false
 		for k, v := range vals {
-			if !bytes.Equal(v[prev[k]:words[k][w][0]], sep) {
-				return nil, fmt.Errorf("recordings differ in more than single words:\n%s", diff.Diff("recording 1", vals[0], fmt.Sprintf("recording %d", k+1), v))
+			if !bytes.Equal(v[prev[k]:atoms[k][w][0]], sep) {
+				return nil, differ(k)
 			}
-			word[k] = v[words[k][w][0]:words[k][w][1]]
-			differs = differs || !bytes.Equal(word[k], word[0])
-			prev[k] = words[k][w][1]
+			atom[k] = v[atoms[k][w][0]:atoms[k][w][1]]
+			if isTime(atom[k]) != isTime(atom[0]) {
+				return nil, differ(k)
+			}
+			differs = differs || !bytes.Equal(atom[k], atom[0])
+			prev[k] = atoms[k][w][1]
 		}
 		out = append(out, sep...)
-		if differs {
-			out = append(out, fmt.Sprintf("<volatile-%d>", ids.id(word))...)
-		} else {
-			out = append(out, word[0]...)
+		switch {
+		case isTime(atom[0]):
+			lists := make([][]string, len(vals))
+			for k := range atom {
+				lists[k] = timeLocs(atom[k])
+			}
+			if shared := sharedLocators(lists); len(shared) > 0 {
+				out = append(out, "<time@"+strings.Join(shared, "|")+">"...)
+			} else {
+				out = append(out, "<run-time>"...)
+			}
+		case differs:
+			lists := make([][]string, len(vals))
+			for k := range atom {
+				lists[k] = locs[k][string(atom[k])]
+			}
+			slot := fmt.Sprintf("<volatile-%d", ids.id(atom))
+			if shared := sharedLocators(lists); len(shared) > 0 {
+				slot += "@" + strings.Join(shared, "|")
+			}
+			out = append(out, slot+">"...)
+		default:
+			out = append(out, atom[0]...)
 		}
 	}
 	for k, v := range vals {
 		if !bytes.Equal(v[prev[k]:], vals[0][prev[0]:]) {
-			return nil, fmt.Errorf("recordings differ in more than single words:\n%s", diff.Diff("recording 1", vals[0], fmt.Sprintf("recording %d", k+1), v))
+			return nil, differ(k)
 		}
 	}
 	return append(out, vals[0][prev[0]:]...), nil
@@ -992,13 +1332,27 @@ func isWordByte(c byte) bool {
 	return c == '_' || '0' <= c && c <= '9' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z'
 }
 
-// matchTemplate reports whether got is tmpl with each volatile slot replaced
-// by a word, and records the slot values in values: a slot already in values
-// must hold the same word. It returns why it does not match.
-func matchTemplate(tmpl, got []byte, values map[string]string) (bool, string) {
-	slots := volatileSlot.FindAllSubmatchIndex(tmpl, -1)
+// matchTemplate reports whether got is tmpl with each slot replaced by a
+// value it accepts: a volatile slot by a word (equal to a starting-file value
+// at one of its locators, when it has some), a time slot by an ISO-8601 time
+// (likewise). A volatile slot number already in env.values must hold the same
+// word; the slot values are recorded there when the whole text matches. It
+// returns why it does not match when the reason is not a plain difference.
+func matchTemplate(tmpl, got []byte, env *slotEnv) (bool, string) {
+	slots := templateSlot.FindAllSubmatchIndex(tmpl, -1)
 	if len(slots) == 0 {
 		return bytes.Equal(tmpl, got), ""
+	}
+	bound := func(locs []byte, value string) bool {
+		if len(locs) == 0 || env.lookup == nil {
+			return true
+		}
+		for _, loc := range strings.Split(string(locs), "|") {
+			if v, ok := env.lookup(loc); ok && v == value {
+				return true
+			}
+		}
+		return false
 	}
 	pos, last := 0, 0
 	local := map[string]string{}
@@ -1008,6 +1362,22 @@ func matchTemplate(tmpl, got []byte, values map[string]string) (bool, string) {
 			return false, ""
 		}
 		pos += len(lit)
+		last = s[1]
+		if s[2] < 0 { // a time slot
+			m := isoTime.Find(got[pos:min(len(got), pos+40)])
+			if m == nil {
+				return false, ""
+			}
+			var locs []byte
+			if s[6] >= 0 {
+				locs = tmpl[s[6]:s[7]]
+			}
+			if !bound(locs, string(m)) {
+				return false, fmt.Sprintf("%s is %s, not the starting files' value there", tmpl[s[0]:s[1]], m)
+			}
+			pos += len(m)
+			continue
+		}
 		start := pos
 		for pos < len(got) && isWordByte(got[pos]) {
 			pos++
@@ -1016,21 +1386,27 @@ func matchTemplate(tmpl, got []byte, values map[string]string) (bool, string) {
 			return false, ""
 		}
 		id, word := string(tmpl[s[2]:s[3]]), string(got[start:pos])
+		var locs []byte
+		if s[4] >= 0 {
+			locs = tmpl[s[4]:s[5]]
+		}
+		if !bound(locs, word) {
+			return false, fmt.Sprintf("<volatile-%s> is %q, not the starting files' value at %s", id, word, locs)
+		}
 		want, ok := local[id]
 		if !ok {
-			want, ok = values[id]
+			want, ok = env.values[id]
 		}
 		if ok && want != word {
 			return false, fmt.Sprintf("<volatile-%s> is %q here but %q elsewhere in the step", id, word, want)
 		}
 		local[id] = word
-		last = s[1]
 	}
 	if !bytes.Equal(got[pos:], tmpl[last:]) {
 		return false, ""
 	}
 	for id, word := range local {
-		values[id] = word
+		env.values[id] = word
 	}
 	return true, ""
 }
@@ -1038,8 +1414,8 @@ func matchTemplate(tmpl, got []byte, values map[string]string) (bool, string) {
 // templateView is got with each line that matches its line of tmpl (when
 // both have as many lines) replaced by the tmpl line, so a diff or a
 // comparison of the two shows only real differences.
-func templateView(tmpl, got []byte) []byte {
-	if !volatileSlot.Match(tmpl) {
+func templateView(tmpl, got []byte, env *slotEnv) []byte {
+	if !templateSlot.Match(tmpl) {
 		return got
 	}
 	tl, gl := bytes.Split(tmpl, []byte("\n")), bytes.Split(got, []byte("\n"))
@@ -1049,25 +1425,25 @@ func templateView(tmpl, got []byte) []byte {
 	lines := make([][]byte, len(gl))
 	for i := range gl {
 		lines[i] = gl[i]
-		if m, _ := matchTemplate(tl[i], gl[i], map[string]string{}); m {
+		if m, _ := matchTemplate(tl[i], gl[i], &slotEnv{values: map[string]string{}, lookup: env.lookup}); m {
 			lines[i] = tl[i]
 		}
 	}
 	return bytes.Join(lines, []byte("\n"))
 }
 
-// compareTemplate is compareText for a golden text that may hold volatile
-// slots. In the diff, a Go line that matches its golden line is shown as the
-// golden line, so only real differences remain.
-func compareTemplate(name string, tmpl, got []byte, values map[string]string) []string {
-	ok, why := matchTemplate(tmpl, got, values)
+// compareTemplate is compareText for a golden text that may hold slots. In
+// the diff, a Go line that matches its golden line is shown as the golden
+// line, so only real differences remain.
+func compareTemplate(name string, tmpl, got []byte, env *slotEnv) []string {
+	ok, why := matchTemplate(tmpl, got, env)
 	if ok {
 		return nil
 	}
-	if !volatileSlot.Match(tmpl) {
+	if !templateSlot.Match(tmpl) {
 		return compareText(name, tmpl, got)
 	}
-	msg := fmt.Sprintf("%s (normalized):\n%s", name, diff.Diff("node", tmpl, "go", templateView(tmpl, got)))
+	msg := fmt.Sprintf("%s (normalized):\n%s", name, diff.Diff("node", tmpl, "go", templateView(tmpl, got, env)))
 	if why != "" {
 		msg += "\n" + why
 	}

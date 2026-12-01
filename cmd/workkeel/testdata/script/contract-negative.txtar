@@ -65,9 +65,9 @@ env WRAP_MODE=shift-stored-time
 ! contract -nopath task summary . --id demo-task
 grep '^stdout \(normalized\):' $WORK/contract-diff.txt
 # 2001-... is not in the starting files, so it counts as generated and shows as
-# a placeholder against the stored time Node printed (<run-time> when
+# a placeholder against the stored time Node printed (a <time@...> slot when
 # the Node run is a golden, WORKKEEL_CONTRACT_MODE=replay).
-grep '^-\s+"at": "(20\d\d-\d\d-\d\dT[0-9:.]+Z|<run-time>)",?$' $WORK/contract-diff.txt
+grep '^-\s+"at": "(20\d\d-\d\d-\d\dT[0-9:.]+Z|<time@[^>]+>)",?$' $WORK/contract-diff.txt
 grep '^\+\s+"at": "<timestamp>",?$' $WORK/contract-diff.txt
 
 # A mutation whose lock under $TMPDIR is left behind fails the contract,
