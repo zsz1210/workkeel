@@ -11,7 +11,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
@@ -21,19 +20,39 @@ import (
 // a generated corpus: inside the decision the results must be equal; outside
 // it Go must return an unsupported error.
 
-// nodeTZ is node with the TZ environment variable set (empty: inherited).
-func nodeTZ(t *testing.T, tz, script string, input any) []byte {
-	t.Helper()
-	if tz == "" {
-		return node(t, script, input)
+// tzCase is a TZ environment variable setting: unset (inherited from the
+// system's /etc/localtime) or set to value.
+type tzCase struct {
+	set   bool
+	value string
+}
+
+func (c tzCase) String() string {
+	if !c.set {
+		return "<unset>"
 	}
+	return fmt.Sprintf("%q", c.value)
+}
+
+// nodeTZ is node with the TZ environment variable as c says.
+func nodeTZ(t *testing.T, c tzCase, script string, input any) []byte {
+	t.Helper()
 	data, err := json.Marshal(input)
 	if err != nil {
 		t.Fatal(err)
 	}
+	var env []string
+	for _, kv := range os.Environ() {
+		if !strings.HasPrefix(kv, "TZ=") {
+			env = append(env, kv)
+		}
+	}
+	if c.set {
+		env = append(env, "TZ="+c.value)
+	}
 	prelude := "import fs from 'node:fs';\nconst input = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
 	cmd := exec.Command("node", "--input-type=module", "-e", prelude+script)
-	cmd.Env = append(os.Environ(), "TZ="+tz)
+	cmd.Env = env
 	cmd.Stdin = strings.NewReader(string(data))
 	out, err := cmd.Output()
 	if err != nil {
@@ -146,19 +165,21 @@ func isoCorpus(seed int64, n int) []string {
 }
 
 // parseDateCase runs parseDate's checks against Node's Date.parse for one
-// local time zone ("" for the inherited one).
-func parseDateCase(t *testing.T, tz string, inputs []string) (accepted int) {
+// TZ setting. supported tells whether Go knows the local time zone.
+func parseDateCase(t *testing.T, c tzCase, supported bool, inputs []string) (accepted int) {
 	t.Helper()
-	if tz != "" {
-		loc, err := time.LoadLocation(tz)
-		if err != nil {
+	if c.set {
+		t.Setenv("TZ", c.value)
+	} else {
+		t.Setenv("TZ", "")
+		if err := os.Unsetenv("TZ"); err != nil {
 			t.Fatal(err)
 		}
-		saved := time.Local
-		time.Local = loc
-		defer func() { time.Local = saved }()
 	}
-	out := nodeTZ(t, tz, `process.stdout.write(JSON.stringify(input.map(s => { const v = Date.parse(s); return Number.isNaN(v) ? null : v; })));`, inputs)
+	if _, ok := localZoneSpans(); ok != supported {
+		t.Fatalf("TZ=%s: localZoneSpans ok = %v, want %v", c, ok, supported)
+	}
+	out := nodeTZ(t, c, `process.stdout.write(JSON.stringify(input.map(s => { const v = Date.parse(s); return Number.isNaN(v) ? null : v; })));`, inputs)
 	var want []*float64
 	if err := json.Unmarshal(out, &want); err != nil {
 		t.Fatal(err)
@@ -171,11 +192,15 @@ func parseDateCase(t *testing.T, tz string, inputs []string) (accepted int) {
 				t.Fatalf("parseDate(%q): %v, want an unsupported error", s, err)
 			}
 			if want[i] != nil {
-				// Node reads it; Go may reject it only outside the ISO form
-				// or for a field out of range.
-				if _, _, ok := isoFieldsInRange(s); ok && mismatches < 20 {
+				// Node reads it; Go may reject it only outside the ISO form,
+				// for a field out of range, or for a local time outside the
+				// zone table.
+				m := isoDate.FindStringSubmatch(s)
+				local := m != nil && m[4] != "" && m[8] == ""
+				localKnown := supported && *want[i] >= icuTableStart+3*86400000 && *want[i] < icuTableEnd-3*86400000
+				if _, _, ok := isoFieldsInRange(s); ok && (!local || localKnown) && mismatches < 20 {
 					mismatches++
-					t.Errorf("TZ=%s parseDate(%q) rejected a valid ISO date; Node %v", tz, s, *want[i])
+					t.Errorf("TZ=%s parseDate(%q) rejected a valid ISO date: %v; Node %v", c, s, err, int64(*want[i]))
 				}
 			}
 			continue
@@ -188,7 +213,7 @@ func parseDateCase(t *testing.T, tz string, inputs []string) (accepted int) {
 				if want[i] != nil {
 					node = fmt.Sprint(int64(*want[i]))
 				}
-				t.Errorf("TZ=%s parseDate(%q) = %d, Node %s", tz, s, int64(got), node)
+				t.Errorf("TZ=%s parseDate(%q) = %d, Node %s", c, s, int64(got), node)
 			}
 		}
 	}
@@ -221,11 +246,37 @@ func isoFieldsInRange(s string) (int, int, bool) {
 func TestParseDateMatchesNode(t *testing.T) {
 	inputs := isoCorpus(1, 6000)
 	total := 0
-	for _, tz := range []string{"", "UTC", "Asia/Tokyo", "America/New_York", "Australia/Lord_Howe", "Europe/London", "America/St_Johns"} {
-		total += parseDateCase(t, tz, inputs)
+	_, systemKnown := func() (string, bool) {
+		t.Setenv("TZ", "")
+		_ = os.Unsetenv("TZ")
+		return localZoneSpans()
+	}()
+	cases := []struct {
+		tz        tzCase
+		supported bool
+	}{
+		{tzCase{}, systemKnown}, {tzCase{true, "UTC"}, true}, {tzCase{true, "Asia/Tokyo"}, true},
+		{tzCase{true, ":Asia/Tokyo"}, true}, {tzCase{true, "America/New_York"}, true}, {tzCase{true, "US/Eastern"}, true},
+		{tzCase{true, "Australia/Lord_Howe"}, true}, {tzCase{true, "Europe/London"}, true}, {tzCase{true, "America/St_Johns"}, true},
+		{tzCase{true, "Poland"}, true}, {tzCase{true, "GMT"}, true},
+		// V8 falls back to the C library's rules for these; Go rejects
+		// every date and time without an offset.
+		{tzCase{true, "UTC+9"}, false}, {tzCase{true, "JST-9"}, false}, {tzCase{true, "asia/tokyo"}, false},
+		{tzCase{true, "POLAND"}, false}, {tzCase{true, ""}, false}, {tzCase{true, "garbage"}, false},
 	}
-	if total < 20000 {
+	for _, c := range cases {
+		total += parseDateCase(t, c.tz, c.supported, inputs)
+	}
+	if total < 40000 {
 		t.Errorf("only %d dates accepted; the corpus should mostly be ISO", total)
+	}
+	t.Logf("%d dates accepted over %d TZ settings", total, len(cases))
+	t.Setenv("TZ", "UTC+9")
+	if _, err := parseDate("2026-06-01T00:00:00"); !isUnsupported(err) || !strings.Contains(err.Error(), "without Z or an offset") {
+		t.Errorf("TZ=UTC+9: %v, want the local time zone error", err)
+	}
+	if v, err := parseDate("2026-06-01T00:00:00Z"); err != nil || v != 1780272000000 {
+		t.Errorf("TZ=UTC+9 with Z: %v %v", v, err)
 	}
 	// Strings outside the ISO form are unsupported whatever Date.parse does.
 	for _, s := range []string{"2026-11-30 00:00Z", "2026-11-30Z", "Nov 30 2026", "2026/11/30", "x", "", "2026-11-30T00:00:00.000Z "} {

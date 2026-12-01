@@ -12,7 +12,9 @@
 # or fragment, credentials) through task create, task show, doctor and
 # runtime plan.
 #
-# Part 2 is Go-only: inputs Node accepts and Workkeel 3 rejects on purpose.
+# Part 2 is Go-only: inputs Node accepts and Workkeel 3 rejects on purpose,
+# also in a stored contract read by a lifecycle operation, and local time
+# where V8 does not use ICU's zone (a TZ that is not an exact zone ID).
 # Each step is "! contract -native": Node succeeds, Go exits 1 with an
 # explicit error (pinned by a golden) and writes nothing; the contract diff
 # lists only Node's files.
@@ -143,6 +145,12 @@ contract -native -exit 1 task create . --source .workkeel/t-gw-port.json --reque
 exec node $WORK/draft.mjs t-gw-bad '{"execution":{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api%example.com/v1","model":"m","selection":"fixed","credential_env":"K"}},"environment":{"network":{"mode":"allowlist","hosts":["api.example.com"]},"data":{"model_access":"approved-connection"}},"authorization":{"operations":["read","write","network"]}}'
 contract -native -exit 1 task create . --source .workkeel/t-gw-bad.json --request .workkeel/t-gw-bad-request.json
 
+# A stored contract checked by a lifecycle operation: an ISO expires_at
+# variant does not stop task claim in the flag form.
+exec node $WORK/draft.mjs t-claim-frac '{"authorization":{"expires_at":"2999-01-01T00:00:00.5+0900"},"environment":{"write_paths":["claim-frac"]}}'
+exec node $NODE_ENTRY task create . --source .workkeel/t-claim-frac.json --request .workkeel/t-claim-frac-request.json
+contract -native -exit 0 task claim . --id t-claim-frac --actor builder
+
 # Part 2: Go-only.
 
 # A UTC offset as the time zone, and a cutoff outside 2020-2050 (UTC).
@@ -191,6 +199,52 @@ grep '^file only written by node: \.ai-org/work-items/t-gw-idna\.json$' $WORK/co
 ! grep '^file .*normalized' $WORK/contract-diff.txt
 cmp stderr $WORK/golden/idna-host.txt
 
+# A lifecycle operation on a task whose stored contract has such an
+# expires_at (created by Workkeel 2.x): the flag form of task claim stops
+# before it saves its retry request under .git/workkeel; Node claims it.
+exec node $WORK/draft.mjs t-claim-space '{"authorization":{"expires_at":"2999-01-01 00:00:00Z"},"environment":{"write_paths":["claim-space"]}}'
+exec node $NODE_ENTRY task create . --source .workkeel/t-claim-space.json --request .workkeel/t-claim-space-request.json
+cp .ai-org/work-items/t-claim-space.json $WORK/claim-before.json
+! contract -native task claim . --id t-claim-space --actor builder
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+grep '^file only written by node: \.git/workkeel/cli-operations/' $WORK/contract-diff.txt
+! grep '^file only written by go' $WORK/contract-diff.txt
+cmp .ai-org/work-items/t-claim-space.json $WORK/claim-before.json
+! stdout .
+cmp stderr $WORK/golden/space-claim.txt
+
+# Local time (a date and time without an offset) is read with ICU's offsets
+# of the process time zone when TZ names a zone ID exactly (Node = Go, part
+# 1 rules); for a POSIX rule or another spelling, which V8 resolves through
+# the C library, it is an error. Last, since TZ then stays set.
+env TZ=Asia/Tokyo
+exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2026-01-01T09:00:00"}'
+contract -native -exit 0 task observe . --id t-base --request obs.json
+env TZ=America/New_York
+exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2026-03-08T02:30:00.25","note":"Skipped hour."}'
+contract -native -exit 0 task observe . --id t-base --request obs.json
+exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2025-11-02T01:30","note":"Repeated hour."}'
+contract -native -exit 0 task observe . --id t-base --request obs.json
+contract -native -exit 0 task summary . --id t-base
+stdout '"note": "Skipped hour."'
+env TZ=UTC+9
+exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2026-01-01T10:00:00"}'
+! contract -native task observe . --id t-base --request obs.json
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+grep '^file only written by node: \.ai-org/observations/t-base/' $WORK/contract-diff.txt
+! grep '^file only written by go' $WORK/contract-diff.txt
+cmp stderr $WORK/golden/local-time.txt
+env TZ=asia/tokyo
+! contract -native task observe . --id t-base --request obs.json
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+! grep '^file only written by go' $WORK/contract-diff.txt
+stderr 'without Z or an offset'
+env TZ=Asia/Tokyo
+exec node $WORK/obs.mjs obs.json t-base '{"observed_at":"2019-12-31T23:00:00"}'
+! contract -native task observe . --id t-base --request obs.json
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stderr 'without Z or an offset only from 2020 through 2050'
+
 -- gitconfig --
 -- gitignore --
 .workkeel/
@@ -222,6 +276,20 @@ const contract = merge({
 fs.mkdirSync(".workkeel", { recursive: true });
 fs.writeFileSync(`.workkeel/${id}.json`, JSON.stringify(contract, null, 2));
 fs.writeFileSync(`.workkeel/${id}-request.json`, JSON.stringify({ operation_id: `create-${id}`, expected_version: 0, actor: { agent_id: "builder", principal_id: "owner" } }));
+-- obs.mjs --
+// Writes an observation of task argv[3] at its current version to argv[2],
+// with the JSON argv[4] merged in.
+import fs from "node:fs";
+const id = process.argv[3];
+const item = JSON.parse(fs.readFileSync(`.ai-org/work-items/${id}.json`, "utf8"));
+fs.writeFileSync(process.argv[2], JSON.stringify({ schema_version: "workkeel.task-observation/v1", task_id: id,
+  task_version: item.version, actor: { agent_id: "builder", principal_id: "owner" }, candidate_revision: null,
+  observed_at: "2026-01-01T00:00:00.000Z", source: "fixture", sample_kind: "fixture", comparison_group: null,
+  checks: [], links: { conversation: null, pull_request: null }, note: "Observed.", ...JSON.parse(process.argv[4]) }));
+-- golden/space-claim.txt --
+{"schema_version":"workkeel.operation-error/v1","message":"Unsupported date \"2999-01-01 00:00:00Z\": Workkeel 3 reads ISO 8601 dates only, such as 2026-11-30 or 2026-11-30T09:00:00.000Z","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
+-- golden/local-time.txt --
+{"schema_version":"workkeel.operation-error/v1","message":"Unsupported date \"2026-01-01T10:00:00\": Workkeel 3 reads a date and time without Z or an offset only from 2020 through 2050 and in a local time zone set by its ID (TZ or /etc/localtime); add Z or an offset","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
 -- golden/offset-zone.txt --
 {"schema_version":"workkeel.operation-error/v1","message":"Unsupported --timezone \"+09:00\": Workkeel 3 formats the report in IANA time zones only; use a zone ID such as Etc/GMT-9 or Asia/Tokyo instead of a UTC offset","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
 -- golden/early-cutoff.txt --

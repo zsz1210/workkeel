@@ -298,47 +298,25 @@ func (s *session) inspectTaskCandidate(target, id, action string, request *jsv.O
 
 // sortedDimension is normalizedEnvironment for one array dimension: the
 // entries sorted by localeCompare of their path or name. ok is false when
-// the order could depend on the collation: two entries whose names may
-// compare equal under some locale (non-ASCII, or equal once case and
-// punctuation are ignored) in input that is not already in code unit order.
+// the order could depend on the collation (see dimensionNamesSupported,
+// which checkAssessInput already applied to every list).
 func sortedDimension(entries []jsv.Value) (sorted []jsv.Value, ok bool) {
-	sorted = append([]jsv.Value{}, entries...)
-	keys := map[string]bool{}
-	for _, e := range sorted {
-		name := dimensionName(e).(string)
-		var b strings.Builder
-		for i := 0; i < len(name); i++ {
-			c := name[i]
-			if c >= 0x80 || c < 0x20 || c == 0x7f {
-				return nil, false
-			}
-			if c >= 'A' && c <= 'Z' {
-				c += 32
-			}
-			if c >= 'a' && c <= 'z' || c >= '0' && c <= '9' {
-				b.WriteByte(c)
-			}
-		}
-		if keys[b.String()] {
-			return nil, false
-		}
-		keys[b.String()] = true
+	if !dimensionNamesSupported(entries) {
+		return nil, false
 	}
 	// With all names distinct under the collation, the sorted order is the
 	// same total order whatever the input order; any consistent order gives
 	// the same comparison result.
-	order := make([]int, len(sorted))
-	for i := range order {
-		order[i] = i
-	}
-	names := make([]string, len(sorted))
-	for i, e := range sorted {
+	names := make([]string, len(entries))
+	order := make([]int, len(entries))
+	for i, e := range entries {
 		names[i] = dimensionName(e).(string)
+		order[i] = i
 	}
 	sortStable(order, func(x, y int) bool { return names[x] < names[y] })
 	out := make([]jsv.Value, len(order))
 	for i, j := range order {
-		out[i] = sorted[j]
+		out[i] = entries[j]
 	}
 	return out, true
 }
@@ -346,10 +324,8 @@ func sortedDimension(entries []jsv.Value) (sorted []jsv.Value, ok bool) {
 // sameDimension is hash(normalizedEnvironment({[key]: a})) ===
 // hash(normalizedEnvironment({[key]: b})). Node sorts both arrays with
 // localeCompare; Workkeel 3 does not port the locale collation (user decision
-// D6). When the order would depend on it, that is when the arrays hold the
-// same entries in another order and a path or name is not printable ASCII or
-// two of them are equal ignoring case and punctuation, the comparison is an
-// unsupported input.
+// D6). checkAssessInput rejects names whose order would depend on it, so the
+// unsupported error here is a safeguard.
 func sameDimension(key string, a, b jsv.Value) (bool, error) {
 	x, okX := jsv.Arr(a)
 	y, okY := jsv.Arr(b)
@@ -380,7 +356,7 @@ func sameDimension(key string, a, b jsv.Value) (bool, error) {
 	sx, okX := sortedDimension(x)
 	sy, okY := sortedDimension(y)
 	if !okX || !okY {
-		return false, unsupported("Unsupported review assessment dimension %s: Workkeel 3 compares entries listed in another order only when every path or name is printable ASCII and no two are equal ignoring case and punctuation (such as \"a-b\" and \"ab\"); list the %s entries in the same order as the measurement, or rename them", key, key)
+		return false, unsupportedDimension(key)
 	}
 	return jsv.FormatJSON(sx) == jsv.FormatJSON(sy), nil
 }

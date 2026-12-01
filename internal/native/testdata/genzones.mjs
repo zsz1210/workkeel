@@ -6,6 +6,7 @@
 // the CLI supports and review the diff:
 //   node internal/native/testdata/genzones.mjs | gofmt > internal/native/icu_zones.go
 import fs from "node:fs";
+import { spawnSync } from "node:child_process";
 
 const FIRST_YEAR = 2020, LAST_YEAR = 2050;
 const ids = fs.readFileSync(new URL("icu_zone_ids.txt", import.meta.url), "utf8").split("\n").filter(Boolean);
@@ -44,6 +45,15 @@ for (const z of ids) {
   }).join(";");
   entries.push([key, text]);
 }
+// The IDs ICU resolves as the process time zone when TZ names them exactly
+// (other spellings, such as another letter case, fall back to the C
+// library's rules in V8). Each is checked in a child process.
+const localIDs = ids.filter(z => {
+  const r = spawnSync(process.execPath, ["-e", "process.stdout.write(String(Intl.DateTimeFormat().resolvedOptions().timeZone))"],
+    { env: { ...process.env, TZ: z }, encoding: "utf8" });
+  if (r.status !== 0) throw Error("child failed for " + z);
+  return r.stdout !== "undefined" && r.stdout !== "Etc/Unknown";
+});
 const texts = [...new Set(entries.map(([, text]) => text))].sort();
 const index = new Map(texts.map((t, i) => [t, i]));
 let go = `// Code generated from Node ${process.versions.node} (ICU ${process.versions.icu}, tz ${process.versions.tz}). DO NOT EDIT.
@@ -72,5 +82,12 @@ go += `}
 var icuZones = map[string]uint16{
 `;
 for (const [key, text] of entries.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)) go += `\t${JSON.stringify(key)}: ${index.get(text)},\n`;
+go += `}
+
+// icuLocalZones lists, in their exact spelling, the IDs that ICU resolves as
+// the process time zone when TZ (or the /etc/localtime link) names them.
+var icuLocalZones = map[string]bool{
+`;
+for (const z of localIDs) go += `\t${JSON.stringify(z)}: true,\n`;
 go += "}\n";
 process.stdout.write(go);

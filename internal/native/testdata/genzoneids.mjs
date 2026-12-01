@@ -17,7 +17,7 @@ import path from "node:path";
 const [data, zoneinfo = "/usr/share/zoneinfo"] = process.argv.slice(2);
 if (!data) throw Error("usage: genzoneids.mjs <icu data file> [zoneinfo dir]");
 const bytes = fs.readFileSync(data);
-const candidates = new Set(), spelled = new Set();
+const candidates = new Set(), spelled = new Set(), zoneinfoNames = new Set();
 const addSuffixes = text => { for (let i = 0; i < text.length - 1; i++) candidates.add(text.slice(i)); };
 const idChar = c => c >= 0x30 && c <= 0x39 || c >= 0x41 && c <= 0x5a || c >= 0x61 && c <= 0x7a || c === 0x2f || c === 0x5f || c === 0x2b || c === 0x2d;
 // ASCII runs.
@@ -40,7 +40,7 @@ for (const start of [0, 1]) {
 const walk = dir => {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const file = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(file); else { candidates.add(path.relative(zoneinfo, file)); spelled.add(path.relative(zoneinfo, file)); }
+    if (entry.isDirectory()) walk(file); else { const name = path.relative(zoneinfo, file); candidates.add(name); spelled.add(name); zoneinfoNames.add(name); }
   }
 };
 if (fs.existsSync(zoneinfo)) walk(zoneinfo);
@@ -49,14 +49,16 @@ const accepted = tz => {
   if (/^[+-]/.test(tz)) return false;
   try { new Intl.DateTimeFormat("en", { timeZone: tz }); return true; } catch { return false; }
 };
-// Prefer the spelling Intl.supportedValuesOf uses, then a whole UTF-16 string
-// of the ICU data or a zoneinfo file name, then the first in code unit order.
-// The spelling only names the entry; lookups ignore ASCII case.
+// Prefer the spelling Intl.supportedValuesOf uses, then a zoneinfo file name,
+// then a whole UTF-16 string of the ICU data, then the first in code unit
+// order. Lookups in Intl ignore ASCII case, but TZ needs the exact spelling
+// (see icuLocalZones in genzones.mjs).
 const ids = new Map(), fixed = new Set();
 for (const z of Intl.supportedValuesOf("timeZone")) { ids.set(z.toLowerCase(), z); fixed.add(z.toLowerCase()); }
+const rank = z => zoneinfoNames.has(z) ? 2 : spelled.has(z) ? 1 : 0;
 for (const z of [...candidates].sort()) {
   const key = z.toLowerCase();
-  if (fixed.has(key) || ids.has(key) && (spelled.has(ids.get(key)) || !spelled.has(z)) || !accepted(z)) continue;
+  if (fixed.has(key) || ids.has(key) && rank(ids.get(key)) >= rank(z) || !accepted(z)) continue;
   ids.set(key, z);
 }
 process.stdout.write([...ids.values()].sort().join("\n") + "\n");

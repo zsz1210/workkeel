@@ -125,9 +125,12 @@ repository migration does not republish old tags, archives or npm versions.
   (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`, or an expanded year `±YYYYYY`), optionally
   followed by `T` and `HH:MM`, `HH:MM:SS` or `HH:MM:SS.fraction` and then `Z`,
   `±HH:MM`, `±HHMM` or nothing, with the same value as 2.x: a date alone is
-  UTC, a date and time without an offset is local time, `24:00` is the end of
-  the day, a lower-case `t` or `z` is accepted, and a fraction of any length is
-  read to milliseconds as 2.x did. Any other date is an error, `Unsupported
+  UTC, `24:00` is the end of the day, a lower-case `t` or `z` is accepted, and
+  a fraction of any length is read to milliseconds as 2.x did. A date and time
+  without an offset is local time; Workkeel 3 reads it only from 2020 through
+  2050 and when the local time zone is set by its ID (`TZ=Asia/Tokyo`, or
+  `/etc/localtime` linked to a zone), and stops with an error otherwise (for
+  example `TZ=UTC+9`). Any other date is an error, `Unsupported
   date "<value>": Workkeel 3 reads ISO 8601 dates only, such as 2026-11-30 or
   2026-11-30T09:00:00.000Z`, also where 2.x read it through `Date.parse` (for
   example `2026-06-01 00:00:00Z` with a space, or `2026-02-30`, which 2.x
@@ -149,13 +152,17 @@ repository migration does not republish old tags, archives or npm versions.
   converted with IDNA, is an error (`Unsupported gateway base_url host ...`)
   wherever the contract is checked; write the host in its `xn--` form. Every
   other base URL is read and normalized as 2.x did.
-- `task assess` compares dimension lists (tests, oracles, inputs,
-  configuration, runtime, tools, packages) listed in another order only when
-  every path or name is printable ASCII and no two are equal ignoring letter
-  case and punctuation (for example `a-b` and `ab`); otherwise it stops with
-  `Unsupported review assessment dimension <name>: ...`. 2.x ordered such
-  lists with locale collation. Lists in the same order, or with different
-  entries, compare as before.
+- `task assess` reads dimension entries (tests, oracles, inputs,
+  configuration, runtime, tools, packages) only when every path or name is
+  printable ASCII and no two in one list are equal ignoring letter case and
+  punctuation (for example `a-b` and `ab`, or `A.js` and `a.js`). Otherwise it
+  stops before reading anything with `Unsupported review assessment dimension
+  <name>: ...`. 2.x accepted such names and ordered the lists with locale
+  collation.
+- Lifecycle operations in the flag form (`task claim`, `release`, `handoff`,
+  `review`, `rework`, `close`) check the stored contract's dates and gateway
+  URL before they save their retry request under `.git/workkeel/`, so such an
+  error leaves nothing behind.
 
 ### Changes
 

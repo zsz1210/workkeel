@@ -547,7 +547,6 @@ NZ-CHAT
 Navajo
 PLT
 PNT
-POLAND
 PRC
 PRT
 PST
@@ -596,6 +595,7 @@ Pacific/Truk
 Pacific/Wake
 Pacific/Wallis
 Pacific/Yap
+Poland
 Portugal
 ROC
 ROK

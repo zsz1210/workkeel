@@ -3,6 +3,7 @@ package native
 import (
 	"fmt"
 	"math"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -31,7 +32,8 @@ func daysIn(year, month int) int {
 // parseDate is Date.parse for an ISO 8601 date (isoDate). A date-only form is
 // UTC; a date-time without an offset is local time, resolved as ECMAScript
 // does (a repeated wall time is the earlier instant, a skipped one uses the
-// offset before the change). Any other string, and an ISO-shaped string that
+// offset before the change) with ICU's offsets from the zone table, so only
+// for a local time zone and years the table covers (see localTimeToUTC). Any other string, and an ISO-shaped string that
 // Date.parse rejects (month 13, February 30, 24:01, a time outside the
 // ECMAScript range), is an explicit error: Workkeel 3 does not reproduce
 // V8's fallback parser for other date forms (user decision D6).
@@ -67,7 +69,10 @@ func parseDate(s string) (float64, error) {
 	case m[4] == "":
 		at = local
 	case m[8] == "":
-		at = localTimeToUTC(local)
+		var ok bool
+		if at, ok = localTimeToUTC(local); !ok {
+			return math.NaN(), unsupported("Unsupported date %s: Workkeel 3 reads a date and time without Z or an offset only from 2020 through 2050 and in a local time zone set by its ID (TZ or /etc/localtime); add Z or an offset", jsv.Compact(unknownName(s)))
+		}
 	case m[8] == "Z" || m[8] == "z":
 		at = local
 	default:
@@ -124,30 +129,60 @@ func unsupportedDate(s string) error {
 	return unsupported("Unsupported date %s: Workkeel 3 reads ISO 8601 dates only, such as 2026-11-30 or 2026-11-30T09:00:00.000Z", jsv.Compact(unknownName(s)))
 }
 
-// localOffset is the local time zone's UTC offset in milliseconds at time
-// value t.
-func localOffset(t int64) int64 {
-	_, seconds := time.UnixMilli(t).In(time.Local).Zone()
-	return int64(seconds) * 1000
+// localZoneSpans is the icuZoneSpans entry of the process time zone as V8
+// resolves it through ICU: TZ when it is set (a leading ":" ignored), else
+// the zone the /etc/localtime link names. ok is false when the zone is not
+// one ICU resolves from that name (icuLocalZones): another spelling, a POSIX
+// rule such as "UTC+9", an empty TZ or an /etc/localtime that is not a link
+// into a zoneinfo directory. V8 then uses rules this port does not have.
+func localZoneSpans() (spans string, ok bool) {
+	name, set := lookupEnv("TZ")
+	if set {
+		name = strings.TrimPrefix(name, ":")
+	} else {
+		target, err := os.Readlink("/etc/localtime")
+		if err != nil {
+			return "", false
+		}
+		i := strings.LastIndex(target, "zoneinfo/")
+		if i < 0 {
+			return "", false
+		}
+		name = target[i+len("zoneinfo/"):]
+	}
+	if !icuLocalZones[name] {
+		return "", false
+	}
+	return icuZone(name)
 }
 
 // localTimeToUTC is UTC(t) in ECMAScript for a local wall time given as
-// milliseconds: among the instants whose local time is t the earliest, and
-// for a time skipped by a change of offset, t with the offset before it.
-// Offsets change at most once within a day around t.
-func localTimeToUTC(local int64) int64 {
-	before, after := localOffset(local-86400000), localOffset(local+86400000)
+// milliseconds, with ICU's offsets of the process time zone: among the
+// instants whose local time is t the earliest, and for a time skipped by a
+// change of offset, t with the offset before it. Offsets change at most once
+// within a day around t. ok is false outside the zone table (see
+// localZoneSpans) or its years.
+func localTimeToUTC(local int64) (int64, bool) {
+	spans, ok := localZoneSpans()
+	if !ok || float64(local) < icuTableStart+2*86400000 || float64(local) >= icuTableEnd-2*86400000 {
+		return 0, false
+	}
+	offsetAt := func(t int64) int64 {
+		offset, _ := icuSpan(spans, int64(math.Floor(float64(t)/1000)))
+		return int64(offset) * 60000
+	}
+	before, after := offsetAt(local-86400000), offsetAt(local+86400000)
 	found := false
 	var best int64
 	for _, offset := range []int64{before, after} {
-		if at := local - offset; localOffset(at) == offset && (!found || at < best) {
+		if at := local - offset; offsetAt(at) == offset && (!found || at < best) {
 			best, found = at, true
 		}
 	}
 	if found {
-		return best
+		return best, true
 	}
-	return local - before
+	return local - before, true
 }
 
 // toISOString is Date.prototype.toISOString for a time value in milliseconds.

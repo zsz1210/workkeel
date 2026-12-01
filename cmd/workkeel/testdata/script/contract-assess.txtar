@@ -100,28 +100,32 @@ exec node $WORK/assess-input.mjs in.json t-main '{"impact_ref":"approval/impact.
 contract -native -exit 0 task assess . --id t-main --request in.json
 stdout '"id": "m-order"'
 stdout 'runtime-mismatch'
-# Go-only (WOR-12 9a-5a, user decision D6): lists in another order whose
-# order only a locale collation decides (a name that is not printable ASCII,
-# or two names equal ignoring case and punctuation) are an explicit error;
-# Node compares them with localeCompare. The same lists in the same order
-# still compare natively.
+# Go-only (WOR-12 9a-5a, user decision D6): dimension paths and names must be
+# printable ASCII and stay distinct ignoring letter case and punctuation, in
+# any order (Node orders them with localeCompare). The error comes after
+# Node's own input checks and before anything is read.
 exec node $WORK/assess-input.mjs in.json t-main '{"impact_ref":"approval/impact.json","current":{"$env":1,"runtime":[{"name":"node","version":"24"},{"name":"nöde","version":"2"}]},"measurements":[{"$meas":"m-coll","dimensions":{"runtime":[{"name":"nöde","version":"2"},{"name":"node","version":"24"}]}}]}'
 ! contract -native task assess . --id t-main --request in.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 ! grep '^file' $WORK/contract-diff.txt
 ! stdout .
-stderr '"message":"Unsupported review assessment dimension runtime: Workkeel 3 compares entries listed in another order only when every path or name is printable ASCII and no two are equal ignoring case and punctuation \(such as \\"a-b\\" and \\"ab\\"\); list the runtime entries in the same order as the measurement, or rename them"'
+stderr '"message":"Unsupported review assessment dimension runtime: Workkeel 3 reads paths and names that are printable ASCII and stay distinct ignoring letter case and punctuation \(such as \\"a-b\\" and \\"ab\\"\); rename the runtime entries"'
+exec node $WORK/assess-input.mjs in.json t-main '{"impact_ref":"approval/impact.json","current":{"$env":1,"runtime":[{"name":"node","version":"24"},{"name":"nöde","version":"2"}]},"measurements":[{"$meas":"m-same","dimensions":{"runtime":[{"name":"node","version":"24"},{"name":"nöde","version":"2"}]}}]}'
+! contract -native task assess . --id t-main --request in.json
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stderr 'Unsupported review assessment dimension runtime'
 exec node $WORK/assess-input.mjs in.json t-main '{"impact_ref":"approval/impact.json","current":{"$env":1,"runtime":[{"name":"a-b","version":"24"},{"name":"ab","version":"2"}]},"measurements":[{"$meas":"m-punct","dimensions":{"runtime":[{"name":"ab","version":"2"},{"name":"a-b","version":"24"}]}}]}'
 ! contract -native task assess . --id t-main --request in.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported review assessment dimension runtime'
-exec node $WORK/assess-input.mjs in.json t-main '{"impact_ref":"approval/impact.json","current":{"$env":1,"tests":[{"path":"tests/a.test.js","sha256":"@sha:tests/a.test.js@"},{"path":"tests/A.test.js","sha256":"@sha:tests/a.test.js@"}]},"measurements":[{"$meas":"m-case","dimensions":{"tests":[{"path":"tests/A.test.js","sha256":"@sha:tests/a.test.js@"},{"path":"tests/a.test.js","sha256":"@sha:tests/a.test.js@"}]}}]}'
+exec node $WORK/assess-input.mjs in.json t-main '{"impact_ref":"approval/impact.json","current":{"$env":1,"tests":[{"path":"tests/a.test.js","sha256":"@sha:tests/a.test.js@"},{"path":"tests/A.test.js","sha256":"@sha:tests/a.test.js@"}]},"measurements":[{"$meas":"m-case","dimensions":{"tests":[{"path":"tests/a.test.js","sha256":"@sha:tests/a.test.js@"},{"path":"tests/A.test.js","sha256":"@sha:tests/a.test.js@"}]}}]}'
 ! contract -native task assess . --id t-main --request in.json
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 stderr 'Unsupported review assessment dimension tests'
-exec node $WORK/assess-input.mjs in.json t-main '{"impact_ref":"approval/impact.json","current":{"$env":1,"runtime":[{"name":"node","version":"24"},{"name":"nöde","version":"2"}]},"measurements":[{"$meas":"m-same","dimensions":{"runtime":[{"name":"node","version":"24"},{"name":"nöde","version":"2"}]}}]}'
-contract -native -exit 0 task assess . --id t-main --request in.json
-stdout '"id": "m-same"'
+# Node's input errors still come first.
+exec node $WORK/assess-input.mjs in.json t-main '{"impact_ref":"approval/impact.json","current":{"$env":1,"runtime":[{"name":"nöde","version":"24"},{"name":"nöde","version":"2"}]}}'
+contract -native -exit 1 task assess . --id t-main --request in.json
+stderr 'Dimension entries must have unique paths or names'
 
 # At most 1024 distinct files are observed; later reads are failures.
 exec node $WORK/bulk.mjs 1100 bulk.json
@@ -346,10 +350,12 @@ exec node $WORK/assess-input.mjs bad.json t-main '{"measurements":[{"$meas":"m1"
 contract -native -exit 1 task assess . --id t-main --request bad.json
 exec node $WORK/assess-input.mjs bad.json t-main '{"measurements":[{"$meas":"m1","dimensions":{"dependency_snapshot_sha256":null}}]}'
 contract -native -exit 1 task assess . --id t-main --request bad.json
-# A lone surrogate in an observed path stays with Node (batch 5c).
+# A lone surrogate in a dimension path is not printable ASCII: Go-only
+# error (user decision D6; before 9a-5a it went to Node).
 exec node $WORK/assess-input.mjs bad.json t-main '{"current":{"$env":1,"configuration":[{"path":"config/\ud800.json","sha256":"@sha:config/c.json@"}]}}'
-contract -exit 0 task assess . --id t-main --request bad.json
 ! contract -native task assess . --id t-main --request bad.json
+grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
+stderr 'Unsupported review assessment dimension configuration'
 
 # Options, the task and the request file.
 contract -native -exit 1 task assess . --id t-main --actor builder

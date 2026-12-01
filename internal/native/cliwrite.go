@@ -458,6 +458,15 @@ func (s *session) lifecycleRequestFromFlags(target, id, action string, options *
 		if _, err := riskRules(project.policy); err != nil {
 			return nil, err
 		}
+		// The same operations check the stored contract (taskContext); a
+		// date or gateway URL Workkeel 3 does not read (user decision D6)
+		// stops here too, before the request is saved. validateTaskContract
+		// returns no other error.
+		if contract, ok := item.Get("contract").(*jsv.Object); ok {
+			if _, err := validateTaskContract(contract, float64(nowMillis().UnixMilli()), true); err != nil {
+				return nil, err
+			}
+		}
 	}
 	kept, err := saveAttempt(dir, attempt, jsv.O("key", key, "request", request, "target", aim))
 	if err != nil {

@@ -3,6 +3,7 @@ package native
 import (
 	"math"
 	"regexp"
+	"strings"
 
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
@@ -187,5 +188,58 @@ func checkAssessInput(input jsv.Value) error {
 			}
 		}
 	}
+	// Workkeel 3 restricts the paths and names (user decision D6), after
+	// every check Node makes and before anything is read.
+	for _, env := range envs {
+		for _, key := range append(append([]string{}, fileDimensions...), versionDimensions...) {
+			entries, _ := jsv.Arr(jsv.Get(env, key))
+			if !dimensionNamesSupported(entries) {
+				return unsupportedDimension(key)
+			}
+		}
+	}
 	return nil
+}
+
+// dimensionCollationKey is a dimension path or name with ASCII letters
+// lower-cased and everything but letters and digits removed; ok is false
+// when the name has a character outside printable ASCII. Names with distinct
+// keys compare the same way under any collation, so Node's localeCompare
+// order is not needed.
+func dimensionCollationKey(name string) (key string, ok bool) {
+	var b strings.Builder
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		if c < 0x20 || c > 0x7e {
+			return "", false
+		}
+		if c >= 'A' && c <= 'Z' {
+			c += 'a' - 'A'
+		}
+		if c >= 'a' && c <= 'z' || c >= '0' && c <= '9' {
+			b.WriteByte(c)
+		}
+	}
+	return b.String(), true
+}
+
+// dimensionNamesSupported reports whether every path or name of a dimension
+// list is printable ASCII and no two have the same collation key.
+func dimensionNamesSupported(entries []jsv.Value) bool {
+	keys := map[string]bool{}
+	for _, e := range entries {
+		key, ok := dimensionCollationKey(dimensionName(e).(string))
+		if !ok || keys[key] {
+			return false
+		}
+		keys[key] = true
+	}
+	return true
+}
+
+// unsupportedDimension is the error for a dimension list whose names
+// Workkeel 3 does not compare (user decision D6): Node orders them with
+// locale collation.
+func unsupportedDimension(key string) error {
+	return unsupported("Unsupported review assessment dimension %s: Workkeel 3 reads paths and names that are printable ASCII and stay distinct ignoring letter case and punctuation (such as \"a-b\" and \"ab\"); rename the %s entries", key, key)
 }
