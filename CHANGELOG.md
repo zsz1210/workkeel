@@ -237,8 +237,8 @@ repository migration does not republish old tags, archives or npm versions.
   - Git that times out or cannot start: the command stops with its own
     error (a timeout names the Git command). Git output past a command's limit still fails with `stdout
     maxBuffer length exceeded`, as in 2.x.
-  - `HOME` unset for `init` or `upgrade`: they stop with `HOME is not set;
-    set it to the home directory`; 2.x asked the password database. A target
+  - `HOME` unset for `init`: it stops with `HOME is not set; set it to the
+    home directory`; 2.x asked the password database. A target
     that cannot be accessed, or a directory that cannot be created, stops the
     command with the file system error.
   - A gateway model connection whose `credential_env` or `base_url` is not a

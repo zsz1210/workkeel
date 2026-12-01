@@ -23,9 +23,9 @@ import (
 // modules without running Node. An answer is the stdout of one Node snippet,
 // keyed by the SHA-256 of the snippet, its stdin and its TZ setting. The
 // answers were recorded from the Node CLI 2.x at 776ed937 (Workkeel 2.1.0)
-// with Node 24.20.0 and are frozen: Node is no longer part of the
-// repository, so the snippets are only keys, and a missing answer fails the
-// test (WOR-12 9a-6b).
+// with Node 24.20.0 and are frozen: the tests no longer run Node (WOR-12
+// 9a-6b), so the snippets are only keys, and a missing answer fails the
+// test.
 
 // nodeAnswerFile is one test's answers by key. Answers that are not UTF-8
 // are stored as {"base64": ...}.

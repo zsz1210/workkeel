@@ -29,8 +29,8 @@ import (
 // Each contract step compares the Go entry with its golden,
 // testdata/contract/NAME.json for testdata/script/NAME.txtar. The goldens were
 // recorded from the Workkeel 2.x Node CLI (2.1.0 at 776ed937, Node 24.20.0;
-// see the file's "source") in WOR-12 9a-6a and are frozen: Node is no longer
-// part of the repository, so they cannot be recorded again. A step whose
+// see the file's "source") in WOR-12 9a-6a and are frozen: the tests no
+// longer run Node (WOR-12 9a-6b), so they are not recorded again. A step whose
 // golden is Go's own answer (a former hand-off to Node, or a run that follows
 // from one) carries "answer": "go"; contract-negative.txtar's goldens that
 // were changed by hand to show that a difference is caught carry "answer":

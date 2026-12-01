@@ -17,9 +17,10 @@ generated records, hashes over records with times, durations) became slots
 such as `<volatile-N>` or `<time@...>`, bound to the starting files where they
 held the value.
 
-The goldens are frozen. The Node CLI is no longer in this repository, so they
-cannot be recorded again; a change in Go's answer is a change against
-Workkeel 2.x and must be justified and written into the golden by hand.
+The goldens are frozen. The tests no longer run the Node CLI (WOR-12 9a-6b;
+its code leaves the repository in 9a-6b2), so they are not recorded again; a
+change in Go's answer is a change against Workkeel 2.x and must be justified
+and written into the golden by hand.
 
 ## Steps that hold Go's own answer
 
