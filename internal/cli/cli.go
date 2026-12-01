@@ -1,16 +1,13 @@
 // Package cli is the Go entry for the workkeel command.
 //
-// The Go rewrite is a strangler. help, help advanced and version are
-// answered here; the read-only commands (start, status, doctor, stats,
-// policy show, task show|summary|metrics|assess|evidence-check, intake
-// preview, instructions preview, context prepare, runtime plan and skills
-// audit), the writes (init, upgrade, policy update, instructions apply,
-// intake apply and task new|create|claim|release|handoff|review|rework|
-// close|cancel|observe, in their flag and request-file forms), the removed
-// commands and the errors for an unknown command or action and for arguments
-// that do not parse run in package native. The few inputs package native
-// leaves to Node are delegated unchanged to the Node implementation in
-// bin/workkeel.mjs.
+// help, help advanced and version are answered here; every other command
+// (the read-only commands start, status, doctor, stats, policy show, task
+// show|summary|metrics|assess|evidence-check, intake preview, instructions
+// preview, context prepare, runtime plan and skills audit, the writes init,
+// upgrade, policy update, instructions apply, intake apply and task
+// new|create|claim|release|handoff|review|rework|close|cancel|observe, the
+// removed commands and the errors for an unknown command or action and for
+// arguments that do not parse) runs in package native.
 package cli
 
 import (
@@ -91,10 +88,7 @@ usage, goal and autonomy.
 func Main(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	command, ok := nativeCommand(args)
 	if !ok {
-		if code, handled := native.Run(args, stdout, stderr); handled {
-			return code
-		}
-		return delegate(args, stdin, stdout, stderr)
+		return native.Run(args, stdout, stderr)
 	}
 	if command == "help-advanced" {
 		_, _ = fmt.Fprint(stdout, advancedHelpText+"\n")

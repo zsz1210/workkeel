@@ -259,7 +259,7 @@ process.stdout.write(JSON.stringify(input.map(text => { try { return validateTas
 		got, err := validateTaskContract(doc, now, true)
 		if err != nil {
 			// Inputs Go leaves to Node (WHATWG URLs, row P11) are outside this test.
-			if isNeedNode(err) {
+			if isStop(err) {
 				continue
 			}
 			t.Fatalf("%s: %v", text, err)

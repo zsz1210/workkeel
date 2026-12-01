@@ -199,7 +199,7 @@ func TestDurableWriteFailures(t *testing.T) {
 			case c.want == "":
 			case err == nil:
 				t.Fatalf("success, want %q", c.want)
-			case isNeedNode(err):
+			case isStop(err):
 				t.Fatalf("asked for Node after a write: %v", err)
 			case strings.HasPrefix(c.want, "^") && !strings.HasPrefix(err.Error(), c.want[1:]):
 				t.Fatalf("error %q, want it to start with %q", err, c.want[1:])
@@ -291,17 +291,17 @@ func runProjectIn(t *testing.T, sub string) string {
 	if out, err := exec.Command("git", "init", "-q", "-b", "main", dir).CombinedOutput(); err != nil {
 		t.Fatalf("git init: %v %s", err, out)
 	}
-	if code, out, errOut, handled := runNative(t, "init", dir); !handled || code != 0 {
-		t.Fatalf("init: handled %v code %d %s %s", handled, code, out, errOut)
+	if code, out, errOut := runNative(t, "init", dir); code != 0 {
+		t.Fatalf("init: code %d %s %s", code, out, errOut)
 	}
 	return dir
 }
 
-func runNative(t *testing.T, args ...string) (int, string, string, bool) {
+func runNative(t *testing.T, args ...string) (int, string, string) {
 	t.Helper()
 	var out, errOut bytes.Buffer
-	code, handled := Run(args, &out, &errOut)
-	return code, out.String(), errOut.String(), handled
+	code := Run(args, &out, &errOut)
+	return code, out.String(), errOut.String()
 }
 
 func envelopeMessage(t *testing.T, stderr string) string {
@@ -334,11 +334,11 @@ func TestRunFailsNativelyAfterRename(t *testing.T) {
 				}
 				return nil
 			}
-			_, out, errOut, handled := runNative(t, "policy", "update", dir, "--policy", "policy.json", "--actor", "builder")
+			_, out, errOut := runNative(t, "policy", "update", dir, "--policy", "policy.json", "--actor", "builder")
 			name, description, _ := nodeErrno(errno)
 			want := name + ": " + description + ", fsync"
-			if !handled || out != "" || envelopeMessage(t, errOut) != want {
-				t.Fatalf("handled %v stdout %q stderr %q, want %q", handled, out, errOut, want)
+			if out != "" || envelopeMessage(t, errOut) != want {
+				t.Fatalf("stdout %q stderr %q, want %q", out, errOut, want)
 			}
 			// The new policy names no model families; the default one did.
 			if strings.Contains(readText(t, filepath.Join(dir, "workkeel.lock")), "model_family") {
@@ -359,15 +359,15 @@ func TestRunFailsNativelyOnLockBodyWrite(t *testing.T) {
 		}
 		return nil
 	}
-	code, _, errOut, handled := runNative(t, "task", "new", dir, "--goal", "g", "--acceptance", "a", "--id", "t1", "--actor", "builder")
-	if !handled || code != 1 || envelopeMessage(t, errOut) != "ENOSPC: no space left on device, write" {
-		t.Fatalf("handled %v code %d stderr %q", handled, code, errOut)
+	code, _, errOut := runNative(t, "task", "new", dir, "--goal", "g", "--acceptance", "a", "--id", "t1", "--actor", "builder")
+	if code != 1 || envelopeMessage(t, errOut) != "ENOSPC: no space left on device, write" {
+		t.Fatalf("code %d stderr %q", code, errOut)
 	}
 }
 
 // A request for Node that comes after a project file was written is a
 // failure, never a handover: here upgrade has written the launcher when its
-// lock write asks for Node. A project whose path contains the saved-request
+// lock write stops. A project whose path contains the saved-request
 // directory name counts its writes too.
 func TestRunNeverHandsOverAfterAWrite(t *testing.T) {
 	for _, sub := range []string{"", "workkeel/cli-operations/project"} {
@@ -388,23 +388,29 @@ func neverHandsOverAfterAWrite(t *testing.T, sub string) {
 	traceOps(t)
 	ops.beforePublish = func(_, target string) error {
 		if target == lock {
-			return needNode("injected after the launcher write")
+			return stopInput("injected after the launcher write")
 		}
 		return nil
 	}
-	code, _, errOut, handled := runNative(t, "upgrade", dir, "--actor", "builder")
-	if !handled || code != 1 || envelopeMessage(t, errOut) != "injected after the launcher write" {
-		t.Fatalf("handled %v code %d stderr %q", handled, code, errOut)
+	code, _, errOut := runNative(t, "upgrade", dir, "--actor", "builder")
+	if code != 1 || envelopeMessage(t, errOut) != "injected after the launcher write" {
+		t.Fatalf("code %d stderr %q", code, errOut)
 	}
 	if readText(t, filepath.Join(dir, "workkeelw.mjs")) != launcherSource {
 		t.Fatalf("launcher not written")
 	}
 
-	// Before any write, the same request is a handover.
+	// Before any write, the same stop is the command's error and nothing
+	// changes.
 	if err := os.WriteFile(filepath.Join(dir, "workkeelw.mjs"), []byte(launcherSource), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, _, handled := runNative(t, "upgrade", dir, "--actor", "builder"); handled {
-		t.Fatalf("a request for Node before any write was not handed over")
+	lockBefore := readText(t, lock)
+	code, out, errOut := runNative(t, "upgrade", dir, "--actor", "builder")
+	if code != 1 || out != "" || envelopeMessage(t, errOut) != "injected after the launcher write" {
+		t.Fatalf("before any write: code %d stdout %q stderr %q", code, out, errOut)
+	}
+	if readText(t, lock) != lockBefore || readText(t, filepath.Join(dir, "workkeelw.mjs")) != launcherSource {
+		t.Fatalf("a stop before any write changed the project")
 	}
 }

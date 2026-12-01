@@ -70,15 +70,14 @@ func readSaved(file string) (jsv.Value, bool, error) {
 			return nil, false, nil
 		}
 		// fs.readFile words other failures (EISDIR on read) its own way.
-		return nil, false, needNode("read saved request: " + err.Error())
+		return nil, false, stopInput("Cannot read saved CLI request %s: %s; remove it", file, errorMessage(err))
 	}
 	v, err := parseJSON(text)
-	if isNeedNode(err) {
+	if isStop(err) {
 		return nil, false, err
 	}
 	if err != nil {
-		// JSON.parse names the offending token; that message is Node's.
-		return nil, false, needNode("saved request is not JSON")
+		return nil, false, stopInput("Saved CLI request %s is not valid JSON; remove it", file)
 	}
 	return v, true, nil
 }
@@ -108,7 +107,7 @@ func savedAttempts(dir, key string) ([]savedAttempt, error) {
 		n, err := strconv.Atoi(digits)
 		if err != nil || strconv.Itoa(n) != digits {
 			// Number("01") names 1.json, not this file.
-			return nil, needNode("noncanonical saved attempt name")
+			return nil, stopInput("Saved CLI request %s has a name Workkeel does not write; remove it", filepath.Join(dir, name))
 		}
 		numbers = append(numbers, n)
 	}
@@ -130,12 +129,13 @@ func savedAttempts(dir, key string) ([]savedAttempt, error) {
 }
 
 // preflightUnsupported reads the task records a write will read
-// (preflightRecords) before its CLI request is saved, and returns only an
-// input Workkeel 3 rejects on purpose (unsupportedError, user decision D6),
-// so that error leaves no saved request. Everything else is left to the
-// write, which meets it again in Node's order.
+// (preflightRecords) before its CLI request is saved, and returns only a
+// stop (an input Workkeel 3 rejects on purpose, user decision D6, or one
+// Workkeel 2.x handed to Node), so that error leaves no saved request.
+// Everything else is left to the write, which meets it again in Node's
+// order.
 func preflightUnsupported(target string, ids []jsv.Value, scan bool) error {
-	if err := preflightRecords(target, ids, scan); err != nil && isUnsupported(err) {
+	if err := preflightRecords(target, ids, scan); err != nil && isStop(err) {
 		return err
 	}
 	return nil
@@ -160,7 +160,7 @@ func saveAttempt(dir string, number int, value *jsv.Object) (*jsv.Object, error)
 	}
 	o := jsv.Obj(v)
 	if o == nil {
-		return nil, needNode("saved request is not an object")
+		return nil, stopInput("Saved CLI request %s is not a JSON object; remove it", file)
 	}
 	return o, nil
 }
@@ -202,7 +202,7 @@ func recordedTarget(action string, value *jsv.Object) (*jsv.Object, error) {
 	if t := value.Get("target"); jsv.Truthy(t) {
 		o := jsv.Obj(t)
 		if o == nil {
-			return nil, needNode("saved target is not an object")
+			return nil, stopInput("A saved CLI request under .git/workkeel/cli-operations has a target that is not an object; remove it")
 		}
 		return o, nil
 	}
@@ -488,7 +488,7 @@ func (s *session) lifecycleRequestFromFlags(target, id, action string, options *
 	// close of a task without a review reads its earlier records from Git
 	// history (closeTask → revertedReview); check those snapshots too.
 	if action == "close" && !jsv.Truthy(item.Get("review")) {
-		if _, err := revertedReview(target, item); err != nil && isUnsupported(err) {
+		if _, err := revertedReview(target, item); err != nil && isStop(err) {
 			return nil, err
 		}
 	}
@@ -523,7 +523,7 @@ func (s *session) lifecycleRequestFromFlags(target, id, action string, options *
 func requestOf(saved *jsv.Object) (*jsv.Object, error) {
 	r := jsv.Obj(saved.Get("request"))
 	if r == nil {
-		return nil, needNode("saved request has no request object")
+		return nil, stopInput("A saved CLI request under .git/workkeel/cli-operations has no request object; remove it")
 	}
 	return r, nil
 }
@@ -540,7 +540,7 @@ func (s *session) runLifecycleFromFlags(target, id, action string, options *comm
 	if rev, _ := options.str("--revision"); abbreviatedRevision.MatchString(rev) {
 		out, err := readNativeGit(target, "rev-parse", "--verify", rev+"^{commit}")
 		if err != nil {
-			if isNeedNode(err) {
+			if isStop(err) {
 				return nil, err
 			}
 			return nil, plain("--revision " + rev + " does not name exactly one commit")
@@ -564,7 +564,7 @@ func (s *session) runLifecycleFromFlags(target, id, action string, options *comm
 		if err == nil {
 			return result, nil
 		}
-		if isNeedNode(err) || round >= 3 {
+		if isStop(err) || round >= 3 {
 			return nil, err
 		}
 		again, readErr := readNativeTask(target, id)
@@ -664,7 +664,7 @@ func completeTaskContract(input jsv.Value, policy jsv.Value, actor jsv.Value) (*
 				}
 			}
 			if !ok || jsv.Obj(e.Get("data")) == nil {
-				return nil, needNode("risk floor of an unusual draft")
+				return nil, stopInput("Unsupported task draft: an environment path list or data field does not have the type Workkeel writes")
 			}
 			floor, err := contractRiskFloor(policy, c)
 			if err != nil {
@@ -688,7 +688,7 @@ func jsLength(v jsv.Value) (int, error) {
 	if jsv.IsNullish(v) {
 		return 0, nil
 	}
-	return 0, needNode("length of an unusual draft field")
+	return 0, stopInput("Unsupported task draft: a text field holds another type")
 }
 
 // draftFromFlags is draftFromFlags in src/workkeel-cli-flags.mjs.

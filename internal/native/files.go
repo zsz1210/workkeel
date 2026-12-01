@@ -45,14 +45,13 @@ func wellFormed(s string) string {
 }
 
 // parseJSON is JSON.parse for every JSON read in this package. Text nested
-// deeper than jsv.MaxDepth goes to Node before anything uses it: Node parses it
-// but overflows its stack in the recursive code that then reads the value, so
-// where it fails, and with which message, is Node's to say. Any other error is
-// jsv.ErrSyntax, a JSON.parse SyntaxError.
+// deeper than jsv.MaxDepth stops the command before anything uses it (Node
+// 2.x parsed it but overflowed its stack in the recursive code that then read
+// the value). Any other error is jsv.ErrSyntax, a JSON.parse SyntaxError.
 func parseJSON(text string) (jsv.Value, error) {
 	v, err := jsv.Parse(text)
 	if errors.Is(err, jsv.ErrTooDeep) {
-		return nil, needNode("JSON nested deeper than 256 levels")
+		return nil, stopInput("Unsupported JSON: nested deeper than %d levels", jsv.MaxDepth)
 	}
 	return v, err
 }
@@ -76,7 +75,7 @@ func resolvePath(p string) (string, error) {
 	}
 	wd, err := getwd()
 	if err != nil {
-		return "", needNode("getcwd: " + err.Error())
+		return "", stopInput("Cannot read the current working directory: %s", err.Error())
 	}
 	return filepath.Join(wd, p), nil
 }
@@ -223,7 +222,7 @@ func readTaskContractInput(target, source string) (contractInput, error) {
 		return contractInput{}, err
 	}
 	doc, err := parseJSON(file.content)
-	if isNeedNode(err) {
+	if isStop(err) {
 		return contractInput{}, err
 	}
 	if err != nil {

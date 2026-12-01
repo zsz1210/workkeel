@@ -28,8 +28,8 @@ func observeProject(t *testing.T) string {
 		t.Fatal(err)
 	}
 	commitProject(t, dir)
-	if code, _, errOut, handled := runNative(t, "task", "new", dir, "--goal", "G", "--acceptance", "A", "--write", "docs", "--id", "t-obs", "--actor", "builder"); !handled || code != 0 {
-		t.Fatalf("task new: %v %d %s", handled, code, errOut)
+	if code, _, errOut := runNative(t, "task", "new", dir, "--goal", "G", "--acceptance", "A", "--write", "docs", "--id", "t-obs", "--actor", "builder"); code != 0 {
+		t.Fatalf("task new: %d %s", code, errOut)
 	}
 	writeObservation(t, dir, "Observed.")
 	return dir
@@ -68,9 +68,9 @@ func TestObserveWritesUnderTheLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := projectWrites.Load()
-	code, out, errOut, handled := runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json")
-	if !handled || code != 0 || !strings.Contains(out, `"replayed": false`) {
-		t.Fatalf("observe: %v %d %s %s", handled, code, out, errOut)
+	code, out, errOut := runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json")
+	if code != 0 || !strings.Contains(out, `"replayed": false`) {
+		t.Fatalf("observe: %d %s %s", code, out, errOut)
 	}
 	if got := projectWrites.Load() - before; got != 2 {
 		t.Fatalf("project writes: %d, want 2 (ignore file and record)", got)
@@ -83,9 +83,9 @@ func TestObserveWritesUnderTheLock(t *testing.T) {
 	}
 	// A replay writes nothing.
 	before = projectWrites.Load()
-	code, out, _, handled = runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json")
-	if !handled || code != 0 || !strings.Contains(out, `"replayed": true`) || projectWrites.Load() != before {
-		t.Fatalf("replay: %v %d %s, writes %d", handled, code, out, projectWrites.Load()-before)
+	code, out, _ = runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json")
+	if code != 0 || !strings.Contains(out, `"replayed": true`) || projectWrites.Load() != before {
+		t.Fatalf("replay: %d %s, writes %d", code, out, projectWrites.Load()-before)
 	}
 	// A held lock makes the write fail with Node's message, leaving the holder's lock.
 	if err := os.WriteFile(lockPath, []byte("{}\n"), 0o644); err != nil {
@@ -96,33 +96,37 @@ func TestObserveWritesUnderTheLock(t *testing.T) {
 	lockSleep = func(time.Duration) {}
 	defer func() { lockSleep = sleep }()
 	writeObservation(t, dir, "Second.")
-	code, _, errOut, handled = runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json")
-	if !handled || code != 1 || !strings.HasPrefix(envelopeMessage(t, errOut), "Another Workkeel mutation is still active: ") {
-		t.Fatalf("held lock: %v %d %s", handled, code, errOut)
+	code, _, errOut = runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json")
+	if code != 1 || !strings.HasPrefix(envelopeMessage(t, errOut), "Another Workkeel mutation is still active: ") {
+		t.Fatalf("held lock: %d %s", code, errOut)
 	}
 }
 
-// After the ignore file is published, a request for Node is an ordinary
-// failure, never a hand-over; before any write it is handed over.
+// A stop after the ignore file is published is an ordinary failure; before
+// any write it is the command's error. No record is written either way.
 func TestObserveNeverHandsOverAfterAWrite(t *testing.T) {
 	dir := observeProject(t)
 	traceOps(t)
 	ops.beforePublish = func(_, target string) error {
 		if strings.HasSuffix(target, ".json") {
-			return needNode("injected before the record")
+			return stopInput("injected before the record")
 		}
 		return nil
 	}
-	code, _, errOut, handled := runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json")
-	if !handled || code != 1 || envelopeMessage(t, errOut) != "injected before the record" {
-		t.Fatalf("after the ignore file: handled %v code %d stderr %q", handled, code, errOut)
+	code, _, errOut := runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json")
+	if code != 1 || envelopeMessage(t, errOut) != "injected before the record" {
+		t.Fatalf("after the ignore file: code %d stderr %q", code, errOut)
 	}
 	if len(observationFiles(t, dir)) != 0 {
 		t.Fatalf("record written: %v", observationFiles(t, dir))
 	}
 	// The ignore file exists now, so the next run writes nothing before the record.
-	if _, _, _, handled := runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json"); handled {
-		t.Fatalf("a request for Node before any write was not handed over")
+	code, out, errOut := runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json")
+	if code != 1 || out != "" || envelopeMessage(t, errOut) != "injected before the record" {
+		t.Fatalf("before any write: code %d stdout %q stderr %q", code, out, errOut)
+	}
+	if len(observationFiles(t, dir)) != 0 {
+		t.Fatalf("record written: %v", observationFiles(t, dir))
 	}
 }
 
@@ -137,24 +141,24 @@ func TestObserveFailedWriteLeavesNoPartialRecord(t *testing.T) {
 		}
 		return nil
 	}
-	if code, _, _, handled := runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json"); !handled || code != 1 {
-		t.Fatalf("failed write: handled %v code %d", handled, code)
+	if code, _, _ := runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json"); code != 1 {
+		t.Fatalf("failed write: code %d", code)
 	}
 	if files := observationFiles(t, dir); len(files) != 0 {
 		t.Fatalf("leftovers after the failed write: %v", files)
 	}
 	tr.fail = nil
-	code, out, errOut, handled := runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json")
-	if !handled || code != 0 || !strings.Contains(out, `"replayed": false`) {
-		t.Fatalf("retry: %v %d %s %s", handled, code, out, errOut)
+	code, out, errOut := runNative(t, "task", "observe", dir, "--id", "t-obs", "--request", "obs.json")
+	if code != 0 || !strings.Contains(out, `"replayed": false`) {
+		t.Fatalf("retry: %d %s %s", code, out, errOut)
 	}
 }
 
 // The request-file form of release runs natively and counts one write.
 func TestReleaseRequestFormWritesOnce(t *testing.T) {
 	dir := observeProject(t)
-	if code, _, errOut, handled := runNative(t, "task", "claim", dir, "--id", "t-obs", "--actor", "builder"); !handled || code != 0 {
-		t.Fatalf("claim: %v %d %s", handled, code, errOut)
+	if code, _, errOut := runNative(t, "task", "claim", dir, "--id", "t-obs", "--actor", "builder"); code != 0 {
+		t.Fatalf("claim: %d %s", code, errOut)
 	}
 	item, err := readNativeTask(dir, "t-obs")
 	if err != nil {
@@ -166,9 +170,9 @@ func TestReleaseRequestFormWritesOnce(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := projectWrites.Load()
-	code, out, errOut, handled := runNative(t, "task", "release", dir, "--id", "t-obs", "--request", "obs.json")
-	if !handled || code != 0 || !strings.Contains(out, `"state": "intake"`) || projectWrites.Load()-before != 1 {
-		t.Fatalf("release: %v %d %s %s writes %d", handled, code, out, errOut, projectWrites.Load()-before)
+	code, out, errOut := runNative(t, "task", "release", dir, "--id", "t-obs", "--request", "obs.json")
+	if code != 0 || !strings.Contains(out, `"state": "intake"`) || projectWrites.Load()-before != 1 {
+		t.Fatalf("release: %d %s %s writes %d", code, out, errOut, projectWrites.Load()-before)
 	}
 	item, err = readNativeTask(dir, "t-obs")
 	if err != nil {

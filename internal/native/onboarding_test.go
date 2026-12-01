@@ -53,9 +53,9 @@ func TestInstructionsApplyWritesUnderTheLock(t *testing.T) {
 		return nil
 	}
 	before := projectWrites.Load()
-	code, out, errOut, handled := runNative(t, "instructions", "apply", dir, "--fingerprint", fingerprint)
-	if !handled || code != 0 || errOut != "" || !strings.Contains(out, `"mutation_status": "applied"`) {
-		t.Fatalf("handled %v code %d stdout %q stderr %q", handled, code, out, errOut)
+	code, out, errOut := runNative(t, "instructions", "apply", dir, "--fingerprint", fingerprint)
+	if code != 0 || errOut != "" || !strings.Contains(out, `"mutation_status": "applied"`) {
+		t.Fatalf("code %d stdout %q stderr %q", code, out, errOut)
 	}
 	if got := strings.Join(published, " "); got != "AGENTS.md CLAUDE.md" {
 		t.Fatalf("published %q", got)
@@ -78,13 +78,13 @@ func TestInstructionsApplyNeverHandsOverAfterAWrite(t *testing.T) {
 	inject := "CLAUDE.md"
 	ops.beforePublish = func(_, target string) error {
 		if filepath.Base(target) == inject {
-			return needNode("injected before " + inject)
+			return stopInput("injected before %s", inject)
 		}
 		return nil
 	}
-	code, _, errOut, handled := runNative(t, "instructions", "apply", dir, "--fingerprint", fingerprint)
-	if !handled || code != 1 || envelopeMessage(t, errOut) != "injected before CLAUDE.md" {
-		t.Fatalf("handled %v code %d stderr %q", handled, code, errOut)
+	code, _, errOut := runNative(t, "instructions", "apply", dir, "--fingerprint", fingerprint)
+	if code != 1 || envelopeMessage(t, errOut) != "injected before CLAUDE.md" {
+		t.Fatalf("code %d stderr %q", code, errOut)
 	}
 	if !strings.Contains(readText(t, filepath.Join(dir, "AGENTS.md")), bridges[0].block) {
 		t.Fatalf("AGENTS.md not written")
@@ -93,12 +93,16 @@ func TestInstructionsApplyNeverHandsOverAfterAWrite(t *testing.T) {
 		t.Fatalf("CLAUDE.md written: %v", err)
 	}
 
-	// A fresh preview resumes with CLAUDE.md; a request for Node before
-	// that first write is handed over.
+	// A fresh preview resumes with CLAUDE.md; a stop before that first
+	// write is the command's error, and CLAUDE.md is still not written.
 	inject = "CLAUDE.md"
 	fingerprint = instructionsFingerprint(t, dir)
-	if _, _, _, handled := runNative(t, "instructions", "apply", dir, "--fingerprint", fingerprint); handled {
-		t.Fatalf("a request for Node before any write was not handed over")
+	code, out, errOut := runNative(t, "instructions", "apply", dir, "--fingerprint", fingerprint)
+	if code != 1 || out != "" || envelopeMessage(t, errOut) != "injected before CLAUDE.md" {
+		t.Fatalf("before any write: code %d stdout %q stderr %q", code, out, errOut)
+	}
+	if _, err := os.Lstat(filepath.Join(dir, "CLAUDE.md")); !os.IsNotExist(err) {
+		t.Fatalf("CLAUDE.md written: %v", err)
 	}
 }
 
@@ -116,11 +120,11 @@ func TestInstructionsApplyResumesAfterAFailure(t *testing.T) {
 		}
 		return nil
 	}
-	code, _, errOut, handled := runNative(t, "instructions", "apply", dir, "--fingerprint", fingerprint)
+	code, _, errOut := runNative(t, "instructions", "apply", dir, "--fingerprint", fingerprint)
 	message := envelopeMessage(t, errOut)
-	if !handled || code != 1 || !strings.HasPrefix(message, "ENOSPC: no space left on device, link '") ||
+	if code != 1 || !strings.HasPrefix(message, "ENOSPC: no space left on device, link '") ||
 		!strings.HasSuffix(message, filepath.Join(dir, "CLAUDE.md")+"'") {
-		t.Fatalf("handled %v code %d stderr %q", handled, code, errOut)
+		t.Fatalf("code %d stderr %q", code, errOut)
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -140,7 +144,7 @@ func TestInstructionsApplyResumesAfterAFailure(t *testing.T) {
 	if len(files) != 1 || jsv.Get(files[0], "path") != "CLAUDE.md" {
 		t.Fatalf("resume preview %s", jsv.Compact(preview))
 	}
-	code, out, errOut, _ := runNative(t, "instructions", "apply", dir, "--fingerprint", preview.Get("fingerprint").(string))
+	code, out, errOut := runNative(t, "instructions", "apply", dir, "--fingerprint", preview.Get("fingerprint").(string))
 	if code != 0 || !strings.Contains(out, `"CLAUDE.md"`) {
 		t.Fatalf("resume: code %d stdout %q stderr %q", code, out, errOut)
 	}
@@ -157,9 +161,9 @@ func TestInstructionsApplyWaitsForTheLock(t *testing.T) {
 	sleep := lockSleep
 	lockSleep = func(time.Duration) {}
 	defer func() { lockSleep = sleep }()
-	code, _, errOut, handled := runNative(t, "instructions", "apply", dir, "--fingerprint", instructionsFingerprint(t, dir))
-	if !handled || code != 1 || envelopeMessage(t, errOut) != "Another Workkeel mutation is still active: "+lockPath {
-		t.Fatalf("handled %v code %d stderr %q", handled, code, errOut)
+	code, _, errOut := runNative(t, "instructions", "apply", dir, "--fingerprint", instructionsFingerprint(t, dir))
+	if code != 1 || envelopeMessage(t, errOut) != "Another Workkeel mutation is still active: "+lockPath {
+		t.Fatalf("code %d stderr %q", code, errOut)
 	}
 	if _, err := os.Lstat(filepath.Join(dir, "AGENTS.md")); !os.IsNotExist(err) {
 		t.Fatalf("AGENTS.md written: %v", err)
@@ -173,7 +177,7 @@ func TestInstructionsApplyWaitsForTheLock(t *testing.T) {
 func materialContract(t *testing.T, dir string) *jsv.Object {
 	t.Helper()
 	commitProject(t, dir)
-	if code, out, errOut, _ := runNative(t, "task", "new", dir, "--goal", "g", "--acceptance", "a", "--write", "docs", "--id", "t1", "--actor", "builder"); code != 0 {
+	if code, out, errOut := runNative(t, "task", "new", dir, "--goal", "g", "--acceptance", "a", "--write", "docs", "--id", "t1", "--actor", "builder"); code != 0 {
 		t.Fatalf("task new: %s %s", out, errOut)
 	}
 	item, err := readNativeTask(dir, "t1")

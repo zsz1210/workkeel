@@ -100,19 +100,9 @@ func lookupEnv(name string) (string, bool) {
 	return utf8String([]byte(v)), ok
 }
 
-// environ is the environment for a child process Node starts with
-// process.env: Node passes the decoded values, which differ from the raw
-// bytes when they are not UTF-8. That child would see other bytes than a Go
-// child, so such an environment goes to Node.
-func environ() ([]string, error) {
-	env := os.Environ()
-	for _, kv := range env {
-		if !utf8.ValidString(kv) {
-			return nil, needNode("environment entry is not UTF-8")
-		}
-	}
-	return env, nil
-}
+// environ is the environment for a child process, passed as the raw bytes.
+// (Node 2.x passed the decoded values, which differ when they are not UTF-8.)
+func environ() []string { return os.Environ() }
 
 // readTextFile is fs.readFile(path, "utf8"): the bytes decoded lossily.
 func readTextFile(path string) (string, error) {
@@ -175,30 +165,25 @@ func evalSymlinks(path string) (string, error) {
 // decodedPath decodes a path the kernel reported.
 func decodedPath(p string) string { return utf8String([]byte(p)) }
 
-// pathMissing reports a PATH that is unset or empty. Node then gives Git no
-// PATH, or the value of Path, and libuv looks the file up in its default
-// directories; exec would find nothing. Run hands every native command to Node
-// before it starts in that case, and gitCommand checks again.
+// pathMissing reports a PATH that is unset or empty. exec would find no Git
+// then (Node 2.x let libuv look in its default directories), so gitCommand
+// stops the command before Git is looked up.
 func pathMissing() bool {
 	path, ok := os.LookupEnv("PATH")
 	return !ok || path == ""
 }
 
 // gitCommand is exec.CommandContext for git. exec finds "git" through this
-// process's raw PATH, while Node's execFile finds it through the decoded
-// PATH it gives the child; when PATH is not UTF-8 those can name different
-// directories, so such a PATH goes to Node before Git is looked up, as does
-// a missing one (see pathMissing). Every command that runs Git looks it up
+// process's raw PATH (Node 2.x searched the decoded PATH, which differs when
+// it is not UTF-8); a missing PATH stops the command (see pathMissing).
+// Every command that runs Git looks it up
 // before it writes anything. An argument can hold a path from JSON with a
 // lone surrogate (WTF-8 here); execFile encodes each argument to UTF-8 with
 // U+FFFD in its place, so Git gets wellFormed(arg). Error messages keep the
 // argument as given, as Node's do.
 func gitCommand(ctx context.Context, args []string) (*exec.Cmd, error) {
 	if pathMissing() {
-		return nil, needNode("PATH is unset or empty")
-	}
-	if path, ok := os.LookupEnv("PATH"); ok && !utf8.ValidString(path) {
-		return nil, needNode("PATH is not UTF-8")
+		return nil, stopInput("PATH is unset or empty, so git cannot be found; set PATH")
 	}
 	encoded := make([]string, len(args))
 	for i, arg := range args {

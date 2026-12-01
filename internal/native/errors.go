@@ -1,15 +1,12 @@
-// Package native implements Workkeel commands in Go: the read-only start,
-// status, doctor, policy show, task show|summary|metrics and stats, and the
-// writes init, upgrade, policy update and task
+// Package native implements the Workkeel commands in Go: the read-only
+// start, status, doctor, policy show, task show|summary|metrics and stats,
+// and the writes init, upgrade, policy update and task
 // new|claim|handoff|review|rework|close|cancel with the project mutation lock
-// and atomic writes they use. The Node modules under src/ are the
-// specification; each function names the Node function it follows. Output,
-// error messages, exit codes and written files must match Node.
-//
-// A few rarely used inputs need Node-only behavior that this package does not
-// reproduce (see needNode). The command then returns ErrNeedNode before it
-// prints anything, and the caller runs the Node CLI instead. A write returns
-// it before the task record or project files change.
+// and atomic writes they use. They follow the Workkeel 2.x Node
+// implementation (each function names the Node function it follows), whose
+// answers the contract tests keep as goldens: output, error messages, exit
+// codes and written files match it, except where Workkeel 3 decided
+// otherwise (see stopError and unsupportedError).
 package native
 
 import (
@@ -19,40 +16,42 @@ import (
 	"syscall"
 )
 
-// ErrNeedNode reports that this input needs the Node implementation. Nothing
-// has been printed when it is returned.
-var ErrNeedNode = errors.New("native: input needs the Node implementation")
+// errStop is matched by every stopError and unsupportedError.
+var errStop = errors.New("native: stop")
 
-type needNodeError struct{ reason string }
+// stopError is an input that Workkeel 2.x handed to its Node implementation
+// and that Workkeel 3 answers with this error instead (WOR-12 9a-6b, the
+// DROP rows): a record shaped in a way Workkeel never writes, an odd saved
+// CLI request, JSON nested deeper than jsv.MaxDepth, an unreadable working
+// directory, PATH unset or empty when Git is needed, a failed mkdir, Git
+// that times out, prints too much or cannot start, and similar. Like an
+// unsupportedError it passes every JavaScript catch the port reproduces, so
+// it never turns into a different result, and Run prints it as the
+// command's error. It is raised before any project file changes; one met
+// after a write fails the command as an ordinary error (see Run).
+type stopError struct{ msg string }
 
-func (e *needNodeError) Error() string { return "native: needs Node: " + e.reason }
-func (e *needNodeError) Unwrap() error { return ErrNeedNode }
+func (e *stopError) Error() string { return e.msg }
+func (e *stopError) Unwrap() error { return errStop }
 
-// needNode marks an input the Go port does not reproduce exactly.
-func needNode(reason string) error { return &needNodeError{reason} }
-
-// afterWriteFailure turns a request for Node that comes after a file was
-// written into an ordinary failure with the reason.
-func afterWriteFailure(err error) error {
-	var n *needNodeError
-	if errors.As(err, &n) {
-		return plain(n.reason)
-	}
-	return plain(err.Error())
+// stopInput is a stopError with a formatted message.
+func stopInput(format string, args ...any) error {
+	return &stopError{msg: fmt.Sprintf(format, args...)}
 }
+
+// afterWriteFailure turns a stop that comes after a file was written into an
+// ordinary failure with the same message.
+func afterWriteFailure(err error) error { return plain(err.Error()) }
 
 // unsupportedError is an input that Workkeel 3 rejects on purpose although
 // Node (Workkeel 2.x) accepts it: a time zone or cutoff year outside the
 // generated ICU table, a date that is not ISO 8601, an assess dimension name
 // that is not an ASCII identifier, stats --report on a 0.1.0-beta.1 project.
-// It matches ErrNeedNode, so it passes every JavaScript catch the port
-// reproduces exactly as a hand-off does and never turns into a different
-// result; Run then prints it as the command's error instead of running Node.
-// Like a hand-off it is raised before any write.
+// It travels like a stopError and is raised before any write.
 type unsupportedError struct{ msg string }
 
 func (e *unsupportedError) Error() string { return e.msg }
-func (e *unsupportedError) Unwrap() error { return ErrNeedNode }
+func (e *unsupportedError) Unwrap() error { return errStop }
 
 // unsupported is an unsupportedError with a formatted message.
 func unsupported(format string, args ...any) error {
@@ -65,14 +64,14 @@ func isUnsupported(err error) bool {
 	return errors.As(err, &u)
 }
 
-// isNeedNode reports whether err asks for the Node implementation, or is an
-// unsupportedError, which travels the same way (see Run).
-func isNeedNode(err error) bool { return errors.Is(err, ErrNeedNode) }
+// isStop reports whether err is a stopError or an unsupportedError: an error
+// that ends the command whatever catch it meets.
+func isStop(err error) bool { return errors.Is(err, errStop) }
 
 // swallow is a JavaScript catch block that ignores the error: it returns nil,
-// except that a request for Node is never ignored.
+// except that a stop is never ignored.
 func swallow(err error) error {
-	if err != nil && isNeedNode(err) {
+	if err != nil && isStop(err) {
 		return err
 	}
 	return nil

@@ -43,34 +43,27 @@ var (
 	taskLifecycleActions = []string{"new", "create", "claim", "release", "handoff", "review", "rework", "close", "cancel"}
 )
 
-// Run runs args as the Node CLI would for every command workkeelMain parses:
-// the read-only start, status, doctor, stats, policy show,
+// Run runs every command but help and version (cli.Main answers those): the
+// read-only start, status, doctor, stats, policy show,
 // task show|summary|metrics|assess|evidence-check, intake preview,
 // instructions preview, context prepare, runtime plan and skills audit; the
 // writes init, upgrade, policy update, instructions apply, intake apply and
 // task new|create|claim|release|handoff|review|rework|close|cancel|observe in
 // their flag and request-file forms; the removed commands; and the errors
 // for an unknown command or action and for arguments that do not parse. It
-// returns handled false, having written nothing to stdout or stderr, for
-// inputs that need Node, among them a task command with any other action
-// that gets past its option checks; the caller then delegates to
-// bin/workkeel.mjs. A write that needs Node is detected before the task
-// record or project files change; at most a deterministic saved CLI request
-// under .git/workkeel is written first, which Node then reuses.
-func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
+// returns the exit code. args must not be empty.
+func Run(args []string, stdout, stderr io.Writer) (code int) {
 	args = decodeArgs(args)
 	if len(args) == 0 {
-		return 0, false
+		return 1
 	}
 	if _, ok := removedCommands[args[0]]; ok {
-		return removedCommand(stderr, args[0]), true
+		return removedCommand(stderr, args[0])
 	}
 	var out, errOut bytes.Buffer
 	s := &session{}
 	line, err := parseCommandLine(args)
 	switch {
-	case err != nil && isNeedNode(err):
-		return 0, false
 	case err != nil:
 		// Arguments that do not parse fail the same way for every command,
 		// named by the raw words.
@@ -80,32 +73,24 @@ func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
 		}
 		code = 1
 		writeFailure(&errOut, s, args[0], action, err)
-	case pathMissing():
-		// Node finds Git without a PATH and Go does not. Nothing has run
-		// yet, so the hand-off is exact whether or not the command uses Git.
-		return 0, false
 	default:
 		written := projectWrites.Load()
 		code, err = s.runCommand(line, &out)
-		if err != nil && isNeedNode(err) && !isUnsupported(err) && projectWrites.Load() == written {
-			// Node would match risk_paths with picomatch; an unsupported
-			// pattern is an error in Go even when another input needs Node.
-			if stop := s.unsupportedRiskHandOff(line); stop != nil {
+		if err != nil && isStop(err) && !isUnsupported(err) && projectWrites.Load() == written {
+			// Workkeel 2.x handed such an input to Node, which matched
+			// risk_paths with picomatch; an unsupported pattern is reported
+			// first, as it was when Go handed the input over.
+			if stop := s.unsupportedRiskStop(line); stop != nil {
 				err = stop
 			}
 		}
-		if err != nil && isNeedNode(err) && projectWrites.Load() != written {
-			// Never hand a changed tree to Node: it would replay a command
-			// that already wrote. Fail here, as Node fails on an error it
-			// meets after a write.
+		if err != nil && isStop(err) && projectWrites.Load() != written {
+			// A stop met after a write fails the command as any error does.
 			err = afterWriteFailure(err)
 		}
 		if err != nil {
-			if isNeedNode(err) && !isUnsupported(err) {
-				return 0, false
-			}
-			// An unsupported input is the command's error (see
-			// unsupportedError); Node is not run.
+			// A stop is the command's error (see stopError and
+			// unsupportedError).
 			out.Reset()
 			code = 1
 			writeFailure(&errOut, s, line.command, line.action, err)
@@ -116,7 +101,7 @@ func Run(args []string, stdout, stderr io.Writer) (code int, handled bool) {
 	}
 	_, _ = stdout.Write(out.Bytes())
 	_, _ = stderr.Write(errOut.Bytes())
-	return code, true
+	return code
 }
 
 // writeWarnings is printWarnings in src/workkeel-cli.mjs.
@@ -325,7 +310,11 @@ func (s *session) runCommand(line *commandLine, out *bytes.Buffer) (int, error) 
 			break
 		}
 		if a, _ := line.action.(string); !contains([]string{"show", "summary", "metrics"}, a) {
-			return 0, unknownTaskAction(line)
+			// Any other action takes the lifecycle path, which reads the
+			// request or the task and then fails with "Unknown task
+			// operation", as Node does.
+			output, err = s.runTaskWrite(line, a)
+			break
 		}
 		if err := allow(line, "--id"); err != nil {
 			return 0, err
@@ -374,28 +363,6 @@ func (s *session) unknownIntakeAction(line *commandLine) error {
 		return err
 	}
 	return plain("Intake requires preview or apply")
-}
-
-// unknownTaskAction is the task branch of runCommand in src/workkeel-cli.mjs
-// for an action it does not name. Its option checks are answered here. Past
-// them Node reads the task and fails in mutateNativeTask or
-// runLifecycleFromFlags, in ways that depend on the task and the request, so
-// those inputs go to Node; nothing has been written yet.
-func unknownTaskAction(line *commandLine) error {
-	if line.truthy("--request") {
-		if err := allow(line, "--id", "--request"); err != nil {
-			return err
-		}
-		return needNode("task request form with an unknown action")
-	}
-	if err := allow(line, "--id", "--actor", "--revision", "--base", "--claim", "--summary", "--evidence", "--judgment", "--rollback",
-		"--unresolved", "--mode", "--expect", "--attempt", "--pre-claim"); err != nil {
-		return err
-	}
-	if _, err := required(line, "--id"); err != nil {
-		return err
-	}
-	return needNode("task lifecycle flags with an unknown action")
 }
 
 // printOutput is console.log(JSON.stringify(output, null, 2)) and the exit
@@ -557,14 +524,14 @@ func (s *session) runContextPrepare(line *commandLine) (*jsv.Object, error) {
 	return prepareTaskMaterial(line.target, jsv.Obj(item.Get("contract")), input.document)
 }
 
-// unsupportedRiskHandOff is the unsupported risk_paths error when the command
-// would evaluate risk_paths in Node (task creation, every lifecycle operation
-// but cancel, intake, start with a brief, doctor) and the project policy holds
-// a pattern outside the grammar riskglob.go matches, or when the command
-// would store a policy with such a pattern (init --policy, policy update;
-// 9a-F1); otherwise nil, and the hand-off proceeds. A policy Go cannot read
-// stays with Node.
-func (s *session) unsupportedRiskHandOff(line *commandLine) error {
+// unsupportedRiskStop is the unsupported risk_paths error when a command
+// stopped on an input Workkeel 2.x handed to Node (stopError) but would have
+// evaluated risk_paths (task creation, every lifecycle operation but cancel,
+// intake, start with a brief, doctor) and the project policy holds a pattern
+// outside the grammar riskglob.go matches, or when the command would store a
+// policy with such a pattern (init --policy, policy update; 9a-F1); otherwise
+// nil, and the stop stands. A policy Go cannot read leaves the stop.
+func (s *session) unsupportedRiskStop(line *commandLine) error {
 	if ref, ok := line.str("--policy"); ok && (line.command == "init" || line.command == "policy" && line.action == "update") {
 		// Only a policy Node would store: anything else Node rejects itself.
 		policy := policyInputRiskPaths(line.target, ref)
@@ -591,8 +558,9 @@ func (s *session) unsupportedRiskHandOff(line *commandLine) error {
 	if project, err := s.readTaskProject(line.target); err == nil {
 		policy = project.policy
 	} else {
-		// The lock may hold input Go leaves to Node (such as JSON nested
-		// deeper than it parses) outside the policy; read the policy alone.
+		// The lock may hold input that stops the command (such as JSON
+		// nested deeper than it parses) outside the policy; read the policy
+		// alone.
 		policy = lockPolicy(filepath.Join(line.target, "workkeel.lock"))
 	}
 	_, err := riskRules(policy)

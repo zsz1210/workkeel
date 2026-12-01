@@ -86,7 +86,7 @@ func validateReviewScore(score jsv.Value) (*jsv.Object, error) {
 	}
 	key := jsString(e.Get("rubric"))
 	if contains(objectPrototypeNames, key) {
-		return nil, needNode("rubric names an Object.prototype property")
+		return nil, stopInput("Review rubric %q is not supported: choose another name", key)
 	}
 	var criteria []string
 	for _, r := range rubrics {
@@ -189,20 +189,20 @@ func reviewScore(target string, item *jsv.Object, review jsv.Value, errs *[]jsv.
 	for _, ref := range evidence {
 		path, ok := jsv.Get(ref, "path").(string)
 		if !ok {
-			return nil, needNode("non-string review evidence path")
+			return nil, stopInput("Unsupported task record: a review evidence path is not a string")
 		}
 		if !strings.HasSuffix(path, ".json") || delivered[path] {
 			continue
 		}
 		content, err := readReviewEvidence(target, review, ref)
 		if err != nil {
-			if isNeedNode(err) {
+			if isStop(err) {
 				return nil, err
 			}
 			continue
 		}
 		report, err := parseJSON(content)
-		if isNeedNode(err) {
+		if isStop(err) {
 			return nil, err
 		}
 		if err != nil {
@@ -225,7 +225,7 @@ func reviewScore(target string, item *jsv.Object, review jsv.Value, errs *[]jsv.
 		}
 		normalized, err := validateReviewScore(score)
 		if err != nil {
-			if isNeedNode(err) {
+			if isStop(err) {
 				return nil, err
 			}
 			*errs = append(*errs, jsv.O("task_id", item.Get("id"), "path", path, "message", "Invalid score: "+errorMessage(err)))
@@ -435,7 +435,7 @@ func taskObservationRecord(target string, item *jsv.Object, errs *[]jsv.Value, c
 	before := func(e jsv.Value) (bool, error) {
 		at, ok := jsv.Get(e, "at").(string)
 		if !ok {
-			return false, needNode("non-string history time")
+			return false, stopInput("Unsupported task record: a history time is not a string")
 		}
 		ms, err := parseDate(at)
 		return ms < cutoff, err

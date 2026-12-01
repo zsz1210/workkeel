@@ -79,7 +79,7 @@ func TestAssertHostBindingDecisions(t *testing.T) {
 		c.change(b)
 		err := assertHostBinding(b, "binding")
 		got := "ok"
-		if isNeedNode(err) {
+		if isStop(err) {
 			got = "node"
 		} else if err != nil {
 			got = "fail"

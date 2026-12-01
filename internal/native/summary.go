@@ -163,12 +163,11 @@ type taskObservation struct {
 }
 
 // readTaskObservation is the try { observation(target, task) } of
-// readTaskSummary. A hand-off to Node is returned as an error, since Go
-// cannot tell what Node would have thrown there.
+// readTaskSummary. A stop is returned as an error, never caught.
 func (s *session) readTaskObservation(target string, task *jsv.Object, now float64) (taskObservation, error) {
 	history, err := s.readObservations(target, task, now)
 	if err != nil {
-		if isNeedNode(err) {
+		if isStop(err) {
 			return taskObservation{}, err
 		}
 		return taskObservation{status: "unavailable"}, nil
@@ -355,7 +354,7 @@ func (s *session) readTaskSummary(target string, id jsv.Value) (*jsv.Object, err
 	env := jsv.Obj(contract.Get("environment"))
 	authorization := jsv.Obj(contract.Get("authorization"))
 	if env == nil || authorization == nil {
-		return nil, needNode("task summary of a contract without environment or authorization")
+		return nil, stopInput("Unsupported task record: its contract has no environment or authorization object")
 	}
 	candidateHead, err := taskCandidateHead(target, task)
 	if err != nil {
@@ -419,7 +418,7 @@ func (s *session) readTaskSummary(target string, id jsv.Value) (*jsv.Object, err
 					}
 				}
 				if readErr != nil {
-					if isNeedNode(readErr) {
+					if isStop(readErr) {
 						return nil, readErr
 					}
 					attemptEvidenceChanged = true
@@ -438,7 +437,7 @@ func (s *session) readTaskSummary(target string, id jsv.Value) (*jsv.Object, err
 	if expires := authorization.Get("expires_at"); expires != nil {
 		at, isString := expires.(string)
 		if !isString {
-			return nil, needNode("non-string expires_at")
+			return nil, stopInput("Unsupported task record: authorization.expires_at is not a string")
 		}
 		ms, err := parseDate(at)
 		if err != nil {
@@ -490,7 +489,7 @@ func (s *session) readTaskSummary(target string, id jsv.Value) (*jsv.Object, err
 				path, _ := jsv.Get(entry, "path").(string)
 				if file, err := readTaskFile(target, path, false); err == nil {
 					currentDigest = file.digest
-				} else if isNeedNode(err) {
+				} else if isStop(err) {
 					return nil, err
 				}
 			}

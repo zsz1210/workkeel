@@ -46,10 +46,10 @@ func runGitOutput(args []string, env []string, maxBuffer int, raw bool) ([]byte,
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err = cmd.Run()
 	if ctx.Err() != nil {
-		return nil, needNode("git timed out")
+		return nil, stopInput("git %s timed out", strings.Join(args, " "))
 	}
 	if outputLength(stdout.Bytes(), raw) > maxBuffer || outputLength(stderr.Bytes(), raw) > maxBuffer {
-		return nil, needNode("git output exceeded maxBuffer")
+		return nil, stopInput("git %s printed more than %d bytes", strings.Join(args, " "), maxBuffer)
 	}
 	if err != nil {
 		var exitErr *exec.ExitError
@@ -59,7 +59,7 @@ func runGitOutput(args []string, env []string, maxBuffer int, raw bool) ([]byte,
 		if errors.Is(err, exec.ErrNotFound) {
 			return nil, &jsError{msg: "spawn git ENOENT", code: "ENOENT"}
 		}
-		return nil, needNode("git failed to run: " + err.Error())
+		return nil, stopInput("Cannot run git: %s", err.Error())
 	}
 	return stdout.Bytes(), nil
 }
@@ -142,10 +142,7 @@ func readNativeGitText(target string, args []string, maxBuffer int) (string, err
 
 // plainGit runs git with the caller's environment, as readStartGuide does.
 func plainGit(args ...string) (string, error) {
-	env, err := environ()
-	if err != nil {
-		return "", err
-	}
+	env := environ()
 	out, err := runGit(args, env, 1024*1024)
 	if err != nil {
 		return "", err

@@ -216,7 +216,7 @@ func readEvidence(target string, refsValue jsv.Value, revision jsv.Value, requir
 		}
 		if committed {
 			blob, err := readNativeGitBytes(target, []string{"cat-file", "blob", rev + ":" + ref})
-			if err != nil && isNeedNode(err) {
+			if err != nil && isStop(err) {
 				return nil, err
 			}
 			if err != nil || !utf8.Valid(blob) {
@@ -536,7 +536,7 @@ const maxPreClaimCommits = 100
 // preClaimCommits is preClaimCommits in src/workkeel-tasks.mjs.
 func preClaimCommits(target string, item *jsv.Object, base, head string) (*jsv.Object, []jsv.Value, error) {
 	if _, err := readNativeGit(target, "merge-base", "--is-ancestor", base, head); err != nil {
-		if isNeedNode(err) {
+		if isStop(err) {
 			return nil, nil, err
 		}
 		return nil, nil, newError("Claim base %s is not an ancestor of HEAD %s; a pre-claim base must be an earlier commit on the current branch", base, head)
@@ -662,7 +662,7 @@ func assertReviewReport(item *jsv.Object, request *jsv.Object, revision string, 
 			continue
 		}
 		report, err := parseJSON(file.content)
-		if isNeedNode(err) {
+		if isStop(err) {
 			return err
 		}
 		if err != nil {
@@ -706,7 +706,7 @@ func assertElevatedClose(target string, item *jsv.Object, actor jsv.Value) error
 		}
 	}
 	blob, err := readNativeGitBytes(target, []string{"cat-file", "blob", jsString(jsv.Get(delivery, "revision")) + ":" + ref})
-	if err != nil && isNeedNode(err) {
+	if err != nil && isStop(err) {
 		return err
 	}
 	if err != nil || !utf8.Valid(blob) || pin == nil || sha256String(strings.TrimPrefix(string(blob), "\uFEFF")) != jsv.Get(pin, "sha256") {
@@ -803,13 +803,13 @@ func revertedReview(target string, item *jsv.Object) (*jsv.Object, error) {
 	for _, revision := range splitNonEmpty(jsv.Trim(out), "\n") {
 		text, err := readNativeGit(target, "cat-file", "blob", revision+":"+ref)
 		if err != nil {
-			if isNeedNode(err) {
+			if isStop(err) {
 				return nil, err
 			}
 			continue
 		}
 		doc, err := parseJSON(text)
-		if isNeedNode(err) {
+		if isStop(err) {
 			return nil, err
 		}
 		if err != nil {
@@ -817,7 +817,7 @@ func revertedReview(target string, item *jsv.Object) (*jsv.Object, error) {
 		}
 		snapshot, err := assertRecord(doc, item.Get("id").(string))
 		if err != nil {
-			if isNeedNode(err) {
+			if isStop(err) {
 				return nil, err
 			}
 			continue
@@ -879,11 +879,11 @@ func assertNoRecoveryChain(target string, item *jsv.Object) error {
 // ledger check. Each task record the write goes on to read, the records named
 // by ids, the dependencies they name, transitively, and with scan every
 // record in the task store, is read and shape-checked (writerRecordShape), so
-// one that is not shaped as the writers produce it goes to Node before Go
-// uses any of its fields. A record that cannot be read here is left to the
-// checks that follow, which fail on it as Node does; a hand-off is kept. The
-// scan lists the store directly rather than through listTaskItems, which
-// reads the project and would record its warnings before Node does.
+// one that is not shaped as the writers produce it stops the command before
+// Go uses any of its fields. A record that cannot be read here is left to the
+// checks that follow, which fail on it as Node does; a stop is kept. The scan
+// lists the store directly rather than through listTaskItems, which reads the
+// project and would record its warnings before Node does.
 func preflightRecords(target string, ids []jsv.Value, scan bool) error {
 	seen := map[string]bool{}
 	var visit func(id jsv.Value) error
@@ -895,7 +895,7 @@ func preflightRecords(target string, ids []jsv.Value, scan bool) error {
 		seen[key] = true
 		item, err := readNativeTask(target, id)
 		if err != nil {
-			return needNodeOnly(err)
+			return swallow(err)
 		}
 		if err := writerRecordShape(item); err != nil {
 			return err
@@ -918,15 +918,15 @@ func preflightRecords(target string, ids []jsv.Value, scan bool) error {
 	}
 	exists, err := existsEntry(target, ".ai-org/work-items")
 	if err != nil || !exists {
-		return needNodeOnly(err)
+		return swallow(err)
 	}
 	dir, err := safeDirectory(target, ".ai-org/work-items")
 	if err != nil {
-		return needNodeOnly(err)
+		return swallow(err)
 	}
 	names, err := readdirSorted(dir)
 	if err != nil {
-		return needNodeOnly(err)
+		return swallow(err)
 	}
 	for _, name := range names {
 		if id := strings.TrimSuffix(name, ".json"); id != name {
@@ -941,21 +941,21 @@ func preflightRecords(target string, ids []jsv.Value, scan bool) error {
 // assertNoRecoveryChainBeforeCharge is assertNoRecoveryChainBeforeCharge in
 // src/workkeel-tasks.mjs: the chain check review and close make before the
 // loop ledger is charged. A task that cannot be read and an identical replay
-// are left to the checks under the lock (a hand-off to Node is kept); a failed
+// are left to the checks under the lock (a stop is kept); a failed
 // read of the chain itself is returned. A request that reuses an operation ID
 // with other input is checked too; its replay error comes later. The loop
 // ledger stop follows it.
 func assertNoRecoveryChainBeforeCharge(target, id, action string, request *jsv.Object) error {
 	item, err := readNativeTask(target, id)
 	if err != nil {
-		return needNodeOnly(err)
+		return swallow(err)
 	}
 	// Node builds the chain path from delivery.claim_id by string
 	// conversion, which throws for some values Go would print.
 	if err := writerRecordShape(item); err != nil {
 		return err
 	}
-	if replayed, err := replay(item, action, request); isNeedNode(err) || err == nil && replayed {
+	if replayed, err := replay(item, action, request); isStop(err) || err == nil && replayed {
 		return err
 	}
 	return assertNoRecoveryChain(target, item)
@@ -968,13 +968,13 @@ const loopLedgerStop = "This project has a Workkeel Loop ledger from Workkeel 2.
 // under the project mutation lock, before any write. ENOENT for the project
 // root or any path component of .ai-org/loop/run.json means no ledger; any
 // other result of the read, a file of any content or an error, stops the
-// command. A read Go cannot reproduce goes to Node, which then decides.
+// command. A read that stops (stopError) stops the command.
 func assertNoLoopLedger(target string) error {
 	_, err := readTaskFile(target, ".ai-org/loop/run.json", false)
 	switch {
 	case err != nil && errorCode(err) == "ENOENT":
 		return nil
-	case err != nil && isNeedNode(err):
+	case err != nil && isStop(err):
 		return err
 	}
 	return plain(loopLedgerStop)
@@ -1190,7 +1190,7 @@ func (s *session) mutateNativeTask(targetInput, id, action string, input jsv.Val
 			return nil, err
 		}
 		// Before any write: a record not shaped as the writers produce it
-		// goes to Node, which fails on it its own way (review 1).
+		// stops the command (Node 2.x failed on it its own way; review 1).
 		if err := writerRecordShape(item); err != nil {
 			return nil, err
 		}
@@ -1286,7 +1286,7 @@ func (s *session) claim(target, id string, item *jsv.Object, request *jsv.Object
 		}
 	} else if head != base {
 		_, ancestorErr := readNativeGit(target, "merge-base", "--is-ancestor", base, head)
-		if ancestorErr != nil && isNeedNode(ancestorErr) {
+		if ancestorErr != nil && isStop(ancestorErr) {
 			return ancestorErr
 		}
 		hint := ""

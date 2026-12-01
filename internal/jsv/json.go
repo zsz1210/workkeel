@@ -19,7 +19,7 @@ var ErrSyntax = errors.New("invalid JSON")
 const MaxDepth = 256
 
 // ErrTooDeep is returned for text that opens more than MaxDepth nested arrays
-// and objects before any syntax error. The caller hands such input to Node.
+// and objects before any syntax error. The caller stops on such input.
 var ErrTooDeep = errors.New("JSON nesting deeper than 256")
 
 // Parse is JSON.parse. Duplicate keys keep their first position and last

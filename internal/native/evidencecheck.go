@@ -24,7 +24,7 @@ var (
 // completionEvidence is evidence() in checkCompletionEvidence. Every failure
 // there is caught by the caller and recorded without its message, so this
 // returns only whether the reference holds and whether it is a screenshot;
-// the error is a hand-off only.
+// the error is a stop only.
 func completionEvidence(root, taskID string, readPaths []jsv.Value, ref jsv.Value) (ok, screenshot bool, err error) {
 	r := jsv.Obj(ref)
 	if r == nil {
@@ -184,7 +184,7 @@ func checkCompletionEvidence(target, taskID string, report jsv.Value) (*jsv.Obje
 	if jsv.Obj(contract.Get("environment")) == nil {
 		// Task create records a complete contract; Node would meet a
 		// TypeError inside each evidence check.
-		return nil, needNode("task record without an environment")
+		return nil, stopInput("Unsupported task record: its contract has no environment object")
 	}
 	criteria, _ := jsv.Arr(jsv.Get(contract.Get("acceptance"), "criteria"))
 	readPaths, _ := jsv.Arr(jsv.Get(contract.Get("environment"), "read_paths"))

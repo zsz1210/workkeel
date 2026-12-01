@@ -61,7 +61,7 @@ func assertSafeTarget(input string) (string, error) {
 	home := getenv("HOME")
 	if home == "" {
 		// os.homedir() then asks the password database.
-		return "", needNode("HOME is not set")
+		return "", stopInput("HOME is not set; set it to the home directory")
 	}
 	if target == "/" || target == home {
 		return "", plain("Refusing to initialize a broad target: " + target)
@@ -76,7 +76,7 @@ func assertSafeTarget(input string) (string, error) {
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
 		// pathExists is fs.access, which can fail where stat succeeds.
-		return "", needNode("target access: " + err.Error())
+		return "", stopInput("%s", fsError(err, "access", target).Error())
 	}
 	return target, nil
 }
@@ -291,7 +291,7 @@ func (s *session) upgradeTaskProject(targetInput string, actor jsv.Value) (*jsv.
 			}
 			cli := jsv.Obj(lock.Get("cli"))
 			if cli == nil {
-				return nil, needNode("lock cli is not an object")
+				return nil, stopInput("Unsupported workkeel.lock: cli is not an object")
 			}
 			nextCli := cli.Clone()
 			nextCli.Set("version", TemplateVersion)

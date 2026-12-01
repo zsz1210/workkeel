@@ -32,7 +32,7 @@ func (s *session) readStartGuide(target string, requestRef jsv.Value) (*jsv.Obje
 		}
 		out, err := plainGit("-C", root, "rev-parse", "--show-toplevel")
 		if err != nil {
-			if isNeedNode(err) {
+			if isStop(err) {
 				return err
 			}
 			step("git", "Choose a Git repository root, or explicitly initialize this directory with git init.", nil, "Git repository root")
@@ -48,7 +48,7 @@ func (s *session) readStartGuide(target string, requestRef jsv.Value) (*jsv.Obje
 			return nil
 		}
 		if _, err := requireHeadRevision(root); err != nil {
-			if isNeedNode(err) || err.Error() != baselineMessage {
+			if isStop(err) || err.Error() != baselineMessage {
 				return err
 			}
 			step("baseline", baselineMessage, jsv.A("git", "add", "-A"), baselineCommand)
@@ -122,7 +122,7 @@ func (s *session) readStartGuide(target string, requestRef jsv.Value) (*jsv.Obje
 		return nil
 	}()
 	if err != nil {
-		if isNeedNode(err) {
+		if isStop(err) {
 			return nil, err
 		}
 		guide.Set("valid", false)

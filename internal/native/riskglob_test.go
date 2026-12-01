@@ -370,7 +370,7 @@ func TestUnsupportedRiskPatterns(t *testing.T) {
 		if !strings.Contains(msg, jsv.Compact(pattern)) || !strings.Contains(msg, "the critical tier") || !strings.Contains(msg, reason) {
 			t.Errorf("%q: %s", pattern, msg)
 		}
-		if isNeedNode(err) {
+		if isStop(err) {
 			t.Errorf("%q: hands off to Node", pattern)
 		}
 	}

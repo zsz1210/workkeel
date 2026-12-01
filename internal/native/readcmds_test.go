@@ -251,7 +251,7 @@ func TestWriterRecordShape(t *testing.T) {
 	} {
 		item := base()
 		edit(item)
-		if err := writerRecordShape(item); !isNeedNode(err) {
+		if err := writerRecordShape(item); !isStop(err) {
 			t.Errorf("%s: want a hand-off, got %v", name, err)
 		}
 	}
@@ -317,7 +317,7 @@ func TestGitMaxBufferCountsDecodedText(t *testing.T) {
 		{"1048576", "", true, false}, {"1048577", "", true, true}, {"349526", "err", true, false},
 	} {
 		_, err := runGitOutput([]string{c.n, c.stream}, env, limit, c.raw)
-		if isNeedNode(err) != c.needNode {
+		if isStop(err) != c.needNode {
 			t.Errorf("%s bytes (stream %q, raw %v): err %v, want hand-off %v", c.n, c.stream, c.raw, err, c.needNode)
 		}
 	}

@@ -90,7 +90,7 @@ func TestPolicyEntryRiskHandOff(t *testing.T) {
 		{"init", nil, "missing.json", false},
 	} {
 		line := &commandLine{command: c.command, action: c.action, target: dir, options: map[string]any{"--policy": c.file}}
-		err := s.unsupportedRiskHandOff(line)
+		err := s.unsupportedRiskStop(line)
 		if refused := err != nil; refused != c.refused {
 			t.Errorf("%s %v %s: err %v, want refused %v", c.command, c.action, c.file, err, c.refused)
 		}

@@ -68,10 +68,7 @@ func posixDirname(p string) string {
 
 // sourceRevision is sourceRevision in src/workkeel-continuation-state.mjs.
 func sourceRevision(target string) (string, error) {
-	env, err := environ()
-	if err != nil {
-		return "", err
-	}
+	env := environ()
 	out, err := runGit([]string{"-C", target, "rev-parse", "--verify", "HEAD"}, env, 4096)
 	if err != nil {
 		return "", err
@@ -86,10 +83,7 @@ func sourceRevision(target string) (string, error) {
 // assertCandidateSource is assertCandidateSource in
 // src/workkeel-continuation-state.mjs.
 func assertCandidateSource(target, revision, ref, content string) error {
-	env, err := environ()
-	if err != nil {
-		return err
-	}
+	env := environ()
 	out, err := runGit([]string{"-C", target, "show", revision + ":" + ref}, env, 1024*1024)
 	if err != nil {
 		return err

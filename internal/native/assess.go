@@ -62,8 +62,8 @@ func (a *assessment) read(ref string) (taskFile, error) {
 	}
 	if wellFormed(ref) != ref {
 		// readTaskFile names such a file as Node does, but the assessment
-		// keeps its narrower phase 5a scope and leaves the path to Node.
-		return taskFile{}, needNode("lone surrogate in an assessment path")
+		// keeps its narrower phase 5a scope and stops on the path.
+		return taskFile{}, stopInput("Unsupported assessment path: it holds a lone UTF-16 surrogate")
 	}
 	result, err := readTaskFile(a.target, ref, false)
 	if err != nil {
@@ -80,9 +80,9 @@ func (a *assessment) read(ref string) (taskFile, error) {
 }
 
 // caught is a catch block that records the error: it returns the message, or
-// the error itself when it is a hand-off.
+// the error itself when it is a stop.
 func caught(err error) (string, error) {
-	if isNeedNode(err) {
+	if isStop(err) {
 		return "", err
 	}
 	return errorMessage(err), nil
@@ -199,7 +199,7 @@ func (a *assessment) dependencySnapshot(task *jsv.Object, ancestors []string) ([
 			entries, ok := jsv.Arr(jsv.Get(stage, "evidence"))
 			if !ok {
 				// Spreading a non-iterable is a TypeError in Node.
-				return nil, needNode("dependency evidence is not an array")
+				return nil, stopInput("Unsupported task record: a dependency's evidence is not an array")
 			}
 			all = append(all, entries...)
 		}
@@ -496,11 +496,11 @@ func (s *session) assessNativeTask(targetInput, id string, input jsv.Value) (*js
 				return err
 			}
 			document, err := parseJSON(file.content)
-			if isNeedNode(err) {
+			if isStop(err) {
 				return err
 			}
 			if err != nil {
-				return needNode("impact statement JSON.parse error message")
+				return plain("Impact statement " + ref + " is not valid JSON")
 			}
 			approvedBy := jsv.Get(contract.Get("authorization"), "approved_by")
 			approvers, _ := jsv.Arr(jsv.Get(policy, "approvers"))
@@ -586,7 +586,7 @@ func (s *session) assessNativeTask(targetInput, id string, input jsv.Value) (*js
 			fields := strings.Split(jsSlice1(entries[n]), " ")
 			if len(fields) < 5 || n+1 >= len(entries) {
 				// Git always writes five fields and a path per entry.
-				return needNode("unexpected git diff --raw entry")
+				return stopInput("Unexpected git diff --raw output")
 			}
 			path := entries[n+1]
 			changes = append(changes, jsv.O("path", path, "old_mode", fields[0], "new_mode", fields[1], "old_object", fields[2],

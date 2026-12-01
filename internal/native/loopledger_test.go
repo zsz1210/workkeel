@@ -116,7 +116,7 @@ func TestAssertNoLoopLedger(t *testing.T) {
 			switch {
 			case !c.stop && err != nil:
 				t.Errorf("want no stop, got %v", err)
-			case c.stop && (err == nil || err.Error() != loopLedgerStop || isNeedNode(err)):
+			case c.stop && (err == nil || err.Error() != loopLedgerStop || isStop(err)):
 				t.Errorf("want the ledger stop, got %v", err)
 			}
 		})

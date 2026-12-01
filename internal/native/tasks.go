@@ -68,7 +68,7 @@ func assertRecord(doc jsv.Value, id string) (*jsv.Object, error) {
 	for index, e := range history {
 		event := jsv.Obj(e)
 		if event == nil {
-			return nil, needNode("non-object history entry")
+			return nil, stopInput("Unsupported task record: a history entry is not an object")
 		}
 		hash := event.Get("hash")
 		body := withoutKey(event, "hash")
@@ -172,7 +172,7 @@ func (s *session) listTaskItems(target string, opts listOptions) ([]*jsv.Object,
 		}
 		summary, err := s.taskSummaryRow(target, id, opts)
 		if err != nil {
-			if !opts.isolateErrors || isNeedNode(err) {
+			if !opts.isolateErrors || isStop(err) {
 				return nil, err
 			}
 			summary = jsv.O("id", id, "title", id, "mode", "unavailable", "state", "unknown")
@@ -206,7 +206,7 @@ func (s *session) taskSummaryRow(target, id string, opts listOptions) (*jsv.Obje
 		row.Set("last_activity_at", last.Get("at"))
 		at, ok := last.Get("at").(string)
 		if !ok {
-			return nil, needNode("non-string history time")
+			return nil, stopInput("Unsupported task record: a history time is not a string")
 		}
 		ms, err := parseDate(at)
 		if err != nil {
@@ -278,7 +278,7 @@ func (s *session) diagnoseTaskProject(target string) (*jsv.Object, error) {
 			return err
 		}
 		if _, err := requireHeadRevision(target); err != nil {
-			if isNeedNode(err) || err.Error() != baselineMessage {
+			if isStop(err) || err.Error() != baselineMessage {
 				return err
 			}
 			errs = append(errs, jsv.O("message", baselineMessage, "next_action", baselineCommand))
@@ -299,7 +299,7 @@ func (s *session) diagnoseTaskProject(target string) (*jsv.Object, error) {
 				continue
 			}
 			if err := taskContext(target, item, project); err != nil {
-				if isNeedNode(err) {
+				if isStop(err) {
 					return err
 				}
 				errs = append(errs, jsv.O("id", item.Get("id"), "message", errorMessage(err)))
@@ -308,7 +308,7 @@ func (s *session) diagnoseTaskProject(target string) (*jsv.Object, error) {
 		return nil
 	}
 	if err := run(); err != nil {
-		if isNeedNode(err) {
+		if isStop(err) {
 			return nil, err
 		}
 		errs = append(errs, jsv.O("message", errorMessage(err)))
@@ -322,7 +322,7 @@ func (s *session) diagnoseTaskProject(target string) (*jsv.Object, error) {
 func gitCheck(target string, args ...string) (string, error) {
 	out, err := readNativeGit(target, args...)
 	if err != nil {
-		if isNeedNode(err) {
+		if isStop(err) {
 			return "", err
 		}
 		return "", plain("Git candidate check failed; use a local repository and exact commit: " + errorMessage(err))

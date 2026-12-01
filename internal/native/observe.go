@@ -391,8 +391,8 @@ func (s *session) readObservations(target string, task *jsv.Object, now float64)
 }
 
 // recordTaskObservation is recordTaskObservation in
-// src/workkeel-task-summary.mjs. Every check, and every hand-off to Node,
-// comes before the first directory or file is created.
+// src/workkeel-task-summary.mjs. Every check, and every stop, comes before
+// the first directory or file is created.
 func (s *session) recordTaskObservation(target, id string, input jsv.Value) (*jsv.Object, error) {
 	return withProjectMutationLock(target, func() (*jsv.Object, error) {
 		task, err := readNativeTask(target, id)

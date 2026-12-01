@@ -37,12 +37,14 @@ var reviewedConversions = map[string]string{
 	"getwd_other.go:getwd":                "passed to decodedPath",
 }
 
-// A PATH that is not UTF-8 goes to Node before Git is looked up: exec would
-// search the raw directories, Node the decoded ones.
+// A PATH that is not UTF-8 is searched as the raw directories it names
+// (Workkeel 2.x handed it to Node, which searched the decoded ones): Git is
+// found and runs.
 func TestGitLookupWithRawPath(t *testing.T) {
 	t.Setenv("PATH", "/nonexistent/bin-\xff:"+os.Getenv("PATH"))
-	if _, err := readNativeGit(t.TempDir(), "rev-parse", "--show-toplevel"); !isNeedNode(err) {
-		t.Fatalf("error %v, want a request for Node", err)
+	_, err := readNativeGit(t.TempDir(), "rev-parse", "--show-toplevel")
+	if err == nil || isStop(err) || !strings.Contains(err.Error(), "not a git repository") {
+		t.Fatalf("error %v, want Git's own error outside a repository", err)
 	}
 }
 

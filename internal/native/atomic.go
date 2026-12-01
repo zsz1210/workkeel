@@ -20,7 +20,7 @@ import (
 // Every failure is reported as Node reports it: a path operation (open,
 // rename, link, unlink) names its path, a file handle operation (write,
 // fsync, close) does not, and an error in a finally block replaces the
-// error before it. None of them asks for Node once a file is written.
+// error before it. None of them is a stop once a file is written.
 
 // fileOps are the file system operations the writers and the mutation lock
 // use, so tests can observe their order and make one of them fail.
@@ -61,8 +61,8 @@ var ops = osFileOps
 
 // projectWrites counts the files published into place, except the saved CLI
 // requests under .git/workkeel, which saveAttempt publishes with
-// durableSavedRequestCreate. Run never hands a command to Node once it has
-// changed: Node must not replay an already changed tree.
+// durableSavedRequestCreate. Run turns a stop met after a project file
+// changed into an ordinary failure (afterWriteFailure).
 var projectWrites atomic.Int64
 
 func randomHex(n int) string {
@@ -73,12 +73,13 @@ func randomHex(n int) string {
 	return hex.EncodeToString(b)
 }
 
-// mkdirAll is fs.mkdir(dir, { recursive: true }). Node words a failed
-// recursive mkdir in its own way, so a failure goes to Node, unless the
-// command has already changed a file (see projectWrites in Run).
+// mkdirAll is fs.mkdir(dir, { recursive: true }). A failure stops the
+// command with the fs error text (Node 2.x worded a failed recursive mkdir
+// its own way); after a file changed it is an ordinary failure (see
+// projectWrites in Run).
 func mkdirAll(dir string) error {
 	if err := os.MkdirAll(dir, 0o777); err != nil {
-		return needNode("mkdir " + dir + ": " + err.Error())
+		return stopInput("%s", fsError(err, "mkdir", dir).Error())
 	}
 	return nil
 }

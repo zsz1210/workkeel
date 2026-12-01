@@ -7,7 +7,7 @@ import (
 )
 
 // auditReadable reports whether readTaskFile succeeds for ref, and with
-// nonEmpty that the content is not blank. Errors other than a hand-off are
+// nonEmpty that the content is not blank. Errors other than a stop are
 // the caught failures of src/workkeel-skill-audit.mjs. A path with a lone
 // surrogate never reads in Node: the file system name is U+FFFD, so the final
 // realpath comparison fails.

@@ -2,7 +2,7 @@ package native
 
 import "github.com/zsz1210/workkeel/internal/jsv"
 
-// writerRecordShape hands off a task record that is not shaped as the
+// writerRecordShape stops on a task record that is not shaped as the
 // Workkeel writers produce it. A record can pass assertRecord (schema of the
 // contract, hash chain, history) and still hold, say, attempts: {},
 // delivery.evidence: {}, an implementer of null, or state "test" without a
@@ -10,11 +10,11 @@ import "github.com/zsz1210/workkeel/internal/jsv"
 // field, or prints a coerced value; Go's null-safe reads would see an empty
 // value instead. task assess and every lifecycle write call this on every
 // record they read, right after reading it and before any write, so such a
-// record always reaches Node. Unknown extra keys are allowed, except on
+// record always stops the command. Unknown extra keys are allowed, except on
 // attempts (see attemptShaped): neither implementation reads them.
 func writerRecordShape(item *jsv.Object) error {
 	if !recordShaped(item) || !stateShaped(item) {
-		return needNode("task record field shape")
+		return stopInput("Unsupported task record: a field does not have the shape Workkeel writes")
 	}
 	return nil
 }

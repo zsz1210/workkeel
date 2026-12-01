@@ -25,7 +25,7 @@ type reportWindow struct {
 func (w reportWindow) inPeriod(v jsv.Value) (bool, error) {
 	s, ok := v.(string)
 	if !ok {
-		return false, needNode("non-string period time")
+		return false, stopInput("Unsupported record: a time in the report period is not a string")
 	}
 	at, err := parseDate(s)
 	if err != nil {
@@ -37,7 +37,7 @@ func (w reportWindow) inPeriod(v jsv.Value) (bool, error) {
 func (w reportWindow) before(v jsv.Value) (bool, error) {
 	s, ok := v.(string)
 	if !ok {
-		return false, needNode("non-string period time")
+		return false, stopInput("Unsupported record: a time in the report period is not a string")
 	}
 	at, err := parseDate(s)
 	return at < w.end, err
@@ -167,7 +167,7 @@ func projectReworkIterations(taskID jsv.Value, history []jsv.Value, reviews []*j
 	at := func(v jsv.Value) (float64, error) {
 		s, ok := v.(string)
 		if !ok {
-			return math.NaN(), needNode("non-string time")
+			return math.NaN(), stopInput("Unsupported task record: a history time is not a string")
 		}
 		return parseDate(s)
 	}
@@ -255,12 +255,12 @@ func (s *session) observeSource(target string, w reportWindow) (observedSource, 
 		if jsv.Get(input.document, "schema_version") == "workkeel.project/v1" {
 			return out, legacyProjectStats(target)
 		}
-	} else if isNeedNode(err) {
+	} else if isStop(err) {
 		return out, err
 	}
 	summaries, err := s.listTaskItems(target, listOptions{isolateErrors: true, excludeRule: backupEntryRule, excluded: &out.excluded})
 	if err != nil {
-		if isNeedNode(err) {
+		if isStop(err) {
 			return out, err
 		}
 		out.errors = append(out.errors, jsv.O("message", errorMessage(err)))
@@ -268,7 +268,7 @@ func (s *session) observeSource(target string, w reportWindow) (observedSource, 
 	for _, summary := range summaries {
 		record, source, err := s.observeTask(target, w, summary, &out.errors)
 		if err != nil {
-			if isNeedNode(err) {
+			if isStop(err) {
 				return out, err
 			}
 			out.errors = append(out.errors, jsv.O("task_id", summary.Get("id"), "message", errorMessage(err)))
@@ -749,7 +749,7 @@ func (s *session) readMultiSourceStatsReport(roots []string, settings reportSett
 			return nil, err
 		}
 		real, realErr := realpath(root)
-		if realErr != nil && isNeedNode(realErr) {
+		if realErr != nil && isStop(realErr) {
 			return nil, realErr
 		}
 		rule := backupPathRule(root)
@@ -783,7 +783,7 @@ func (s *session) readMultiSourceStatsReport(roots []string, settings reportSett
 			return s.observeSource(root, w)
 		}()
 		if err != nil {
-			if isNeedNode(err) {
+			if isStop(err) {
 				return nil, err
 			}
 			result = observedSource{format: "unknown", errors: jsv.A(jsv.O("message", errorMessage(err))), excluded: []jsv.Value{}}

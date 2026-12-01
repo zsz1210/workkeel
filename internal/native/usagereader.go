@@ -20,7 +20,7 @@ import (
 // for, the measurement it projects. A binding with a dispatch ticket is not
 // read past its own checks (user decision D7 P9 = A: 2.x dispatch-bound usage
 // is ignored, never deleted or rewritten). Any value whose JavaScript reading
-// Go cannot reproduce exactly is left to Node.
+// Go cannot reproduce exactly stops the command.
 
 const hostUsageRoot = ".ai-org/host-usage"
 
@@ -69,7 +69,8 @@ func inList(v jsv.Value, list []string) bool {
 }
 
 // regexTest is RegExp.prototype.test, which converts its argument to a
-// string. Strings and numbers convert exactly; other values go to Node.
+// string. Strings, numbers, booleans and undefined convert exactly; other
+// values stop the command.
 func regexTest(re *regexp.Regexp, v jsv.Value) (bool, error) {
 	switch x := v.(type) {
 	case string:
@@ -87,7 +88,7 @@ func regexTest(re *regexp.Regexp, v jsv.Value) (bool, error) {
 	if jsv.IsUndefined(v) {
 		return re.MatchString("undefined"), nil
 	}
-	return false, needNode("host usage value converted to a string")
+	return false, stopInput("Unsupported host usage record: an object or array where text is expected")
 }
 
 // hostKeys is object(value, keys): a plain object with no other keys.
@@ -396,14 +397,6 @@ func assertHostBinding(b jsv.Value, bindingID string) error {
 	return nil
 }
 
-// needNodeOnly keeps a hand-off to Node and drops any other error.
-func needNodeOnly(err error) error {
-	if isNeedNode(err) {
-		return err
-	}
-	return nil
-}
-
 func firstErr(errs ...error) error {
 	for _, err := range errs {
 		if err != nil {
@@ -451,14 +444,14 @@ func mtimeMs(info os.FileInfo) float64 {
 func readHostRecord(target, ref string) (jsv.Value, error) {
 	dir, err := safeDirectory(target, filepath.ToSlash(filepath.Dir(ref)))
 	if err != nil {
-		return nil, firstErr(needNodeOnly(err), hostFail())
+		return nil, firstErr(swallow(err), hostFail())
 	}
 	text, err := readHostFile(filepath.Join(dir, filepath.Base(ref)), hostRecordLimit)
 	if err != nil {
 		return nil, err
 	}
 	envelope, err := parseJSON(text)
-	if isNeedNode(err) {
+	if isStop(err) {
 		return nil, err
 	}
 	if err != nil {
@@ -483,7 +476,7 @@ func readHostRecord(target, ref string) (jsv.Value, error) {
 func hostInventory(target string) ([]string, error) {
 	dir, err := safeDirectory(target, hostUsageRoot)
 	if err != nil {
-		return nil, firstErr(needNodeOnly(err), hostFail())
+		return nil, firstErr(swallow(err), hostFail())
 	}
 	ignore, err := readHostFile(filepath.Join(dir, ".gitignore"), 32)
 	if err != nil || ignore != "*\n" {
@@ -515,13 +508,13 @@ func (s *session) hostTaskMeasurements(target, id string) ([]jsv.Value, error) {
 	unavailable := plain("Native host measurement journal unavailable")
 	exists, err := existsEntry(target, hostUsageRoot)
 	if err != nil {
-		return nil, needNode("host usage inventory")
+		return nil, stopInput("Cannot read the host usage records: %s", errorMessage(err))
 	}
 	if !exists {
 		return nil, nil
 	}
 	entries, err := hostInventory(target)
-	if isNeedNode(err) {
+	if isStop(err) {
 		return nil, err
 	}
 	if err != nil {
@@ -534,7 +527,7 @@ func (s *session) hostTaskMeasurements(target, id string) ([]jsv.Value, error) {
 		if err == nil {
 			err = assertHostBinding(b, entry)
 		}
-		if isNeedNode(err) {
+		if isStop(err) {
 			return nil, err
 		}
 		if err != nil {
@@ -549,14 +542,14 @@ func (s *session) hostTaskMeasurements(target, id string) ([]jsv.Value, error) {
 		}
 		taskID, ok := jsv.Get(b, "task_id").(string)
 		if !ok {
-			return nil, needNode("host usage binding with a non-string task id")
+			return nil, stopInput("Unsupported host usage binding: task_id is not a string")
 		}
 		if taskID != id {
 			// Later checks only decide errors and runs of another task.
 			continue
 		}
 		m, err := s.hostBindingMeasurement(target, entry, b.(*jsv.Object))
-		if isNeedNode(err) {
+		if isStop(err) {
 			return nil, err
 		}
 		if err != nil || jsv.Truthy(jsv.Get(b, "error_code")) {
@@ -576,7 +569,7 @@ func (s *session) hostTaskMeasurements(target, id string) ([]jsv.Value, error) {
 func (s *session) hostBindingMeasurement(target, entry string, b *jsv.Object) (*jsv.Object, error) {
 	task, err := readNativeTask(target, b.Get("task_id"))
 	if err != nil {
-		if isNeedNode(err) {
+		if isStop(err) {
 			return nil, err
 		}
 		return nil, hostFail()

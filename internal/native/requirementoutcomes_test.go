@@ -79,7 +79,7 @@ func TestDeepValuesNative(t *testing.T) {
 		err.Error() != "Cannot convert object to primitive value" {
 		t.Errorf("deep toString: %v", err)
 	}
-	if _, err := coerceString(parse(`[{"toString":1},` + deep + `]`)); err == nil || isNeedNode(err) ||
+	if _, err := coerceString(parse(`[{"toString":1},` + deep + `]`)); err == nil || isStop(err) ||
 		err.Error() != "Cannot convert object to primitive value" {
 		t.Errorf("toString before a deep array: %v", err)
 	}

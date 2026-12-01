@@ -48,7 +48,7 @@ func codexModelConnectionParams(connection jsv.Value) (*jsv.Object, error) {
 	provider, _ := c.Get("provider").(string)
 	base, baseText := c.Get("base_url").(string)
 	if c.Has("credential_env") && !envText || c.Has("base_url") && !baseText {
-		return nil, needNode("gateway connection field is not a string")
+		return nil, stopInput("Unsupported model connection: credential_env and base_url must be strings")
 	}
 	if strings.Join(keys, ",") != "base_url,credential_env,kind,model,provider,selection" || kind != "gateway" ||
 		!contains([]string{"litellm", "openai-compatible"}, provider) ||

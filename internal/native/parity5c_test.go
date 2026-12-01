@@ -18,7 +18,7 @@ import (
 
 func TestParseJSONHandsOffDeepNesting(t *testing.T) {
 	deep := strings.Repeat("[", jsv.MaxDepth+1) + strings.Repeat("]", jsv.MaxDepth+1)
-	if _, err := parseJSON(deep); !isNeedNode(err) {
+	if _, err := parseJSON(deep); !isStop(err) {
 		t.Fatalf("deep text: want a hand-off, got %v", err)
 	}
 	if _, err := parseJSON("[x"); err != jsv.ErrSyntax {
@@ -28,7 +28,7 @@ func TestParseJSONHandsOffDeepNesting(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "deep.json"), []byte(`{"a":`+deep+`}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := readTaskContractInput(dir, "deep.json"); !isNeedNode(err) {
+	if _, err := readTaskContractInput(dir, "deep.json"); !isStop(err) {
 		t.Fatalf("readTaskContractInput: want a hand-off, got %v", err)
 	}
 }
@@ -107,11 +107,12 @@ func TestMissingPathHandsOff(t *testing.T) {
 		if !pathMissing() {
 			t.Fatalf("unset %v: PATH not reported missing", unset)
 		}
-		if _, err := gitCommand(t.Context(), []string{"--version"}); !isNeedNode(err) {
-			t.Fatalf("unset %v: gitCommand: want a hand-off, got %v", unset, err)
+		if _, err := gitCommand(t.Context(), []string{"--version"}); !isStop(err) {
+			t.Fatalf("unset %v: gitCommand: want a stop, got %v", unset, err)
 		}
-		if _, _, _, handled := runNative(t, "status", dir); handled {
-			t.Fatalf("unset %v: status was answered natively", unset)
+		code, out, errOut := runNative(t, "status", dir)
+		if code != 1 || out != "" || envelopeMessage(t, errOut) != "PATH is unset or empty, so git cannot be found; set PATH" {
+			t.Fatalf("unset %v: status: code %d stdout %q stderr %q", unset, code, out, errOut)
 		}
 	}
 }
@@ -134,8 +135,8 @@ func TestPreflightRecords(t *testing.T) {
 	dir := runProject(t)
 	commitProject(t, dir)
 	for _, id := range []string{"t-a", "t-b"} {
-		if code, _, errOut, handled := runNative(t, "task", "new", dir, "--goal", "G "+id, "--acceptance", "A", "--write", id, "--id", id, "--actor", "builder"); !handled || code != 0 {
-			t.Fatalf("task new %s: %v %d %s", id, handled, code, errOut)
+		if code, _, errOut := runNative(t, "task", "new", dir, "--goal", "G "+id, "--acceptance", "A", "--write", id, "--id", id, "--actor", "builder"); code != 0 {
+			t.Fatalf("task new %s: %d %s", id, code, errOut)
 		}
 	}
 	if err := preflightRecords(dir, []jsv.Value{"t-a", "missing", 7.0}, true); err != nil {
@@ -157,27 +158,31 @@ func TestPreflightRecords(t *testing.T) {
 	if err := preflightRecords(dir, []jsv.Value{"t-a"}, false); err != nil {
 		t.Fatalf("without the scan: %v", err)
 	}
-	if err := preflightRecords(dir, []jsv.Value{"t-a"}, true); !isNeedNode(err) {
-		t.Fatalf("the scan: want a hand-off, got %v", err)
+	if err := preflightRecords(dir, []jsv.Value{"t-a"}, true); !isStop(err) {
+		t.Fatalf("the scan: want a stop, got %v", err)
 	}
-	if err := preflightRecords(dir, []jsv.Value{"t-b"}, false); !isNeedNode(err) {
-		t.Fatalf("the target: want a hand-off, got %v", err)
+	if err := preflightRecords(dir, []jsv.Value{"t-b"}, false); !isStop(err) {
+		t.Fatalf("the target: want a stop, got %v", err)
 	}
 	before, err := os.ReadFile(filepath.Join(dir, ".ai-org", "work-items", "t-a.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, _, handled := runNative(t, "task", "claim", dir, "--id", "t-a", "--actor", "builder"); handled {
-		t.Fatal("claim was answered natively")
+	code, out, errOut := runNative(t, "task", "claim", dir, "--id", "t-a", "--actor", "builder")
+	if code != 1 || out != "" || !strings.HasPrefix(envelopeMessage(t, errOut), "Unsupported task record: ") {
+		t.Fatalf("claim: code %d stdout %q stderr %q", code, out, errOut)
 	}
 	if after, _ := os.ReadFile(filepath.Join(dir, ".ai-org", "work-items", "t-a.json")); string(after) != string(before) {
-		t.Fatal("claim wrote before handing off")
+		t.Fatal("claim wrote before it stopped")
+	}
+	if _, err := os.Stat(filepath.Join(dir, ".git", "workkeel", "cli-operations", "t-a")); !os.IsNotExist(err) {
+		t.Fatalf("claim saved a CLI request before it stopped: %v", err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, ".ai-org", "work-items", "t-b.json"), original, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if code, _, errOut, handled := runNative(t, "task", "claim", dir, "--id", "t-a", "--actor", "builder"); !handled || code != 0 {
-		t.Fatalf("claim after restoring: %v %d %s", handled, code, errOut)
+	if code, _, errOut := runNative(t, "task", "claim", dir, "--id", "t-a", "--actor", "builder"); code != 0 {
+		t.Fatalf("claim after restoring: %d %s", code, errOut)
 	}
 
 	// A dependency is read the same way: t-c depends on t-a, and t-a in state
@@ -188,10 +193,10 @@ func TestPreflightRecords(t *testing.T) {
 	}
 	item.Set("state", "test")
 	rehashRecord(t, dir, "t-a", item)
-	if err := preflightRecords(dir, []jsv.Value{"t-a"}, false); !isNeedNode(err) {
+	if err := preflightRecords(dir, []jsv.Value{"t-a"}, false); !isStop(err) {
 		t.Fatalf("test state without a delivery: want a hand-off, got %v", err)
 	}
-	if _, err := dependencies(dir, jsv.O("id", "t-c", "contract", jsv.O("dependencies", jsv.A("t-a"))), nil); !isNeedNode(err) {
+	if _, err := dependencies(dir, jsv.O("id", "t-c", "contract", jsv.O("dependencies", jsv.A("t-a"))), nil); !isStop(err) {
 		t.Fatalf("dependencies: want a hand-off, got %v", err)
 	}
 }

@@ -30,7 +30,7 @@ func nowMillis() time.Time { return time.Now().Truncate(time.Millisecond) }
 func assertGitRoot(target string) error {
 	out, err := readNativeGit(target, "rev-parse", "--show-toplevel")
 	if err != nil {
-		if isNeedNode(err) {
+		if isStop(err) {
 			return err
 		}
 		return plain("Task-first coordination requires an initialized Git repository; run `git init` here or choose the repository root")
