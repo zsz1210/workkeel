@@ -14,23 +14,23 @@ env GIT_COMMITTER_EMAIL=fixture@example.invalid
 mkdir project
 cd project
 exec git init -q -b main
-exec node $NODE_ENTRY init .
+exec workkeel init .
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline
-exec node $NODE_ENTRY task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
-exec node $NODE_ENTRY task claim . --id demo-task --actor builder
+exec workkeel task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+exec workkeel task claim . --id demo-task --actor builder
 cp $WORK/README.md README.md
 mkdir .ai-org/artifacts/demo-task
 cp $WORK/check.md .ai-org/artifacts/demo-task/check.md
 exec git add README.md .ai-org
 exec git commit -q -m greeting
-exec node $NODE_ENTRY task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence .ai-org/artifacts/demo-task/check.md
-exec node $WORK/review-report.mjs .ai-org/artifacts/demo-task/review-r1.json
-exec node $NODE_ENTRY task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
-exec node $NODE_ENTRY task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
-exec node $NODE_ENTRY task new . --goal 'Document the greeting' --acceptance 'Docs exist' --write docs --id doc-task --actor builder
-exec node $NODE_ENTRY task claim . --id doc-task --actor builder
+exec workkeel task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence .ai-org/artifacts/demo-task/check.md
+exec wkhelper native-reads:review-report .ai-org/artifacts/demo-task/review-r1.json
+exec workkeel task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
+exec workkeel task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
+exec workkeel task new . --goal 'Document the greeting' --acceptance 'Docs exist' --write docs --id doc-task --actor builder
+exec workkeel task claim . --id doc-task --actor builder
 now-env CUTOFF 1h
 
 # Each read is a contract step: Node's answer (a golden, WOR-12 9a-6a) against

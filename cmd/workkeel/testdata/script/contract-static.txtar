@@ -151,7 +151,7 @@ contract -exit 1 task bogus . --id demo-task --request brief.json
 
 # A project pinned to another major version: an unknown command or action
 # counts as a mutation, so it stops on the pin before its own error.
-exec node $WORK/pin-lock.mjs 3.0.0
+exec wkhelper static:pin-lock 3.0.0
 contract -native -exit 1 foo
 stderr 'cannot change a project pinned to'
 contract -native -exit 1 context bogus .

@@ -22,9 +22,9 @@ cd project
 exec git init -q -b main
 
 # A crash during an earlier init left a temporary launcher and lock.
-exec node $WORK/leftover.mjs . workkeel.lock workkeelw.mjs
+exec wkhelper crash:leftover . workkeel.lock workkeelw.mjs
 contract -native -exit 0 init .
-exec node $WORK/whole.mjs workkeel.lock
+exec wkhelper crash:whole workkeel.lock
 cp $WORK/gitignore .gitignore
 cp $WORK/policy-b.json policy-b.json
 exec git add workkeel.lock workkeelw.mjs WORKKEEL.md .gitignore policy-b.json
@@ -32,31 +32,31 @@ exec git commit -q -m baseline
 
 # Leftovers next to the lock, in the saved-request directories and next to
 # the task record do not change the targets; the writes still agree.
-exec node $WORK/leftover.mjs . workkeel.lock
+exec wkhelper crash:leftover . workkeel.lock
 contract -native -exit 0 policy update . --policy policy-b.json --actor builder
-exec node $WORK/whole.mjs workkeel.lock
+exec wkhelper crash:whole workkeel.lock
 exec git add workkeel.lock
 exec git commit -q -m 'policy b'
 contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
-exec node $WORK/leftover.mjs .git/workkeel/cli-operations/create attempt
+exec wkhelper crash:leftover .git/workkeel/cli-operations/create attempt
 contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
 stdout '"replayed": true'
 contract -native -exit 0 task claim . --id demo-task --actor builder
-exec node $WORK/leftover.mjs .git/workkeel/cli-operations/demo-task attempt
-exec node $WORK/leftover.mjs .ai-org crashed
+exec wkhelper crash:leftover .git/workkeel/cli-operations/demo-task attempt
+exec wkhelper crash:leftover .ai-org crashed
 contract -native -exit 0 task claim . --id demo-task --actor builder
 stdout '"replayed": true'
 
 # A leftover inside .ai-org/work-items is not a task record: both refuse the
 # writes that list the task store, and the record itself is still whole.
-exec node $WORK/leftover.mjs .ai-org/work-items demo-task.json
+exec wkhelper crash:leftover .ai-org/work-items demo-task.json
 contract -native -exit 1 task new . --goal 'Another task' --acceptance 'Done' --actor builder
 stderr 'Unexpected file in task store'
 contract -native -exit 0 task show . --id demo-task
-exec node $WORK/whole.mjs .ai-org/work-items/demo-task.json
+exec wkhelper crash:whole .ai-org/work-items/demo-task.json
 
 # After the leftover is removed, the next write matches Node again.
-exec node $WORK/clean.mjs .ai-org/work-items
+exec wkhelper crash:clean .ai-org/work-items
 cp $WORK/README.md README.md
 exec git add README.md
 exec git commit -q -m greeting

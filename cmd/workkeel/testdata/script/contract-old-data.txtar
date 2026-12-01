@@ -85,7 +85,7 @@ stderr 'Unexpected execution entry; task measurements are incomplete'
 rm .ai-org/execution/Bad_Entry .ai-org/execution/leftover-run
 
 # Part 2: Go-only.
-exec node $WORK/snap.mjs $WORK/before.txt
+exec wkhelper old-data:snap $WORK/before.txt
 
 # R3: a 2.0 workflow execution journal. Node reads it (here it fails on the
 # journal's run record); Go ignores it and answers as without it.
@@ -94,18 +94,18 @@ cp $WORK/run.json .ai-org/execution/leftover-run/run.json
 ! contract -native task metrics . --id t-old
 grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
 cp stdout $WORK/metrics-go.json
-exec node $WORK/same.mjs $WORK/metrics-clean.json $WORK/metrics-go.json
+exec wkhelper old-data:same $WORK/metrics-clean.json $WORK/metrics-go.json
 rm .ai-org/execution/leftover-run/run.json
 ! contract -native task metrics . --id t-old
 grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
 cp stdout $WORK/metrics-go.json
-exec node $WORK/same.mjs $WORK/metrics-clean.json $WORK/metrics-go.json
+exec wkhelper old-data:same $WORK/metrics-clean.json $WORK/metrics-go.json
 rm .ai-org/execution/leftover-run
 
 # R2: a 2.x goal with an operation for t-old in the period. Node counts it
 # (check history, failed checks, tokens); Go answers byte for byte as without
 # .ai-org/goals, in every report form.
-exec node $WORK/goals.mjs valid t-old
+exec wkhelper old-data:goals valid t-old
 ! contract -native stats . --report --cutoff $CUTOFF --timezone UTC --json
 ! grep '^exit code' $WORK/contract-diff.txt
 cmp stdout $WORK/report-clean.json
@@ -114,7 +114,7 @@ cmp stdout $WORK/report-clean.md
 ! contract -native stats --report --cutoff $CUTOFF --timezone UTC --project . --json
 cmp stdout $WORK/report-multi-clean.json
 # A goal whose state fails its integrity check is a source error in Node.
-exec node $WORK/goals.mjs broken t-old
+exec wkhelper old-data:goals broken t-old
 ! contract -native stats . --report --cutoff $CUTOFF --timezone UTC --json
 cmp stdout $WORK/report-clean.json
 # .ai-org/goals that is not a directory fails the whole report in Node.
@@ -125,25 +125,25 @@ grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
 cmp stdout $WORK/report-clean.json
 rm .ai-org/goals
 
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper old-data:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 
 # R4: the same task as an older or integration-form record writes it: no
 # summary or judgment on any event. With the saved requests copied where
 # Node looks for them, Node recovers every reason and the review outcome;
 # Go shows the fixed text, reason_source "unknown" and no outcome.
-exec node $WORK/old-history.mjs t-old recover
-exec node $WORK/snap.mjs $WORK/before.txt
+exec wkhelper old-data:old-history t-old recover
+exec wkhelper old-data:snap $WORK/before.txt
 ! contract -native task summary . --id t-old
 ! grep '^exit code' $WORK/contract-diff.txt
-exec node $WORK/timeline.mjs $WORK/contract-node.stdout $WORK/contract-go.stdout
+exec wkhelper old-data:timeline $WORK/contract-node.stdout $WORK/contract-go.stdout
 cmp stdout $WORK/timeline-recovered.golden
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper old-data:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 # Without the saved requests Node shows no reason; Go the same fixed text.
 rm .ai-org/artifacts
 ! contract -native task summary . --id t-old
-exec node $WORK/timeline.mjs $WORK/contract-node.stdout $WORK/contract-go.stdout
+exec wkhelper old-data:timeline $WORK/contract-node.stdout $WORK/contract-go.stdout
 cmp stdout $WORK/timeline-unrecovered.golden
 
 # R1: a 0.1.0-beta.1 project. Node reads it with its legacy reader; Go stops
@@ -153,10 +153,10 @@ cd $WORK
 mkdir legacy
 cd legacy
 exec git init -q -b main
-exec node $WORK/legacy-lock.mjs $WORK/project/workkeel.lock
+exec wkhelper old-data:legacy-lock $WORK/project/workkeel.lock
 exec git add -A
 exec git commit -q -m baseline
-exec node $WORK/snap.mjs $WORK/before.txt
+exec wkhelper old-data:snap $WORK/before.txt
 ! contract -native stats . --report --cutoff $CUTOFF --timezone UTC
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 ! stdout .
@@ -169,7 +169,7 @@ stderr 'Unsupported 0.1.0-beta.1 project \\"[^"]*/legacy\\"'
 grep '^exit code: node 0, go 1$' $WORK/contract-diff.txt
 ! stdout .
 stderr 'Unsupported 0.1.0-beta.1 project \\"[^"]*/legacy\\"'
-exec node $WORK/snap.mjs $WORK/after.txt
+exec wkhelper old-data:snap $WORK/after.txt
 cmp $WORK/before.txt $WORK/after.txt
 # Other commands on such a project are unchanged (Node = Go).
 contract -native -exit 1 stats .

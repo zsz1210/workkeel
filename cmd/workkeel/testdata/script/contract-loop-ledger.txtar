@@ -34,15 +34,15 @@ cp $WORK/README.md README.md
 exec git add README.md
 exec git commit -q -m greeting
 contract -native -exit 0 task handoff . --id test-task --actor builder --summary 'Greeting added' --evidence README.md
-exec node $WORK/snapshot.mjs save
+exec wkhelper loop-ledger:snapshot save
 
 # A valid 2.x ledger of an ended run (one readLoopRun of Workkeel 2.1.0
 # accepts): every write stops, a task ID the create check would reject included.
-exec node $WORK/ledger.mjs valid
+exec wkhelper loop-ledger:ledger valid
 contract -native -exit 1 task new . --goal 'Third' --acceptance 'Done' --write lib --id new-task --actor builder
 cmp stderr $WORK/ledger.err
 ! exists .ai-org/work-items/new-task.json
-exec node $WORK/create-request.mjs bad.json
+exec wkhelper loop-ledger:create-request bad.json
 contract -native -exit 1 task create . --source bad.json --actor builder
 cmp stderr $WORK/ledger.err
 contract -native -exit 1 task new . --goal 'Bad ID' --acceptance 'Never' --write lib --id 'bad id' --actor builder
@@ -64,15 +64,15 @@ contract -native -exit 1 task close . --id test-task --actor builder --summary '
 cmp stderr $WORK/ledger.err
 contract -native -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
 cmp stderr $WORK/ledger.err
-exec node $WORK/claim-request.mjs intake-task claim.json
+exec wkhelper loop-ledger:claim-request intake-task claim.json
 contract -native -exit 1 task claim . --id intake-task --request claim.json
 cmp stderr $WORK/ledger.err
 rm claim.json
-exec node $WORK/snapshot.mjs check
+exec wkhelper loop-ledger:snapshot check
 cmp .ai-org/loop/run.json $WORK/run.json
 
 # A valid running 2.x run: the same stop, and the ledger is not charged.
-exec node $WORK/ledger.mjs running
+exec wkhelper loop-ledger:ledger running
 contract -native -exit 1 task claim . --id intake-task --actor builder
 cmp stderr $WORK/ledger.err
 contract -native -exit 1 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
@@ -80,50 +80,50 @@ cmp stderr $WORK/ledger.err
 contract -native -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
 cmp stderr $WORK/ledger.err
 cmp .ai-org/loop/run.json $WORK/running.json
-exec node $WORK/snapshot.mjs check
+exec wkhelper loop-ledger:snapshot check
 
 # A ledger that is not valid JSON, an empty file, a symlink to a file, a
 # dangling symlink, a directory, and a file or symlink where .ai-org/loop
 # belongs: the same stop, and nothing changes.
-exec node $WORK/ledger.mjs malformed
+exec wkhelper loop-ledger:ledger malformed
 contract -native -exit 1 task claim . --id intake-task --actor builder
 cmp stderr $WORK/ledger.err
 contract -native -exit 1 task review . --id test-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
 cmp stderr $WORK/ledger.err
 cmp .ai-org/loop/run.json $WORK/malformed.json
-exec node $WORK/ledger.mjs empty
+exec wkhelper loop-ledger:ledger empty
 contract -native -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
 cmp stderr $WORK/ledger.err
-exec node $WORK/ledger.mjs symlink
+exec wkhelper loop-ledger:ledger symlink
 contract -native -exit 1 task new . --goal 'Third' --acceptance 'Done' --write lib --id new-task --actor builder
 cmp stderr $WORK/ledger.err
 contract -native -exit 1 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
 cmp stderr $WORK/ledger.err
 cmp README.md $WORK/README.md
-exec node $WORK/ledger.mjs dangling
+exec wkhelper loop-ledger:ledger dangling
 contract -native -exit 1 task claim . --id intake-task --actor builder
 cmp stderr $WORK/ledger.err
-exec node $WORK/ledger.mjs directory
+exec wkhelper loop-ledger:ledger directory
 contract -native -exit 1 task handoff . --id build-task --actor builder --summary 'Notes' --evidence README.md
 cmp stderr $WORK/ledger.err
 contract -native -exit 1 task review . --id test-task --actor reviewer --judgment fail --summary 'Not yet'
 cmp stderr $WORK/ledger.err
 exists .ai-org/loop/run.json/kept
-exec node $WORK/ledger.mjs loop-file
+exec wkhelper loop-ledger:ledger loop-file
 contract -native -exit 1 task claim . --id intake-task --actor builder
 cmp stderr $WORK/ledger.err
-exec node $WORK/ledger.mjs loop-symlink
+exec wkhelper loop-ledger:ledger loop-symlink
 contract -native -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
 cmp stderr $WORK/ledger.err
-exec node $WORK/snapshot.mjs check
+exec wkhelper loop-ledger:snapshot check
 
 # An empty .ai-org/loop directory is no ledger: the writes go through.
-exec node $WORK/ledger.mjs empty-directory
+exec wkhelper loop-ledger:ledger empty-directory
 contract -native -exit 0 task review . --id test-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
 stdout '"state": "release_gate"'
 contract -native -exit 0 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
 stdout '"state": "done"'
-exec node $WORK/ledger.mjs clear
+exec wkhelper loop-ledger:ledger clear
 contract -native -exit 0 task cancel . --id intake-task --actor builder --summary 'Not needed'
 stdout '"state": "cancelled"'
 contract -native -exit 0 task release . --id build-task --actor builder --summary 'Stop here'

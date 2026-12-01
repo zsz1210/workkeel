@@ -80,7 +80,7 @@ cp $WORK/check.md .ai-org/artifacts/demo-task/check.md
 exec git add README.md .ai-org
 exec git commit -q -m greeting
 contract -native -exit 0 task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence .ai-org/artifacts/demo-task/check.md
-exec node $WORK/review-report.mjs .ai-org/artifacts/demo-task/review-r1.json
+exec wkhelper contract:review-report .ai-org/artifacts/demo-task/review-r1.json
 contract -native -exit 0 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
 contract -native -exit 0 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
 stdout '"state": "done"'
@@ -124,7 +124,7 @@ exec git commit -q -m 'docs v1'
 contract -native -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v1'
 contract -native -exit 0 task summary . --id doc-task
 stdout '"task_state": "test"'
-exec node $WORK/fail-report.mjs doc-task .ai-org/artifacts/doc-task/review-r1.json '[tests] The check is missing'
+exec wkhelper contract:fail-report doc-task .ai-org/artifacts/doc-task/review-r1.json '[tests] The check is missing'
 contract -native -exit 0 task review . --id doc-task --actor reviewer --judgment fail --summary 'Missing check' --evidence .ai-org/artifacts/doc-task/review-r1.json
 contract -native -exit 0 task summary . --id doc-task
 contract -native -exit 0 task rework . --id doc-task --actor builder --summary '[tests] Add the missing check'
@@ -133,7 +133,7 @@ cp $WORK/doc2.md docs/greeting.md
 exec git add docs .ai-org
 exec git commit -q -m 'docs v2'
 contract -native -exit 0 task handoff . --id doc-task --actor builder --summary 'Docs v2'
-exec node $WORK/fail-report.mjs doc-task .ai-org/artifacts/doc-task/review-r2.json '[tests] Another check is missing'
+exec wkhelper contract:fail-report doc-task .ai-org/artifacts/doc-task/review-r2.json '[tests] Another check is missing'
 contract -native -exit 0 task review . --id doc-task --actor reviewer --judgment fail --summary 'Still missing' --evidence .ai-org/artifacts/doc-task/review-r2.json
 contract -native -exit 0 task rework . --id doc-task --actor builder --summary '[tests] Add another check'
 contract -native -exit 0 task claim . --id doc-task --actor builder
@@ -186,8 +186,8 @@ cd $WORK
 mkdir pinned
 cd pinned
 exec git init -q -b main
-exec node $NODE_ENTRY init .
-exec node $WORK/pin-lock.mjs 2.9.0
+exec workkeel init .
+exec wkhelper contract:pin-lock 2.9.0
 exec git add -A
 exec git commit -q -m baseline
 contract -native -exit 0 status .
@@ -223,7 +223,7 @@ rm WORKKEEL.md
 exec git commit -q -a -m 'remove stray file'
 contract -native -exit 0 start .
 stdout '"stage": "init"'
-exec node $NODE_ENTRY init .
+exec workkeel init .
 contract -native -exit 0 start .
 stdout '"stage": "instructions"'
 cp $WORK/AGENTS-plain.md AGENTS.md

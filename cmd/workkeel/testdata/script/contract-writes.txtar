@@ -65,16 +65,16 @@ stdout '"mutation_status": "already-applied"'
 contract -native -exit 1 upgrade .
 contract -native -exit 1 upgrade . --actor nobody
 contract -native -exit 1 upgrade . --id x
-exec node $WORK/pin-lock.mjs 2.0.0
-exec node $WORK/edit.mjs workkeelw.mjs '// stale launcher'
+exec wkhelper writes:pin-lock 2.0.0
+exec wkhelper writes:edit workkeelw.mjs '// stale launcher'
 contract -native -exit 0 upgrade . --actor builder
 stdout '"from": "2.0.0"'
 stdout '"workkeelw.mjs"'
 contract -native -exit 0 upgrade . --actor builder
-exec node $WORK/pin-lock.mjs 1.4.0
+exec wkhelper writes:pin-lock 1.4.0
 contract -native -exit 0 upgrade . --actor builder
 stdout '"from": "1.4.0"'
-exec node $WORK/pin-lock.mjs 2.9.0
+exec wkhelper writes:pin-lock 2.9.0
 contract -native -exit 1 upgrade . --actor builder
 stderr 'never downgrades'
 contract -native -exit 1 task new . --goal 'Blocked' --acceptance 'Blocked' --actor builder
@@ -269,7 +269,7 @@ stderr 'workkeel.review-report/v1'
 contract -native -exit 1 task review . --id high-task --actor builder2 --judgment pass --summary 'Same family'
 stderr 'different model family'
 mkdir .ai-org/reports
-exec node $WORK/review-report.mjs high-task .ai-org/reports/high.json pass
+exec wkhelper writes:review-report high-task .ai-org/reports/high.json pass
 contract -native -exit 0 task review . --id high-task --actor reviewer --judgment pass --summary 'Reviewed' --evidence .ai-org/reports/high.json
 contract -native -exit 0 task close . --id high-task --actor builder --summary 'Accepted' --rollback 'Revert core'
 stdout '"state": "done"'

@@ -43,7 +43,7 @@ contract -native -exit 0 init .
 cp $WORK/gitignore .gitignore
 mkdir notes
 cp $WORK/decision.md notes/decision.md
-exec node $WORK/bundle.mjs notes/decision.md notes/bundle.json
+exec wkhelper write-fallback:bundle notes/decision.md notes/bundle.json
 cp $WORK/policy-requirements.json policy.json
 exec git add -A
 exec git commit -q -m baseline
@@ -71,7 +71,7 @@ cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline
 contract -native -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id rec-task --actor builder
-exec node $WORK/claim-request.mjs rec-task claim.json
+exec wkhelper write-fallback:claim-request rec-task claim.json
 contract -native -exit 0 task claim . --id rec-task --request claim.json
 contract -native -exit 0 task claim . --id rec-task --request claim.json
 stdout '"replayed": true'
@@ -80,7 +80,7 @@ cp $WORK/README.md README.md
 exec git add README.md
 exec git commit -q -m greeting
 contract -native -exit 0 task handoff . --id rec-task --actor builder --summary 'Greeting added' --evidence README.md
-exec node $WORK/recovery-dir.mjs rec-task
+exec wkhelper write-fallback:recovery-dir rec-task
 contract -native -exit 0 task review . --id rec-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
 contract -native -exit 0 task close . --id rec-task --actor builder --summary 'Accepted' --rollback 'Revert'
 
