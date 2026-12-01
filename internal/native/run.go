@@ -560,9 +560,19 @@ func (s *session) runContextPrepare(line *commandLine) (*jsv.Object, error) {
 // unsupportedRiskHandOff is the unsupported risk_paths error when the command
 // would evaluate risk_paths in Node (task creation, every lifecycle operation
 // but cancel, intake, start with a brief, doctor) and the project policy holds
-// a pattern outside the grammar riskglob.go matches; otherwise nil, and the
-// hand-off proceeds. A policy Go cannot read stays with Node.
+// a pattern outside the grammar riskglob.go matches, or when the command
+// would store a policy with such a pattern (init --policy, policy update;
+// 9a-F1); otherwise nil, and the hand-off proceeds. A policy Go cannot read
+// stays with Node.
 func (s *session) unsupportedRiskHandOff(line *commandLine) error {
+	if ref, ok := line.str("--policy"); ok && (line.command == "init" || line.command == "policy" && line.action == "update") {
+		// Only a policy Node would store: anything else Node rejects itself.
+		policy := policyInputRiskPaths(line.target, ref)
+		if policy == nil || assertPolicy(policy) != nil {
+			return nil
+		}
+		return assertSupportedRiskPaths(policy)
+	}
 	evaluates := false
 	switch line.command {
 	case "doctor":
@@ -587,6 +597,18 @@ func (s *session) unsupportedRiskHandOff(line *commandLine) error {
 	}
 	_, err := riskRules(policy)
 	return err
+}
+
+// policyInputRiskPaths is the policy document init --policy or policy update
+// reads from ref, or nil when Go cannot read it. A policy file nested deeper
+// than Go parses is never a valid policy (the schema is strict), so Node
+// rejects it on its own.
+func policyInputRiskPaths(target, ref string) jsv.Value {
+	input, err := readTaskContractInput(target, ref)
+	if err != nil {
+		return nil
+	}
+	return input.document
 }
 
 // lockPolicy is the "policy" member of the JSON object in the file, or nil.

@@ -17,8 +17,10 @@ import (
 // task's runs, and every failure that concerns that task (or no task) ends in
 // the same error, so the port decides, for each binding, whether it loads,
 // which task it names, whether its later checks pass and, for the task asked
-// for, the measurement it projects. Bindings with a dispatch ticket and any
-// value whose JavaScript reading Go cannot reproduce exactly are left to Node.
+// for, the measurement it projects. A binding with a dispatch ticket is not
+// read past its own checks (user decision D7 P9 = A: 2.x dispatch-bound usage
+// is ignored, never deleted or rewritten). Any value whose JavaScript reading
+// Go cannot reproduce exactly is left to Node.
 
 const hostUsageRoot = ".ai-org/host-usage"
 
@@ -541,7 +543,9 @@ func (s *session) hostTaskMeasurements(target, id string) ([]jsv.Value, error) {
 			continue
 		}
 		if jsv.Truthy(jsv.Get(b, "dispatch")) {
-			return nil, needNode("host usage binding with a dispatch ticket")
+			// 2.x dispatch-bound usage: ignored (D7 P9). It adds no run and
+			// no error for any task.
+			continue
 		}
 		taskID, ok := jsv.Get(b, "task_id").(string)
 		if !ok {

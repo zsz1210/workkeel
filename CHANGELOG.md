@@ -58,9 +58,9 @@ repository migration does not republish old tags, archives or npm versions.
   reference guide. Existing `.ai-org/dispatch/` and `.ai-org/host-usage/`
   records stay in place; Workkeel never changes or deletes them.
 - `workkeel task metrics` still reads existing `.ai-org/host-usage/` records,
-  read-only, with the same checks and the same output as Workkeel 2.1.0. The Go
-  entry now reads them itself; a binding with a dispatch ticket, or a project that
-  also has a workflow execution journal, is still read by Node.
+  read-only, with the same checks and the same output as Workkeel 2.1.0, except
+  that a binding with a 2.x dispatch ticket is ignored (see below). The Go
+  entry reads them itself.
 - Removed interrupted review recovery (`recoverInterruptedReview`,
   `readReviewRecovery`, `confirmReviewRecoveryStopped`). If a Workkeel 2.x
   recovery chain exists under `.ai-org/review-recovery/` for a task's current
@@ -99,15 +99,49 @@ repository migration does not republish old tags, archives or npm versions.
   input would otherwise send the command to Node, with a message that
   names the tier and the pattern, and `workkeel doctor` reports it for each
   active task. Before 3.0, picomatch matched these patterns. `init --policy`
-  and `policy update` still accept them. Known limitation: with `PATH` unset
-  or empty, the whole command runs in Node, which still matches these
-  patterns with picomatch as 2.x did. See the risk_paths section of
+  and `policy update` refuse a policy with such a pattern with the same error,
+  after their own policy checks and before they write anything (the project
+  mutation lock, `workkeel.lock`, `workkeelw.mjs` or `WORKKEEL.md`); 2.x
+  stored it. Known limitation: with `PATH` unset or empty, the whole command
+  runs in Node, which still accepts and matches these patterns with picomatch
+  as 2.x did. See the risk_paths section of
   docs/operations/team-adoption-and-risk.md.
-- `workkeel task metrics` cannot re-resolve a 2.x dispatch ticket with a layered
-  model selection (`model_policy` set), because model routing left the core. The
-  host usage binding that names such a ticket now reads as unavailable, through
-  the same failure as any other ticket check. Bindings with other tickets read
-  as before.
+- `workkeel task metrics` ignores a `.ai-org/host-usage/` binding that names a
+  2.x dispatch ticket: it adds no run and no error for any task, and the
+  binding and its ticket under `.ai-org/dispatch/` stay in place, unread past
+  the binding's own checks. 2.x validated the ticket and reported the run with
+  its dispatch fields (`execution_id`, the requested model and reasoning,
+  `selection_match`), or, for a ticket with a layered model selection
+  (`model_policy` set), which cannot be re-resolved since model routing left
+  the core, failed the task's metrics as unavailable. Bindings without a
+  ticket read as before.
+- `workkeel task metrics` ignores 2.0 workflow execution journals under
+  `.ai-org/execution/<run-id>/`; it neither reads nor changes them. 2.x added
+  the runs of the task to the metrics and failed on a journal it could not
+  read. An entry there whose name is not a run ID is still the error
+  `Unexpected execution entry; task measurements are incomplete`.
+- `workkeel stats --report` ignores `.ai-org/goals/`, the 2.x goal operation
+  history, as the removed `goal` command says; it neither reads nor changes
+  it. 2.x added goal operations to the report (check history, failed checks,
+  token records and rework coverage) and reported a goal it could not read as
+  a source error.
+- `workkeel stats --report` refuses a 0.1.0-beta.1 project (a
+  `workkeel.lock` with `schema_version` `workkeel.project/v1`), also as one
+  of several `--project` sources, before it reads any task:
+  `Unsupported 0.1.0-beta.1 project "<path>": Workkeel 3 does not read
+  workkeel.project/v1 task records; run stats --report for this project with
+  Workkeel 2.x` (exit code 1, nothing written). 2.x read those records for
+  statistics with its 0.1.0-beta.1 reader (source format
+  `legacy-0.1.0-beta.1`). Other commands on such a project are unchanged.
+- `workkeel task summary` no longer recovers a missing event reason from
+  saved request files. A release, handoff, review, rework, close or cancel
+  event that recorded no summary (older or integration-form records) now has
+  the reason `Not recorded: this event has no summary in the task record`,
+  `reason_source` `unknown`, and, for a review that recorded no judgment, the
+  outcome `null`. 2.x looked for the matching request under
+  `.ai-org/artifacts/<task-id>/` and showed its summary and judgment
+  (`reason_source` `request`), or `null`. Events that recorded a summary are
+  unchanged, and the rest of the summary is the same.
 - A task contract or intake brief that fails the JSON schema is now rejected
   with Workkeel's own wording instead of Ajv's. The same inputs are rejected,
   with the same exit code (1), and nothing is written. Each problem names the
@@ -181,6 +215,12 @@ repository migration does not republish old tags, archives or npm versions.
   hexadecimal forms, IPv6 hosts, default ports, `.` and `..` segments,
   percent-encoding of the path, an empty query or fragment). It no longer
   hands these to Node.
+- The Go entry now answers `stats --report`, `task metrics` and `task
+  summary` itself when the project holds old 2.x data (goal operations,
+  workflow execution journals, dispatch-bound host usage, events without a
+  recorded summary) or is a 0.1.0-beta.1 project, as listed under the breaking
+  changes, and no longer hands these to Node. For a project without such data
+  the output is the same as the Node implementation's.
 - Execution policies no longer need the `headroom` key. Old policy files that
   contain `headroom: { "mode": "off" | "lossless" }` stay valid. A missing key
   means `off`. `lossless` has no effect, and the Codex runtime no longer

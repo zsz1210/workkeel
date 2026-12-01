@@ -13,10 +13,11 @@ func validExecutionID(id string) bool {
 	return executionID.MatchString(id) && id != "constructor" && id != "prototype"
 }
 
-// readTaskMeasurements is readTaskMeasurements in src/workkeel-measurements.mjs.
-// Execution journals are read by Node. Native host usage records are read
-// here (src/workkeel-usage-reader.mjs), except those hostTaskMeasurements
-// leaves to Node.
+// readTaskMeasurements is readTaskMeasurements in src/workkeel-measurements.mjs,
+// except that 2.0 workflow execution journals (.ai-org/execution/<run-id>)
+// are not read (user decision D7 R3 = A: removed-subsystem data is ignored,
+// never deleted or rewritten). Node's check of the entry names stays. Native
+// host usage records are read here (src/workkeel-usage-reader.mjs).
 func (s *session) readTaskMeasurements(target string, id jsv.Value) (*jsv.Object, error) {
 	task, err := readNativeTask(target, id)
 	if err != nil {
@@ -42,7 +43,7 @@ func (s *session) readTaskMeasurements(target string, id jsv.Value) (*jsv.Object
 			if !validExecutionID(entry) {
 				return nil, plain("Unexpected execution entry; task measurements are incomplete")
 			}
-			return nil, needNode("workflow execution journal")
+			// A 2.0 workflow execution journal: ignored (D7 R3).
 		}
 	}
 	runs, err := s.hostTaskMeasurements(target, id.(string))

@@ -75,10 +75,15 @@ the one Workkeel 2.1.0 performed:
 
 - Each binding record and its measurement projection must pass the 2.1 checks:
   the store's `*` ignore file, one directory per binding with no symlinks,
-  record checksums, the task claim the binding names and, for a binding with a
-  dispatch ticket, that ticket under `.ai-org/dispatch/`. Workkeel 3.0.0
-  cannot re-resolve a ticket with a layered model selection (`model_policy`
-  set), because model routing left the core; such a binding fails that check.
+  record checksums and the task claim the binding names.
+- A binding that names a 2.x dispatch ticket is ignored after its own record
+  checks: Workkeel 3.0.0 does not read the ticket under `.ai-org/dispatch/`,
+  and the binding adds no run and no error for any task. Workkeel 2.1.0 read
+  the ticket and reported the run with its dispatch fields.
+- Workkeel 3.0.0 also ignores 2.0 workflow execution journals under
+  `.ai-org/execution/<run-id>/`. An entry there whose name is not a run ID
+  still stops the metrics with `Unexpected execution entry; task measurements
+  are incomplete`.
 - A binding that does not load stops every task's metrics with
   `Native host measurement journal unavailable`. A binding that loads but fails a
   later check, or that recorded a collector error, stops only its own task's

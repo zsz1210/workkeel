@@ -9,7 +9,7 @@ Breaking changes to the following require a new major release (3.0):
 - Risk-tier and rework-cap rules.
 - File formats of `workkeel.lock`, `WORKKEEL.md`, `workkeelw.mjs` and `.ai-org/` task records. A 2.x CLI reads all 2.x records. Version 2.0.0 keeps the 1.x record formats, so `workkeel upgrade` moves a 1.x pin without converting records.
 - `workkeel stats` and `--report` output schemas.
-- `stats --report` reads 0.1.0-beta.1 task records for statistics only. Other commands keep the version check.
+- In 2.x, `stats --report` reads 0.1.0-beta.1 task records for statistics only. Workkeel 3.0.0 refuses `stats --report` on a 0.1.0-beta.1 project and points to Workkeel 2.x. Other commands keep the version check.
 - The Node.js 24.15+ requirement.
 
 ## Pins from another version
@@ -25,15 +25,19 @@ it. It never downgrades the pin or converts task records.
 Optional parts have best-effort compatibility. Their JSON may gain fields in minor releases.
 We announce breaking changes in the CHANGELOG first. Workkeel 3.0.0 removes native
 dispatch and host usage collection; `task metrics` still reads the host usage
-records a 2.x project kept, without changing them.
+records a 2.x project kept, without changing them, and ignores a binding that
+names a 2.x dispatch ticket.
 
 Workkeel 3.0.0 also removes goals, autonomy, the Workkeel Loop and the Codex
 host runtime. `workkeel goal` and `workkeel autonomy`, `serve` included, are
 removed commands. While a 2.x Workkeel Loop ledger (`.ai-org/loop/run.json`)
 exists, task create and every lifecycle action stop before any write; Workkeel
-does not change or delete the ledger. `task metrics` reads a host usage binding
-whose 2.x dispatch ticket has a layered model selection as unavailable, because
-model routing left with the goal layer.
+does not change or delete the ledger. Workkeel 3.0.0 never deletes or rewrites
+data of these removed subsystems and ignores it: `stats --report` does not read
+`.ai-org/goals/`, `task metrics` does not read 2.0 workflow execution journals
+under `.ai-org/execution/`, and `task summary` does not recover a missing event
+reason from saved requests (such an event shows `Not recorded: this event has
+no summary in the task record`).
 
 ## Experimental, no guarantee
 

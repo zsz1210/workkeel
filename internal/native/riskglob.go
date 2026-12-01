@@ -76,6 +76,17 @@ func riskRules(policy jsv.Value) ([]*riskRule, error) {
 	return rules, nil
 }
 
+// assertSupportedRiskPaths is the check init --policy and policy update make
+// after Node's policy validation (assertPolicy) and before the project
+// mutation lock or any file is written (WOR-12 9a-F1): every risk_paths
+// pattern must be in the grammar above, or the command fails with the
+// unsupportedRiskPattern error and nothing changes. Node 2.x accepts these
+// patterns; Workkeel 3 refuses to store a policy it would refuse to apply.
+func assertSupportedRiskPaths(policy jsv.Value) error {
+	_, err := riskRules(policy)
+	return err
+}
+
 // unsupportedRiskPattern is the stable error for a risk_paths pattern outside
 // the supported grammar.
 func unsupportedRiskPattern(tier string, pattern jsv.Value, reason string) error {

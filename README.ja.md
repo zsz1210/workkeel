@@ -138,7 +138,7 @@ Workkeel 2.0.0 では、任意のコマンドを 4 つ削除しました。
 ## 任意の追加機能
 
 - **[タスク計測](docs/operations/workkeel-usage.md)：**`workkeel task metrics` で記録済みのトークンと時間を読み取ります。Workkeel 2.x が記録したホスト使用量も含みます。
-- **[週次レポート](docs/operations/team-adoption-and-risk.md#review-scores-optional)：**`workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>` が読み取り専用の週次レポートを生成します。モデル／API の費用はかかりません。`--project` を繰り返すと、複数のプロジェクトをまとめて集計できます。0.1.0-beta.1 のタスク記録も、変更せずに読み取ります。
+- **[週次レポート](docs/operations/team-adoption-and-risk.md#review-scores-optional)：**`workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>` が読み取り専用の週次レポートを生成します。モデル／API の費用はかかりません。`--project` を繰り返すと、複数のプロジェクトをまとめて集計できます。0.1.0-beta.1 のプロジェクトは読み取りません。その場合は Workkeel 2.x を使ってください。
 
 これらの機能やその他の任意機能は、[ドキュメント一覧](docs/README.md)で確認できます。
 

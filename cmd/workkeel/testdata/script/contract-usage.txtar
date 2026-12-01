@@ -1,12 +1,14 @@
 # Node-vs-Go contract for the read-only seams Workkeel 3.0.0 keeps after the
 # dispatch, usage and review recovery commands left (batch 4 of phase 4.5).
 # - task metrics read leftover 2.x .ai-org/host-usage records through the core
-#   usage reader. The Go entry answers them itself, except for a binding with a
-#   dispatch ticket and a project that also has a workflow execution journal,
-#   which it hands to Node. Nothing writes the host usage store. A 2.x dispatch
+#   usage reader. Nothing writes the host usage store. In Node a 2.x dispatch
 #   ticket without a layered model selection still binds; a layered one
 #   (model_policy set) cannot be re-resolved since model routing left in batch
 #   5, so its binding reads as unavailable, like any other failed ticket check.
+#   The Go entry ignores a binding with a dispatch ticket and a 2.0 workflow
+#   execution journal (WOR-12 9a-5b, user decision D7 P9 and R3 = A): those
+#   steps are Go-only, and Go's answer is the Node = Go answer for the same
+#   project without that binding or journal (same.mjs; read_at aside).
 # - task review and task close stop before any write when a 2.x review
 #   recovery chain exists for the current delivery; cancel stays available.
 # Each contract line compares exit code, stdout, stderr and the project tree.
@@ -80,16 +82,33 @@ contract -native -exit 1 task metrics . --id demo-task
 exec node $WORK/host.mjs truncated
 contract -native -exit 1 task metrics . --id demo-task
 
-# A binding with a dispatch ticket is validated by Node.
+# A binding with a dispatch ticket: Node validates the ticket, which this
+# project does not have, and fails; Go ignores the binding (D7 P9). Another
+# task's metrics are the same in both.
 exec node $WORK/host.mjs dispatch
-contract -exit 1 task metrics . --id demo-task
-contract -exit 0 task metrics . --id other-task
+! contract -native task metrics . --id demo-task
+grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
+cp stdout $WORK/metrics-go.json
+stdout '"coverage": "unobserved"'
+contract -native -exit 0 task metrics . --id other-task
+stdout '"run_id": "other"'
+rm .ai-org/host-usage/binding
+contract -native -exit 0 task metrics . --id demo-task
+cp stdout $WORK/metrics-clean.json
+exec node $WORK/same.mjs $WORK/metrics-clean.json $WORK/metrics-go.json
 
-# Host usage together with a workflow execution journal goes to Node.
+# Host usage together with a 2.0 workflow execution journal: Node reads the
+# journal (here it fails on its missing run record); Go ignores it (D7 R3)
+# and reads the host usage.
 exec node $WORK/host.mjs normal
+contract -native -exit 0 task metrics . --id demo-task
+cp stdout $WORK/metrics-clean.json
 mkdir .ai-org/execution/leftover-run
-contract -exit 1 task metrics . --id demo-task
-! stdout .
+! contract -native task metrics . --id demo-task
+grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
+stdout '"run_id": "binding"'
+cp stdout $WORK/metrics-go.json
+exec node $WORK/same.mjs $WORK/metrics-clean.json $WORK/metrics-go.json
 rm .ai-org/execution
 exec node $WORK/host.mjs clear
 
@@ -154,26 +173,45 @@ exec git add -A
 exec git commit -q -m tasks
 contract -native -exit 0 task claim . --id ticket-task --actor builder
 contract -native -exit 0 task claim . --id plain-task --actor builder
-# Without a layered selection the ticket binds, as at a5c151ae.
+# Without a layered selection the ticket binds in Node, as at a5c151ae; Go
+# ignores the dispatch-bound binding (D7 P9).
 exec node $WORK/ticket.mjs plain
-contract -exit 0 task metrics . --id ticket-task
-stdout '"coverage": "bound-host-operations-only"'
-stdout '"execution_id": "22222222-2222-4222-8222-222222222222"'
-stdout '"selection_match": "match"'
+! contract -native task metrics . --id ticket-task
+! grep '^exit code' $WORK/contract-diff.txt
+grep 'bound-host-operations-only' $WORK/contract-diff.txt
+stdout '"coverage": "unobserved"'
+cp stdout $WORK/metrics-plain-go.json
 cmp .ai-org/host-usage/binding/binding.json $WORK/saved-ticket/binding.json
 cmp .ai-org/dispatch/22222222-2222-4222-8222-222222222222-f0c00bf2a3d1fff0cf8bfba77061434bb828527a910e1e0f86aa85876ce0a373.json $WORK/saved-ticket/ticket.json
-# A layered ticket: the binding is unavailable and task metrics stop for that
-# task only, with the error of any other binding failure.
+# A layered ticket: in Node the binding is unavailable and task metrics stop
+# for that task only, with the error of any other binding failure; Go ignores
+# the binding.
 exec node $WORK/ticket.mjs layered
-contract -exit 1 task metrics . --id ticket-task
-! stdout .
-stderr 'Native host measurement journal unavailable'
-contract -exit 0 task metrics . --id plain-task
+! contract -native task metrics . --id ticket-task
+grep '^exit code: node 1, go 0$' $WORK/contract-diff.txt
+stdout '"coverage": "unobserved"'
+cp stdout $WORK/metrics-layered-go.json
+contract -native -exit 0 task metrics . --id plain-task
 stdout '"coverage": "unobserved"'
 cmp .ai-org/host-usage/binding/binding.json $WORK/saved-ticket/binding.json
 ! exists .ai-org/host-usage/.locks
 ! exists .ai-org/model-routing
+# Go's answers are the Node = Go answer without the binding.
+rm .ai-org/host-usage/binding
+contract -native -exit 0 task metrics . --id ticket-task
+cp stdout $WORK/metrics-clean.json
+exec node $WORK/same.mjs $WORK/metrics-clean.json $WORK/metrics-plain-go.json
+exec node $WORK/same.mjs $WORK/metrics-clean.json $WORK/metrics-layered-go.json
 
+-- same.mjs --
+// Exits 1 unless the JSON documents argv[2] and argv[3] are equal, key order
+// included, once every read_at value (the time of the read) is removed.
+import fs from "node:fs";
+const read = file => JSON.stringify(JSON.parse(fs.readFileSync(file, "utf8")), (key, value) => key === "read_at" ? undefined : value);
+if (read(process.argv[2]) !== read(process.argv[3])) {
+  console.error(`${process.argv[2]} and ${process.argv[3]} differ`);
+  process.exit(1);
+}
 -- dispatch-policy.json --
 {"schema_version":"workkeel.dispatch-policy/v1","models":[{"alias":"m1","provider":"local","model":"m1","reasoning":"high","data_classes":["public"]}],"default_alias":"m1","conservative_alias":"m1","parallelism":1}
 -- ticket-task.mjs --

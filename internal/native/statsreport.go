@@ -238,29 +238,24 @@ func projectReworkIterations(taskID jsv.Value, history []jsv.Value, reviews []*j
 	return sorted, nil
 }
 
-// observeSource is observeSource in src/workkeel-stats-report.mjs.
+// legacyProjectStats is the error for stats --report on a 0.1.0-beta.1
+// project (user decision D7 R1 = B): Node reads its records with
+// src/workkeel-stats-legacy.mjs; Workkeel 3 does not.
+func legacyProjectStats(target string) error {
+	return unsupported("Unsupported 0.1.0-beta.1 project %s: Workkeel 3 does not read workkeel.project/v1 task records; run stats --report for this project with Workkeel 2.x", jsv.Compact(target))
+}
+
+// observeSource is observeSource in src/workkeel-stats-report.mjs, with two
+// differences (user decision D7): a 0.1.0-beta.1 project is an error (R1),
+// and .ai-org/goals, the 2.x goal operation history, is not read (R2;
+// removed-subsystem data is ignored, never deleted or rewritten).
 func (s *session) observeSource(target string, w reportWindow) (observedSource, error) {
 	out := observedSource{format: "current", errors: []jsv.Value{}, excluded: []jsv.Value{}}
 	if input, err := readTaskContractInput(target, "workkeel.lock"); err == nil {
 		if jsv.Get(input.document, "schema_version") == "workkeel.project/v1" {
-			return out, needNode("0.1.0-beta.1 project statistics")
+			return out, legacyProjectStats(target)
 		}
 	} else if isNeedNode(err) {
-		return out, err
-	}
-	dir, err := safeDirectory(target, ".ai-org/goals")
-	if err == nil {
-		names, readErr := readdirSorted(dir)
-		if readErr != nil {
-			err = readErr
-		}
-		for _, name := range names {
-			if name != ".gitignore" {
-				return out, needNode("goal operation history")
-			}
-		}
-	}
-	if err != nil && errorCode(err) != "ENOENT" {
 		return out, err
 	}
 	summaries, err := s.listTaskItems(target, listOptions{isolateErrors: true, excludeRule: backupEntryRule, excluded: &out.excluded})

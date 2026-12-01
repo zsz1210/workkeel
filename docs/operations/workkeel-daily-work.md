@@ -153,10 +153,14 @@ token rows never extend a stopped activity clock.
 Timeline rows distinguish a failed review followed by rework from a voluntary
 release of the task claim. A release returns the task to intake so another
 executor can claim it; it does not establish a review failure. New history events
-retain the operation summary and review judgment in their hash chain. For older
-events, `task summary` can recover the summary from a bounded, task-local operation
-request only when its complete request digest matches that history event. Missing
-requests stay unexplained; the current task title is not a transition reason.
+retain the operation summary and review judgment in their hash chain. An older
+or integration-form release, handoff, review, rework, close or cancel event
+without a recorded summary shows the reason `Not recorded: this event has no
+summary in the task record`, with `reason_source` `unknown` and, for a review
+without a recorded judgment, no outcome. Workkeel 3 does not recover these from
+saved operation requests (Workkeel 2.x read a task-local request under
+`.ai-org/artifacts/<task-id>/` whose digest matched the event); the current task
+title is never a transition reason.
 
 ## Optional attributed observations
 

@@ -110,9 +110,18 @@ func projectTaskTiming(task *jsv.Object, now float64) (*jsv.Object, error) {
 
 var reasonActions = []string{"release", "handoff", "review", "rework", "close", "cancel"}
 
-// taskTimeline is taskTimeline in src/workkeel-task-summary.mjs. Recovering a
-// reason from saved request files is left to Node.
-func taskTimeline(task *jsv.Object) ([]jsv.Value, error) {
+// unrecordedReason is the timeline reason of a release, handoff, review,
+// rework, close or cancel event that recorded no summary (user decision D7
+// R4 = A). Node recovers such a reason, and a review's missing judgment,
+// from the saved request files under .ai-org/artifacts/<task-id>; only
+// older or integration-form records lack them. Workkeel 3 reads no saved
+// request here: reason_source stays "unknown" and a review's outcome stays
+// null.
+const unrecordedReason = "Not recorded: this event has no summary in the task record"
+
+// taskTimeline is taskTimeline in src/workkeel-task-summary.mjs without the
+// reason recovery from saved requests (see unrecordedReason).
+func taskTimeline(task *jsv.Object) []jsv.Value {
 	history, _ := jsv.Arr(task.Get("history"))
 	out := []jsv.Value{}
 	for _, e := range history {
@@ -120,9 +129,6 @@ func taskTimeline(task *jsv.Object) ([]jsv.Value, error) {
 		judgment := jsv.Get(e, "judgment")
 		recorded := boundedText(jsv.Get(e, "summary"), 8000)
 		judged := judgment == "pass" || judgment == "fail"
-		if a, ok := action.(string); ok && contains(reasonActions, a) && (!recorded || a == "review" && !judged) {
-			return nil, needNode("timeline reason recovery from saved requests")
-		}
 		actor := jsv.Get(e, "actor")
 		var actorOut jsv.Value
 		if boundedText(jsv.Get(actor, "agent_id"), 96) && boundedText(jsv.Get(actor, "principal_id"), 96) {
@@ -132,6 +138,8 @@ func taskTimeline(task *jsv.Object) ([]jsv.Value, error) {
 		source := "unknown"
 		if recorded {
 			reason, source = jsv.Get(e, "summary"), "event"
+		} else if a, ok := action.(string); ok && contains(reasonActions, a) {
+			reason = unrecordedReason
 		}
 		if action == "review" && judged {
 			outcome = judgment
@@ -139,7 +147,7 @@ func taskTimeline(task *jsv.Object) ([]jsv.Value, error) {
 		out = append(out, jsv.O("action", action, "at", jsv.Get(e, "at"), "state", jsv.Get(e, "state"), "revision", jsv.Get(e, "revision"),
 			"actor", actorOut, "reason", reason, "outcome", outcome, "reason_source", source))
 	}
-	return out, nil
+	return out
 }
 
 var iterationMetrics = []string{"ai_active_ms", "input_tokens", "output_tokens", "generated_bytes", "retained_bytes"}
@@ -550,10 +558,7 @@ func (s *session) readTaskSummary(target string, id jsv.Value) (*jsv.Object, err
 	if lifecycle.Get("coverage") != "complete-history" {
 		reasons = append(reasons, "timing-unavailable")
 	}
-	timeline, err := taskTimeline(task)
-	if err != nil {
-		return nil, err
-	}
+	timeline := taskTimeline(task)
 	var firstPass jsv.Value
 	switch {
 	case rejected > 0:

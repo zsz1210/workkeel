@@ -136,7 +136,7 @@ Workkeel 2.0.0 移除了四個選用指令：
 ## 選用功能
 
 - **[任務量測](docs/operations/workkeel-usage.md)：**`workkeel task metrics` 讀取已記錄的 token 與時間，也包含 Workkeel 2.x 記下的 host 用量。
-- **[每週報告](docs/operations/team-adoption-and-risk.md#review-scores-optional)：**`workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>` 產生每週唯讀報告，模型／API 花費為零。重複 `--project` 可以一次統計多個專案；也能讀取 0.1.0-beta.1 的任務紀錄，不會改動它們。
+- **[每週報告](docs/operations/team-adoption-and-risk.md#review-scores-optional)：**`workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>` 產生每週唯讀報告，模型／API 花費為零。重複 `--project` 可以一次統計多個專案。它不讀 0.1.0-beta.1 的專案，這類專案請用 Workkeel 2.x。
 
 到[文件索引](docs/README.md)查看這些功能與其他選用功能。
 

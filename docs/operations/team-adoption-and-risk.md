@@ -124,14 +124,15 @@ Unsupported risk_paths pattern "src/[ab]/**" in the high tier: character classes
 still works. Workkeel 2.x matched these patterns with picomatch; if a 2.x policy
 uses them, rewrite them with the syntax above (for example `src/{a,b}/**` for
 `src/[ab]/**`) and apply the policy with `workkeel policy update`. `init
---policy` and `policy update` do not yet reject such patterns themselves.
+--policy` and `policy update` refuse a policy that holds such a pattern with
+the same error, after their own policy checks (an invalid policy keeps its
+error) and before they write anything: no project mutation lock,
+`workkeel.lock`, `workkeelw.mjs` or `WORKKEEL.md`. Workkeel 2.x stored it.
 
 Known limitation: when `PATH` is unset or empty, the Go entry hands the whole
-command to the Node implementation, which still matches every pattern with
-picomatch as Workkeel 2.x did, so such a pattern is not refused there. A later
-release closes this: `init --policy` and `policy update` will reject
-unsupported patterns before they write the policy, and the Node hand-off is
-being removed.
+command to the Node implementation, which still accepts and matches every
+pattern with picomatch as Workkeel 2.x did, so such a pattern is not refused
+there. The Node hand-off is being removed in a later release.
 
 ## Choosing a tier
 
@@ -226,8 +227,10 @@ The fixed cutoff must be an ISO 8601 date and time with `Z` or `±HH:MM`, from
 2020 through 2050 (UTC), and the timezone must be a time zone ID such as
 `Asia/Tokyo` or `UTC` (letter case does not matter), not a UTC offset.
 The interval includes its start and excludes its cutoff. Selection uses task
-history and goal-operation events, including check failures before handoff;
-a task's last update is never the period filter. Run this command weekly with
+history; a task's last update is never the period filter. Workkeel 3 does not
+read the goal operations that Workkeel 2.x kept under `.ai-org/goals/` (check
+runs and repairs of the removed goal layer), and leaves them in place; 2.x
+selected and counted those too. Run this command weekly with
 the agreed cutoff. There is no background scheduler or model call.
 
 The report groups task counts, first-pass rate, failed/stopped/unfinished tasks
@@ -238,12 +241,10 @@ Tasks not yet handed off are also listed separately.
 First and last review scores retain their actual reviewer, candidate, round and
 evidence; an unscored last review stays unknown even if an earlier score exists.
 
-One correction iteration counts as one rework round. Native review rework and
-a goal repair for the same candidate are deduplicated. Several failing checks or
-findings in that iteration do not multiply rounds. Check-failure repairs before
-handoff are included. A failed check without a repair is a failure, not a repair
-round. Unavailable check history makes complete rework totals/averages/maxima
-unknown; the report separately shows recorded lower bounds. Scores, unknown task
+One correction iteration counts as one rework round. Several failing findings
+in that iteration do not multiply rounds. Check history (2.x goal operations)
+is not read, so complete rework totals/averages/maxima are unknown; the report
+separately shows recorded lower bounds. Scores, unknown task
 types, missing checks and source errors have explicit coverage. Native contracts
 lack a task-type field: explicit non-code scores are excluded, while unknown
 unscored tasks remain visible. Token usage is recorded only, never optimized.
@@ -299,8 +300,7 @@ A `partial` source has some unreadable records; those records appear in
 `coverage.errors`.
 
 The report does not read backup copies. The rule checks each segment of a
-project path and each entry name in a task store (`.ai-org/work-items/`), for
-both current and 0.1.0-beta.1 projects:
+project path and each entry name in a task store (`.ai-org/work-items/`):
 
 - A name `backup` or `backups`, in any case, is a backup directory.
 - A name that ends with `.bak` or `.backup`, in any case, is a backup copy. A
@@ -316,28 +316,20 @@ Skipped projects appear in `excluded_sources`, with a repeated root as
 `coverage.excluded`. Only the report skips them. `workkeel status` and the
 lifecycle commands still stop on an unexpected entry in a task store.
 
-### Reading 0.1.0-beta.1 projects
+### 0.1.0-beta.1 projects
 
-The report reads a project with a `workkeel.project/v1` lock pinned to
-`0.1.0-beta.1` for statistics only. It reads the task records and their history,
-and writes nothing. It does not migrate or upgrade the project. All other
-commands, including `status`, `task claim` and `task close`, still refuse that
-pin. The report checks each record against the format that 0.1.0-beta.1
-wrote, at every level: the record, its contract, claim, delivery, review,
-closeout, attempts, pins and history. It also checks the hash chain, the record
-digest and the contract digest. A record with an unknown field or value at any
-level, or a broken chain, goes to `coverage.errors` with its task ID and the
-first failing path. The report does not
-guess the missing parts and does not count them as zero. A legacy project has no
-goal history, so check repairs stay unknown, as for current projects without
-goals.
+Workkeel 3 does not read 0.1.0-beta.1 projects (a `workkeel.project/v1` lock).
+The report stops before it reads any task, also when such a project is one of
+several `--project` sources, and writes nothing:
 
-This changes two single-source results. Before, a report on a 0.1.0-beta.1
-project stopped with `source-error` and no data. Now it reads the records and
-adds `input.format` and `input.excluded`. Before, a backup entry in a current
-task store made the listing fail with `source-error`. Now the report skips it and
-adds `input.excluded`. Reports on current projects without backup entries keep
-the same fields, fingerprint and exit code.
+```text
+Unsupported 0.1.0-beta.1 project "<path>": Workkeel 3 does not read workkeel.project/v1 task records; run stats --report for this project with Workkeel 2.x
+```
+
+Workkeel 2.x reads the task records of such a project for statistics only,
+with the format that 0.1.0-beta.1 wrote, and reports them as source format
+`legacy-0.1.0-beta.1`. All other commands, including `status`, `task claim`
+and `task close`, refuse that pin as before.
 
 ### Exit codes for schedulers
 

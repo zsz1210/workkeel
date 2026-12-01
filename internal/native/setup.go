@@ -147,6 +147,9 @@ func (s *session) initializeTaskProject(targetInput string, policy jsv.Value) (*
 	if err := assertPolicy(policy); err != nil {
 		return nil, err
 	}
+	if err := assertSupportedRiskPaths(policy); err != nil {
+		return nil, err
+	}
 	return withProjectMutationLock(target, func() (*jsv.Object, error) {
 		for _, ref := range []string{"workkeel.lock", "workkeelw.mjs", "WORKKEEL.md"} {
 			exists, err := existsEntry(target, ref)
@@ -212,6 +215,9 @@ func (s *session) updateProjectPolicy(targetInput string, policy jsv.Value, acto
 		return nil, err
 	}
 	if err := assertPolicy(policy); err != nil {
+		return nil, err
+	}
+	if err := assertSupportedRiskPaths(policy); err != nil {
 		return nil, err
 	}
 	return withProjectMutationLock(target, func() (*jsv.Object, error) {

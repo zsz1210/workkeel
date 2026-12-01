@@ -44,10 +44,11 @@ func afterWriteFailure(err error) error {
 // unsupportedError is an input that Workkeel 3 rejects on purpose although
 // Node (Workkeel 2.x) accepts it: a time zone or cutoff year outside the
 // generated ICU table, a date that is not ISO 8601, an assess dimension name
-// that is not an ASCII identifier. It matches ErrNeedNode, so it passes every
-// JavaScript catch the port reproduces exactly as a hand-off does and never
-// turns into a different result; Run then prints it as the command's error
-// instead of running Node. Like a hand-off it is raised before any write.
+// that is not an ASCII identifier, stats --report on a 0.1.0-beta.1 project.
+// It matches ErrNeedNode, so it passes every JavaScript catch the port
+// reproduces exactly as a hand-off does and never turns into a different
+// result; Run then prints it as the command's error instead of running Node.
+// Like a hand-off it is raised before any write.
 type unsupportedError struct{ msg string }
 
 func (e *unsupportedError) Error() string { return e.msg }
