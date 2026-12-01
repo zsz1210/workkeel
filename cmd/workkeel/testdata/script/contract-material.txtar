@@ -21,6 +21,7 @@ cp $WORK/req/initial.json initial.json
 contract -exit 1 context prepare . --id t-plain --request initial.json
 stderr 'Initialize the project with workkeel init'
 contract -exit 0 init .
+setup-2x
 exec wkhelper material:tree $WORK/files .
 exec wkhelper material:make-requirements decision.md requirements.json
 exec git add -A

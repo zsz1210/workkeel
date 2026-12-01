@@ -34,6 +34,7 @@ cd project
 exec git init -q -b main
 cp $WORK/policy.json policy.json
 contract -exit 0 init . --policy policy.json
+setup-2x
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline

@@ -53,6 +53,7 @@ cmp stderr $WORK/autonomy.err
 
 # A Workkeel project with leftover learning and Skill lifecycle records.
 contract -exit 0 init .
+setup-2x
 cp $WORK/README.md README.md
 mkdir .ai-org/learning/native .ai-org/learning/skill-lifecycle .ai-org/model-policies .ai-org/retention/leftover-archive
 cp $WORK/lesson.json .ai-org/learning/native/lesson.json

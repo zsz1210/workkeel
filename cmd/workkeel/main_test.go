@@ -57,6 +57,7 @@ func scriptCmds() map[string]func(ts *testscript.TestScript, neg bool, args []st
 		"now-env":     nowEnvCmd,
 		"stdout-env":  stdoutEnvCmd,
 		"env-unquote": envUnquoteCmd,
+		"setup-2x":    setup2xCmd,
 	}
 	for name, cmd := range platformCmds {
 		cmds[name] = cmd
@@ -123,5 +124,34 @@ func exitCodeCmd(ts *testscript.TestScript, neg bool, args []string) {
 	}
 	if got != want {
 		ts.Fatalf("%s exited with %d, want %d", args[1], got, want)
+	}
+}
+
+// legacyDir holds the setup files Workkeel 2.x wrote at init
+// (testdata/legacy-2x): the workkeelw.mjs launcher, which ran the Node CLI,
+// and its WORKKEEL.md. Workkeel 3 writes no launcher and another WORKKEEL.md
+// (WOR-12 9a-6b2, D8).
+var legacyDir = func() string {
+	dir, err := filepath.Abs(filepath.Join("testdata", "legacy-2x"))
+	if err != nil {
+		panic(err)
+	}
+	return dir
+}()
+
+// setup2xCmd implements "setup-2x": right after init it writes the setup
+// files Workkeel 2.x wrote (mode 0600, as init writes them), so the project
+// is shaped as a 2.x init left it. The contract goldens of the steps that
+// follow were recorded from 2.x and name commits over these files.
+func setup2xCmd(ts *testscript.TestScript, neg bool, args []string) {
+	if neg || len(args) != 0 {
+		ts.Fatalf("usage: setup-2x")
+	}
+	for _, name := range []string{"WORKKEEL.md", "workkeelw.mjs"} {
+		data, err := os.ReadFile(filepath.Join(legacyDir, name))
+		ts.Check(err)
+		path := ts.MkAbs(name)
+		ts.Check(os.WriteFile(path, data, 0o600))
+		ts.Check(os.Chmod(path, 0o600))
 	}
 }

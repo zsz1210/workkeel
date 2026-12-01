@@ -23,6 +23,7 @@ cp $WORK/briefs/brief.json brief.json
 contract -exit 1 intake preview . --request brief.json
 stderr 'Initialize the project with workkeel init'
 contract -exit 0 init .
+setup-2x
 cp $WORK/gitignore .gitignore
 cp $WORK/approval.md approval.md
 mkdir docs

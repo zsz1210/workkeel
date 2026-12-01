@@ -29,6 +29,7 @@ mkdir project
 cd project
 exec git init -q -b main
 contract -exit 0 init .
+setup-2x
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline
@@ -165,6 +166,7 @@ mkdir tickets
 cd tickets
 exec git init -q -b main
 contract -exit 0 init .
+setup-2x
 cp $WORK/gitignore .gitignore
 mkdir docs
 cp $WORK/dispatch-policy.json docs/dispatch-policy.json

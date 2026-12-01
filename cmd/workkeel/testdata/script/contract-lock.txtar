@@ -18,6 +18,7 @@ mkdir project
 cd project
 exec git init -q -b main
 contract -exit 0 init .
+setup-2x
 cp $WORK/gitignore .gitignore
 cp $WORK/policy-b.json policy-b.json
 exec git add -A
@@ -64,6 +65,7 @@ contract -exit 1 init .
 ! exists workkeel.lock
 rm $FRESH
 contract -exit 0 init .
+setup-2x
 
 # Without a usable lock directory every write fails as in Workkeel 2.x,
 # naming the lock it could not create: the project mutation lock, the first

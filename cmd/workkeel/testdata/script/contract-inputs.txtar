@@ -33,6 +33,7 @@ mkdir project
 cd project
 exec git init -q -b main
 exec workkeel init .
+setup-2x
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline

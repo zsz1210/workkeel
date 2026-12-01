@@ -27,6 +27,7 @@ cd project
 exec git init -q -b main
 exec wkhelper observation-summary:tree $WORK/files .
 contract -exit 0 init .
+setup-2x
 exec git add -A
 exec git commit -q -m baseline
 exec workkeel task new . --goal 'Write the guide' --acceptance 'The guide exists' --write docs --id t-sum --actor builder

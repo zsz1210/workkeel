@@ -25,6 +25,7 @@ exec git init -q -b main
 # A crash during an earlier init left a temporary launcher and lock.
 exec wkhelper crash:leftover . workkeel.lock workkeelw.mjs
 contract -exit 0 init .
+setup-2x
 exec wkhelper crash:whole workkeel.lock
 cp $WORK/gitignore .gitignore
 cp $WORK/policy-b.json policy-b.json

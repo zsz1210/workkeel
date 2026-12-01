@@ -32,6 +32,7 @@ cd risk
 exec git init -q -b main
 cp $WORK/policy.json policy.json
 contract -exit 0 init . --policy policy.json
+setup-2x
 cp $WORK/gitignore .gitignore
 cp $WORK/approval.md approval.md
 exec git add -A
@@ -234,6 +235,7 @@ cd unsupported
 exec git init -q -b main
 cp $WORK/policy.json policy.json
 contract -exit 0 init . --policy policy.json
+setup-2x
 cp $WORK/gitignore .gitignore
 cp $WORK/approval.md approval.md
 cp $WORK/brief.json brief.json

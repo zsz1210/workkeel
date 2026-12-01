@@ -37,6 +37,7 @@ rm bad-policy.json
 
 # init with named families and a principal, then with a policy file.
 contract -exit 0 init . --principal lead --builder gpt --reviewer gemini
+setup-2x
 stdout '"initialized": true'
 contract -exit 1 init .
 cd $WORK
@@ -45,6 +46,7 @@ cd policy-init
 exec git init -q -b main
 cp $WORK/policy-a.json policy.json
 contract -exit 0 init . --policy policy.json
+setup-2x
 grep '"agent_id": "maker"' workkeel.lock
 
 # The main project for the task lifecycle.
@@ -53,13 +55,17 @@ mkdir project
 cd project
 exec git init -q -b main
 contract -exit 0 init .
+setup-2x
 cp $WORK/gitignore .gitignore
 cp $WORK/policy-b.json policy-b.json
 cp $WORK/policy-bad.json policy-bad.json
 exec git add -A
 exec git commit -q -m baseline
 
-# upgrade on the current pin, then from an older and a newer pin.
+# upgrade on the current pin, then from an older and a newer pin. The
+# workkeelw.mjs launcher Workkeel 2.x wrote (setup-2x) is left as it is, also
+# after it was edited, and every upgrade reports it as stale (D8; Go-only
+# goldens: Workkeel 2.x rewrote it).
 contract -exit 0 upgrade . --actor builder
 stdout '"mutation_status": "already-applied"'
 contract -exit 1 upgrade .
@@ -69,7 +75,9 @@ exec wkhelper writes:pin-lock 2.0.0
 exec wkhelper writes:edit workkeelw.mjs '// stale launcher'
 contract -exit 0 upgrade . --actor builder
 stdout '"from": "2.0.0"'
-stdout '"workkeelw.mjs"'
+! stdout '"workkeelw.mjs"'
+stderr '"code":"stale-launcher"'
+grep '// stale launcher' workkeelw.mjs
 contract -exit 0 upgrade . --actor builder
 exec wkhelper writes:pin-lock 1.4.0
 contract -exit 0 upgrade . --actor builder
@@ -281,6 +289,7 @@ mkdir retry
 cd retry
 exec git init -q -b main
 contract -exit 0 init .
+setup-2x
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline

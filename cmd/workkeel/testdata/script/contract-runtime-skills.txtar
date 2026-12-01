@@ -24,6 +24,7 @@ stderr 'Initialize the project with workkeel init'
 contract -exit 1 skills audit . --request skill-use.json
 stderr 'Initialize the project with workkeel init'
 contract -exit 0 init .
+setup-2x
 exec wkhelper runtime-skills:tree $WORK/files .
 exec git add -A
 exec git commit -q -m baseline

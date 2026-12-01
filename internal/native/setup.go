@@ -151,6 +151,7 @@ func (s *session) initializeTaskProject(targetInput string, policy jsv.Value) (*
 		return nil, err
 	}
 	return withProjectMutationLock(target, func() (*jsv.Object, error) {
+		// A workkeelw.mjs left by Workkeel 2.x still marks an earlier setup.
 		for _, ref := range []string{"workkeel.lock", "workkeelw.mjs", "WORKKEEL.md"} {
 			exists, err := existsEntry(target, ref)
 			if err != nil {
@@ -169,7 +170,7 @@ func (s *session) initializeTaskProject(targetInput string, policy jsv.Value) (*
 		project := jsv.O("schema_version", taskProjectSchema, "cli", jsv.O("package_name", packageName, "version", TemplateVersion), "policy", policy)
 		type created struct{ ref, digest string }
 		var done []created
-		for _, f := range []struct{ ref, content string }{{"WORKKEEL.md", projectInstructions}, {"workkeelw.mjs", launcherSource}, {"workkeel.lock", jsv.FormatJSON(project)}} {
+		for _, f := range []struct{ ref, content string }{{"WORKKEEL.md", projectInstructions}, {"workkeel.lock", jsv.FormatJSON(project)}} {
 			if err := durableAtomicCreate(filepath.Join(target, f.ref), f.content); err != nil {
 				// Remove only our unchanged newly-created files; preserve concurrent edits.
 				for i := len(done) - 1; i >= 0; i-- {
@@ -188,7 +189,7 @@ func (s *session) initializeTaskProject(targetInput string, policy jsv.Value) (*
 			done = append(done, created{f.ref, sha256String(f.content)})
 		}
 		return jsv.O("schema_version", taskProjectSchema, "initialized", true, "mode", "task-first",
-			"commit", jsv.A("workkeel.lock", "workkeelw.mjs", "WORKKEEL.md"),
+			"commit", jsv.A("workkeel.lock", "WORKKEEL.md"),
 			"next_action", "Commit the generated setup files now; commit .ai-org/ after task records are created.",
 			"suggested_gitignore", jsv.A(localSettingsDirectory+"/"),
 			"execution_authorized", false, "boundary_enforcement", "host-responsibility"), nil
@@ -265,24 +266,16 @@ func (s *session) upgradeTaskProject(targetInput string, actor jsv.Value) (*jsv.
 			return nil, plain("Upgrade never downgrades the project pin. " + jsString(compat.nextAction))
 		}
 		updated := []jsv.Value{}
-		var current jsv.Value
+		// Workkeel 3 writes no launcher (D8). One that Workkeel 2.x wrote is
+		// left as it is and reported as stale.
 		exists, err := existsEntry(target, "workkeelw.mjs")
 		if err != nil {
 			return nil, err
 		}
 		if exists {
-			file, err := readTaskFile(target, "workkeelw.mjs", false)
-			if err != nil {
-				return nil, err
-			}
-			current = file.digest
-		}
-		// The launcher reads the pin from the lock, so writing it first is safe if the lock write fails.
-		if current != sha256String(launcherSource) {
-			if err := durableAtomicWrite(filepath.Join(target, "workkeelw.mjs"), launcherSource); err != nil {
-				return nil, err
-			}
-			updated = append(updated, "workkeelw.mjs")
+			s.warnings.add(jsv.O("code", "stale-launcher", "path", "workkeelw.mjs",
+				"effect", "Workkeel 3 does not use or update the Workkeel 2.x launcher; it was left unchanged.",
+				"next_action", "Run the workkeel command directly, then remove workkeelw.mjs and commit the removal."))
 		}
 		if version != TemplateVersion {
 			lock, err := storedLock(target, project, "upgrading")

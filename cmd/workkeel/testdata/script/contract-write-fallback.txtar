@@ -22,6 +22,7 @@ cd globs
 exec git init -q -b main
 cp $WORK/policy-globs.json policy.json
 contract -exit 0 init . --policy policy.json
+setup-2x
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline
@@ -39,6 +40,7 @@ mkdir decisions
 cd decisions
 exec git init -q -b main
 contract -exit 0 init .
+setup-2x
 cp $WORK/gitignore .gitignore
 mkdir notes
 cp $WORK/decision.md notes/decision.md
@@ -66,6 +68,7 @@ mkdir recovery
 cd recovery
 exec git init -q -b main
 contract -exit 0 init .
+setup-2x
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline

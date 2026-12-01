@@ -83,10 +83,8 @@ func (s *session) readStartGuide(target string, requestRef jsv.Value) (*jsv.Obje
 			return err
 		}
 		guide.Set("identity_choices", project.policy)
-		for _, ref := range []string{"WORKKEEL.md", "workkeelw.mjs"} {
-			if _, err := readTaskFile(root, ref, false); err != nil {
-				return err
-			}
+		if _, err := readTaskFile(root, "WORKKEEL.md", false); err != nil {
+			return err
 		}
 		guide.Set("stage", "instructions")
 		instructions, err := s.previewInstructions(root)

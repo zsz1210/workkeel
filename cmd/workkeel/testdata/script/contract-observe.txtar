@@ -24,6 +24,7 @@ exec wkhelper observe:tree $WORK/files .
 contract -exit 1 task observe . --id t-obs --request obs.json
 stderr 'Initialize the project with workkeel init'
 contract -exit 0 init .
+setup-2x
 exec git add -A
 exec git commit -q -m baseline
 exec git rev-parse HEAD

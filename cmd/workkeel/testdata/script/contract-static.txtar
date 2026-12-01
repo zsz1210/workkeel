@@ -93,6 +93,7 @@ contract -exit 1 foo task claim --bogus
 
 # A Workkeel project.
 contract -exit 0 init .
+setup-2x
 cp $WORK/README.md README.md
 cp $WORK/brief.json brief.json
 cp $WORK/not-json.txt not-json.json

@@ -22,6 +22,7 @@ exec git init -q -b main
 contract -exit 1 task assess . --id t-new
 stderr 'Initialize the project with workkeel init'
 contract -exit 0 init .
+setup-2x
 exec wkhelper assess:tree $WORK/files .
 exec git add -A
 exec git commit -q -m baseline
@@ -400,6 +401,7 @@ mkdir buffer
 cd buffer
 exec git init -q -b main
 exec workkeel init .
+setup-2x
 exec wkhelper assess:tree $WORK/files .
 exec git add -A
 exec git commit -q -m baseline

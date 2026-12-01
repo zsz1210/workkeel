@@ -366,8 +366,9 @@ func TestRunFailsNativelyOnLockBodyWrite(t *testing.T) {
 }
 
 // A stop that comes after a project file was written is an ordinary failure:
-// here upgrade has written the launcher when its lock write stops. A project whose path contains the saved-request
-// directory name counts its writes too.
+// here init has written WORKKEEL.md when its lock write stops. A project
+// whose path contains the saved-request directory name counts its writes
+// too.
 func TestRunStopAfterAWriteFails(t *testing.T) {
 	for _, sub := range []string{"", "workkeel/cli-operations/project"} {
 		t.Run("project="+sub, func(t *testing.T) { stopAfterAWriteFails(t, sub) })
@@ -375,8 +376,48 @@ func TestRunStopAfterAWriteFails(t *testing.T) {
 }
 
 func stopAfterAWriteFails(t *testing.T, sub string) {
-	dir := runProjectIn(t, sub)
+	lockTarget(t)
+	for k, v := range map[string]string{"GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.DevNull} {
+		t.Setenv(k, v)
+	}
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir = filepath.Join(dir, sub)
+	if out, err := exec.Command("git", "init", "-q", "-b", "main", dir).CombinedOutput(); err != nil {
+		t.Fatalf("git init: %v %s", err, out)
+	}
 	lock := filepath.Join(dir, "workkeel.lock")
+	traceOps(t)
+	ops.beforePublish = func(_, target string) error {
+		if target == lock {
+			return stopInput("injected after the instructions write")
+		}
+		return nil
+	}
+	written := projectWrites.Load()
+	code, out, errOut := runNative(t, "init", dir)
+	if code != 1 || out != "" || envelopeMessage(t, errOut) != "injected after the instructions write" {
+		t.Fatalf("code %d stdout %q stderr %q", code, out, errOut)
+	}
+	if projectWrites.Load() == written {
+		t.Fatalf("WORKKEEL.md was not written before the stop")
+	}
+	// init removes the files it created and left unchanged.
+	for _, ref := range []string{"WORKKEEL.md", "workkeel.lock", "workkeelw.mjs"} {
+		if _, err := os.Lstat(filepath.Join(dir, ref)); !os.IsNotExist(err) {
+			t.Fatalf("%s left behind: %v", ref, err)
+		}
+	}
+
+	// Before any write, the same stop is the command's error and nothing
+	// changes: upgrade of an older pin stops at its lock write, and a
+	// launcher Workkeel 2.x wrote stays as it was.
+	ops.beforePublish = func(_, _ string) error { return nil }
+	if code, _, errOut := runNative(t, "init", dir); code != 0 {
+		t.Fatalf("init: %d %s", code, errOut)
+	}
 	text := strings.Replace(readText(t, lock), `"version": "`+TemplateVersion+`"`, `"version": "2.0.0"`, 1)
 	if err := os.WriteFile(lock, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
@@ -384,32 +425,17 @@ func stopAfterAWriteFails(t *testing.T, sub string) {
 	if err := os.WriteFile(filepath.Join(dir, "workkeelw.mjs"), []byte("// old launcher\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	traceOps(t)
 	ops.beforePublish = func(_, target string) error {
 		if target == lock {
-			return stopInput("injected after the launcher write")
+			return stopInput("injected before any write")
 		}
 		return nil
 	}
-	code, _, errOut := runNative(t, "upgrade", dir, "--actor", "builder")
-	if code != 1 || envelopeMessage(t, errOut) != "injected after the launcher write" {
-		t.Fatalf("code %d stderr %q", code, errOut)
-	}
-	if readText(t, filepath.Join(dir, "workkeelw.mjs")) != launcherSource {
-		t.Fatalf("launcher not written")
-	}
-
-	// Before any write, the same stop is the command's error and nothing
-	// changes.
-	if err := os.WriteFile(filepath.Join(dir, "workkeelw.mjs"), []byte(launcherSource), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	lockBefore := readText(t, lock)
-	code, out, errOut := runNative(t, "upgrade", dir, "--actor", "builder")
-	if code != 1 || out != "" || envelopeMessage(t, errOut) != "injected after the launcher write" {
+	code, out, errOut = runNative(t, "upgrade", dir, "--actor", "builder")
+	if code != 1 || out != "" || envelopeMessage(t, errOut) != "injected before any write" {
 		t.Fatalf("before any write: code %d stdout %q stderr %q", code, out, errOut)
 	}
-	if readText(t, lock) != lockBefore || readText(t, filepath.Join(dir, "workkeelw.mjs")) != launcherSource {
+	if readText(t, lock) != text || readText(t, filepath.Join(dir, "workkeelw.mjs")) != "// old launcher\n" {
 		t.Fatalf("a stop before any write changed the project")
 	}
 }

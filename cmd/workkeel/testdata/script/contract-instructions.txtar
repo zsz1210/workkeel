@@ -25,6 +25,7 @@ contract -exit 1 instructions apply . --fingerprint 00
 stderr 'Initialize the project with workkeel init'
 
 contract -exit 0 init .
+setup-2x
 cp $WORK/gitignore .gitignore
 exec git add -A
 exec git commit -q -m baseline

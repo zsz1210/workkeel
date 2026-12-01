@@ -24,6 +24,7 @@ exec wkhelper lifecycle-request:tree $WORK/files .
 contract -exit 1 task release . --id t-a --actor builder --summary 'x'
 stderr 'Initialize the project with workkeel init'
 contract -exit 0 init .
+setup-2x
 exec git add -A
 exec git commit -q -m baseline
 exec git rev-parse HEAD

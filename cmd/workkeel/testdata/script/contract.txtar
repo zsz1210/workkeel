@@ -27,6 +27,7 @@ contract -exit 1 status .
 
 # init writes workkeel.lock, workkeelw.mjs and WORKKEEL.md.
 contract -exit 0 init .
+setup-2x
 stdout '"initialized": true'
 exists workkeel.lock workkeelw.mjs WORKKEEL.md
 cmp workkeel.lock $WORK/golden/workkeel.lock
@@ -187,6 +188,7 @@ mkdir pinned
 cd pinned
 exec git init -q -b main
 exec workkeel init .
+setup-2x
 exec wkhelper contract:pin-lock 2.9.0
 exec git add -A
 exec git commit -q -m baseline
@@ -224,6 +226,7 @@ exec git commit -q -a -m 'remove stray file'
 contract -exit 0 start .
 stdout '"stage": "init"'
 exec workkeel init .
+setup-2x
 contract -exit 0 start .
 stdout '"stage": "instructions"'
 cp $WORK/AGENTS-plain.md AGENTS.md

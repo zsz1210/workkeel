@@ -32,6 +32,7 @@ cd project
 exec git init -q -b main
 cp $WORK/approval.md approval.md
 contract -exit 0 init .
+setup-2x
 exec wkhelper schema-errors:field fingerprint instructions preview .
 stdout-env IFP
 exec workkeel instructions apply . --fingerprint $IFP

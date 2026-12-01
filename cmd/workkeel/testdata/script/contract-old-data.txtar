@@ -34,6 +34,7 @@ mkdir project
 cd project
 exec git init -q -b main
 contract -exit 0 init .
+setup-2x
 cp $WORK/gitignore .gitignore
 mkdir docs
 cp $WORK/README.md docs/a.md

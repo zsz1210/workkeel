@@ -20,6 +20,7 @@ mkdir empty
 cd empty
 exec git init -q -b main
 exec workkeel init .
+setup-2x
 exec workkeel task new . --goal 'G' --acceptance 'A' --write docs --id t-empty --actor builder
 cp $WORK/plain.json plain.json
 contract -exit 1 task evidence-check . --id t-empty --request plain.json
@@ -33,6 +34,7 @@ cp $WORK/plain.json plain.json
 contract -exit 1 task evidence-check . --id t-ev --request plain.json
 stderr 'Initialize the project with workkeel init'
 contract -exit 0 init .
+setup-2x
 exec wkhelper evidence-check:tree $WORK/files .
 exec workkeel task new . --goal 'Write the guide' --acceptance 'The guide exists' --acceptance 'The guide is linked' --write docs --read docs --read notes --id t-ev --actor builder
 mkdir .ai-org/artifacts/t-ev

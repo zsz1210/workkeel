@@ -28,6 +28,7 @@ cd req
 exec git init -q -b main
 exec wkhelper requirement-outcomes:tree $WORK/files .
 contract -exit 0 init . --policy policy.json
+setup-2x
 exec wkhelper requirement-outcomes:make-requirements
 exec wkhelper requirement-outcomes:png shots
 exec git add -A
