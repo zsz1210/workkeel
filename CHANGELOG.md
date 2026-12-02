@@ -330,6 +330,11 @@ drafted; see [release packaging](docs/operations/release-packaging.md).
   check; in the working tree, the index or a checked tip commit they fail as
   not allowlisted. See [public source
   boundary](docs/operations/publication-boundary.md).
+- `repocheck publication --history` without commit IDs reads only the history
+  that HEAD reaches. It used to read every local branch and tag as well, so a
+  checkout that held other branches or the old `v1.x`/`v2.x` tags failed on
+  commits that were not being checked. With full commit IDs, as the pre-push
+  hook passes them, it reads what those commits reach, as before.
 - The Go entry now reads every time zone, ISO 8601 date and gateway base URL
   that it accepts itself, with the same output as the Node implementation:
   `stats --report` for every time zone ID and for cutoffs from 2020 through

@@ -507,9 +507,9 @@ func (r *blobReader) close() {
 // CheckPublication runs the publication check in root. Mode "working"
 // inspects every tracked and untracked, not ignored file of the working tree;
 // "staged" inspects the Git index; "history" inspects every commit reachable
-// from revisions (full object IDs; none means all refs and HEAD): author and
-// committer identities, commit-message trailers and every distinct tree
-// entry. A historical_files exception lifts only the allowlist and
+// from revisions (full object IDs; none means HEAD, the commit under test, and
+// not other local branches or tags): author and committer identities,
+// commit-message trailers and every distinct tree entry. A historical_files exception lifts only the allowlist and
 // private-path rules, and a history_only_files path lifts only the allowlist
 // rule; both apply only in history mode and only in commits that are not
 // tips. An error means the check could not run.
@@ -652,7 +652,7 @@ func checkHistory(root string, revisions []string, document map[string]json.RawM
 	}
 	starts := revisions
 	if len(starts) == 0 {
-		starts = []string{"--all", "HEAD"}
+		starts = []string{"HEAD"}
 	}
 	out, err := gitRun(root, append([]string{"rev-list", "--no-walk"}, starts...)...)
 	if err != nil {

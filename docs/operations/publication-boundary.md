@@ -54,13 +54,17 @@ where those records deliberately live. It permits nested generic templates and
 does not inspect or print private contents. Run it again after verification.
 
 The `publication` check reads tracked and non-ignored working files. The history
-check (`publication --history`) reads every reachable local commit, including files deleted from the latest tree. The pre-push
+check (`publication --history`) reads every commit that HEAD reaches, including
+files deleted from the latest tree; given full commit IDs, it reads what those
+commits reach instead. It does not read other local branches or tags; run it
+with the commit you will publish checked out. The pre-push
 hook refuses every push except to `workkeel/*` branches, so `main` changes only
 through a PR; it then checks source-checkout cleanliness and the complete ancestry
 of every outgoing commit. The publication scanner rejects undeclared
 paths, private roots, symlinks, submodules, unapproved binary data, oversized files,
 personal home paths and common credential formats without echoing matched secrets.
-CI repeats the history check after upload; it cannot undo an earlier disclosure.
+CI repeats the history check on the checked-out commit after upload; it cannot
+undo an earlier disclosure.
 
 The scanner does not understand all private prose or every credential format.
 Local hooks can be bypassed. Review newly allowlisted content and preserve the

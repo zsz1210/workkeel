@@ -196,6 +196,39 @@ func TestHistoryChecksMergeIdentitiesWhenTreesWereScanned(t *testing.T) {
 	}
 }
 
+// With no revisions, the history check walks only what HEAD reaches: an
+// undeclared path and a personal identity on another branch or behind a tag
+// do not fail it. Named explicitly, as the pre-push hook names outgoing
+// commits, that commit still fails, and so does the default check once HEAD
+// reaches it, even after the path is removed from the latest tree.
+func TestDefaultHistoryChecksOnlyWhatHeadReaches(t *testing.T) {
+	f := newGitFixture(t)
+	base := f.git("rev-parse", "HEAD")
+	f.git("checkout", "-qb", "side")
+	f.write("scripts/old.mjs", "export const old = 1;\n")
+	f.git("add", "scripts/old.mjs")
+	f.git("commit", "-qm", "Side", "--author", "Fixture <fixture@personal.example>")
+	side := f.git("rev-parse", "HEAD")
+	f.git("tag", "v0.0.1", side)
+	f.git("tag", "-a", "-m", "Annotated", "v0.0.2", side)
+	f.git("checkout", "-qb", "target", base)
+	f.git("commit", "--allow-empty", "-qm", "Main")
+	if report := f.check("history"); !report.Passed || report.Commits != 2 {
+		t.Fatalf("unreachable branch and tags: commits %d, failures %+v", report.Commits, report.Failures)
+	}
+	explicit := f.check("history", side).Failures
+	if !hasRule(explicit, "scripts/old.mjs", "not-allowlisted") || !hasRule(explicit, "", "commit-identity") {
+		t.Fatalf("explicit side commit: %+v", explicit)
+	}
+	f.git("merge", "--no-ff", "-qm", "Merge side", "side")
+	f.git("rm", "-q", "scripts/old.mjs")
+	f.git("commit", "-qm", "Remove the undeclared file")
+	reached := f.check("history").Failures
+	if !hasRule(reached, "scripts/old.mjs", "not-allowlisted") || !hasRule(reached, "", "commit-identity") {
+		t.Fatalf("history reached from HEAD: %+v", reached)
+	}
+}
+
 func TestHistoryRejectsForbiddenTrailersOnNewCommits(t *testing.T) {
 	f := newGitFixture(t)
 	f.git("commit", "--allow-empty", "-qm", "Synthetic change", "-m", "Co-Authored-By: Fixture Model <noreply@example.invalid>")
