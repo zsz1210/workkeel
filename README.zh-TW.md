@@ -9,9 +9,9 @@
 
 [![CI](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml/badge.svg)](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml)
 
-已發布：[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 · Node.js 24.15+ · Workkeel 3（Go）尚未發布 · [MIT](LICENSE)
+Workkeel 3.0.0（Go）· 尚未發布 · 先前版本：[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0（Node.js 版 CLI）· [MIT](LICENSE)
 
-哪些部分穩定、盡力維護或屬於實驗性功能，見 [2.0 相容性保證](docs/concepts/compatibility.md)（英文）。
+哪些部分穩定、盡力維護或屬於實驗性功能，見 [相容性保證](docs/concepts/compatibility.md)（英文）。
 
 ## 為什麼用 Workkeel
 
@@ -74,25 +74,22 @@ CLI 只記錄生命週期；修改和審查由你的 Agent 完成，不是 CLI�
 
 ## 快速開始
 
-你需要 Git 和 coding tool。已發布的 CLI 是 npm 上的 Workkeel 2.1.0，需要 Node.js 24.15+。安裝後就能使用 `workkeel` 指令：
-
-```sh
-npm install -g @zsz1210/workkeel
-```
-
-不要裝 `@next`，這個 dist-tag 還指向舊的 `0.1.0-beta.1`。
-
-這個儲存庫的原始碼是還沒發布的 Go 版 Workkeel 3。想直接跑目前的原始碼，就 clone 下來，
-用 `go.mod` 寫的 Go 版本建置 CLI：
+你需要 Git 和 coding tool。Workkeel 3.0.0 是用 Go 寫的單一指令 `workkeel`，目前還沒發布，
+所以 3.0 沒有發布用的壓縮檔、Homebrew formula，也沒有 npm 套件。請 clone 原始碼，
+用 `go.mod` 寫的 Go 版本建置：
 
 ```sh
 git clone https://github.com/zsz1210/workkeel.git
 cd workkeel
 go build -o workkeel ./cmd/workkeel
+./workkeel version    # 會印出 3.0.0
 ```
 
 把建置好的 `workkeel` 放進 `PATH`，或在 clone 裡用 `go run ./cmd/workkeel` 代替 `workkeel`。
-說明 2.x 行為的文件，對 2.1.0 使用者仍然有效。
+3.0 發布用的壓縮檔和 Homebrew formula 目前只有草稿，還沒公開，見[發布打包](docs/operations/release-packaging.md)（英文）。
+
+npm 上的 Workkeel 2.1.0（`@zsz1210/workkeel`）是 2.x 系列的舊版 Node.js CLI，需要 Node.js 24.15+，已經不是目前的 CLI。
+用 2.x 設定好的專案，Workkeel 3.0.0 也能直接使用，見[從 2.x 升級](#從-2x-升級)。
 
 開始任務前，儲存庫需要一個 baseline commit。如果是新的儲存庫，先確認要納入哪些檔案，
 再執行 `git add -A && git commit -m baseline`。
@@ -101,7 +98,7 @@ go build -o workkeel ./cmd/workkeel
 完成 `init` 後，再執行 `workkeel start .`，就會看到選用的[指示檔橋接](docs/extensions/workkeel-context.md#connect-native-instructions)建議。
 初始化、政策、證據與回復方式見[快速入門指南](docs/getting-started/workkeel.md)。
 開發 Workkeel 本身則請依[貢獻指南](CONTRIBUTING.md)操作。
-Workkeel 3 不會寫入專案啟動器，請直接執行 `workkeel.lock` 鎖定版本的 `workkeel`。Workkeel 2.x 寫入的 `workkeelw.mjs`，見[專案啟動器如何找到 CLI](docs/getting-started/workkeel.md#how-the-project-launcher-finds-the-cli)（英文）。
+Workkeel 3 不會寫入專案啟動器，請直接執行 `workkeel`。Workkeel 2.x 寫入的 `workkeelw.mjs`，見[專案啟動器如何找到 CLI](docs/getting-started/workkeel.md#how-the-project-launcher-finds-the-cli)（英文）。
 
 ## 風險等級
 
@@ -117,6 +114,15 @@ Workkeel 3 不會寫入專案啟動器，請直接執行 `workkeel.lock` 鎖定�
 將問題分為 Must fix（阻擋）及 Consider／Note／Dismiss（留存紀錄），
 並要求 `high`、`critical` 由 Codex／Claude 獨立交叉審查；
 CLI 會檢查已註冊的模型家族，但這項檢查本身不能證明交叉審查已完成。
+
+## 從 2.x 升級
+
+用 Workkeel 2.x 設定好的專案，Workkeel 3.0.0 也能直接使用。`workkeel.lock` 鎖定 2.x 的專案視為相容，指令照常執行，不會出現版本警告，也不會改動鎖定版本。
+要把鎖定版本移到 3.0.0，請由有核准權的 Principal 執行 `workkeel upgrade --actor <id>`。這個指令不會轉換任務紀錄。
+
+Workkeel 3.0.0 移除了選用子系統：learning、skill-lifecycle、model policy、retention、native dispatch、host usage 收集、review recovery、goal、autonomy 和 Workkeel Loop。
+執行這些指令時，CLI 會印出 `command-removed` 錯誤，並以結束碼 1 結束；既有紀錄保持原樣。需要這些功能時，請用 Workkeel 2.1.0。
+Workkeel 3 不使用 `workkeelw.mjs` 啟動器，可以刪掉。詳見 [CHANGELOG](CHANGELOG.md#300)。
 
 ## 從 1.x 升級
 

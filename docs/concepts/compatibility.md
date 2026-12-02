@@ -1,8 +1,12 @@
-# Workkeel 2.0 compatibility guarantees
+# Workkeel compatibility guarantees
+
+This page describes Workkeel 3.0.0, the Go CLI. Workkeel 3.0.0 is a major
+release; the [changelog](../../CHANGELOG.md#300) lists its breaking changes
+against 2.x. The guarantees below hold within the 3.x line.
 
 ## Covered by SemVer
 
-Breaking changes to the following require a new major release (3.0):
+Breaking changes to the following require a new major release:
 
 - Every core CLI command, flag and JSON output field listed in the core part of `workkeel help`.
 - Task lifecycle states.
@@ -15,8 +19,11 @@ Breaking changes to the following require a new major release (3.0):
 ## Pins from another version
 
 A CLI works normally when it has the same major version as the pin in
-`workkeel.lock` and is not older than the pin. With any other CLI, read commands
-run and print a warning on stderr, and commands that write stop. To move the pin,
+`workkeel.lock` and is not older than the pin. A Workkeel 3.x CLI also works
+normally with a 2.x pin: a project that Workkeel 2.x set up runs unchanged, and
+its pin stays as it is until you run `workkeel upgrade`. With any other CLI (a
+pin newer than the CLI, or another major version such as 1.x), read commands run
+and print a warning on stderr, and commands that write stop. To move the pin,
 run `workkeel upgrade --actor <id>` with the newer CLI. An approving Principal runs
 it. It never downgrades the pin or converts task records.
 

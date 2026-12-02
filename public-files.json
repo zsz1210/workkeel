@@ -1015,7 +1015,12 @@
     "internal/native/testdata/node-answers/TestValidateTaskContractMatchesNode.2.json",
     "internal/native/testdata/node-answers/TestValidateTaskContractMatchesNode.3.json",
     "internal/native/testdata/node-answers/TestValidateTaskContractMatchesNode.json",
-    "internal/native/testdata/node-answers/TestVersionUnknownMatchesNode.json"
+    "internal/native/testdata/node-answers/TestVersionUnknownMatchesNode.json",
+    ".goreleaser.yml",
+    "docs/operations/npm-2x-deprecation.md",
+    "docs/operations/release-packaging.md",
+    "internal/native/compat3_test.go",
+    "packaging/homebrew/workkeel.rb"
   ],
   "historical_files": [
     {

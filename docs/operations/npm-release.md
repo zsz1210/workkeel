@@ -1,10 +1,13 @@
 # npm release operations
 
-This guide describes the Workkeel 2.x npm release of the Node CLI. It is not in
-use for Workkeel 3.0: the current source has no Node code, and the release
-workflow `.github/workflows/publish-npm.yml` is kept but disabled until the Go
-release packaging arrives. The npm scripts, `scripts/*.mjs` helpers and Node
-checks named below exist only in the 2.x source, such as the `v2.1.0` tag.
+This guide describes the Workkeel 2.x npm release of the Node.js CLI. It is
+historical and not in use for Workkeel 3.0: the current source has no Node code,
+Workkeel 3.0 is not published to npm, and the release workflow
+`.github/workflows/publish-npm.yml` is kept but disabled. The npm scripts,
+`scripts/*.mjs` helpers and Node checks named below exist only in the 2.x
+source, such as the `v2.1.0` tag. For Workkeel 3.0, see
+[release packaging](release-packaging.md); for the planned deprecation of the
+2.x npm package, see [npm 2.x deprecation](npm-2x-deprecation.md).
 
 Ordinary Workkeel npm publishing runs after a maintainer deliberately publishes
 a GitHub Release. Pull requests, pushes, merges, and draft Releases do not trigger

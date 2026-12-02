@@ -9,9 +9,9 @@ English · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
 [![CI](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml/badge.svg)](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml)
 
-Released: [npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 · Node.js 24.15+ · Workkeel 3 (Go) is not released yet · [MIT](LICENSE)
+Workkeel 3.0.0 (Go) · not released yet · Earlier release: [npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 (Node.js CLI) · [MIT](LICENSE)
 
-The [2.0 compatibility guarantees](docs/concepts/compatibility.md) list what is stable, best effort or experimental.
+The [compatibility guarantees](docs/concepts/compatibility.md) list what is stable, best effort or experimental.
 
 ## Why Workkeel
 
@@ -84,28 +84,26 @@ Commit the `.ai-org/` task records too, with your work or after closing the task
 
 ## Quick start
 
-You need Git and a coding tool. The released CLI is Workkeel 2.1.0 on npm. It
-needs Node.js 24.15+. Install it to get the `workkeel` command:
-
-```sh
-npm install -g @zsz1210/workkeel
-```
-
-Do not install `@next`. That dist-tag still points to the old `0.1.0-beta.1`.
-
-This repository's source is Workkeel 3, a Go CLI that is not released yet. To
-run the current source instead, clone it and build the CLI with the Go version
-that `go.mod` names:
+You need Git and a coding tool. Workkeel 3.0.0 is a single Go command,
+`workkeel`. It is not released yet: there is no release archive, Homebrew
+formula or npm package for 3.0. Build it from a source checkout with the Go
+version that `go.mod` names:
 
 ```sh
 git clone https://github.com/zsz1210/workkeel.git
 cd workkeel
 go build -o workkeel ./cmd/workkeel
+./workkeel version    # prints 3.0.0
 ```
 
 Put the built `workkeel` binary on your `PATH`, or run `go run ./cmd/workkeel`
-from the clone in place of `workkeel`. Documentation that describes 2.x behavior
-stays valid for 2.1.0 users.
+from the clone in place of `workkeel`. Release archives and a Homebrew formula
+for 3.0 are drafted but not published; see
+[release packaging](docs/operations/release-packaging.md).
+
+Workkeel 2.1.0 on npm (`@zsz1210/workkeel`) is the earlier Node.js CLI of the
+2.x line and needs Node.js 24.15+. It is not the current CLI. Workkeel 3.0.0 runs
+in projects that 2.x set up, see [Upgrade from 2.x](#upgrade-from-2x).
 
 Your repository needs a baseline commit before task work starts. In a new
 repository, review the files to include, then run `git add -A && git commit -m baseline`.
@@ -116,8 +114,8 @@ read-only setup preview. After `init`, run `workkeel start .` again for the opti
 Follow the [quick start guide](docs/getting-started/workkeel.md)
 for initialization, policies, evidence and rollback. To develop Workkeel itself,
 follow [Contributing](CONTRIBUTING.md).
-Workkeel 3 writes no project launcher; run `workkeel` directly at the version
-`workkeel.lock` pins. For the `workkeelw.mjs` launcher that Workkeel 2.x writes, see
+Workkeel 3 writes no project launcher; run `workkeel` directly. For the
+`workkeelw.mjs` launcher that Workkeel 2.x wrote, see
 [How the project launcher finds the CLI](docs/getting-started/workkeel.md#how-the-project-launcher-finds-the-cli).
 
 ## Risk tiers
@@ -134,6 +132,20 @@ The [QA procedure](docs/operations/workkeel-review-assessment.md#independent-qa-
 defines Must fix (blocks) and Consider / Note / Dismiss (recorded), and requires
 independent Codex/Claude cross-review for `high` and `critical`; the CLI checks
 registered model families, but that check does not prove cross-review happened.
+
+## Upgrade from 2.x
+
+Workkeel 3.0.0 works in a project that Workkeel 2.x set up. A project pinned to
+2.x in `workkeel.lock` stays compatible: commands run without a version warning,
+and Workkeel does not change the pin. To move the pin to 3.0.0, an approving
+Principal runs `workkeel upgrade --actor <id>`; it does not convert task records.
+
+Workkeel 3.0.0 removes the optional subsystems learning, skill-lifecycle, model
+policy, retention, native dispatch, host usage collection, review recovery,
+goals, autonomy and the Workkeel Loop. Their commands print a `command-removed`
+error and exit with status 1; their records stay on disk, unchanged. Use
+Workkeel 2.1.0 for them. Workkeel 3 does not use the `workkeelw.mjs` launcher;
+you may delete it. See the [changelog](CHANGELOG.md#300).
 
 ## Upgrade from 1.x
 

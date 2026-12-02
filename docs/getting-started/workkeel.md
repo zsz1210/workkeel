@@ -12,28 +12,32 @@ Do not run task initialization in the public framework source checkout.
 
 ## Availability and compatibility
 
-The released CLI is Workkeel 2.1.0, the Node CLI on npm; it needs Node.js 24.15
-or newer. npm's `latest` dist-tag is `2.1.0`: install
-`@zsz1210/workkeel` or `@zsz1210/workkeel@latest`. The `next` dist-tag still
-points to the old `0.1.0-beta.1` [beta line](../../CHANGELOG.md#010-beta1);
-do not install `@next` for the current release. Documentation of 2.x behavior
-stays valid for 2.x users.
-
-This source is Workkeel 3, a Go CLI that is not released yet. Build it from a
-reviewed source checkout with the Go version that `go.mod` names, as in the
-[README quick start](../../README.md#quick-start):
+Workkeel 3.0.0 is a Go command, `workkeel`, and it is not released yet. Build
+it from a reviewed source checkout with the Go version that `go.mod` names, as
+in the [README quick start](../../README.md#quick-start):
 `go build -o workkeel ./cmd/workkeel`, or run `go run ./cmd/workkeel` from the
-checkout. Version 0.2 removed the earlier Temple mode; Temple projects pinned
-to an older CLI keep that version, and there is no migration path for their records.
+checkout. `workkeel version` prints `3.0.0`. Release archives and a Homebrew
+formula are drafted for the 3.0 release but not published; see
+[release packaging](../operations/release-packaging.md).
+
+Workkeel 2.1.0 on npm (`@zsz1210/workkeel`) is the earlier Node.js CLI of the
+2.x line; it needs Node.js 24.15 or newer. It is not the current CLI.
+Documentation of 2.x behavior stays valid for 2.x users, and the commands that
+Workkeel 3.0.0 removed still need Workkeel 2.1.0. Version 0.2 removed the
+earlier Temple mode; Temple projects pinned to an older CLI keep that version,
+and there is no migration path for their records.
 
 `workkeel.lock` pins a CLI version. A CLI with the same major version that is not
-older than the pin works normally. With any other CLI, read commands such as
-`status` and `doctor` still run and print a warning on stderr. Commands that
-write stop. Run `workkeel upgrade [target] [--actor id]` with the newer CLI to
-move the pin to it. An approving Principal runs it. It never downgrades the pin
-or converts task records. Workkeel 2.x also rewrites `workkeelw.mjs`; Workkeel 3
-leaves a `workkeelw.mjs` from 2.x unchanged and warns `stale-launcher`, and you
-may delete that file.
+older than the pin works normally. Workkeel 3.x also works normally with a pin
+from 2.x: a project that Workkeel 2.x set up needs no change, and Workkeel does
+not rewrite its pin. With any other CLI (a pin newer than the CLI, or another
+major version such as 1.x), read commands such as `status` and `doctor` still
+run and print a warning on stderr. Commands that write stop. Run
+`workkeel upgrade [target] [--actor id]` with the newer CLI to move the pin to
+it. An approving Principal runs it. It never downgrades the pin or converts task
+records. Workkeel 2.x also rewrites `workkeelw.mjs`; Workkeel 3 leaves a
+`workkeelw.mjs` from 2.x unchanged and warns `stale-launcher`, and you may
+delete that file.
 
 Unknown top-level lock keys are ignored with a warning. They are kept when
 `policy update` or `upgrade` rewrites the lock. Unknown task request fields are

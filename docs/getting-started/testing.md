@@ -91,9 +91,11 @@ Complete candidate evidence stays private and revision-specific:
 
 ## Release and live validation
 
-Workkeel 3 is not released yet; release packaging arrives in a later batch. The
-released Workkeel 2.1.0 npm package is the Node CLI and requires Node.js 24.15
-or later.
+Workkeel 3.0.0 is not released yet. Its release packaging is drafted
+(GoReleaser archives and a Homebrew formula, see
+[release packaging](../operations/release-packaging.md)) and has not run. The
+earlier Workkeel 2.1.0 npm package is the Node.js CLI of the 2.x line and
+requires Node.js 24.15 or later.
 
 Release candidates should also verify clean-source recovery and pin every result
 to the exact candidate revision.
