@@ -151,9 +151,9 @@ func TestCIWorkflowRunsTheGoChecks(t *testing.T) {
 	}
 }
 
-// The npm release workflow stays in the tree but cannot run: its only
-// trigger is a manual dispatch and every job is if: false, until the
-// goreleaser batch (9b) replaces it.
+// The npm release workflow of the 2.x Node.js CLI stays in the tree but
+// cannot run: its only trigger is a manual dispatch and every job is
+// if: false.
 func TestPublishNpmWorkflowIsDisabled(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(repoRoot(t), ".github", "workflows", "publish-npm.yml"))
 	if err != nil {
@@ -169,7 +169,43 @@ func TestPublishNpmWorkflowIsDisabled(t *testing.T) {
 	if len(jobs) == 0 || len(disabled) != len(jobs) {
 		t.Fatalf("publish-npm.yml: %d jobs, %d with if: false", len(jobs), len(disabled))
 	}
-	if !strings.Contains(text, "DISABLED") || !strings.Contains(text, "9b") {
-		t.Fatal("publish-npm.yml does not say it is disabled until 9b")
+	if !strings.Contains(text, "DISABLED") {
+		t.Fatal("publish-npm.yml does not say it is disabled")
+	}
+}
+
+// The GoReleaser draft cannot publish: release creation is disabled, it has
+// no section that uploads to a tap, registry or package index, and no
+// workflow other than the disabled publish-npm.yml runs a packaging or
+// publishing tool (TestPublishNpmWorkflowIsDisabled covers that one).
+func TestGoReleaserDraftCannotPublish(t *testing.T) {
+	root := repoRoot(t)
+	data, err := os.ReadFile(filepath.Join(root, ".goreleaser.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(data)
+	if !regexp.MustCompile(`(?m)^release:\n  disable: true\n`).MatchString(text) {
+		t.Fatal(".goreleaser.yml: want release.disable true")
+	}
+	publishers := regexp.MustCompile(`(?m)^(brews|homebrew_casks|nfpms|dockers|docker_manifests|dockers_v2|kos|snapcrafts|blobs|publishers|announce|npms|uploads|scoops|winget|aurs|aur_sources|nix|chocolateys|artifactories|fury|cloudsmiths|krews|milestones|sboms|signs|docker_signs|notarize):`).FindAllString(text, -1)
+	if len(publishers) != 0 {
+		t.Fatalf(".goreleaser.yml has publishing sections %v", publishers)
+	}
+	workflows, err := filepath.Glob(filepath.Join(root, ".github", "workflows", "*"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, workflow := range workflows {
+		if filepath.Base(workflow) == "publish-npm.yml" {
+			continue
+		}
+		content, err := os.ReadFile(workflow)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if regexp.MustCompile(`(?i)goreleaser/|goreleaser (release|build)|brew (install|tap|bump)|npm (deprecate|publish)`).Match(content) {
+			t.Fatalf("%s runs a packaging or publishing tool", filepath.Base(workflow))
+		}
 	}
 }
