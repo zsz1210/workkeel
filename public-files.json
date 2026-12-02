@@ -160,6 +160,7 @@
     "internal/jsv/json_test.go",
     "internal/jsv/strings.go",
     "internal/jsv/value.go",
+    "internal/nodeanswer/nodeanswer.go",
     "internal/native/compat.go",
     "internal/native/contract.go",
     "internal/native/contractschema.go",

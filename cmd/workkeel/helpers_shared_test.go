@@ -325,6 +325,18 @@ func runWorkkeel(args ...string) (string, error) {
 	return string(out), nil
 }
 
+// jsonGet is parent[key] for an object or array; an array index is a
+// canonical non-negative integer in range, anything else is undefined.
+func jsonGet(parent jsv.Value, key string) jsv.Value {
+	if a, ok := jsv.Arr(parent); ok {
+		if i, err := strconv.Atoi(key); err == nil && i >= 0 && i < len(a) && strconv.Itoa(i) == key {
+			return a[i]
+		}
+		return jsv.Undefined
+	}
+	return jsv.Get(parent, key)
+}
+
 // jsString is String(value) for a JSON value: strings as they are, other
 // values as JSON, undefined as "undefined".
 func jsString(v jsv.Value) string {

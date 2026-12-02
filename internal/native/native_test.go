@@ -27,7 +27,7 @@ func nodeIn(t *testing.T, dir, script string, input any) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return nodeAnswer(t, script, data, "", hiddenDir{dir, "$TEMP"})
+	return nodeAnswer(t, script, data, "", hiddenDir{Path: dir, Name: "$TEMP"})
 }
 
 func TestParseCommandLineMatchesNode(t *testing.T) {

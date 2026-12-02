@@ -99,17 +99,6 @@ func parity5cRehash(file string, item *jsv.Object, recordDigest func(body *jsv.O
 	return writeText(file, formatJSON(item))
 }
 
-// parity5cGet is parent[key] for an object or array.
-func parity5cGet(parent jsv.Value, key string) jsv.Value {
-	if a, ok := jsv.Arr(parent); ok {
-		if i, err := strconv.Atoi(key); err == nil && i >= 0 && i < len(a) && strconv.Itoa(i) == key {
-			return a[i]
-		}
-		return jsv.Undefined
-	}
-	return jsv.Get(parent, key)
-}
-
 // parity5cSet is parent[key] = v for an object or an array element.
 func parity5cSet(parent jsv.Value, key string, v jsv.Value) error {
 	if a, ok := jsv.Arr(parent); ok {
@@ -175,7 +164,7 @@ func init() {
 		keys := strings.Split(h.arg(1), ".")
 		var at jsv.Value = item
 		for _, key := range keys[:len(keys)-1] {
-			at = parity5cGet(at, key)
+			at = jsonGet(at, key)
 		}
 		value, err := parseJSON(h.arg(2))
 		if err != nil {

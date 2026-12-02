@@ -13,17 +13,6 @@ import (
 
 // Helpers of contract-schema-errors.txtar (field is shared).
 
-// schemaErrorsGet is parent[key] for an object or array.
-func schemaErrorsGet(parent jsv.Value, key string) jsv.Value {
-	if a, ok := jsv.Arr(parent); ok {
-		if i, err := strconv.Atoi(key); err == nil && i >= 0 && i < len(a) && strconv.Itoa(i) == key {
-			return a[i]
-		}
-		return jsv.Undefined
-	}
-	return jsv.Get(parent, key)
-}
-
 func init() {
 	// schema-errors:set SRC DST [PATH VALUE]... copies the JSON file SRC to
 	// DST with edits: each dotted PATH is set to the JSON VALUE, or removed
@@ -38,7 +27,7 @@ func init() {
 			keys := strings.Split(edits[i], ".")
 			parent := doc
 			for _, key := range keys[:len(keys)-1] {
-				parent = schemaErrorsGet(parent, key)
+				parent = jsonGet(parent, key)
 			}
 			last := keys[len(keys)-1]
 			value := ""
