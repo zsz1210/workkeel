@@ -14,9 +14,11 @@ governs the public and private boundary.
 Workkeel 2.0.0 removed the monitor, workspace, workflow and headroom subsystems.
 ADR-0071, ADR-0073, ADR-0074 and ADR-0080 described only those subsystems, so
 they were removed from this tree and remain available in Git history. ADR-0075,
-ADR-0078, ADR-0079, ADR-0085 and ADR-0086 keep their original wording. Their
-parts about the monitor, the observer, the desktop workspace or workflow runs no
-longer describe current behavior. ADR-0091 still names `npm run test:browser`;
+ADR-0078, ADR-0079 and ADR-0086 keep their original wording. Their parts about
+the monitor, the observer or workflow runs no longer describe current behavior.
+ADR-0084, ADR-0085 and ADR-0088, superseded in 3.0.0, are kept as short notes:
+their status, what replaced them, the rules that still hold, and a pointer to
+their full text in Git history and the Workkeel 2.1.0 source. ADR-0091 still names `npm run test:browser`;
 Workkeel 2.0.0 removed that script with the monitor. Workkeel 3.0.0 is a Go
 command: ADR-0091 sections 3 and 4 (Node.js runtime, npm package, Node CI and
 npm Release publication) are superseded in part and say what replaces them.
