@@ -335,6 +335,13 @@ drafted; see [release packaging](docs/operations/release-packaging.md).
   checkout that held other branches or the old `v1.x`/`v2.x` tags failed on
   commits that were not being checked. With full commit IDs, as the pre-push
   hook passes them, it reads what those commits reach, as before.
+- An evidence pin whose path differs from the stored file name only in letter
+  case is rejected as "Evidence must be a literal file" on every file system.
+  On a case-sensitive one (Linux, case-sensitive APFS) it used to fail with
+  ENOENT, while a default macOS volume gave the literal-file error.
+- CI runs `go test -race` with a 15-minute timeout. Under the race detector
+  `cmd/workkeel` takes about nine minutes on a GitHub runner, so the default
+  10-minute test timeout cancelled the scripts still running.
 - The Go entry now reads every time zone, ISO 8601 date and gateway base URL
   that it accepts itself, with the same output as the Node implementation:
   `stats --report` for every time zone ID and for cutoffs from 2020 through

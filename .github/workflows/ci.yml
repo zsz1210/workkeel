@@ -49,7 +49,7 @@ jobs:
       - id: go-race
         name: go test -race
         if: ${{ always() && steps.setup-go.outcome == 'success' }}
-        run: go test -race -count=1 ./...
+        run: go test -race -count=1 -timeout 15m ./...
       - id: go-lint
         name: golangci-lint
         if: ${{ always() && steps.setup-go.outcome == 'success' }}

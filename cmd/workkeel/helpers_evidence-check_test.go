@@ -1,7 +1,9 @@
 package main
 
 import (
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"regexp"
 	"strconv"
@@ -32,7 +34,9 @@ func init() {
 
 	// report FILE JSON: writes a completion evidence report to FILE, the
 	// defaults overlaid with JSON, where "@HEAD@" is $HEAD and "@path@" the
-	// SHA-256 of that file (an upper-case name gives an upper-case digest).
+	// SHA-256 of that file (an upper-case name gives an upper-case digest). The
+	// file is opened as named, or lower-cased when no file has that name, so a
+	// case-sensitive file system reads the same file as macOS.
 	register("evidence-check:report", func(h *hctx) error {
 		var failed error
 		text := marker.ReplaceAllStringFunc(h.arg(1), func(m string) string {
@@ -48,7 +52,10 @@ func init() {
 				return jsv.QuoteString(head)
 			}
 			lower := jsv.ToLower(name)
-			sum, err := fileSHA256(lower)
+			sum, err := fileSHA256(name)
+			if errors.Is(err, fs.ErrNotExist) {
+				sum, err = fileSHA256(lower)
+			}
 			if err != nil {
 				failed = err
 				return m

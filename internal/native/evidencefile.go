@@ -130,6 +130,9 @@ func checkEvidenceFile(target string, readPaths []jsv.Value, taskID string, pin 
 	file := filepath.Join(root, p)
 	resolved, err := realpath(file)
 	if err != nil {
+		if errorCode(err) == "ENOENT" && caseVariantExists(root, p) {
+			return false, plain("Evidence must be a literal file")
+		}
 		return false, err
 	}
 	// A lone surrogate reaches the file system as U+FFFD, so the resolved
@@ -225,4 +228,37 @@ func checkEvidencePin(target string, readPaths []jsv.Value, pin jsv.Value) (bool
 		return false, err
 	}
 	return true, nil
+}
+
+// caseVariantExists reports whether rel, under root, names an existing entry
+// once letter case is ignored. On a case-insensitive macOS volume such a path
+// resolves and realpath returns the stored case, so the pin is not literal; on
+// a case-sensitive file system (Linux, case-sensitive APFS) realpath fails with
+// ENOENT instead. Checking here gives every file system the macOS answer.
+func caseVariantExists(root, rel string) bool {
+	dir := root
+	for _, part := range strings.Split(wellFormed(rel), "/") {
+		next := filepath.Join(dir, part)
+		if _, err := os.Stat(next); err != nil {
+			names, err := readDirNames(dir)
+			if err != nil {
+				return false
+			}
+			found := false
+			for _, name := range names {
+				if name == part || !strings.EqualFold(name, part) {
+					continue
+				}
+				if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+					next, found = filepath.Join(dir, name), true
+					break
+				}
+			}
+			if !found {
+				return false
+			}
+		}
+		dir = next
+	}
+	return true
 }

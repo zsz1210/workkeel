@@ -162,3 +162,26 @@ func must(data []byte, err error) []byte {
 	}
 	return data
 }
+
+// A path that matches a stored file only when letter case is ignored is a case
+// variant; a dangling symlink, a missing file or a missing parent is not.
+func TestCaseVariantExists(t *testing.T) {
+	root := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(root, "docs"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "docs", "a.md"), []byte("A"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("none.md", filepath.Join(root, "docs", "dangling")); err != nil {
+		t.Fatal(err)
+	}
+	for rel, want := range map[string]bool{
+		"DOCS/a.md": true, "docs/A.MD": true, "Docs/A.md": true, "docs/a.md": true,
+		"DOCS/none.md": false, "none/a.md": false, "docs/DANGLING": false, "docs/dangling": false,
+	} {
+		if got := caseVariantExists(root, rel); got != want {
+			t.Errorf("caseVariantExists(%q) = %v, want %v", rel, got, want)
+		}
+	}
+}

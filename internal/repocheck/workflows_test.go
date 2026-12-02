@@ -111,7 +111,7 @@ func TestCIWorkflowRunsTheGoChecks(t *testing.T) {
 		"go-version-file: go.mod",
 		"go vet ./...",
 		"go test -count=1 ./...",
-		"go test -race -count=1 ./...",
+		"go test -race -count=1 -timeout 15m ./...",
 		"golangci/golangci-lint-action@",
 		"version: v2.15.0",
 		"go run ./internal/repocheck/cmd/repocheck source-checkout",
