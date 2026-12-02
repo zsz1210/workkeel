@@ -21,6 +21,13 @@ or any outgoing branch/tag tip. Changed historical content still fails. This
 exception does not allow a developer's generated instructions or launcher to be
 added to public source.
 
+`files` lists only paths that exist in the current source. A reviewed path that
+was deleted, such as a file of the 2.x Node.js CLI, moves to
+`history_only_files`. Those paths are allowed only in past commits, never in a
+working/index check or any outgoing branch/tag tip, so a deleted file that comes
+back fails until it is reviewed again and moved back to `files`. Every content
+rule still applies to their historical blobs. A path cannot be in both lists.
+
 For a clean public checkout, use the Go version that `go.mod` names and enable
 the local hook with `git config --local core.hooksPath .githooks`. The hook runs
 the source-checkout check and the publication history check over the outgoing

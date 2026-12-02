@@ -671,3 +671,122 @@ func TestReportShape(t *testing.T) {
 		t.Fatalf("shape %s", data)
 	}
 }
+
+func TestHistoryOnlyFilesAllowDeletedPathsOnlyInOlderCommits(t *testing.T) {
+	f := newGitFixture(t)
+	f.write("scripts/old.mjs", "export const old = 1;\n")
+	policy := f.manifest()
+	policy["files"] = []string{"public-files.json", "README.md", "scripts/old.mjs"}
+	f.setManifest(policy)
+	f.git("add", "public-files.json", "scripts/old.mjs")
+	f.git("commit", "-qm", "Old source file")
+	old := f.git("rev-parse", "HEAD")
+	policy["files"] = []string{"public-files.json", "README.md"}
+	policy["history_only_files"] = []string{"scripts/old.mjs"}
+	f.setManifest(policy)
+	f.git("rm", "-q", "scripts/old.mjs")
+	f.git("add", "public-files.json")
+	f.git("commit", "-qm", "Remove old source file")
+	head := f.git("rev-parse", "HEAD")
+	for _, mode := range []string{"working", "staged", "history"} {
+		if report := f.check(mode); !report.Passed {
+			t.Fatalf("%s: history-only path in an older commit failed: %+v", mode, report.Failures)
+		}
+	}
+	if report := f.check("history", head); !report.Passed {
+		t.Fatalf("history from the tip: %+v", report.Failures)
+	}
+	// An older commit that is itself a checked tip gets no exception.
+	if !hasRule(f.check("history", old, head).Failures, "scripts/old.mjs", "not-allowlisted") {
+		t.Fatal("history-only path passed in a tip commit")
+	}
+
+	// A resurrected file fails in the working tree, the index and the tip.
+	f.write("scripts/old.mjs", "export const old = 1;\n")
+	if !hasRule(f.check("working").Failures, "scripts/old.mjs", "not-allowlisted") {
+		t.Fatal("history-only path passed in the working tree")
+	}
+	f.git("add", "scripts/old.mjs")
+	if !hasRule(f.check("staged").Failures, "scripts/old.mjs", "not-allowlisted") {
+		t.Fatal("history-only path passed in the index")
+	}
+	f.git("commit", "-qm", "Resurrect old source file")
+	if !hasRule(f.check("history").Failures, "scripts/old.mjs", "not-allowlisted") {
+		t.Fatal("history-only path passed in HEAD")
+	}
+	f.git("rm", "-q", "scripts/old.mjs")
+	f.git("commit", "-qm", "Remove it again")
+	if report := f.check("history"); !report.Passed {
+		t.Fatalf("history-only path in older commits only: %+v", report.Failures)
+	}
+}
+
+func TestHistoryOnlyFilesKeepOtherRules(t *testing.T) {
+	f := newGitFixture(t)
+	f.write("docs/unlisted.md", "Never reviewed\n")
+	f.write("docs/secret.md", "npm_"+strings.Repeat("E", 36))
+	f.git("add", "docs/unlisted.md", "docs/secret.md")
+	f.git("commit", "-qm", "Unreviewed files")
+	policy := f.manifest()
+	policy["history_only_files"] = []string{"docs/secret.md"}
+	f.setManifest(policy)
+	f.git("rm", "-q", "docs/unlisted.md", "docs/secret.md")
+	f.git("add", "public-files.json")
+	f.git("commit", "-qm", "Remove them")
+	failures := f.check("history").Failures
+	if !hasRule(failures, "docs/unlisted.md", "not-allowlisted") {
+		t.Fatalf("path on neither list passed in an older commit: %+v", failures)
+	}
+	if !hasRule(failures, "docs/secret.md", "npm-token") || hasRule(failures, "docs/secret.md", "not-allowlisted") {
+		t.Fatalf("history-only path: want only the content failure, got %+v", failures)
+	}
+}
+
+func TestHistoryOnlyFilesManifestValidation(t *testing.T) {
+	f := newGitFixture(t)
+	for _, entries := range []any{
+		"scripts/old.mjs",
+		[]any{1},
+		[]string{"README.md"},
+		[]string{"scripts/old.mjs", "scripts/old.mjs"},
+		[]string{"../outside.md"},
+		[]string{".ai-org/tasks/task.json"},
+		[]string{"WORKKEEL.md"},
+	} {
+		policy := f.manifest()
+		policy["history_only_files"] = entries
+		f.setManifest(policy)
+		if _, err := ReadAllowlist(f.dir); err == nil || !strings.Contains(err.Error(), "history-only") {
+			t.Errorf("%v: %v", entries, err)
+		}
+		if _, err := CheckPublication(f.dir, "history", nil); err == nil {
+			t.Errorf("%v: history check ran", entries)
+		}
+		delete(policy, "history_only_files")
+		f.setManifest(policy)
+	}
+	policy := f.manifest()
+	policy["history_only_files"] = []string{}
+	f.setManifest(policy)
+	if _, err := ReadAllowlist(f.dir); err != nil {
+		t.Fatalf("empty list: %v", err)
+	}
+}
+
+func TestManifestFilesExistInSource(t *testing.T) {
+	root := repositoryRoot(t)
+	allowed, historyOnly, err := readAllowlists(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for file := range allowed {
+		if info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(file))); err != nil || !info.Mode().IsRegular() {
+			t.Errorf("%s is in files but not a regular file in the source; move a deleted path to history_only_files", file)
+		}
+	}
+	for file := range historyOnly {
+		if _, err := os.Lstat(filepath.Join(root, filepath.FromSlash(file))); err == nil {
+			t.Errorf("%s is in history_only_files but exists in the source", file)
+		}
+	}
+}

@@ -323,6 +323,13 @@ drafted; see [release packaging](docs/operations/release-packaging.md).
   earlier Node.js CLI of the 2.x line, and explain the 2.x pin rule above; the
   compatibility guarantees page describes 3.0; the npm release guide is marked
   historical.
+- `public-files.json` lists only files that exist in the current source. The
+  706 reviewed paths that earlier commits contain but the source no longer has
+  (mostly the 2.x Node.js CLI) moved to a new `history_only_files` list. The
+  publication check allows those paths only in older commits of a history
+  check; in the working tree, the index or a checked tip commit they fail as
+  not allowlisted. See [public source
+  boundary](docs/operations/publication-boundary.md).
 - The Go entry now reads every time zone, ISO 8601 date and gateway base URL
   that it accepts itself, with the same output as the Node implementation:
   `stats --report` for every time zone ID and for cutoffs from 2020 through

@@ -249,31 +249,66 @@ func privatePath(file string) bool {
 // 1 to 10000 unique relative paths without empty, "." or ".." segments,
 // backslashes, control characters or glob characters; no path may be private
 // (see privatePath); the manifest must list itself; and its
-// historical_identities must be valid.
+// history_only_files and historical_identities must be valid.
 func ReadAllowlist(root string) (map[string]bool, error) {
+	allowed, _, err := readAllowlists(root)
+	return allowed, err
+}
+
+// readAllowlists reads and validates public-files.json under root (see
+// ReadAllowlist) and returns its file set and its history_only_files set.
+func readAllowlists(root string) (map[string]bool, map[string]bool, error) {
 	document, err := readManifest(root)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	var schema string
 	var files []json.RawMessage
 	if json.Unmarshal(document["schema_version"], &schema) != nil || schema != "workkeel.public-files/v1" ||
 		json.Unmarshal(document["files"], &files) != nil || files == nil || len(files) == 0 || len(files) > 10000 {
-		return nil, errors.New("invalid public-file manifest")
+		return nil, nil, errors.New("invalid public-file manifest")
 	}
 	result := map[string]bool{}
 	for _, raw := range files {
 		var file string
 		if json.Unmarshal(raw, &file) != nil || !validManifestPath(file) || result[file] || privatePath(file) {
-			return nil, errors.New("invalid or private path in public-file manifest")
+			return nil, nil, errors.New("invalid or private path in public-file manifest")
 		}
 		result[file] = true
 	}
 	if !result[ManifestPath] {
-		return nil, errors.New("manifest must declare itself")
+		return nil, nil, errors.New("manifest must declare itself")
+	}
+	historyOnly, err := historyOnlyFiles(document, result)
+	if err != nil {
+		return nil, nil, err
 	}
 	if _, err := identityExceptions(document); err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	return result, historyOnly, nil
+}
+
+// historyOnlyFiles returns the history_only_files paths: files that older
+// commits contain but the current source no longer has. A missing member
+// means none. Each entry must be a unique plain relative path that is not
+// private and not also in files; at most 10000.
+func historyOnlyFiles(document map[string]json.RawMessage, files map[string]bool) (map[string]bool, error) {
+	result := map[string]bool{}
+	raw, present := document["history_only_files"]
+	if !present {
+		return result, nil
+	}
+	var entries []json.RawMessage
+	if json.Unmarshal(raw, &entries) != nil || entries == nil || len(entries) > 10000 {
+		return nil, errors.New("invalid history-only files in public-file manifest")
+	}
+	for _, entry := range entries {
+		var file string
+		if json.Unmarshal(entry, &file) != nil || !validManifestPath(file) || result[file] || files[file] || privatePath(file) {
+			return nil, errors.New("invalid, private or current path in history-only files of public-file manifest")
+		}
+		result[file] = true
 	}
 	return result, nil
 }
@@ -475,10 +510,11 @@ func (r *blobReader) close() {
 // from revisions (full object IDs; none means all refs and HEAD): author and
 // committer identities, commit-message trailers and every distinct tree
 // entry. A historical_files exception lifts only the allowlist and
-// private-path rules, and only in commits that are not tips. An error means
-// the check could not run.
+// private-path rules, and a history_only_files path lifts only the allowlist
+// rule; both apply only in history mode and only in commits that are not
+// tips. An error means the check could not run.
 func CheckPublication(root, mode string, revisions []string) (*PublicationReport, error) {
-	allowed, err := ReadAllowlist(root)
+	allowed, historyOnly, err := readAllowlists(root)
 	if err != nil {
 		return nil, err
 	}
@@ -492,11 +528,13 @@ func CheckPublication(root, mode string, revisions []string) (*PublicationReport
 	}
 	report := &PublicationReport{SchemaVersion: "workkeel.publication-check/v1", Mode: mode, Failures: []Failure{},
 		Limitations: []string{"An allowlist and pattern check do not establish that arbitrary content is safe. Review newly allowlisted files before publishing.", "Local hooks can be bypassed; use the reviewed publication procedure and repository CI as additional controls."}}
-	inspect := func(file string, data []byte, gitMode string, historical bool) {
+	inspect := func(file string, data []byte, gitMode string, exception historyException) {
 		report.Files++
 		report.Bytes += len(data)
 		for _, failure := range InspectPublicFile(file, data, allowed, gitMode) {
-			if !historical || failure.Rule != "not-allowlisted" && failure.Rule != "private-path" {
+			lifted := exception == historicalBlob && (failure.Rule == "not-allowlisted" || failure.Rule == "private-path") ||
+				exception == historyOnlyPath && failure.Rule == "not-allowlisted"
+			if !lifted {
 				report.Failures = append(report.Failures, failure)
 			}
 		}
@@ -507,7 +545,7 @@ func CheckPublication(root, mode string, revisions []string) (*PublicationReport
 	case "staged":
 		err = checkStaged(root, report, inspect)
 	case "history":
-		err = checkHistory(root, revisions, document, historicalFiles, report, inspect)
+		err = checkHistory(root, revisions, document, historicalFiles, historyOnly, report, inspect)
 	default:
 		err = errors.New("unknown publication check mode")
 	}
@@ -518,8 +556,23 @@ func CheckPublication(root, mode string, revisions []string) (*PublicationReport
 	return report, nil
 }
 
+// historyException is the history-mode exception that applies to one tree
+// entry of a commit that is not a tip.
+type historyException int
+
+const (
+	// noException: every rule applies.
+	noException historyException = iota
+	// historicalBlob: the entry is a historical_files blob; the allowlist and
+	// private-path rules are lifted.
+	historicalBlob
+	// historyOnlyPath: the path is in history_only_files; only the allowlist
+	// rule is lifted.
+	historyOnlyPath
+)
+
 // inspector is the per-file callback CheckPublication passes to each mode.
-type inspector func(file string, data []byte, gitMode string, historical bool)
+type inspector func(file string, data []byte, gitMode string, exception historyException)
 
 // checkWorking inspects the working-tree files Git would see.
 func checkWorking(root string, report *PublicationReport, inspect inspector) error {
@@ -551,7 +604,7 @@ func checkWorking(root string, report *PublicationReport, inspect inspector) err
 		if info.Mode().Perm()&0o111 != 0 {
 			gitMode = "100755"
 		}
-		inspect(file, data, gitMode, false)
+		inspect(file, data, gitMode, noException)
 	}
 	return nil
 }
@@ -578,20 +631,20 @@ func checkStaged(root string, report *PublicationReport, inspect inspector) erro
 			continue
 		}
 		if gitMode != "100644" && gitMode != "100755" {
-			inspect(file, nil, gitMode, false)
+			inspect(file, nil, gitMode, noException)
 			continue
 		}
 		data, err := blobs.read(oid)
 		if err != nil {
 			return err
 		}
-		inspect(file, data, gitMode, false)
+		inspect(file, data, gitMode, noException)
 	}
 	return nil
 }
 
 // checkHistory inspects the commits reachable from revisions.
-func checkHistory(root string, revisions []string, document map[string]json.RawMessage, historicalFiles map[string]bool, report *PublicationReport, inspect inspector) error {
+func checkHistory(root string, revisions []string, document map[string]json.RawMessage, historicalFiles, historyOnly map[string]bool, report *PublicationReport, inspect inspector) error {
 	for _, revision := range revisions {
 		if !objectID.MatchString(revision) {
 			return errors.New("history revisions must be full Git object IDs")
@@ -675,21 +728,26 @@ func checkHistory(root string, revisions []string, document map[string]json.RawM
 			}
 			gitMode, kind, oid, file := match[1], match[2], match[3], match[4]
 			key := file + "\x00" + oid + "\x00" + gitMode
-			historical := !tips[commit] && historicalFiles[key]
-			seenKey := key + "\x00" + strconv.FormatBool(historical)
+			exception := noException
+			if !tips[commit] && historicalFiles[key] {
+				exception = historicalBlob
+			} else if !tips[commit] && historyOnly[file] {
+				exception = historyOnlyPath
+			}
+			seenKey := key + "\x00" + strconv.Itoa(int(exception))
 			if seen[seenKey] {
 				continue
 			}
 			seen[seenKey] = true
 			if kind != "blob" || gitMode != "100644" && gitMode != "100755" {
-				inspect(file, nil, gitMode, false)
+				inspect(file, nil, gitMode, noException)
 				continue
 			}
 			data, err := blobs.read(oid)
 			if err != nil {
 				return err
 			}
-			inspect(file, data, gitMode, historical)
+			inspect(file, data, gitMode, exception)
 		}
 	}
 	return nil
