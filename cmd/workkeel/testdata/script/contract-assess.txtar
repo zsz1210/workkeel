@@ -388,7 +388,7 @@ exec wkhelper assess:write .ai-org/work-items/t-new.json '{"schema_version":"wor
 contract -exit 1 task assess . --id t-new
 stderr 'Invalid canonical task record'
 cp $WORK/t-new.json .ai-org/work-items/t-new.json
-exec wkhelper assess:pin-lock 2.9.0
+exec wkhelper assess:pin-lock 3.9.0
 contract -exit 0 task assess . --id t-new
 stderr 'cli-cli-older'
 

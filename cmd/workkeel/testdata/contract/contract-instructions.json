@@ -32,7 +32,7 @@
         },
         "workkeel.lock": {
           "mode": "0600",
-          "data": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"cli\": {\n    \"package_name\": \"@zsz1210/workkeel\",\n    \"version\": \"2.1.0\"\n  },\n  \"policy\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  }\n}\n"
+          "data": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"cli\": {\n    \"package_name\": \"@zsz1210/workkeel\",\n    \"version\": \"3.0.0\"\n  },\n  \"policy\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  }\n}\n"
         }
       }
     },
@@ -383,14 +383,14 @@
       "command": "contract -exit 0 instructions preview .",
       "exit": 0,
       "stdout": "{\n  \"schema_version\": \"workkeel.instructions-preview/v1\",\n  \"files\": [\n    {\n      \"path\": \"CLAUDE.md\",\n      \"before_sha256\": null,\n      \"after_sha256\": \"f81ed3bcc585312d39d25833686b9362929077c4b3fa764a4eda751305ffe8d2\",\n      \"content\": \"# Project instructions\\n\\n<!-- workkeel:begin -->\\n@AGENTS.md\\n<!-- workkeel:end -->\\n\"\n    }\n  ],\n  \"fingerprint\": \"14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70\",\n  \"mutation_status\": \"no-write\",\n  \"limitation\": \"Discovery does not prove that an agent followed the instructions or applied a Skill.\"\n}\n",
-      "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"9.0.0\",\"cli_version\":\"2.1.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 9.0.0 or a newer 9.x release; the project is pinned to 9.0.0.\"}\n"
+      "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"9.0.0\",\"cli_version\":\"3.0.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 9.0.0 or a newer 9.x release; the project is pinned to 9.0.0.\"}\n"
     },
     {
       "step": 44,
       "command": "contract -exit 1 instructions apply . --fingerprint 14cd58df9197b52516251d436ebc2399f9177d5d76d93204c735762e78185d70",
       "exit": 1,
       "stdout": "",
-      "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"9.0.0\",\"cli_version\":\"2.1.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 9.0.0 or a newer 9.x release; the project is pinned to 9.0.0.\"}\n{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Workkeel 2.1.0 cannot change a project pinned to 9.0.0. Install Workkeel 9.0.0 or a newer 9.x release; the project is pinned to 9.0.0.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+      "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"9.0.0\",\"cli_version\":\"3.0.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 9.0.0 or a newer 9.x release; the project is pinned to 9.0.0.\"}\n{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Workkeel 3.0.0 cannot change a project pinned to 9.0.0. Install Workkeel 9.0.0 or a newer 9.x release; the project is pinned to 9.0.0.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
     },
     {
       "step": 45,

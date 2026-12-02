@@ -29,7 +29,7 @@ cmp stdout node-advanced.txt
 
 exec workkeel version
 cmp stdout node-version.txt
-stdout '^2\.1\.0\n$'
+stdout '^3\.0\.0\n$'
 ! stderr .
 
 exec workkeel --version
@@ -83,7 +83,7 @@ workkeel skills audit [target] --request skill-use.json
 
 All task commands return JSON. Lifecycle mutation requests contain operation_id,
 expected_version and actor.
-A CLI with the pinned major version and not older than the pin is compatible.
+A CLI with the pinned major version (or 3.x with a 2.x pin) and not older than the pin is compatible.
 Otherwise reads warn on stderr and mutations stop until workkeel upgrade.
 See docs/getting-started/workkeel.md and docs/README.md.
 Native host execution is the default. Runtime plans do not launch models or grant
@@ -92,4 +92,4 @@ Workkeel 3.0.0 removes learning, skill-lifecycle, model-policy, retention, dispa
 usage, goal and autonomy.
 
 -- node-version.txt --
-2.1.0
+3.0.0

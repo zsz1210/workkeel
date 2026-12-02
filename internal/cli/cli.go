@@ -18,10 +18,10 @@ import (
 	"github.com/zsz1210/workkeel/internal/native"
 )
 
-// Version is the product version. It equals TEMPLATE_VERSION in the Workkeel
-// 2.x module workkeel-version; the contract tests compare the output with the
-// frozen 2.x goldens.
-const Version = "2.1.0"
+// Version is the product version. It equals internal/native TemplateVersion
+// (repocheck requires it). Workkeel 3.0.0 is the Go CLI; the contract
+// goldens recorded from 2.1.0 carry this version where the output prints it.
+const Version = "3.0.0"
 
 // helpText is HELP in the Workkeel 2.x module workkeel-cli; the contract tests
 // compare the output byte for byte with the frozen 2.x goldens.
@@ -76,7 +76,7 @@ workkeel skills audit [target] --request skill-use.json
 
 All task commands return JSON. Lifecycle mutation requests contain operation_id,
 expected_version and actor.
-A CLI with the pinned major version and not older than the pin is compatible.
+A CLI with the pinned major version (or 3.x with a 2.x pin) and not older than the pin is compatible.
 Otherwise reads warn on stderr and mutations stop until workkeel upgrade.
 See docs/getting-started/workkeel.md and docs/README.md.
 Native host execution is the default. Runtime plans do not launch models or grant

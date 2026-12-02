@@ -225,14 +225,14 @@ contract -exit 1 policy other . --nope
 stderr 'Unknown option'
 
 # An incompatible pin warns on these reads.
-exec wkhelper runtime-skills:pin-lock 2.9.0
+exec wkhelper runtime-skills:pin-lock 3.9.0
 contract -exit 0 skills audit . --request skill-use.json
 stderr 'cli-cli-older'
 contract -exit 0 runtime plan . --id t-native
 stderr 'cli-cli-older'
 # A policy action that is not show is a mutation for the pin check.
 contract -exit 1 policy other .
-stderr 'cannot change a project pinned to 2.9.0'
+stderr 'cannot change a project pinned to 3.9.0'
 contract -exit 0 policy show .
 
 -- gitconfig --

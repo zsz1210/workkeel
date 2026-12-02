@@ -411,11 +411,11 @@ stderr 'Workkeel Loop ledger from Workkeel 2.x'
 rm .ai-org/loop
 
 # A pin this CLI cannot write to stops the writes.
-exec wkhelper lifecycle-request:pin-lock 2.9.0
+exec wkhelper lifecycle-request:pin-lock 3.9.0
 contract -exit 1 task claim . --id t-e --request r.json
-stderr 'cannot change a project pinned to 2.9.0'
+stderr 'cannot change a project pinned to 3.9.0'
 contract -exit 1 intake apply . --request brief.json --fingerprint $FP
-stderr 'cannot change a project pinned to 2.9.0'
+stderr 'cannot change a project pinned to 3.9.0'
 
 -- gitconfig --
 -- files/.gitignore --

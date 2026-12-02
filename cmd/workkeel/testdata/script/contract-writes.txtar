@@ -82,11 +82,11 @@ contract -exit 0 upgrade . --actor builder
 exec wkhelper writes:pin-lock 1.4.0
 contract -exit 0 upgrade . --actor builder
 stdout '"from": "1.4.0"'
-exec wkhelper writes:pin-lock 2.9.0
+exec wkhelper writes:pin-lock 3.9.0
 contract -exit 1 upgrade . --actor builder
 stderr 'never downgrades'
 contract -exit 1 task new . --goal 'Blocked' --acceptance 'Blocked' --actor builder
-stderr 'cannot change a project pinned to 2.9.0'
+stderr 'cannot change a project pinned to 3.9.0'
 contract -exit 1 policy update . --policy policy-b.json --actor builder
 exec git checkout -q -- workkeel.lock workkeelw.mjs
 

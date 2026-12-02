@@ -45,6 +45,42 @@ Go run's, recorded three times from Go the same way as above.
 it with the same catchable error as Node 2.x (`stdout maxBuffer length
 exceeded`), so those steps keep their Node goldens.
 
+## Goldens changed for Workkeel 3.0.0
+
+WOR-12 9b changed the recorded goldens by hand where Workkeel 3.0.0 differs
+from 2.1.0 only in its version, in the D10 field, or in values that follow from
+them. Every other byte is still the recorded Workkeel 2.x answer.
+
+- The CLI version: `workkeel.lock` files written by `init` and `upgrade` pin
+  `3.0.0`; `upgrade` prints `"to": "3.0.0"` (and `"from": "3.0.0"` on a project
+  this CLI set up); warnings carry `"cli_version":"3.0.0"`; the
+  `cannot change a project pinned to` error and the `Run workkeel upgrade to
+  move the project pin from ... to 3.0.0.` next action name `3.0.0`.
+- `workkeel help advanced`: the compatibility line now reads "A CLI with the
+  pinned major version (or 3.x with a 2.x pin) and not older than the pin is
+  compatible."
+- `runtime plan` (contract-runtime-skills, contract-inputs): the
+  `transport_implementation` line is gone (D10).
+- Pins that test a CLI older than the pin moved with the major version, so each
+  still tests the same case: `pin-lock 2.9.0` is now `pin-lock 3.9.0` (in
+  contract, -assess, -evidence-check, -lifecycle-request, -observe,
+  -runtime-skills and -writes) and `static:pin-lock 3.0.0` is now `4.0.0`; the
+  goldens name the new pin and `Install Workkeel 3.9.0 or a newer 3.x
+  release` (`4.0.0`, `4.x`).
+- Values derived from the lock content: the scripts commit `workkeel.lock`, so
+  every commit ID after `init` differs, and with it every value computed from a
+  commit ID (`approved_at_revision`, candidate and base revisions, saved CLI
+  request keys and their file names under `.git/workkeel/cli-operations/`,
+  operation IDs, request digests, observation file names under
+  `.ai-org/observations/`, and the abbreviated `--revision` in a step command).
+  Each old value was replaced by the value Go produces from the same steps; no
+  other text changed. In contract-observation-summary, two iteration
+  observations with the same `observed_at` are listed in file-name order (a
+  stable sort, as in 2.x); their file names changed, so in steps 9-13 and 15
+  the `it-6` entry now comes before `it-1`.
+
+The script `native.txtar` expects `workkeel version` to print `3.0.0`.
+
 ## Hand-edited goldens
 
 `contract-negative.json` shows that the comparison catches a difference. Its

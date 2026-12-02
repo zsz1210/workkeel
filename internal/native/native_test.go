@@ -133,7 +133,9 @@ process.stdout.write(JSON.stringify(input.map(v => cliCompatibility(v))));`, inp
 		t.Fatal(err)
 	}
 	for i, v := range inputs {
-		c := cliCompatibility(v)
+		// The Node answers are Workkeel 2.1.0's; compatibilityWith gives the
+		// same answer for a 2.x CLI. TestCompatibilityUnder3 covers 3.0.0.
+		c := compatibilityWith(v, "2.1.0")
 		got := map[string]any{"status": c.status, "lock": c.lock, "cli": c.cli}
 		if s, ok := c.nextAction.(string); ok {
 			got["next_action"] = s

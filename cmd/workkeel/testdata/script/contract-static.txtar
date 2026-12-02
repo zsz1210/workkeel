@@ -151,7 +151,7 @@ contract -exit 1 task bogus . --id demo-task --request brief.json
 
 # A project pinned to another major version: an unknown command or action
 # counts as a mutation, so it stops on the pin before its own error.
-exec wkhelper static:pin-lock 3.0.0
+exec wkhelper static:pin-lock 4.0.0
 contract -exit 1 foo
 stderr 'cannot change a project pinned to'
 contract -exit 1 context bogus .
@@ -220,7 +220,7 @@ workkeel skills audit [target] --request skill-use.json
 
 All task commands return JSON. Lifecycle mutation requests contain operation_id,
 expected_version and actor.
-A CLI with the pinned major version and not older than the pin is compatible.
+A CLI with the pinned major version (or 3.x with a 2.x pin) and not older than the pin is compatible.
 Otherwise reads warn on stderr and mutations stop until workkeel upgrade.
 See docs/getting-started/workkeel.md and docs/README.md.
 Native host execution is the default. Runtime plans do not launch models or grant

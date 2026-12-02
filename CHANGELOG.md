@@ -5,10 +5,25 @@ line. Historical release entries describe their own versions, not current-main
 qualification. Actual development tasks and validation records stay private;
 repository migration does not republish old tags, archives or npm versions.
 
-## Unreleased changes
+## 3.0.0
 
-### Breaking changes for 3.0
+Not released yet. Workkeel 3.0.0 is the Go `workkeel` command; there is no tag,
+GitHub Release, Homebrew formula in a tap or npm package for it. Build it from a
+source checkout (`go build -o workkeel ./cmd/workkeel`). The release packaging is
+drafted; see [release packaging](docs/operations/release-packaging.md).
 
+### Breaking changes
+
+- The CLI version is 3.0.0: `workkeel version` and `--version` print `3.0.0`,
+  `workkeel init` pins new projects to `3.0.0` in `workkeel.lock`, and
+  `workkeel upgrade` moves a pin to `3.0.0`. Messages that name the running
+  CLI (the compatibility warnings and the `cannot change a project pinned
+  to` error) say `3.0.0`.
+- `workkeel runtime plan` no longer prints the `transport_implementation`
+  field. It named `src/codex-app-server-provider.mjs`, the Node module that left
+  the repository with the rest of the Node source. Every other field is
+  unchanged, and a runtime with `adapter_id` `codex-app-server` is still
+  accepted.
 - Removed native learning (`workkeel learning`) and the versioned Skill
   lifecycle (`workkeel skill-lifecycle`). Both commands now stop with the
   `command-removed` error (`mutation_status: no-write`, exit code 1) before
@@ -207,8 +222,8 @@ repository migration does not republish old tags, archives or npm versions.
   (`test/`), the Node scripts (`scripts/*.mjs`), `package.json`,
   `package-lock.json` and `tsconfig.json`. There is no npm package for 3.0;
   build the command from a source checkout with Go (`go build -o workkeel
-  ./cmd/workkeel`) until the release packaging of 3.0. Workkeel 2.1.0 on npm
-  stays the Node CLI for 2.x. The repository checks are Go programs
+  ./cmd/workkeel`); the 3.0 release packaging is drafted but not published (see
+  below). Workkeel 2.1.0 on npm stays the Node CLI for 2.x. The repository checks are Go programs
   (`go test ./...` runs the documentation checks; `go run
   ./internal/repocheck/cmd/repocheck publication|source-checkout` runs the
   publication allowlist and the source-checkout boundary), CI runs Go only,
@@ -282,6 +297,32 @@ repository migration does not republish old tags, archives or npm versions.
 
 ### Changes
 
+- A project pinned to Workkeel 2.x stays compatible under Workkeel 3.x. With a
+  2.x pin in `workkeel.lock` (for example `2.1.0` or `2.0.0`), Workkeel 3.0.0
+  prints no `cli-major-mismatch` warning, runs commands that write as it does
+  for a 3.x pin, and leaves the pin unchanged; only `workkeel upgrade` moves it
+  to `3.0.0`, without converting records. Without this rule, the major version
+  change would have blocked every write in existing 2.x projects until upgrade.
+  Other pins are checked as before: a pin newer than the CLI (such as `3.9.0`
+  or `4.0.0`) warns `cli-cli-older` and stops writes, and a pin of another
+  major version (such as `1.x` or `0.x`) warns `cli-major-mismatch` and stops
+  writes until `workkeel upgrade`. `workkeel help advanced` says so: "A CLI
+  with the pinned major version (or 3.x with a 2.x pin) and not older than the
+  pin is compatible."
+- Release packaging drafts, none of which publishes anything: a GoReleaser
+  configuration (`.goreleaser.yml`) for macOS, Linux and Windows archives on
+  amd64 and arm64 with SHA-256 checksums, with GitHub Release creation
+  disabled; a Homebrew formula draft (`packaging/homebrew/workkeel.rb`) that is
+  in no tap and carries a placeholder checksum; and a draft notice for
+  deprecating the 2.x npm package ([npm 2.x
+  deprecation](docs/operations/npm-2x-deprecation.md)). No workflow runs them,
+  and `.github/workflows/publish-npm.yml` stays disabled. GoReleaser's `dist/`
+  output is ignored by Git.
+- Documentation describes Workkeel 3.0.0 as the current CLI: the READMEs and
+  the quick start build the Go command from source, name npm 2.1.0 as the
+  earlier Node.js CLI of the 2.x line, and explain the 2.x pin rule above; the
+  compatibility guarantees page describes 3.0; the npm release guide is marked
+  historical.
 - The Go entry now reads every time zone, ISO 8601 date and gateway base URL
   that it accepts itself, with the same output as the Node implementation:
   `stats --report` for every time zone ID and for cutoffs from 2020 through

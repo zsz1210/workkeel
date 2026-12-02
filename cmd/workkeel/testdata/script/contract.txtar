@@ -189,7 +189,7 @@ cd pinned
 exec git init -q -b main
 exec workkeel init .
 setup-2x
-exec wkhelper contract:pin-lock 2.9.0
+exec wkhelper contract:pin-lock 3.9.0
 exec git add -A
 exec git commit -q -m baseline
 contract -exit 0 status .
@@ -309,7 +309,7 @@ Use this project's AGENTS.md instructions when present. Match and read applicabl
   "schema_version": "workkeel.project/v2",
   "cli": {
     "package_name": "@zsz1210/workkeel",
-    "version": "2.1.0"
+    "version": "3.0.0"
   },
   "policy": {
     "schema_version": "workkeel.task-policy/v1",

@@ -331,9 +331,9 @@ contract -exit 1 task observe . --id t-obs --request ../obs.json
 stderr 'normalized repository-relative file path'
 contract -exit 1 task observe $WORK/missing --id t-obs --request obs.json
 # A pin this CLI cannot write to stops the observation.
-exec wkhelper observe:pin-lock 2.9.0
+exec wkhelper observe:pin-lock 3.9.0
 contract -exit 1 task observe . --id t-obs --request obs.json
-stderr 'cannot change a project pinned to 2.9.0'
+stderr 'cannot change a project pinned to 3.9.0'
 
 -- gitconfig --
 -- files/.gitignore --

@@ -208,7 +208,7 @@ contract -exit 1 task evidence-check . --id t-ev --request r.json
 stderr 'Invalid canonical task record'
 cp $WORK/t-ev.json .ai-org/work-items/t-ev.json
 # An incompatible pin warns; the check still runs.
-exec wkhelper evidence-check:pin-lock 2.9.0
+exec wkhelper evidence-check:pin-lock 3.9.0
 contract -exit 1 task evidence-check . --id t-ev --request r.json
 stderr 'cli-cli-older'
 

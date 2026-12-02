@@ -8,9 +8,17 @@ import (
 	"github.com/zsz1210/workkeel/internal/jsv"
 )
 
-// TemplateVersion is TEMPLATE_VERSION in the Workkeel 2.x module
-// workkeel-version.
-const TemplateVersion = "2.1.0"
+// TemplateVersion is the version a new or upgraded project is pinned to
+// (TEMPLATE_VERSION in the Workkeel 2.x module workkeel-version). It equals
+// internal/cli Version.
+const TemplateVersion = "3.0.0"
+
+// carriedMajors maps a CLI major version to the earlier major whose project
+// pins it still accepts as compatible. Workkeel 3 reads and writes the same
+// project files as Workkeel 2, so a project pinned to 2.x keeps working under
+// a 3.x CLI without a warning, and its workkeel.lock stays as it is until
+// someone runs workkeel upgrade (WOR-12 9b).
+var carriedMajors = map[float64]float64{3: 2}
 
 // packageName is PACKAGE_NAME in the Workkeel 2.x module workkeel-version.
 const packageName = "@zsz1210/workkeel"
@@ -120,9 +128,16 @@ type compatibility struct {
 // cliCompatibility is cliCompatibility in the Workkeel 2.x module
 // workkeel-compat.
 func cliCompatibility(lockVersion jsv.Value) compatibility {
+	return compatibilityWith(lockVersion, TemplateVersion)
+}
+
+// compatibilityWith is cliCompatibility for the CLI version cliVersion. Under
+// Workkeel 2.x (cliVersion 2.y.z) it gives the 2.x answer exactly; under 3.x a
+// 2.x pin also counts as compatible (carriedMajors).
+func compatibilityWith(lockVersion jsv.Value, cliVersion string) compatibility {
 	lock, ok := parseSemver(lockVersion)
-	cli, _ := parseSemver(TemplateVersion)
-	base := compatibility{lock: lockVersion, cli: TemplateVersion, nextAction: jsv.Undefined}
+	cli, _ := parseSemver(cliVersion)
+	base := compatibility{lock: lockVersion, cli: cliVersion, nextAction: jsv.Undefined}
 	if !ok {
 		base.status = "invalid"
 		return base
@@ -133,9 +148,9 @@ func cliCompatibility(lockVersion jsv.Value) compatibility {
 		base.nextAction = "Install Workkeel " + lockText + " or a newer " + jsv.NumberString(lock.major) + ".x release; the project is pinned to " + lockText + "."
 		return base
 	}
-	if cli.major != lock.major {
+	if carried, ok := carriedMajors[cli.major]; cli.major != lock.major && (!ok || carried != lock.major) {
 		base.status = "major-mismatch"
-		base.nextAction = "Run workkeel upgrade to move the project pin from " + lockText + " to " + TemplateVersion + "."
+		base.nextAction = "Run workkeel upgrade to move the project pin from " + lockText + " to " + cliVersion + "."
 		return base
 	}
 	base.status = "compatible"

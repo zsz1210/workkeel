@@ -110,7 +110,7 @@ func planTaskRuntime(contract *jsv.Object) (*jsv.Object, error) {
 		"runtime", runtime, "model_connection", connection, "connection_fingerprint", digest(connection),
 		"thread_start_overrides", parameters, "thread_resume_overrides", parameters,
 		"operations", jsv.O("start", "thread/start then turn/start", "resume", "thread/resume", "cancel", "turn/interrupt", "result", "turn/completed"),
-		"transport_implementation", "src/codex-app-server-provider.mjs", "execution_authorized", false,
+		"execution_authorized", false,
 		"automatic_launch_supported", false, "provider_contact", false, "boundary_enforcement", "host-responsibility",
 		"limitations", jsv.A(
 			"This is per-thread configuration, not a launched or accepted task.",
