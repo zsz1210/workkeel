@@ -14,6 +14,7 @@
 #
 # The version a binary prints comes from internal/cli Version (a constant,
 # 3.0.0); a release tag must be v<that version>. The ldflags do not override it.
+# Needs GoReleaser v2.8 or newer (archives.ids, archives.formats).
 version: 2
 
 project_name: workkeel

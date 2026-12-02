@@ -34,7 +34,8 @@ linker flags, so a release tag must be `v` followed by that version, for example
 
 ## Try the build locally
 
-With GoReleaser v2 installed, a snapshot build writes archives and checksums to
+With GoReleaser v2.8 or newer installed (the configuration uses `archives.ids`
+and `formats`), a snapshot build writes archives and checksums to
 `dist/` (ignored by Git) and publishes nothing:
 
 ```sh

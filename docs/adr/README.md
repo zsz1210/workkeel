@@ -17,11 +17,13 @@ they were removed from this tree and remain available in Git history. ADR-0075,
 ADR-0078, ADR-0079, ADR-0085 and ADR-0086 keep their original wording. Their
 parts about the monitor, the observer, the desktop workspace or workflow runs no
 longer describe current behavior. ADR-0091 still names `npm run test:browser`;
-Workkeel 2.0.0 removed that script with the monitor.
+Workkeel 2.0.0 removed that script with the monitor. Workkeel 3.0.0 is a Go
+command: ADR-0091 sections 3 and 4 (Node.js runtime, npm package, Node CI and
+npm Release publication) are superseded in part and say what replaces them.
 
 ## Foundations and boundaries
 
-- [ADR-0091: Foundations carried forward from the Temple-era decisions](0091-foundations.md)
+- [ADR-0091: Foundations carried forward from the Temple-era decisions](0091-foundations.md) (sections 3 and 4 superseded in part in 3.0.0)
 - [ADR-0083: Separate public framework source from private task state](0083-public-source-private-state.md)
 
 ## Native task lifecycle

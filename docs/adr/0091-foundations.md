@@ -3,6 +3,11 @@
 - Status: Accepted
 - Date: 2026-10-19
 - Replaces: ADR-0001 to ADR-0070 (removed from the source tree; Git history retains them)
+- Superseded in part: Workkeel 3.0.0 is a Go command. Sections 3 and 4 below
+  describe the Node.js runtime, npm package, Node CI and npm Release
+  publication of the 2.x line and no longer describe the current source; each
+  section starts with what replaces it. The other sections still apply. The
+  text of sections 3 and 4 is kept as history.
 
 ## Context
 
@@ -72,6 +77,14 @@ Two older rules point the same way and remain in force (ADR-0011, ADR-0048):
 
 ### 3. Distribution, runtime support and CI (from ADR-0039, ADR-0043, ADR-0051)
 
+Superseded in 3.0.0 except for the GitHub Actions, CI-scope, history and
+license points: Workkeel 3 is built with the Go version that `go.mod` names and
+does not need Node.js. Hosted CI is one bounded Go job (`go vet`, `go test`,
+`go test -race`, golangci-lint and the publication and source-checkout checks),
+and complete local verification runs the same checks; see the
+[testing guide](../getting-started/testing.md). The bullets below are the 2.x
+policy.
+
 - The supported runtime is the Node.js version declared in `package.json`
   `engines.node` (currently Node.js 24). A newer local Node.js version may work,
   but its success does not by itself qualify that major. A new Node.js major is
@@ -100,6 +113,14 @@ Two older rules point the same way and remain in force (ADR-0011, ADR-0048):
   keeps its own license and notices; this repository's LICENSE cannot replace them.
 
 ### 4. Release publication (from ADR-0050)
+
+Superseded in 3.0.0 for new releases: Workkeel 3 is not published to npm, and
+the npm workflow `.github/workflows/publish-npm.yml` is disabled. Release
+packaging for 3.0 is only drafted, publishes nothing and needs a separate
+maintainer decision; see [release packaging](../operations/release-packaging.md).
+The immutability and deprecation rules still apply to the published 2.x npm
+versions, and the last bullet (acceptance, checks and closeout never tag,
+change settings or publish) still applies. The bullets below are the 2.x policy.
 
 - npm publication uses Trusted Publishing from a single GitHub Actions workflow
   triggered only by a published GitHub Release. It has `contents: read` and
