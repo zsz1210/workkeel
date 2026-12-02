@@ -28,10 +28,14 @@ WORKKEEL_WORKSPACE=/path/to/private/workkeel-development
 git clone --no-hardlinks "$WORKKEEL_SOURCE" "$WORKKEEL_WORKSPACE"
 git -C "$WORKKEEL_WORKSPACE" remote set-url --push origin DISABLED
 cd "$WORKKEEL_WORKSPACE"
-npm ci --ignore-scripts
-node bin/workkeel.mjs init .
-node bin/workkeel.mjs doctor .
+go build -o "$HOME/.local/bin/workkeel" ./cmd/workkeel
+workkeel init .
+workkeel doctor .
 ```
+
+`go build` uses the Go version that `go.mod` names and writes the reviewed source
+CLI to a directory that must be on your `PATH`; any such directory works.
+Rebuild it after the workspace source changes.
 
 The fetch remote is the local public checkout. Do not change this private
 workspace's push URL to a public host. Keep actual policy, work orders, task
@@ -42,7 +46,7 @@ Backups preserve state separately from the framework's source history.
 `init .` defaults to a `claude` builder and a `codex` reviewer; override with `--builder <family>` and `--reviewer <family>`, as described in the
 [native setup guide](../getting-started/workkeel.md). To use a different reviewed
 policy instead, save it as `.workkeel-private/policy.json` **inside the private
-workspace** and run `node bin/workkeel.mjs init . --policy .workkeel-private/policy.json`.
+workspace** and run `workkeel init . --policy .workkeel-private/policy.json`.
 
 Read [AGENTS.md](../../AGENTS.md) and the generated `WORKKEEL.md`. Use the pinned
 source CLI and [daily lifecycle](workkeel-daily-work.md) there: approved brief,
@@ -68,8 +72,8 @@ files whose purpose and contents have been reviewed.
 Framework content checks exclude the root `.workkeel-private/` evidence directory,
 as they exclude native `.ai-org/` records and generated output. Retained failures
 and multilingual review observations are not public documentation or JSON fixtures.
-Native Doctor still checks canonical state and pinned evidence. Publication and
-`check:source-checkout` remain separate boundaries and reject private records in
+Native Doctor still checks canonical state and pinned evidence. The `publication`
+and `source-checkout` checks remain separate boundaries and reject private records in
 public source; this exclusion grants no permission to commit or transfer them.
 
 Commit only framework files. Run the required [testing gate](../getting-started/testing.md)
@@ -83,26 +87,26 @@ To transfer an approved source candidate without copying its working directory:
 git -C "$WORKKEEL_SOURCE" fetch --no-tags "$WORKKEEL_WORKSPACE" "$CANDIDATE"
 git -C "$WORKKEEL_SOURCE" switch -c workkeel/reviewed-change FETCH_HEAD
 cd "$WORKKEEL_SOURCE"
-npm run setup:hooks
-npm run check:source-checkout
-npm run check:publication
-npm run check:public-history
+git config --local core.hooksPath .githooks
+go run ./internal/repocheck/cmd/repocheck source-checkout
+go run ./internal/repocheck/cmd/repocheck publication
+go run ./internal/repocheck/cmd/repocheck publication --history
 ```
 
 Confirm the public checkout's HEAD equals the reviewed candidate. Do not copy
 `.ai-org/`, `WORKKEEL.md`, launchers, policies, output or backups across. If source
 integration changes the candidate, verify and review the new candidate. Run
-`check:source-checkout` again after local verification to detect newly created
+the `source-checkout` check again after local verification to detect newly created
 data paths.
 
-Push only within the authorized scope. The pre-push hook installed by
-`npm run setup:hooks` refuses every push except to `workkeel/*` branches, so
-`main` changes only through a PR. It also reruns `check:source-checkout` and the
-history check over every outgoing commit. CI runs `npm run verify` and the
-publication checks on each PR; keep a short check summary in the PR and full
+Push only within the authorized scope. The pre-push hook enabled by
+`git config --local core.hooksPath .githooks` refuses every push except to
+`workkeel/*` branches, so `main` changes only through a PR. It also reruns the
+`source-checkout` check and the publication history check over every outgoing
+commit. CI runs the Go checks and the publication checks on each PR; keep a short check summary in the PR and full
 evidence privately.
 
-`check:source-checkout` is deliberately for the public checkout and will reject
+The `source-checkout` check is deliberately for the public checkout and will reject
 an initialized private workspace. It recursively checks known private path names
 while skipping Git metadata and root dependencies. It cannot prove that all
 arbitrary prose is public. The [publication guard](publication-boundary.md), file

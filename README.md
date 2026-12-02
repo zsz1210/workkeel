@@ -9,9 +9,9 @@ English · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
 [![CI](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml/badge.svg)](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml)
 
-[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 · Node.js 24.15+ · [MIT](LICENSE)
+Workkeel 3.0.0 (Go) · not released yet · Earlier release: [npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 (Node.js CLI) · [MIT](LICENSE)
 
-The [2.0 compatibility guarantees](docs/concepts/compatibility.md) list what is stable, best effort or experimental.
+The [compatibility guarantees](docs/concepts/compatibility.md) list what is stable, best effort or experimental.
 
 ## Why Workkeel
 
@@ -84,28 +84,26 @@ Commit the `.ai-org/` task records too, with your work or after closing the task
 
 ## Quick start
 
-You need Git, Node.js 24.15+ and a coding tool. Install the CLI from npm to get
-the `workkeel` command:
-
-```sh
-npm install -g @zsz1210/workkeel
-```
-
-Do not install `@next`. That dist-tag still points to the old `0.1.0-beta.1`.
-
-To run the current source instead, clone it:
+You need Git and a coding tool. Workkeel 3.0.0 is a single Go command,
+`workkeel`. It is not released yet: there is no release archive, Homebrew
+formula or npm package for 3.0. Build it from a source checkout with the Go
+version that `go.mod` names:
 
 ```sh
 git clone https://github.com/zsz1210/workkeel.git
 cd workkeel
-npm ci --omit=optional --ignore-scripts
-alias workkeel="node $PWD/bin/workkeel.mjs"
+go build -o workkeel ./cmd/workkeel
+./workkeel version    # prints 3.0.0
 ```
 
-Shell aliases only work in the interactive shell where they are defined. An alias
-for `workkeel` will not work in non-interactive shells such as agent tool calls or
-CI. Use `node workkeelw.mjs` after initialization, or `npx --no-install workkeel`
-with a local installation.
+Put the built `workkeel` binary on your `PATH`, or run `go run ./cmd/workkeel`
+from the clone in place of `workkeel`. Release archives and a Homebrew formula
+for 3.0 are drafted but not published; see
+[release packaging](docs/operations/release-packaging.md).
+
+Workkeel 2.1.0 on npm (`@zsz1210/workkeel`) is the earlier Node.js CLI of the
+2.x line and needs Node.js 24.15+. It is not the current CLI. Workkeel 3.0.0 runs
+in projects that 2.x set up, see [Upgrade from 2.x](#upgrade-from-2x).
 
 Your repository needs a baseline commit before task work starts. In a new
 repository, review the files to include, then run `git add -A && git commit -m baseline`.
@@ -116,7 +114,8 @@ read-only setup preview. After `init`, run `workkeel start .` again for the opti
 Follow the [quick start guide](docs/getting-started/workkeel.md)
 for initialization, policies, evidence and rollback. To develop Workkeel itself,
 follow [Contributing](CONTRIBUTING.md).
-For the order in which `node workkeelw.mjs` looks for the CLI, see
+Workkeel 3 writes no project launcher; run `workkeel` directly. For the
+`workkeelw.mjs` launcher that Workkeel 2.x wrote, see
 [How the project launcher finds the CLI](docs/getting-started/workkeel.md#how-the-project-launcher-finds-the-cli).
 
 ## Risk tiers
@@ -133,6 +132,20 @@ The [QA procedure](docs/operations/workkeel-review-assessment.md#independent-qa-
 defines Must fix (blocks) and Consider / Note / Dismiss (recorded), and requires
 independent Codex/Claude cross-review for `high` and `critical`; the CLI checks
 registered model families, but that check does not prove cross-review happened.
+
+## Upgrade from 2.x
+
+Workkeel 3.0.0 works in a project that Workkeel 2.x set up. A project pinned to
+2.x in `workkeel.lock` stays compatible: commands run without a version warning,
+and Workkeel does not change the pin. To move the pin to 3.0.0, an approving
+Principal runs `workkeel upgrade --actor <id>`; it does not convert task records.
+
+Workkeel 3.0.0 removes the optional subsystems learning, skill-lifecycle, model
+policy, retention, native dispatch, host usage collection, review recovery,
+goals, autonomy and the Workkeel Loop. Their commands print a `command-removed`
+error and exit with status 1; their records stay on disk, unchanged. Use
+Workkeel 2.1.0 for them. Workkeel 3 does not use the `workkeelw.mjs` launcher;
+you may delete it. See the [changelog](CHANGELOG.md#300).
 
 ## Upgrade from 1.x
 
@@ -156,10 +169,8 @@ the 2.0.0 CLI in each project. An approving Principal runs it. See the
 
 ## Optional extras
 
-- **[Task metrics and native reports](docs/operations/workkeel-usage.md):** `workkeel task metrics` reads recorded tokens and time. `workkeel usage` binds and collects host reports.
-- **[Workkeel Loop L1 report](docs/operations/loop-trial.md):** `workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>` produces a weekly read-only report with zero model/API spend. Repeat `--project` to report on several projects at once. It also reads 0.1.0-beta.1 task records and does not change them.
-- **[Native dispatch](docs/operations/workkeel-native-dispatch.md):** record execution handoffs and requested models; the host reports what ran.
-- **[Reference Bot-layer usage](docs/operations/reference-usage-bot-layer.md):** one way to coordinate project Bots, Claude Code and Codex through human gates, outside the core.
+- **[Task metrics](docs/operations/workkeel-usage.md):** `workkeel task metrics` reads recorded tokens and time, including host usage a Workkeel 2.x project recorded.
+- **[Weekly report](docs/operations/team-adoption-and-risk.md#review-scores-optional):** `workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>` produces a weekly read-only report with zero model/API spend. Repeat `--project` to report on several projects at once. It does not read 0.1.0-beta.1 projects; use Workkeel 2.x for those.
 
 Find these and other optional parts in the [documentation index](docs/README.md).
 
@@ -167,7 +178,7 @@ Find these and other optional parts in the [documentation index](docs/README.md)
 
 - Recovery from every interruption and fresh-machine installation are not fully qualified.
 - Principals and Agents are attributed names, not authenticated accounts. Workkeel cannot prove two Principals are two people or which model ran.
-- Local locks do not coordinate multiple machines. Native host usage data exists only when the host records it.
+- Local locks do not coordinate multiple machines. Native host usage data exists only where Workkeel 2.x recorded it.
 
 ## Docs and contributing
 

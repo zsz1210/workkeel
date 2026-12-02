@@ -1,0 +1,80 @@
+# The contract comparison must fail when a run differs from its golden. Each
+# "! contract" step below has a golden that was changed in one place by hand
+# ("answer": "edited" in testdata/contract/contract-negative.json): the exit
+# code, stderr, a file only the golden has, a file the golden removed, a
+# file's content, its mode, a lock the golden leaves behind, and a stored time
+# printed differently. Each must be reported, and nothing else.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+exec workkeel init .
+setup-2x
+exec git add -A
+exec git commit -q -m baseline
+# A file outside Git for the file cases.
+cp $WORK/note.txt note.txt
+chmod 0644 note.txt
+
+# The golden holds the run's own answer.
+contract -exit 1 task probe . --id demo-task
+
+! contract task probe . --id demo-task
+grep '^exit code: golden 0, go 1$' $WORK/contract-diff.txt
+grep -count=1 '^.' $WORK/contract-diff.txt
+
+! contract task probe . --id demo-task
+grep '^stderr \(normalized\):' $WORK/contract-diff.txt
+grep '^-warning: extra$' $WORK/contract-diff.txt
+
+! contract task probe . --id demo-task
+grep '^file only written by golden: stray.json$' $WORK/contract-diff.txt
+grep -count=1 '^.' $WORK/contract-diff.txt
+
+! contract task probe . --id demo-task
+grep '^file only written by go: note.txt$' $WORK/contract-diff.txt
+grep -count=1 '^.' $WORK/contract-diff.txt
+
+! contract task probe . --id demo-task
+grep '^file note.txt \(normalized\):' $WORK/contract-diff.txt
+grep '^-changed$' $WORK/contract-diff.txt
+grep '^\+note$' $WORK/contract-diff.txt
+
+! contract task probe . --id demo-task
+grep '^file mode note.txt: golden -rw-------, go -rw-r--r--$' $WORK/contract-diff.txt
+grep -count=1 '^.' $WORK/contract-diff.txt
+
+# A lock the golden run left behind, which the Go run did not.
+! contract task probe . --id demo-task
+grep -count=1 '^mutation lock left behind by golden: \$TMPDIR/workkeel-mutation-<lock:project>\.lock$' $WORK/contract-diff.txt
+grep -count=1 '^mutation locks after the run: golden \[workkeel-mutation-<lock:project>\.lock\], go \[\]$' $WORK/contract-diff.txt
+grep -count=2 '^.' $WORK/contract-diff.txt
+rm note.txt
+
+# A stored timestamp printed differently is not hidden by normalization: the
+# summary of an observed task prints the stored claim time, and the golden's
+# copy names another time.
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+exec wkhelper negative:claim-request claim.json
+contract -exit 0 task claim . --id demo-task --request claim.json
+exec wkhelper negative:observation observation.json
+contract -exit 0 task observe . --id demo-task --request observation.json
+contract -exit 0 task summary . --id demo-task
+! contract task summary . --id demo-task
+grep '^stdout \(normalized\):' $WORK/contract-diff.txt
+grep '^-\s+"at": "2001-01-01T00:00:00\.000Z",?$' $WORK/contract-diff.txt
+grep '^\+\s+"at": "20\d\d-\d\d-\d\dT[0-9:.]+Z",?$' $WORK/contract-diff.txt
+
+-- gitconfig --
+-- note.txt --
+note

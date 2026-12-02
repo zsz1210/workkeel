@@ -1,0 +1,294 @@
+# Contract for the subsystems Workkeel 3.0.0 removes: learning,
+# skill-lifecycle, model-policy, retention, dispatch, usage, goal and autonomy
+# (removedCommands in internal/native/run.go). Each step is compared with its
+# golden: Go must print the golden's command-removed error, exit 1 and leave
+# every project file, including leftover
+# .ai-org/learning, .ai-org/model-policies, .ai-org/retention,
+# .ai-org/dispatch, .ai-org/host-usage, .ai-org/goals, .ai-org/autonomy and
+# .ai-org/loop records, byte-identical. goal serve and autonomy serve, the
+# resident services of 2.x, return at once: no process is started.
+# context prepare on a project with leftover learning data must also match
+# its golden and leave that data unchanged.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+
+# Removed before init: the error comes before any project read.
+contract -exit 1 learning list .
+! stdout .
+cmp stderr $WORK/learning.err
+contract -exit 1 skill-lifecycle list .
+! stdout .
+cmp stderr $WORK/skill-lifecycle.err
+contract -exit 1 model-policy show . --id leftover-policy
+! stdout .
+cmp stderr $WORK/model-policy.err
+contract -exit 1 retention inventory . --request retention-request.json
+! stdout .
+cmp stderr $WORK/retention.err
+contract -exit 1 dispatch show . --id 00000000-0000-4000-8000-000000000000
+! stdout .
+cmp stderr $WORK/dispatch.err
+contract -exit 1 usage collect . --id leftover-binding
+! stdout .
+cmp stderr $WORK/usage.err
+contract -exit 1 goal serve . --id leftover-goal
+! stdout .
+cmp stderr $WORK/goal.err
+contract -exit 1 autonomy serve .
+! stdout .
+cmp stderr $WORK/autonomy.err
+! exists workkeel.lock
+
+# A Workkeel project with leftover learning and Skill lifecycle records.
+contract -exit 0 init .
+setup-2x
+cp $WORK/README.md README.md
+mkdir .ai-org/learning/native .ai-org/learning/skill-lifecycle .ai-org/model-policies .ai-org/retention/leftover-archive
+cp $WORK/lesson.json .ai-org/learning/native/lesson.json
+cp $WORK/skill.json .ai-org/learning/skill-lifecycle/skill.json
+cp $WORK/model-policy.json .ai-org/model-policies/leftover-policy.json
+cp $WORK/model-policy-request.json model-policy-request.json
+cp $WORK/retention-manifest.json .ai-org/retention/leftover-archive/manifest.json
+cp $WORK/retention-request.json retention-request.json
+mkdir .ai-org/dispatch .ai-org/host-usage/leftover-binding
+cp $WORK/dispatch-ticket.json .ai-org/dispatch/leftover-ticket.json
+cp $WORK/host-ignore .ai-org/host-usage/.gitignore
+cp $WORK/host-binding.json .ai-org/host-usage/leftover-binding/binding.json
+cp $WORK/dispatch-request.json dispatch-request.json
+cp $WORK/usage-request.json usage-request.json
+mkdir .ai-org/goals/leftover-goal .ai-org/autonomy
+cp $WORK/goal-state.json .ai-org/goals/leftover-goal/state.json
+cp $WORK/autonomy-state.json .ai-org/autonomy/state.json
+cp $WORK/goal-request.json goal-request.json
+exec git add -A
+exec git commit -q -m baseline
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+
+contract -exit 1 learning list .
+! stdout .
+cmp stderr $WORK/learning.err
+contract -exit 1 learning capture . --request learning-request.json
+cmp stderr $WORK/learning.err
+contract -exit 1 skill-lifecycle list .
+! stdout .
+cmp stderr $WORK/skill-lifecycle.err
+contract -exit 1 skill-lifecycle activate . --request request.json
+cmp stderr $WORK/skill-lifecycle.err
+cmp .ai-org/learning/native/lesson.json $WORK/lesson.json
+cmp .ai-org/learning/skill-lifecycle/skill.json $WORK/skill.json
+
+# model-policy show reads nothing and draft, approve and preview write nothing:
+# the leftover approved policy stays byte-identical and no draft appears.
+contract -exit 1 model-policy show . --id leftover-policy
+! stdout .
+cmp stderr $WORK/model-policy.err
+contract -exit 1 model-policy draft . --request model-policy-request.json
+! stdout .
+cmp stderr $WORK/model-policy.err
+contract -exit 1 model-policy approve . --request model-policy-request.json
+cmp stderr $WORK/model-policy.err
+contract -exit 1 model-policy preview . --request model-policy-request.json
+cmp stderr $WORK/model-policy.err
+cmp .ai-org/model-policies/leftover-policy.json $WORK/model-policy.json
+! exists .ai-org/model-policies/.gitignore
+! exists .ai-org/model-policies/draft-policy.json
+
+# Every retention action reads and writes nothing: the leftover archive stays
+# byte-identical and no new archive appears.
+contract -exit 1 retention inventory . --request retention-request.json
+! stdout .
+cmp stderr $WORK/retention.err
+contract -exit 1 retention preview . --request retention-request.json
+! stdout .
+cmp stderr $WORK/retention.err
+contract -exit 1 retention archive . --request retention-request.json
+! stdout .
+cmp stderr $WORK/retention.err
+contract -exit 1 retention verify . --request retention-request.json
+cmp stderr $WORK/retention.err
+contract -exit 1 retention usage . --request retention-request.json
+cmp stderr $WORK/retention.err
+contract -exit 1 retention
+cmp stderr $WORK/retention.err
+cmp .ai-org/retention/leftover-archive/manifest.json $WORK/retention-manifest.json
+! exists .ai-org/retention/new-archive
+! exists .ai-org/retention/.gitignore
+cmp README.md $WORK/README.md
+
+# Every dispatch and usage action reads and writes nothing: the leftover
+# ticket and binding stay byte-identical and no new record appears.
+contract -exit 1 dispatch show . --id 00000000-0000-4000-8000-000000000000
+! stdout .
+cmp stderr $WORK/dispatch.err
+contract -exit 1 dispatch prepare . --request dispatch-request.json
+! stdout .
+cmp stderr $WORK/dispatch.err
+contract -exit 1 dispatch plan . --request dispatch-request.json
+cmp stderr $WORK/dispatch.err
+contract -exit 1 dispatch bind . --request dispatch-request.json
+cmp stderr $WORK/dispatch.err
+contract -exit 1 dispatch
+cmp stderr $WORK/dispatch.err
+contract -exit 1 usage bind . --request usage-request.json
+! stdout .
+cmp stderr $WORK/usage.err
+contract -exit 1 usage report . --request usage-request.json
+cmp stderr $WORK/usage.err
+contract -exit 1 usage activity . --request usage-request.json
+cmp stderr $WORK/usage.err
+contract -exit 1 usage collect . --id leftover-binding
+! stdout .
+cmp stderr $WORK/usage.err
+contract -exit 1 usage close . --request usage-request.json
+cmp stderr $WORK/usage.err
+contract -exit 1 usage
+cmp stderr $WORK/usage.err
+cmp .ai-org/dispatch/leftover-ticket.json $WORK/dispatch-ticket.json
+cmp .ai-org/host-usage/.gitignore $WORK/host-ignore
+cmp .ai-org/host-usage/leftover-binding/binding.json $WORK/host-binding.json
+! exists .ai-org/host-usage/.locks
+! exists .ai-org/host-usage/leftover-binding/measurement.json
+! exists .ai-org/host-usage/new-binding
+cmp README.md $WORK/README.md
+
+# Every goal and autonomy action, the services included, reads and writes
+# nothing and returns at once: the leftover goal, autonomy and loop records
+# stay byte-identical and no service state appears.
+mkdir .ai-org/loop
+cp $WORK/loop-run.json .ai-org/loop/run.json
+contract -exit 1 goal list .
+! stdout .
+cmp stderr $WORK/goal.err
+contract -exit 1 goal show . --id leftover-goal
+! stdout .
+cmp stderr $WORK/goal.err
+contract -exit 1 goal serve . --id leftover-goal
+! stdout .
+cmp stderr $WORK/goal.err
+contract -exit 1 goal tick . --id leftover-goal
+cmp stderr $WORK/goal.err
+contract -exit 1 goal create . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal pause . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal resume . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal cancel . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal recover . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal extend-admission . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal dispose-proposal . --request goal-request.json
+cmp stderr $WORK/goal.err
+contract -exit 1 goal
+cmp stderr $WORK/goal.err
+contract -exit 1 autonomy show .
+! stdout .
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy serve .
+! stdout .
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy tick .
+! stdout .
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy policy . --request goal-request.json
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy pause . --request goal-request.json
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy resume . --request goal-request.json
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy event . --request goal-request.json
+cmp stderr $WORK/autonomy.err
+contract -exit 1 autonomy
+cmp stderr $WORK/autonomy.err
+cmp .ai-org/goals/leftover-goal/state.json $WORK/goal-state.json
+cmp .ai-org/autonomy/state.json $WORK/autonomy-state.json
+cmp .ai-org/loop/run.json $WORK/loop-run.json
+! exists .ai-org/goals/new-goal
+! exists .ai-org/autonomy/policy.json
+cmp README.md $WORK/README.md
+rm .ai-org/loop
+
+# context prepare ignores the leftover records and leaves them in place.
+cp $WORK/material.json material.json
+contract -exit 0 context prepare . --id demo-task --request material.json
+stdout '"schema_version": "workkeel.task-material/v1"'
+! stdout 'learning'
+cmp .ai-org/learning/native/lesson.json $WORK/lesson.json
+cmp .ai-org/learning/skill-lifecycle/skill.json $WORK/skill.json
+
+# A request that still names learning_query fails as in the golden.
+cp $WORK/material-learning.json material-learning.json
+contract -exit 1 context prepare . --id demo-task --request material-learning.json
+stderr 'Missing or unknown execution fields'
+cmp .ai-org/learning/native/lesson.json $WORK/lesson.json
+cmp .ai-org/learning/skill-lifecycle/skill.json $WORK/skill.json
+
+-- gitconfig --
+[init]
+	defaultBranch = main
+-- README.md --
+hello
+-- lesson.json --
+{"schema_version":"workkeel.learning/v1","id":"leftover-lesson","note":"kept as is"}
+-- skill.json --
+{"schema_version":"workkeel.skill-lifecycle/v1","id":"leftover-skill","state":"active"}
+-- material.json --
+{"kind":"initial","instruction":"Add the greeting","write_paths":["README.md"],"materials":[]}
+-- material-learning.json --
+{"kind":"initial","instruction":"Add the greeting","write_paths":["README.md"],"materials":[],"learning_query":{"text":"greeting"}}
+-- model-policy.json --
+{"schema_version":"workkeel.model-policy-store/v1","id":"leftover-policy","active_version":1,"note":"kept as is"}
+-- model-policy-request.json --
+{"policy":{"schema_version":"workkeel.model-policy/v1","id":"draft-policy","version":1}}
+-- retention-manifest.json --
+{"schema_version":"workkeel.retention-archive/v1","archive_id":"leftover-archive","note":"kept as is"}
+-- retention-request.json --
+{"policy":{"schema_version":"workkeel.retention-policy/v1","roots":["README.md"],"protected_paths":[],"archive_root":".ai-org/retention","limits":{"max_files":16,"max_bytes":1024,"max_file_bytes":1024}},"archive_id":"new-archive","samples":[]}
+-- dispatch-ticket.json --
+{"value":{"schema_version":"workkeel.dispatch-ticket/v1","note":"kept as is"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
+-- host-ignore --
+*
+-- host-binding.json --
+{"value":{"schema_version":"workkeel.host-usage/v1","binding_id":"leftover-binding","note":"kept as is"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
+-- dispatch-request.json --
+{"task_id":"demo-task","operation_id":"op-dispatch","policy":{"schema_version":"workkeel.dispatch-policy/v1"},"plan":{}}
+-- usage-request.json --
+{"task_id":"demo-task","operation_id":"op-usage","binding_id":"new-binding"}
+-- learning.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel learning` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to read or change learning records. Workkeel does not read, change or delete existing .ai-org/learning records."}
+-- skill-lifecycle.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel skill-lifecycle` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to read or change Skill lifecycle records. Workkeel does not read, change or delete existing .ai-org/learning/skill-lifecycle records."}
+-- model-policy.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel model-policy` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records."}
+-- retention.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel retention` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives."}
+-- dispatch.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel dispatch` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to prepare, plan, bind or show dispatch tickets. Workkeel does not read, change or delete existing .ai-org/dispatch records."}
+-- usage.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel usage` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them."}
+-- goal-state.json --
+{"value":{"schema_version":"workkeel.goal/v1","id":"leftover-goal","note":"kept as is"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
+-- autonomy-state.json --
+{"value":{"schema_version":"workkeel.autonomy/v1","note":"kept as is"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
+-- loop-run.json --
+{"value":{"schema_version":"workkeel.loop-run/v1","status":"running","note":"kept as is"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
+-- goal-request.json --
+{"goal_id":"new-goal","operation_id":"op-goal"}
+-- goal.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel goal` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it."}
+-- autonomy.err --
+{"schema_version":"workkeel.operation-error/v1","code":"command-removed","message":"The `workkeel autonomy` command was removed in Workkeel 3.0.0.","mutation_status":"no-write","next_action":"Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service."}

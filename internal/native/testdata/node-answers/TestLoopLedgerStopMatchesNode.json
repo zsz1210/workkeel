@@ -1,0 +1,3 @@
+{
+  "84de09b1db90e3b660db50f45f57b580578a08d3e62227487eba1878e0b2b407#0": "This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project."
+}

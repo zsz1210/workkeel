@@ -1,0 +1,95 @@
+# help, help advanced and version match the Node CLI 2.x. Its answers are
+# kept below as frozen goldens (WOR-12 9a-6a, recorded from the Node CLI 2.x
+# at 776ed937).
+
+exec workkeel
+cmp stdout node-help.txt
+! stderr .
+
+exec workkeel help
+cmp stdout node-help.txt
+! stderr .
+
+exec workkeel --help
+cmp stdout node-help.txt
+
+exec workkeel -h
+cmp stdout node-help.txt
+
+# Node 2.x routed on the first argument only, so this is help, not version.
+exec workkeel -h version
+cmp stdout node-help.txt
+
+exec workkeel help advanced
+cmp stdout node-advanced.txt
+! stderr .
+
+exec workkeel -h advanced
+cmp stdout node-advanced.txt
+
+exec workkeel version
+cmp stdout node-version.txt
+stdout '^3\.0\.0\n$'
+! stderr .
+
+exec workkeel --version
+cmp stdout node-version.txt
+-- node-help.txt --
+Workkeel — repository-native task coordination for coding agents
+
+workkeel start [target]                     read-only next-step guidance
+workkeel init [target] [--builder family] [--reviewer family]  defaults: claude builder, codex reviewer
+workkeel task new [target] --goal text --acceptance text [--write path]
+workkeel task claim|handoff|review|rework|close|cancel [target] --id task-id --actor id [--summary text] [--evidence path] [--judgment pass|fail] [--rollback text]
+workkeel status [target] [--stale-after hours] | doctor [target]
+workkeel upgrade [target] [--actor id]      move the project pin to this CLI
+workkeel help advanced                      request-file forms and every option
+
+Commands print JSON. A different Agent reviews; an approving Principal closes.
+See docs/getting-started/workkeel.md.
+
+-- node-advanced.txt --
+Workkeel — repository-native task coordination for coding agents
+
+Core lifecycle, every form:
+workkeel start [target] [--request brief.json]
+workkeel init [target] [--principal id] [--builder family] [--reviewer family] | [--policy repository-policy.json]  defaults: claude builder, codex reviewer
+workkeel policy show [target] | policy update [target] --policy repository-policy.json [--actor id]
+workkeel status [target] [--stale-after hours] | doctor [target]
+workkeel upgrade [target] [--actor id]
+workkeel task new [target] --goal text --acceptance text [--acceptance text] [--write path] [--read path] [--risk tier] [--approval path] [--skill path] [--id id] [--actor id]
+workkeel task create [target] --source contract.json --request request.json
+workkeel task show [target] --id task-id
+workkeel task claim|release|handoff|review|rework|close|cancel [target] --id task-id [--actor id] [--summary text] [--evidence path] [--judgment pass|fail] [--revision sha] [--rollback text] [--expect version]
+workkeel task claim [target] --id task-id --base sha --pre-claim   (adopt earlier commits made for this task; see docs)
+workkeel task <operation> [target] --id task-id --request request.json   (integration form)
+workkeel task observe [target] --id task-id --request observation.json   (writes an observation record; task state unchanged)
+workkeel intake preview [target] --request brief.json
+workkeel intake apply [target] --request brief.json --fingerprint sha256
+workkeel instructions preview|apply [target] [--fingerprint sha256]
+
+Read-only checks and reports:
+workkeel task assess [target] --id task-id [--request assessment.json]
+workkeel task evidence-check [target] --id task-id --request completion-evidence.json
+workkeel task metrics|summary [target] --id task-id
+workkeel stats [target]                     review scores and rework by risk tier
+workkeel stats [target] --report --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]
+                                            one-pass improvement suggestions (Markdown)
+workkeel stats --report --project path [--project path] [--projects-file list] --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]
+                                            one merged report over several projects
+workkeel runtime plan [target] --id task-id
+workkeel context prepare [target] --id task-id --request material-request.json
+workkeel skills audit [target] --request skill-use.json
+
+All task commands return JSON. Lifecycle mutation requests contain operation_id,
+expected_version and actor.
+A CLI with the pinned major version (or 3.x with a 2.x pin) and not older than the pin is compatible.
+Otherwise reads warn on stderr and mutations stop until workkeel upgrade.
+See docs/getting-started/workkeel.md and docs/README.md.
+Native host execution is the default. Runtime plans do not launch models or grant
+permissions. Workkeel 2.0.0 removed monitor, workspace, workflow and headroom.
+Workkeel 3.0.0 removes learning, skill-lifecycle, model-policy, retention, dispatch,
+usage, goal and autonomy.
+
+-- node-version.txt --
+3.0.0

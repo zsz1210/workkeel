@@ -1,0 +1,433 @@
+# Contract for schema-invalid task contracts and intake briefs (WOR-12 9a-4,
+# P7, user decision D5 = B). Go decides the schema itself: every step is
+# "contract -verdict", so Go accepts and rejects exactly what the Ajv schema
+# of Workkeel 2.x did (the golden), with the same exit code, the same files
+# and locks and the same stdout/stderr apart from the schema problem text.
+# "cmp" then pins Go's own wording against a golden file (regenerate with
+# UPDATE_SCRIPTS=1 and review the diff).
+#
+# The corpus covers each schema keyword (required, additionalProperties,
+# type, minLength and the non-blank pattern, the identifier, revision and
+# variable-name patterns, enum, const, oneOf, the nullable anyOf, minItems,
+# uniqueItems, the date-time format) through both entries: an intake brief
+# (intake preview, intake apply and start --request) and a task contract
+# (task create --source with --request, the task create CLI form and task
+# new flags). Two negative steps show that the masking is what lets the
+# texts differ, and that -verdict refuses a step with no schema error. The
+# flag form of task new saves its retry request before any check, as 2.x
+# did; the script asserts that this is the only file it leaves.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+cp $WORK/approval.md approval.md
+contract -exit 0 init .
+setup-2x
+exec wkhelper schema-errors:field fingerprint instructions preview .
+stdout-env IFP
+exec workkeel instructions apply . --fingerprint $IFP
+exec git add -A
+exec git commit -q -m baseline
+
+# The valid brief and contract are accepted, as in Workkeel 2.x.
+cp $WORK/brief.json b.json
+cp $WORK/create.json create.json
+cp $WORK/contract.json c.json
+contract -exit 0 intake preview . --request b.json
+contract -exit 0 task create . --source c.json --request create.json
+stdout '"mutation_status": "applied"'
+
+# required: an environment without cwd.
+exec wkhelper schema-errors:set $WORK/brief.json x.json environment.cwd 'DELETE'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-required.stderr
+
+# additionalProperties: an unknown environment field.
+exec wkhelper schema-errors:set $WORK/brief.json x.json environment.extra '1'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-additional.stderr
+
+# type: a numeric goal (scope.include defaults to [goal], so it fails twice).
+exec wkhelper schema-errors:set $WORK/brief.json x.json goal '7'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-type.stderr
+
+# minLength and the non-blank pattern: an empty and a white-space goal.
+exec wkhelper schema-errors:set $WORK/brief.json x.json goal '""' include '["docs", " \u3000"]'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-blank.stderr
+
+# the identifier pattern: a dependency and a tool.
+exec wkhelper schema-errors:set $WORK/brief.json x.json dependencies '["-x", "ok.1"]' environment.tools '["git", "a b"]'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-identifier.stderr
+
+# enum: risk tier, network mode and data classification.
+exec wkhelper schema-errors:set $WORK/brief.json x.json risk_tier '"extreme"' environment.network.mode '"open"' environment.data.classification '"secret"'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-enum.stderr
+
+# const and the variable-name pattern: a gateway connection.
+exec wkhelper schema-errors:set $WORK/brief.json x.json execution '{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"gateway","provider":"litellm","base_url":"https://api.example.com/v1","model":"m","selection":"auto","credential_env":"api_key"}}'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-const.stderr
+
+# oneOf: a model connection of an unknown kind.
+exec wkhelper schema-errors:set $WORK/brief.json x.json execution '{"runtime":{"kind":"host-owned","adapter_id":null,"required_features":[]},"model_connection":{"kind":"warp"}}'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-oneof.stderr
+
+# oneOf: a model connection with no kind.
+exec wkhelper schema-errors:set $WORK/brief.json x.json execution '{"runtime":{"kind":"host-owned","adapter_id":null,"required_features":[]},"model_connection":{"provider":"litellm"}}'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-oneof-missing.stderr
+
+# oneOf: a codex-subscription connection with a bad effort and an extra field.
+exec wkhelper schema-errors:set $WORK/brief.json x.json execution '{"runtime":{"kind":"adapter","adapter_id":"codex-app-server","required_features":[]},"model_connection":{"kind":"codex-subscription","model":"gpt","effort":"huge","x":1}}'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-oneof-branch.stderr
+
+# the nullable anyOf: an environment that is a string, a blank approval reference.
+exec wkhelper schema-errors:set $WORK/brief.json x.json environment '"docs"' authorization.approval_ref '""'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-nullable.stderr
+
+# minItems: no acceptance criteria, no operations.
+exec wkhelper schema-errors:set $WORK/brief.json x.json acceptance '[]' authorization.operations '[]'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-minitems.stderr
+
+# uniqueItems: repeated criteria and operations.
+exec wkhelper schema-errors:set $WORK/brief.json x.json acceptance '["a", "b", "a"]' authorization.operations '["read", "write", "read"]'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-unique.stderr
+
+# format date-time: an expiry that is not an RFC 3339 date-time.
+exec wkhelper schema-errors:set $WORK/brief.json x.json authorization.expires_at '"tomorrow"'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-format.stderr
+
+# format date-time: a day that does not exist.
+exec wkhelper schema-errors:set $WORK/brief.json x.json authorization.expires_at '"2027-02-30T00:00:00Z"'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-format-date.stderr
+
+# Several problems at once, apply and start: the same verdict on every path.
+exec wkhelper schema-errors:set $WORK/brief.json x.json goal '" "' environment.extra 'true' authorization.operations '["fly"]'
+contract -verdict -exit 1 intake preview . --request x.json
+cmp stderr $WORK/golden/brief-many-preview.stderr
+contract -verdict -exit 1 intake apply . --request x.json --fingerprint 00
+cmp stderr $WORK/golden/brief-many-apply.stderr
+contract -verdict -exit 1 start . --request x.json
+cmp stdout $WORK/golden/brief-many-start.stdout
+
+# Contract: an older schema_version keeps Workkeel's message.
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' schema_version '"workkeel.task-contract/v1"'
+contract -verdict -exit 1 task create . --source x.json --request create.json
+cmp stderr $WORK/golden/contract-version.stderr
+
+# Contract: a schema_version that is not a string.
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' schema_version '{"v":1}'
+contract -verdict -exit 1 task create . --source x.json --request create.json
+cmp stderr $WORK/golden/contract-version-object.stderr
+
+# Contract: the revision pattern, a state outside the enum and an extra root field.
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' verification.candidate_revision '"abc"' state '"later"' extra '1'
+contract -verdict -exit 1 task create . --source x.json --request create.json
+cmp stderr $WORK/golden/contract-revision.stderr
+
+# Contract: an empty handoff object (every field required).
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' handoff '{}'
+contract -verdict -exit 1 task create . --source x.json --request create.json
+cmp stderr $WORK/golden/contract-handoff.stderr
+
+# Contract: an actor that is a string, an implementer without principal_id.
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' actor '"builder"' verification.implementer '{"agent_id":"builder"}'
+contract -verdict -exit 1 task create . --source x.json --request create.json
+cmp stderr $WORK/golden/contract-actor.stderr
+
+# Contract: type errors in scope, dependencies and skills.
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' scope.include '"docs"' dependencies '{}' skills '[1, null]'
+contract -verdict -exit 1 task create . --source x.json --request create.json
+cmp stderr $WORK/golden/contract-types.stderr
+
+# Contract: runtime kind and adapter identifier.
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' execution.runtime '{"kind":"remote","adapter_id":"-a","required_features":["ok","ok"]}'
+contract -verdict -exit 1 task create . --source x.json --request create.json
+cmp stderr $WORK/golden/contract-runtime.stderr
+
+# Contract: a leap-second expiry in the wrong zone, and the CLI create form.
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' authorization.expires_at '"2027-06-30T23:59:60+09:00"'
+contract -verdict -exit 1 task create . --source x.json --request create.json
+cmp stderr $WORK/golden/contract-format-create.stderr
+contract -verdict -exit 1 task create . --source x.json --actor builder
+cmp stderr $WORK/golden/contract-format-cli.stderr
+
+# Contract: unknown field names with JSON Pointer escapes and a long name.
+exec wkhelper schema-errors:set $WORK/contract.json x.json id '"t-x"' scope.a/b~c '1' verification.kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk '1'
+contract -verdict -exit 1 task create . --source x.json --request create.json
+cmp stderr $WORK/golden/contract-unknown-name.stderr
+
+# task new flags: a blank criterion and a repeated one reach the schema.
+# Before any check, the flag form saves its retry request under
+# .git/workkeel/cli-operations/create/<key>/1.json, as Workkeel 2.x did
+# (user decision A, 9a-4 review 1): that retry record is the only file a
+# rejected task new leaves. Every project file outside .git stays as it was.
+exec wkhelper schema-errors:snapshot $WORK/before-new.txt
+! exists .git/workkeel/cli-operations/create
+contract -verdict -exit 1 task new . --goal 'Write' --acceptance ' ' --write docs --id t-flags --actor builder
+cmp stderr $WORK/golden/new-blank.stderr
+contract -verdict -exit 1 task new . --goal 'Write' --acceptance 'Same' --acceptance 'Same' --write docs --id t-flags --actor builder
+cmp stderr $WORK/golden/new-unique.stderr
+exec wkhelper schema-errors:snapshot $WORK/after-new.txt
+cmp $WORK/before-new.txt $WORK/after-new.txt
+exec wkhelper schema-errors:saved
+stdout -count=2 '^create/[0-9a-f]{32}/1\.json$'
+! stdout '^create/[0-9a-f]{32}/(?:[02-9]|1[0-9])'
+stdout -count=2 '^ +draft .*"id":"t-flags"'
+stdout '^ +draft .*"criteria":\[" "\]'
+stdout '^ +draft .*"criteria":\["Same","Same"\]'
+
+# Without -verdict the texts differ (Ajv's against Go's), and -verdict refuses
+# a step whose golden has no schema error.
+exec wkhelper schema-errors:set $WORK/brief.json x.json goal 7
+! contract intake preview . --request x.json
+grep '^stderr \(normalized\):' $WORK/contract-diff.txt
+! contract -verdict intake preview . --request b.json
+grep '^-verdict: the golden holds no schema error message$' $WORK/contract-diff.txt
+
+# Nothing was written by any rejected step: only the valid task exists.
+exec wkhelper schema-errors:list .ai-org/work-items
+stdout '^t-valid.json$'
+! stdout 't-flags'
+
+-- gitconfig --
+-- approval.md --
+Approved by the owner on 2026-01-01.
+-- brief.json --
+{
+  "schema_version": "workkeel.task-brief/v1",
+  "id": "brief-task",
+  "goal": "Write the guide",
+  "actor": {
+    "agent_id": "builder",
+    "principal_id": "owner"
+  },
+  "acceptance": [
+    "The guide exists"
+  ],
+  "environment": {
+    "cwd": ".",
+    "read_paths": [
+      "."
+    ],
+    "write_paths": [
+      "docs"
+    ],
+    "tools": [],
+    "resources": [],
+    "network": {
+      "mode": "none",
+      "hosts": []
+    },
+    "external_actions": [],
+    "data": {
+      "classification": "internal",
+      "model_access": "none",
+      "policy_refs": []
+    }
+  },
+  "authorization": {
+    "approved_by": "owner",
+    "approval_ref": "approval.md",
+    "operations": [
+      "read",
+      "write"
+    ],
+    "expires_at": null
+  }
+}
+-- contract.json --
+{
+  "schema_version": "workkeel.task-contract/v2",
+  "id": "t-valid",
+  "goal": "Write the guide",
+  "scope": {
+    "include": [
+      "docs"
+    ],
+    "exclude": []
+  },
+  "actor": {
+    "agent_id": "builder",
+    "principal_id": "owner"
+  },
+  "state": "intake",
+  "dependencies": [],
+  "acceptance": {
+    "criteria": [
+      "The guide exists"
+    ],
+    "evidence": []
+  },
+  "verification": {
+    "risk_tier": "standard",
+    "separation": "distinct-agent",
+    "implementer": null,
+    "reviewer": null,
+    "candidate_revision": null
+  },
+  "handoff": null,
+  "environment": {
+    "cwd": ".",
+    "read_paths": [
+      "."
+    ],
+    "write_paths": [
+      "docs"
+    ],
+    "tools": [],
+    "resources": [],
+    "network": {
+      "mode": "none",
+      "hosts": []
+    },
+    "external_actions": [],
+    "data": {
+      "classification": "internal",
+      "model_access": "none",
+      "policy_refs": []
+    }
+  },
+  "authorization": {
+    "approved_by": "owner",
+    "approval_ref": null,
+    "operations": [
+      "read",
+      "write"
+    ],
+    "expires_at": null
+  },
+  "skills": [],
+  "execution": {
+    "runtime": {
+      "kind": "host-owned",
+      "adapter_id": null,
+      "required_features": []
+    },
+    "model_connection": {
+      "kind": "native"
+    }
+  }
+}
+-- create.json --
+{"operation_id": "create-x", "expected_version": 0, "actor": {"agent_id": "builder", "principal_id": "owner"}}
+-- golden/brief-required.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /environment/cwd is required","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-additional.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /environment/extra is not an allowed field","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-type.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /goal must be a non-blank string; /scope/include/0 must be a non-blank string","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-blank.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /goal must be a non-blank string; /scope/include/1 must be a non-blank string","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-identifier.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /dependencies/0 must be an identifier (a letter or digit, then letters, digits, \".\", \"_\" or \"-\"); /environment/tools/1 must be an identifier (a letter or digit, then letters, digits, \".\", \"_\" or \"-\")","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-enum.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /verification/risk_tier must be one of \"low\", \"standard\", \"high\", \"critical\" or null; /environment/network/mode must be one of \"none\", \"allowlist\"; /environment/data/classification must be one of \"public\", \"internal\", \"sensitive\"","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-const.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /execution/model_connection/selection must be \"fixed\"; /execution/model_connection/credential_env must be an environment variable name (\"A\"-\"Z\", \"0\"-\"9\" and \"_\", not starting with a digit)","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-oneof.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /execution/model_connection/kind must be one of \"native\", \"gateway\", \"policy\", \"codex-subscription\"","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-oneof-missing.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /execution/model_connection/kind is required","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-oneof-branch.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /execution/model_connection/effort must be one of \"low\", \"medium\", \"high\", \"xhigh\", \"max\", \"ultra\"; /execution/model_connection/x is not an allowed field","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-nullable.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /environment must be an object or null; /authorization/approval_ref must be a non-blank string or null","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-minitems.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /acceptance/criteria must list at least 1 item; /authorization/operations must list at least 1 item","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-unique.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /acceptance/criteria/2 repeats item 0; /authorization/operations/2 repeats item 0","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-format.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /authorization/expires_at must be an RFC 3339 date-time with a time zone or null","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-format-date.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /authorization/expires_at must be an RFC 3339 date-time with a time zone or null","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-many-preview.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /goal must be a non-blank string; /scope/include/0 must be a non-blank string; /environment/extra is not an allowed field; /authorization/operations/0 must be one of \"read\", \"write\", \"execute\", \"network\", \"external\"","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-many-apply.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete brief: /goal must be a non-blank string; /scope/include/0 must be a non-blank string; /environment/extra is not an allowed field; /authorization/operations/0 must be one of \"read\", \"write\", \"execute\", \"network\", \"external\"","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."}
+-- golden/brief-many-start.stdout --
+{
+  "schema_version": "workkeel.start/v1",
+  "mutation_status": "no-write",
+  "execution_authorized": false,
+  "ready": false,
+  "stage": "task",
+  "required": [],
+  "next_action": "Resolve the reported input or project error, then rerun start. Existing files have not been changed.",
+  "next_command": null,
+  "errors": [
+    {
+      "stage": "task",
+      "message": "Incomplete brief: /goal must be a non-blank string; /scope/include/0 must be a non-blank string; /environment/extra is not an allowed field; /authorization/operations/0 must be one of \"read\", \"write\", \"execute\", \"network\", \"external\""
+    }
+  ],
+  "limitation": "Readiness is an intake preview, not a claim, model dispatch or acceptance. Commands are argv relative to this project; inspect before running.",
+  "identity_choices": {
+    "schema_version": "workkeel.task-policy/v1",
+    "principals": [
+      "owner"
+    ],
+    "agents": [
+      {
+        "agent_id": "builder",
+        "principal_id": "owner",
+        "model_family": "claude"
+      },
+      {
+        "agent_id": "reviewer",
+        "principal_id": "owner",
+        "model_family": "codex"
+      }
+    ],
+    "approvers": [
+      "owner"
+    ],
+    "review_separation": "distinct-agent"
+  },
+  "valid": false
+}
+-- golden/contract-version.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete task contract: /schema_version workkeel.task-contract/v1 is unsupported; this Workkeel reads workkeel.task-contract/v2","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
+-- golden/contract-version-object.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete task contract: /schema_version {\"v\":1} is unsupported; this Workkeel reads workkeel.task-contract/v2","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
+-- golden/contract-revision.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete task contract: /state must be one of \"intake\", \"spec\", \"design\", \"build\", \"test\", \"eval\", \"independent_qa\", \"release_gate\", \"done\", \"concluded\", \"blocked\", \"cancelled\"; /verification/candidate_revision must be a full commit ID (40 or 64 lowercase hexadecimal characters) or null; /extra is not an allowed field","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
+-- golden/contract-handoff.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete task contract: /handoff/from_actor is required; /handoff/to_actor is required; /handoff/revision is required; /handoff/summary is required; /handoff/evidence is required; /handoff/unresolved is required; /handoff/next_action is required","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
+-- golden/contract-actor.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete task contract: /actor must be an object or null; /verification/implementer/principal_id is required","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
+-- golden/contract-types.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete task contract: /scope/include must be an array; /dependencies must be an array; /skills/0 must be a non-blank string; /skills/1 must be a non-blank string","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
+-- golden/contract-runtime.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete task contract: /execution/runtime/kind must be one of \"host-owned\", \"adapter\"; /execution/runtime/adapter_id must be an identifier (a letter or digit, then letters, digits, \".\", \"_\" or \"-\") or null; /execution/runtime/required_features/1 repeats item 0","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
+-- golden/contract-format-create.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete task contract: /authorization/expires_at must be an RFC 3339 date-time with a time zone or null","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
+-- golden/contract-format-cli.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete task contract: /authorization/expires_at must be an RFC 3339 date-time with a time zone or null","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
+-- golden/contract-unknown-name.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete task contract: /scope/a~1b~0c is not an allowed field; /verification/kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk… is not an allowed field","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
+-- golden/new-blank.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete task contract: /acceptance/criteria/0 must be a non-blank string","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}
+-- golden/new-unique.stderr --
+{"schema_version":"workkeel.operation-error/v1","message":"Incomplete task contract: /acceptance/criteria/1 repeats item 0","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}

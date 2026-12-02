@@ -1,0 +1,289 @@
+# Contract for workkeel instructions preview and apply. preview is
+# read-only; apply writes AGENTS.md and CLAUDE.md under the project mutation
+# lock, each with a durable atomic replace or create, and counts as a
+# mutation (a CLI older than the pin is refused). Each step is compared with
+# its golden (the Workkeel 2.x answer). The bridge files are compared byte
+# for byte by the harness and checked against the expected text with cmp.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+# Before init Go refuses as Workkeel 2.x did.
+mkdir project
+cd project
+exec git init -q -b main
+contract -exit 1 instructions preview .
+stderr 'Initialize the project with workkeel init'
+contract -exit 1 instructions apply . --fingerprint 00
+stderr 'Initialize the project with workkeel init'
+
+contract -exit 0 init .
+setup-2x
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+
+# Options: an unsupported option, a missing or empty fingerprint, a repeated
+# one and one without a value.
+contract -exit 1 instructions preview . --fingerprint 00
+stderr 'Option is not supported by this command'
+contract -exit 1 instructions apply . --id x --fingerprint 00
+stderr 'Option is not supported by this command'
+contract -exit 1 instructions apply .
+stderr 'Missing --fingerprint'
+contract -exit 1 instructions apply . --fingerprint=
+stderr 'Missing --fingerprint'
+contract -exit 1 instructions apply . --fingerprint 00 --fingerprint 01
+stderr 'is repeated'
+contract -exit 1 instructions apply . --fingerprint
+stderr 'argument missing'
+contract -unquote -exit 1 instructions apply . --fingerprint 'ab\xff\xfe'
+stderr 'Instruction preview changed'
+
+# A fresh project: both bridge files are new.
+contract -exit 0 instructions preview .
+stdout '"before_sha256": null'
+stdout '"mutation_status": "no-write"'
+contract -exit 1 instructions apply . --fingerprint 0000000000000000000000000000000000000000000000000000000000000000
+stderr 'Instruction preview changed; inspect a fresh preview'
+! exists AGENTS.md
+exec wkhelper instructions:fingerprint
+stdout-env FP
+contract -exit 0 instructions apply . --fingerprint $FP
+stdout '"mutation_status": "applied"'
+stdout '"AGENTS.md"'
+stdout '"CLAUDE.md"'
+cmp AGENTS.md $WORK/want/AGENTS-new.md
+cmp CLAUDE.md $WORK/want/CLAUDE-new.md
+
+# Applied: preview has nothing to add and apply reports already-applied.
+contract -exit 0 instructions preview .
+stdout '"files": \[\]'
+exec wkhelper instructions:fingerprint
+stdout-env FP
+contract -exit 0 instructions apply . --fingerprint $FP
+stdout '"mutation_status": "already-applied"'
+exec git add -A
+exec git commit -q -m bridged
+
+# Existing files without a block: the block is appended and every existing
+# byte is kept, with and without a final newline, and with a byte order mark.
+cp $WORK/AGENTS-plain.md AGENTS.md
+exec wkhelper instructions:write CLAUDE.md 'Claude notes'
+contract -exit 0 instructions preview .
+exec wkhelper instructions:fingerprint
+stdout-env FP
+contract -exit 0 instructions apply . --fingerprint $FP
+cmp AGENTS.md $WORK/want/AGENTS-plain.md
+cmp CLAUDE.md $WORK/want/CLAUDE-no-newline.md
+exec wkhelper instructions:bom AGENTS.md $WORK/AGENTS-plain.md
+contract -exit 0 instructions preview .
+exec wkhelper instructions:fingerprint
+stdout-env FP
+contract -exit 0 instructions apply . --fingerprint $FP
+stdout '"applied": \[\n    "AGENTS.md"\n  \]'
+exec wkhelper instructions:bom-check AGENTS.md
+
+# An earlier generated CLAUDE.md block is upgraded in place.
+cp $WORK/CLAUDE-old.md CLAUDE.md
+contract -exit 0 instructions preview .
+stdout 'replaces-previous-workkeel-block'
+exec wkhelper instructions:fingerprint
+stdout-env FP
+contract -exit 0 instructions apply . --fingerprint $FP
+cmp CLAUDE.md $WORK/want/CLAUDE-upgraded.md
+
+# Blocks that differ, or that appear twice, are left for manual review.
+cp $WORK/AGENTS-edited.md AGENTS.md
+contract -exit 1 instructions preview .
+stderr 'Existing Workkeel instruction block differs; review it manually instead of overwriting'
+contract -exit 1 instructions apply . --fingerprint $FP
+stderr 'Existing Workkeel instruction block differs'
+cmp AGENTS.md $WORK/AGENTS-edited.md
+cp $WORK/AGENTS-twice.md AGENTS.md
+contract -exit 1 instructions preview .
+cp $WORK/AGENTS-end-only.md AGENTS.md
+contract -exit 1 instructions preview .
+
+# Files that cannot be read as instructions: not UTF-8, a symlink, a
+# directory, a symlink to a file outside the project and an oversized file.
+exec wkhelper instructions:raw AGENTS.md
+contract -exit 1 instructions preview .
+stderr 'Contract input is not valid UTF-8'
+contract -exit 1 instructions apply . --fingerprint $FP
+stderr 'Contract input is not valid UTF-8'
+rm AGENTS.md
+cp $WORK/AGENTS-plain.md $WORK/outside.md
+symlink AGENTS.md -> ../outside.md
+contract -exit 1 instructions preview .
+stderr 'Contract input must be a regular file with no symlink components'
+contract -exit 1 instructions apply . --fingerprint $FP
+rm AGENTS.md
+symlink AGENTS.md -> missing.md
+contract -exit 1 instructions preview .
+rm AGENTS.md
+mkdir AGENTS.md
+contract -exit 1 instructions apply . --fingerprint $FP
+stderr 'Contract input must be a regular file with no symlink components'
+rm AGENTS.md
+exec wkhelper instructions:big AGENTS.md
+contract -exit 1 instructions preview .
+stderr 'at most 1 MiB'
+rm AGENTS.md
+exec git checkout -q -- AGENTS.md CLAUDE.md
+
+# A symlinked target and a target below the project: Go resolves them as
+# Workkeel 2.x did.
+symlink self -> .
+contract -exit 0 instructions preview self
+contract -exit 0 instructions preview $WORK/project/self
+rm self
+mkdir sub
+contract -exit 1 instructions preview sub
+rm sub
+
+# Leftovers of an apply that crashed before its rename or link do not
+# change the result; the next apply writes whole files.
+rm CLAUDE.md
+cp $WORK/AGENTS-plain.md AGENTS.md
+exec wkhelper instructions:leftover AGENTS.md CLAUDE.md
+exec wkhelper instructions:fingerprint
+stdout-env FP
+contract -exit 0 instructions apply . --fingerprint $FP
+stdout '"mutation_status": "applied"'
+cmp AGENTS.md $WORK/want/AGENTS-plain.md
+cmp CLAUDE.md $WORK/want/CLAUDE-new.md
+exec wkhelper instructions:clean .
+exec git add -A
+exec git commit -q -m 'plain agents'
+
+# The project mutation lock: another holder (a helper process) makes the run
+# wait and fail with the Workkeel 2.x error and no file changes; a stale lock
+# is removed.
+rm CLAUDE.md
+exec wkhelper instructions:fingerprint
+stdout-env FP
+exec wkhelper instructions:lock-path
+stdout-env LOCK
+exec wkhelper instructions:hold $WORK/ready 12000 &
+exec wkhelper instructions:wait-file $WORK/ready
+contract -exit 1 instructions apply . --fingerprint $FP
+stderr '"message":"Another Workkeel mutation is still active: .*workkeel-mutation-[0-9a-f]{20}\.lock"'
+! exists CLAUDE.md
+contract -exit 0 instructions preview .
+wait
+! exists $LOCK
+exec wkhelper instructions:lock-file $LOCK 0
+contract -exit 1 instructions apply . --fingerprint $FP
+! exists CLAUDE.md
+exec wkhelper instructions:lock-file $LOCK 600
+contract -exit 0 instructions apply . --fingerprint $FP
+! exists $LOCK
+cmp CLAUDE.md $WORK/want/CLAUDE-new.md
+
+# Without a usable lock directory apply fails naming the lock it could not
+# create; preview does not take the lock.
+rm CLAUDE.md
+env SAVED_TMPDIR=$TMPDIR
+env TMPDIR=$WORK/no-such-tmp
+contract -exit 1 instructions apply . --fingerprint $FP
+stderr 'ENOENT: no such file or directory, open'
+contract -exit 0 instructions preview .
+env TMPDIR=$SAVED_TMPDIR
+
+# A project pinned to a newer CLI: preview warns and continues, apply is a
+# mutation and stops before it takes the lock.
+exec wkhelper instructions:pin-lock 9.0.0
+contract -exit 0 instructions preview .
+stderr '"code":"cli-cli-older"'
+contract -exit 1 instructions apply . --fingerprint $FP
+stderr 'cannot change a project pinned to 9.0.0'
+! exists CLAUDE.md
+exec git checkout -q -- workkeel.lock
+
+# A damaged lock file fails both actions as in Workkeel 2.x.
+cp $WORK/bad-lock.json workkeel.lock
+contract -exit 1 instructions preview .
+contract -exit 1 instructions apply . --fingerprint $FP
+exec git checkout -q -- workkeel.lock
+
+# Other actions, and no action, fail as in Workkeel 2.x: instructions
+# requires preview or apply.
+contract -exit 1 instructions remove .
+contract -exit 1 instructions
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- bad-lock.json --
+{"schema_version": "workkeel.project/v1"}
+-- AGENTS-plain.md --
+# Agents
+
+Follow the house rules.
+-- CLAUDE-old.md --
+# Notes
+
+<!-- workkeel:begin -->
+@WORKKEEL.md
+
+Use this project's AGENTS.md instructions when present. Match and read applicable Skills before acting; report applied steps and verification, not merely which files were read.
+<!-- workkeel:end -->
+
+Keep this line.
+-- AGENTS-edited.md --
+# Project instructions
+
+<!-- workkeel:begin -->
+Read WORKKEEL.md, edited by hand.
+<!-- workkeel:end -->
+-- AGENTS-twice.md --
+<!-- workkeel:begin -->
+Read [WORKKEEL.md](WORKKEEL.md) for this project's task and verification workflow. Before acting, match the task to the available Skills, read the applicable Skill instructions, and report what was applied and verified. Read only task-relevant material; do not load the whole catalog.
+<!-- workkeel:end -->
+<!-- workkeel:begin -->
+<!-- workkeel:end -->
+-- AGENTS-end-only.md --
+# Notes
+<!-- workkeel:end -->
+-- want/AGENTS-new.md --
+# Project instructions
+
+<!-- workkeel:begin -->
+Read [WORKKEEL.md](WORKKEEL.md) for this project's task and verification workflow. Before acting, match the task to the available Skills, read the applicable Skill instructions, and report what was applied and verified. Read only task-relevant material; do not load the whole catalog.
+<!-- workkeel:end -->
+-- want/CLAUDE-new.md --
+# Project instructions
+
+<!-- workkeel:begin -->
+@AGENTS.md
+<!-- workkeel:end -->
+-- want/AGENTS-plain.md --
+# Agents
+
+Follow the house rules.
+
+<!-- workkeel:begin -->
+Read [WORKKEEL.md](WORKKEEL.md) for this project's task and verification workflow. Before acting, match the task to the available Skills, read the applicable Skill instructions, and report what was applied and verified. Read only task-relevant material; do not load the whole catalog.
+<!-- workkeel:end -->
+-- want/CLAUDE-no-newline.md --
+Claude notes
+
+<!-- workkeel:begin -->
+@AGENTS.md
+<!-- workkeel:end -->
+-- want/CLAUDE-upgraded.md --
+# Notes
+
+<!-- workkeel:begin -->
+@AGENTS.md
+<!-- workkeel:end -->
+
+Keep this line.

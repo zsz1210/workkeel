@@ -1,0 +1,222 @@
+# Contract for the read-only seams Workkeel 3.0.0 keeps after the dispatch,
+# usage and review recovery commands left (batch 4 of phase 4.5).
+# - task metrics read leftover 2.x .ai-org/host-usage records through the core
+#   usage reader. Nothing writes the host usage store. In Workkeel 2.x a
+#   dispatch ticket without a layered model selection still bound; a layered
+#   one (model_policy set) could not be re-resolved since model routing left
+#   in batch 5, so its binding read as unavailable, like any other failed
+#   ticket check. Go ignores a binding with a dispatch ticket and a 2.0
+#   workflow execution journal (WOR-12 9a-5b, user decision D7 P9 and R3 =
+#   A): those steps are Go-only, and Go's answer is the Workkeel 2.x = Go
+#   answer for the same project without that binding or journal (the
+#   usage:same helper; read_at aside).
+# - task review and task close stop before any write when a 2.x review
+#   recovery chain exists for the current delivery; cancel stays available.
+# Each contract line compares exit code, stdout, stderr and the project tree
+# with its golden (the Workkeel 2.x answer).
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+contract -exit 0 init .
+setup-2x
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --write .ai-org/artifacts --id demo-task --actor builder
+contract -exit 0 task new . --goal 'Other work' --acceptance 'Docs updated' --write docs --id other-task --actor builder
+contract -exit 0 task claim . --id demo-task --actor builder
+contract -exit 0 task claim . --id other-task --actor builder
+
+# No host usage store: no runs.
+contract -exit 0 task metrics . --id demo-task
+stdout '"coverage": "unobserved"'
+
+# A normal 2.x host-report binding: one run, projected from the binding.
+exec wkhelper usage:host normal
+contract -exit 0 task metrics . --id demo-task
+stdout '"coverage": "bound-host-operations-only"'
+stdout '"run_id": "binding"'
+contract -exit 0 task metrics . --id other-task
+stdout '"coverage": "unobserved"'
+! exists .ai-org/host-usage/.locks
+cmp .ai-org/host-usage/binding/binding.json $WORK/saved/binding.json
+cmp .ai-org/host-usage/binding/measurement.json $WORK/saved/measurement.json
+
+# A codex-rollout binding with a turn reference, and partial data: usage keys
+# missing and a closed collector.
+exec wkhelper usage:host rollout
+contract -exit 0 task metrics . --id demo-task
+stdout '"status": "stopped"'
+exec wkhelper usage:host partial
+contract -exit 0 task metrics . --id demo-task
+stdout '"observed_operations": 1'
+exec wkhelper usage:host two-runs
+contract -exit 0 task metrics . --id demo-task
+
+# Malformed data: a binding that does not load stops every task's metrics; a
+# broken binding of another task stops only that task.
+exec wkhelper usage:host other-broken
+contract -exit 0 task metrics . --id demo-task
+contract -exit 1 task metrics . --id other-task
+stderr 'Native host measurement journal unavailable'
+exec wkhelper usage:host integrity
+contract -exit 1 task metrics . --id demo-task
+stderr 'Native host measurement journal unavailable'
+contract -exit 1 task metrics . --id other-task
+exec wkhelper usage:host stale-projection
+contract -exit 1 task metrics . --id demo-task
+exec wkhelper usage:host error-code
+contract -exit 1 task metrics . --id demo-task
+exec wkhelper usage:host ignore-policy
+contract -exit 1 task metrics . --id demo-task
+exec wkhelper usage:host stray
+contract -exit 1 task metrics . --id demo-task
+exec wkhelper usage:host truncated
+contract -exit 1 task metrics . --id demo-task
+
+# A binding with a dispatch ticket: Workkeel 2.x validated the ticket, which
+# this project does not have, and failed; Go ignores the binding (D7 P9).
+# Another task's metrics match the golden.
+exec wkhelper usage:host dispatch
+! contract task metrics . --id demo-task
+grep '^exit code: golden 1, go 0$' $WORK/contract-diff.txt
+cp stdout $WORK/metrics-go.json
+stdout '"coverage": "unobserved"'
+contract -exit 0 task metrics . --id other-task
+stdout '"run_id": "other"'
+rm .ai-org/host-usage/binding
+contract -exit 0 task metrics . --id demo-task
+cp stdout $WORK/metrics-clean.json
+exec wkhelper usage:same $WORK/metrics-clean.json $WORK/metrics-go.json
+
+# Host usage together with a 2.0 workflow execution journal: Workkeel 2.x
+# read the journal (here it failed on its missing run record); Go ignores it
+# (D7 R3) and reads the host usage.
+exec wkhelper usage:host normal
+contract -exit 0 task metrics . --id demo-task
+cp stdout $WORK/metrics-clean.json
+mkdir .ai-org/execution/leftover-run
+! contract task metrics . --id demo-task
+grep '^exit code: golden 1, go 0$' $WORK/contract-diff.txt
+stdout '"run_id": "binding"'
+cp stdout $WORK/metrics-go.json
+exec wkhelper usage:same $WORK/metrics-clean.json $WORK/metrics-go.json
+rm .ai-org/execution
+exec wkhelper usage:host clear
+
+# Review and close stop before any write while a recovery chain exists.
+cp $WORK/README.md README.md
+exec git add README.md
+exec git commit -q -m greeting
+contract -exit 0 task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence README.md
+exec wkhelper usage:review-report .ai-org/artifacts/demo-task/review-r1.json
+exec wkhelper usage:chain add demo-task
+cp .ai-org/work-items/demo-task.json $WORK/before.json
+contract -exit 1 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
+cmp stderr $WORK/recovery.err
+cmp .ai-org/work-items/demo-task.json $WORK/before.json
+# With a 2.x Workkeel Loop ledger as well, the chain stop comes first, and the
+# ledger is left as it is.
+mkdir .ai-org/loop
+cp $WORK/loop-run.json .ai-org/loop/run.json
+contract -exit 1 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
+cmp stderr $WORK/recovery.err
+cmp .ai-org/loop/run.json $WORK/loop-run.json
+rm .ai-org/loop
+exec wkhelper usage:chain temporary demo-task
+contract -exit 0 task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
+exec wkhelper usage:chain add demo-task
+cp .ai-org/work-items/demo-task.json $WORK/before.json
+contract -exit 1 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
+cmp stderr $WORK/recovery.err
+cmp .ai-org/work-items/demo-task.json $WORK/before.json
+exec wkhelper usage:chain remove demo-task
+contract -exit 0 task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
+stdout '"state": "done"'
+
+# Cancel stays available while a chain exists. other-task claims again at
+# the current HEAD so its candidate holds only its own change.
+contract -exit 0 task release . --id other-task --actor builder --summary 'Claim again after the greeting'
+contract -exit 0 task claim . --id other-task --actor builder
+mkdir docs
+cp $WORK/README.md docs/notes.md
+exec git add docs
+exec git commit -q -m notes
+contract -exit 0 task handoff . --id other-task --actor builder --summary 'Docs' --evidence docs/notes.md
+exec wkhelper usage:chain add other-task
+contract -exit 1 task review . --id other-task --actor reviewer --judgment fail --summary 'Not yet'
+cmp stderr $WORK/recovery.err
+contract -exit 0 task cancel . --id other-task --actor builder --summary 'Finish with Workkeel 2.1.0'
+stdout '"state": "cancelled"'
+
+# Dispatch tickets: a task whose data policy refs pin a dispatch policy.
+cd $WORK
+mkdir tickets
+cd tickets
+exec git init -q -b main
+contract -exit 0 init .
+setup-2x
+cp $WORK/gitignore .gitignore
+mkdir docs
+cp $WORK/dispatch-policy.json docs/dispatch-policy.json
+exec git add -A
+exec git commit -q -m baseline
+exec wkhelper usage:ticket-task
+exec git add -A
+exec git commit -q -m tasks
+contract -exit 0 task claim . --id ticket-task --actor builder
+contract -exit 0 task claim . --id plain-task --actor builder
+# Without a layered selection the ticket bound in Workkeel 2.x, as at
+# a5c151ae; Go ignores the dispatch-bound binding (D7 P9).
+exec wkhelper usage:ticket plain
+! contract task metrics . --id ticket-task
+! grep '^exit code' $WORK/contract-diff.txt
+grep 'bound-host-operations-only' $WORK/contract-diff.txt
+stdout '"coverage": "unobserved"'
+cp stdout $WORK/metrics-plain-go.json
+cmp .ai-org/host-usage/binding/binding.json $WORK/saved-ticket/binding.json
+cmp .ai-org/dispatch/22222222-2222-4222-8222-222222222222-f0c00bf2a3d1fff0cf8bfba77061434bb828527a910e1e0f86aa85876ce0a373.json $WORK/saved-ticket/ticket.json
+# A layered ticket: in Workkeel 2.x the binding was unavailable and task
+# metrics stopped for that task only, with the error of any other binding
+# failure; Go ignores the binding.
+exec wkhelper usage:ticket layered
+! contract task metrics . --id ticket-task
+grep '^exit code: golden 1, go 0$' $WORK/contract-diff.txt
+stdout '"coverage": "unobserved"'
+cp stdout $WORK/metrics-layered-go.json
+contract -exit 0 task metrics . --id plain-task
+stdout '"coverage": "unobserved"'
+cmp .ai-org/host-usage/binding/binding.json $WORK/saved-ticket/binding.json
+! exists .ai-org/host-usage/.locks
+! exists .ai-org/model-routing
+# Go's answers are the Workkeel 2.x = Go answer without the binding.
+rm .ai-org/host-usage/binding
+contract -exit 0 task metrics . --id ticket-task
+cp stdout $WORK/metrics-clean.json
+exec wkhelper usage:same $WORK/metrics-clean.json $WORK/metrics-plain-go.json
+exec wkhelper usage:same $WORK/metrics-clean.json $WORK/metrics-layered-go.json
+
+-- dispatch-policy.json --
+{"schema_version":"workkeel.dispatch-policy/v1","models":[{"alias":"m1","provider":"local","model":"m1","reasoning":"high","data_classes":["public"]}],"default_alias":"m1","conservative_alias":"m1","parallelism":1}
+-- gitconfig --
+[init]
+	defaultBranch = main
+-- gitignore --
+.workkeel/
+-- README.md --
+hello
+-- loop-run.json --
+{"value":{"note":"a leftover ledger the stop must not read or charge"},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
+-- recovery.err --
+{"schema_version":"workkeel.operation-error/v1","message":"This task has a review recovery chain from Workkeel 2.x for its current delivery. Workkeel 3.0.0 cannot review or close it; finish the review and close with Workkeel 2.1.0, or cancel the task.","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}

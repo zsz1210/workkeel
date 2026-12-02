@@ -1,0 +1,211 @@
+# Old data from removed Workkeel 2.x subsystems (WOR-12 9a-5b, user decision
+# D7). Workkeel 3 never deletes or rewrites removed-subsystem data; it
+# ignores it, except a 0.1.0-beta.1 project, which stats --report refuses:
+# - R1: stats --report on a 0.1.0-beta.1 project (workkeel.project/v1 lock)
+#   is an explicit error that points to Workkeel 2.x (B).
+# - R2: stats --report ignores .ai-org/goals (2.x goal operations) (A).
+# - R3: task metrics ignores 2.0 workflow execution journals under
+#   .ai-org/execution (A). The Workkeel 2.x check of the entry names stays.
+# - R4: task summary shows a fixed text for a release, handoff, review,
+#   rework, close or cancel event with no recorded summary, and does not
+#   recover reasons or review outcomes from saved requests (A).
+# (P9, host usage bindings with a dispatch ticket, is in contract-usage.)
+#
+# Part 1 is Workkeel 2.x = Go (each step matches its golden, the Workkeel 2.x
+# answer) for the same commands on data without those leftovers.
+# Part 2 is Go-only: "! contract" shows that Go differs from Workkeel 2.x,
+# and the cmp and helper checks show what Go answers: for R2 and R3 exactly
+# the part 1 answer for the same project without the leftover data, for R4
+# the same summary as Workkeel 2.x except the reason, outcome and
+# reason_source of those events, and for R1 the error. No run writes a file.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+# Part 1: Workkeel 2.x = Go.
+mkdir project
+cd project
+exec git init -q -b main
+contract -exit 0 init .
+setup-2x
+cp $WORK/gitignore .gitignore
+mkdir docs
+cp $WORK/README.md docs/a.md
+exec git add -A
+exec git commit -q -m baseline
+contract -exit 0 task new . --goal 'Old data' --acceptance 'Read' --write docs --id t-old --actor builder
+contract -exit 0 task claim . --id t-old --actor builder
+contract -exit 0 task release . --id t-old --actor builder --summary 'Yield the docs'
+contract -exit 0 task claim . --id t-old --actor builder
+contract -exit 0 task handoff . --id t-old --actor builder --summary 'Deliver the docs' --evidence docs/a.md
+contract -exit 0 task review . --id t-old --actor reviewer --judgment fail --summary 'A part is missing'
+contract -exit 0 task cancel . --id t-old --actor builder --summary 'Stop here'
+
+# Every event recorded its summary: Workkeel 2.x read no saved request.
+contract -exit 0 task summary . --id t-old
+stdout '"reason_source": "event"'
+! stdout '"reason_source": "request"'
+
+now-env CUTOFF 1h
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
+cp stdout $WORK/report-clean.json
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC
+cp stdout $WORK/report-clean.md
+contract -exit 0 stats --report --cutoff $CUTOFF --timezone UTC --project . --json
+cp stdout $WORK/report-multi-clean.json
+contract -exit 0 task metrics . --id t-old
+cp stdout $WORK/metrics-clean.json
+stdout '"coverage": "unobserved"'
+
+# .ai-org/goals with only its .gitignore: nothing for Workkeel 2.x or Go to
+# read.
+mkdir .ai-org/goals
+cp $WORK/ignore-all .ai-org/goals/.gitignore
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
+cmp stdout $WORK/report-clean.json
+rm .ai-org/goals
+
+# .ai-org/execution with only .gitignore and claims: no journal. A name that
+# is not an execution ID is still the Workkeel 2.x error, before any journal.
+mkdir .ai-org/execution/claims
+cp $WORK/ignore-all .ai-org/execution/.gitignore
+contract -exit 0 task metrics . --id t-old
+stdout '"coverage": "unobserved"'
+mkdir .ai-org/execution/Bad_Entry
+contract -exit 1 task metrics . --id t-old
+stderr 'Unexpected execution entry; task measurements are incomplete'
+mkdir .ai-org/execution/leftover-run
+contract -exit 1 task metrics . --id t-old
+stderr 'Unexpected execution entry; task measurements are incomplete'
+rm .ai-org/execution/Bad_Entry .ai-org/execution/leftover-run
+
+# Part 2: Go-only.
+exec wkhelper old-data:snap $WORK/before.txt
+
+# R3: a 2.0 workflow execution journal. Workkeel 2.x read it (here it failed
+# on the journal's run record); Go ignores it and answers as without it.
+mkdir .ai-org/execution/leftover-run
+cp $WORK/run.json .ai-org/execution/leftover-run/run.json
+! contract task metrics . --id t-old
+grep '^exit code: golden 1, go 0$' $WORK/contract-diff.txt
+cp stdout $WORK/metrics-go.json
+exec wkhelper old-data:same $WORK/metrics-clean.json $WORK/metrics-go.json
+rm .ai-org/execution/leftover-run/run.json
+! contract task metrics . --id t-old
+grep '^exit code: golden 1, go 0$' $WORK/contract-diff.txt
+cp stdout $WORK/metrics-go.json
+exec wkhelper old-data:same $WORK/metrics-clean.json $WORK/metrics-go.json
+rm .ai-org/execution/leftover-run
+
+# R2: a 2.x goal with an operation for t-old in the period. Workkeel 2.x
+# counted it (check history, failed checks, tokens); Go answers byte for byte
+# as without .ai-org/goals, in every report form.
+exec wkhelper old-data:goals valid t-old
+! contract stats . --report --cutoff $CUTOFF --timezone UTC --json
+! grep '^exit code' $WORK/contract-diff.txt
+cmp stdout $WORK/report-clean.json
+! contract stats . --report --cutoff $CUTOFF --timezone UTC
+cmp stdout $WORK/report-clean.md
+! contract stats --report --cutoff $CUTOFF --timezone UTC --project . --json
+cmp stdout $WORK/report-multi-clean.json
+# A goal whose state fails its integrity check was a source error in
+# Workkeel 2.x.
+exec wkhelper old-data:goals broken t-old
+! contract stats . --report --cutoff $CUTOFF --timezone UTC --json
+cmp stdout $WORK/report-clean.json
+# .ai-org/goals that is not a directory failed the whole report in Workkeel
+# 2.x.
+rm .ai-org/goals
+cp $WORK/ignore-all .ai-org/goals
+! contract stats . --report --cutoff $CUTOFF --timezone UTC --json
+grep '^exit code: golden 1, go 0$' $WORK/contract-diff.txt
+cmp stdout $WORK/report-clean.json
+rm .ai-org/goals
+
+exec wkhelper old-data:snap $WORK/after.txt
+cmp $WORK/before.txt $WORK/after.txt
+
+# R4: the same task as an older or integration-form record writes it: no
+# summary or judgment on any event. With the saved requests copied where
+# Workkeel 2.x looked for them, Workkeel 2.x recovered every reason and the
+# review outcome; Go shows the fixed text, reason_source "unknown" and no
+# outcome.
+exec wkhelper old-data:old-history t-old recover
+exec wkhelper old-data:snap $WORK/before.txt
+! contract task summary . --id t-old
+! grep '^exit code' $WORK/contract-diff.txt
+exec wkhelper old-data:timeline $WORK/contract-golden.stdout $WORK/contract-go.stdout
+cmp stdout $WORK/timeline-recovered.golden
+exec wkhelper old-data:snap $WORK/after.txt
+cmp $WORK/before.txt $WORK/after.txt
+# Without the saved requests Workkeel 2.x showed no reason; Go the same fixed
+# text.
+rm .ai-org/artifacts
+! contract task summary . --id t-old
+exec wkhelper old-data:timeline $WORK/contract-golden.stdout $WORK/contract-go.stdout
+cmp stdout $WORK/timeline-unrecovered.golden
+
+# R1: a 0.1.0-beta.1 project. Workkeel 2.x read it with its legacy reader; Go
+# stops with the error, in each report form and among several sources, and
+# writes nothing.
+cd $WORK
+mkdir legacy
+cd legacy
+exec git init -q -b main
+exec wkhelper old-data:legacy-lock $WORK/project/workkeel.lock
+exec git add -A
+exec git commit -q -m baseline
+exec wkhelper old-data:snap $WORK/before.txt
+! contract stats . --report --cutoff $CUTOFF --timezone UTC
+grep '^exit code: golden 0, go 1$' $WORK/contract-diff.txt
+! stdout .
+stderr -count=1 '"code":"cli-major-mismatch"'
+stderr '^\{"schema_version":"workkeel.operation-error/v1","message":"Unsupported 0.1.0-beta.1 project \\"[^"]*/legacy\\": Workkeel 3 does not read workkeel.project/v1 task records; run stats --report for this project with Workkeel 2.x","mutation_status":"inspect-before-retry","next_action":"Read the message, fix the cause, then rerun the command."\}$'
+! contract stats . --report --cutoff $CUTOFF --timezone UTC --json
+grep '^exit code: golden 0, go 1$' $WORK/contract-diff.txt
+stderr 'Unsupported 0.1.0-beta.1 project \\"[^"]*/legacy\\"'
+! contract stats --report --cutoff $CUTOFF --timezone UTC --project ../project --project . --json
+grep '^exit code: golden 0, go 1$' $WORK/contract-diff.txt
+! stdout .
+stderr 'Unsupported 0.1.0-beta.1 project \\"[^"]*/legacy\\"'
+exec wkhelper old-data:snap $WORK/after.txt
+cmp $WORK/before.txt $WORK/after.txt
+# Other commands on such a project are unchanged (Workkeel 2.x = Go).
+contract -exit 1 stats .
+stderr 'Task-first project pin is unsupported; use the recorded Workkeel version'
+contract status .
+
+-- gitconfig --
+[init]
+	defaultBranch = main
+-- gitignore --
+.workkeel/
+-- ignore-all --
+*
+-- README.md --
+hello
+-- run.json --
+{"value":{"run_id":"leftover-run","request":{"run_id":"leftover-run","task_id":"t-old"}},"sha256":"0000000000000000000000000000000000000000000000000000000000000000"}
+-- timeline-recovered.golden --
+create: node null null "unknown" | go null null "unknown"
+claim: node null null "unknown" | go null null "unknown"
+release: node "Yield the docs" null "request" | go "Not recorded: this event has no summary in the task record" null "unknown"
+claim: node null null "unknown" | go null null "unknown"
+handoff: node "Deliver the docs" null "request" | go "Not recorded: this event has no summary in the task record" null "unknown"
+review: node "A part is missing" "fail" "request" | go "Not recorded: this event has no summary in the task record" null "unknown"
+cancel: node "Stop here" null "request" | go "Not recorded: this event has no summary in the task record" null "unknown"
+-- timeline-unrecovered.golden --
+create: node null null "unknown" | go null null "unknown"
+claim: node null null "unknown" | go null null "unknown"
+release: node null null "unknown" | go "Not recorded: this event has no summary in the task record" null "unknown"
+claim: node null null "unknown" | go null null "unknown"
+handoff: node null null "unknown" | go "Not recorded: this event has no summary in the task record" null "unknown"
+review: node null null "unknown" | go "Not recorded: this event has no summary in the task record" null "unknown"
+cancel: node null null "unknown" | go "Not recorded: this event has no summary in the task record" null "unknown"

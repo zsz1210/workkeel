@@ -69,10 +69,19 @@ records. `records_complete: true` still returns `quality_verified: false`:
 self-reported reading and nonempty files cannot prove a good README or correct code.
 Review actual output. The audit does not install Skills or modify files.
 
+## Learning context removed
+
+Workkeel 3.0.0 removes native learning and versioned Skill lifecycle records.
+`workkeel context prepare` no longer accepts `learning_query` and never adds
+learning material or a learning review instruction to the packet. Existing
+`.ai-org/learning/` records stay in place: Workkeel does not read, change or
+delete them. Use Workkeel 2.1.0 to work with them.
+
 ## Headroom removed
 
 Workkeel 2.0.0 removed the Headroom tool-output view and `workkeel headroom`.
-Workkeel no longer compresses tool output. Execution policies still accept
-`headroom.mode` (`off` or `lossless`) for compatibility. The value has no
-compression effect.
+Workkeel no longer compresses tool output. Execution policies do not need a
+`headroom` key. For compatibility, a policy may still contain `headroom.mode`
+(`off` or `lossless`). A missing key means `off`. Neither value has any effect,
+and no runtime rejects `lossless`.
 

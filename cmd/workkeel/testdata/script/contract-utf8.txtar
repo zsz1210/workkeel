@@ -1,0 +1,45 @@
+# File names that are not valid UTF-8 are decoded as Workkeel 2.x decoded Git
+# output: one U+FFFD per invalid byte sequence. The committed name ff fe
+# ".txt" is then two replacement characters, outside a task approved for
+# "�.txt" (one), so Go refuses the handoff as Workkeel 2.x did. The name is
+# put into Git with update-index from stdin, so no such file is needed on
+# disk.
+# Read commands and a projects file with invalid bytes are checked too.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+contract -exit 0 init .
+setup-2x
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+contract -exit 0 task new . --goal 'Raw name' --acceptance 'Done' --write '�.txt' --id raw-task --actor builder
+contract -exit 0 task claim . --id raw-task --actor builder
+exec wkhelper utf8:raw-name
+exec git commit -q -m 'raw name'
+contract -exit 1 task handoff . --id raw-task --actor builder --summary 'Raw name added' --evidence .gitignore
+stderr 'Candidate changes paths outside approved write roots: \\"��.txt\\"'
+
+# Read commands decode the same way: start reads Git with the raw name in the
+# index, and a projects file with invalid bytes names its sources as
+# Workkeel 2.x decoded them.
+contract -exit 0 start .
+contract -exit 0 task show . --id raw-task
+exec wkhelper utf8:raw-list $WORK/raw-projects.txt
+contract stats --report --projects-file $WORK/raw-projects.txt --cutoff 2030-01-01T00:00:00Z --timezone UTC --json
+stdout '��'
+
+-- gitconfig --
+-- gitignore --
+.workkeel/

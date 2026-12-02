@@ -1,0 +1,76 @@
+# Crash safety of the atomic writes. A writer that dies after writing its
+# temporary file and before the rename or link leaves that file behind
+# (.workkeel-tmp-* or .workkeel-durable-*), never a partly written target.
+# These steps plant such leftovers, with partial content, next to every file
+# the write commands replace or create, and check that Go then matches the
+# goldens (the Workkeel 2.x answers): the targets stay whole, the next write
+# succeeds with the same result, and a leftover in the task store is refused
+# the same way. (The crash itself is simulated in
+# internal/native/atomic_test.go.)
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+
+# A crash during an earlier init left a temporary launcher and lock.
+exec wkhelper crash:leftover . workkeel.lock workkeelw.mjs
+contract -exit 0 init .
+setup-2x
+exec wkhelper crash:whole workkeel.lock
+cp $WORK/gitignore .gitignore
+cp $WORK/policy-b.json policy-b.json
+exec git add workkeel.lock workkeelw.mjs WORKKEEL.md .gitignore policy-b.json
+exec git commit -q -m baseline
+
+# Leftovers next to the lock, in the saved-request directories and next to
+# the task record do not change the targets; the writes still match.
+exec wkhelper crash:leftover . workkeel.lock
+contract -exit 0 policy update . --policy policy-b.json --actor builder
+exec wkhelper crash:whole workkeel.lock
+exec git add workkeel.lock
+exec git commit -q -m 'policy b'
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+exec wkhelper crash:leftover .git/workkeel/cli-operations/create attempt
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+stdout '"replayed": true'
+contract -exit 0 task claim . --id demo-task --actor builder
+exec wkhelper crash:leftover .git/workkeel/cli-operations/demo-task attempt
+exec wkhelper crash:leftover .ai-org crashed
+contract -exit 0 task claim . --id demo-task --actor builder
+stdout '"replayed": true'
+
+# A leftover inside .ai-org/work-items is not a task record: Go refuses the
+# writes that list the task store, as Workkeel 2.x did, and the record itself
+# is still whole.
+exec wkhelper crash:leftover .ai-org/work-items demo-task.json
+contract -exit 1 task new . --goal 'Another task' --acceptance 'Done' --actor builder
+stderr 'Unexpected file in task store'
+contract -exit 0 task show . --id demo-task
+exec wkhelper crash:whole .ai-org/work-items/demo-task.json
+
+# After the leftover is removed, the next write matches the golden again.
+exec wkhelper crash:clean .ai-org/work-items
+cp $WORK/README.md README.md
+exec git add README.md
+exec git commit -q -m greeting
+contract -exit 0 task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence README.md
+contract -exit 0 task new . --goal 'Another task' --acceptance 'Done' --write docs --actor builder
+stdout '"id": "WK-0002"'
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- README.md --
+hello
+-- policy-b.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}, {"agent_id": "second", "principal_id": "owner", "model_family": "gemini"}], "approvers": ["owner"], "review_separation": "distinct-agent"}

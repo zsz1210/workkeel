@@ -1,0 +1,168 @@
+{
+  "source": {
+    "workkeel": "2.1.0",
+    "node": "v24.20.0"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "command": "contract -exit 0 init .",
+      "answer": "go",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
+      "stderr": "",
+      "files": {
+        "WORKKEEL.md": {
+          "mode": "0600",
+          "data": "# Workkeel project instructions\n\nRun the `workkeel` command at the version `workkeel.lock` pins; never hand-edit records under `.ai-org/`.\nClaim before work and stay inside the task's approved paths, tools, network and data.\nMatch and read applicable Skills; report what was applied, checked and left unverified.\nHand off the exact committed candidate with evidence; `task evidence-check` helps map criteria.\nA different registered Agent reviews it; an approving Principal closes it. Closing never publishes.\nCommit `workkeel.lock` and this file now; commit `.ai-org/` after task records are created.\nIgnore `.workkeel/` (local settings). Make a baseline Git commit before starting task work.\nDetails: https://github.com/zsz1210/workkeel/blob/main/docs/getting-started/workkeel.md\n"
+        },
+        "workkeel.lock": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"cli\": {\n    \"package_name\": \"@zsz1210/workkeel\",\n    \"version\": \"3.0.0\"\n  },\n  \"policy\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  }\n}\n"
+        }
+      }
+    },
+    {
+      "step": 2,
+      "command": "contract -exit 0 task new . --goal Raw --acceptance Done --write docs --risk low --id raw-task --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"raw-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/raw-task.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"raw-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"raw-task\",\n    \"goal\": \"Raw\",\n    \"scope\": {\n      \"include\": [\n        \"Raw\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"Done\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"contract_sha256\": \"65ecd2676251f6cb032860cc6f87acb50e112b7c66652bb9b5f1a67d2efdf317\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"de14393ae1440be46a43a72e078a7714e01a6f7e\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-54e30723901b88d3671ecfd8\",\n      \"request_sha256\": \"15fd78bbc94b9b08922a0a0e50447328a5d5988385d1d047411dc617aabb0129\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/create/15319fdb22ea3f0c9c49c3c7d06e83df/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"15319fdb22ea3f0c9c49c3c7d06e83df7012a0a93de6c8fb35e7022fd977a1fb\",\"draft\":{\"id\":\"raw-task\",\"goal\":\"Raw\",\"scope\":{\"include\":[\"Raw\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"Done\"]},\"environment\":{\"write_paths\":[\"docs\"]},\"verification\":{\"risk_tier\":\"low\"}},\"request\":{\"operation_id\":\"cli-create-54e30723901b88d3671ecfd8\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      }
+    },
+    {
+      "step": 3,
+      "command": "contract -unquote -exit 0 task cancel . --id raw-task --actor builder --summary Stop \\xff\\xfe now",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"raw-task\",\n  \"version\": 2,\n  \"state\": \"cancelled\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/raw-task.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"raw-task\",\n  \"version\": 2,\n  \"state\": \"cancelled\",\n  \"contract\": {\n    \"id\": \"raw-task\",\n    \"goal\": \"Raw\",\n    \"scope\": {\n      \"include\": [\n        \"Raw\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"Done\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"contract_sha256\": \"65ecd2676251f6cb032860cc6f87acb50e112b7c66652bb9b5f1a67d2efdf317\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"de14393ae1440be46a43a72e078a7714e01a6f7e\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": {\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"summary\": \"Stop �� now\",\n    \"evidence\": [],\n    \"external_release\": \"not-performed\"\n  },\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-54e30723901b88d3671ecfd8\",\n      \"request_sha256\": \"15fd78bbc94b9b08922a0a0e50447328a5d5988385d1d047411dc617aabb0129\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/raw-task.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-1>\",\n      \"hash\": \"<stored-history-hash-2>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"cancel\",\n      \"operation_id\": \"cli-cancel-2-64470ae8c570509d-1\",\n      \"request_sha256\": \"2d0ba61737879dad0c5e467dfff970d35db1a06f91dc49d5bacd252a5de013de\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"cancelled\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-2>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"summary\": \"Stop �� now\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/raw-task/64470ae8c570509db53375a0a036c232/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"64470ae8c570509db53375a0a036c232b2e0908a505b6e5f06607bf03b7d6f27\",\"request\":{\"operation_id\":\"cli-cancel-2-64470ae8c570509d-1\",\"expected_version\":1,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"summary\":\"Stop �� now\",\"evidence\":[]},\"target\":{}}"
+        }
+      }
+    },
+    {
+      "step": 4,
+      "command": "contract -exit 0 task show . --id raw-task",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"raw-task\",\n  \"version\": 2,\n  \"state\": \"cancelled\",\n  \"contract\": {\n    \"id\": \"raw-task\",\n    \"goal\": \"Raw\",\n    \"scope\": {\n      \"include\": [\n        \"Raw\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"Done\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"contract_sha256\": \"65ecd2676251f6cb032860cc6f87acb50e112b7c66652bb9b5f1a67d2efdf317\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"de14393ae1440be46a43a72e078a7714e01a6f7e\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": {\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"summary\": \"Stop �� now\",\n    \"evidence\": [],\n    \"external_release\": \"not-performed\"\n  },\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-54e30723901b88d3671ecfd8\",\n      \"request_sha256\": \"15fd78bbc94b9b08922a0a0e50447328a5d5988385d1d047411dc617aabb0129\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/raw-task.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-1>\",\n      \"hash\": \"<stored-history-hash-2>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"cancel\",\n      \"operation_id\": \"cli-cancel-2-64470ae8c570509d-1\",\n      \"request_sha256\": \"2d0ba61737879dad0c5e467dfff970d35db1a06f91dc49d5bacd252a5de013de\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/raw-task.json#1>\",\n      \"state\": \"cancelled\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-2>\",\n      \"record_sha256\": \"<stored-history-hash-3>\",\n      \"summary\": \"Stop �� now\",\n      \"hash\": \"<stored-history-hash-4>\"\n    }\n  ]\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 5,
+      "command": "contract -unquote -exit 0 task new . --goal Raw \\xe2\\x82 goal --acceptance A \\xc3 --write docs --risk low --id raw-goal --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"raw-goal\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/raw-goal.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"raw-goal\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"raw-goal\",\n    \"goal\": \"Raw � goal\",\n    \"scope\": {\n      \"include\": [\n        \"Raw � goal\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"A �\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"contract_sha256\": \"9efdfdd96582f198ffa9c16982595ff3bd28c5388ef8eeb8f4cf533ffc843fd4\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"de14393ae1440be46a43a72e078a7714e01a6f7e\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-e54d4861326a84b60c12739e\",\n      \"request_sha256\": \"b5a9164e9ce6d90ca3a201cf4e26790485fc95ab5f326d66c5eb15bc871336da\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/create/a1efc76aedce4074dc2967c8223e9708/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"a1efc76aedce4074dc2967c8223e97082238ba50ff4c8e824b1f7965081b7968\",\"draft\":{\"id\":\"raw-goal\",\"goal\":\"Raw � goal\",\"scope\":{\"include\":[\"Raw � goal\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"A �\"]},\"environment\":{\"write_paths\":[\"docs\"]},\"verification\":{\"risk_tier\":\"low\"}},\"request\":{\"operation_id\":\"cli-create-e54d4861326a84b60c12739e\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      }
+    },
+    {
+      "step": 6,
+      "command": "contract -exit 0 status .",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.status/v1\",\n  \"tasks\": [\n    {\n      \"id\": \"raw-goal\",\n      \"state\": \"intake\",\n      \"title\": \"Raw � goal\",\n      \"mode\": \"task-first\",\n      \"version\": 1,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"raw-task\",\n      \"state\": \"cancelled\",\n      \"title\": \"Raw\",\n      \"mode\": \"task-first\",\n      \"version\": 2,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    }\n  ],\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 7,
+      "command": "contract -unquote -exit 1 task claim . --id raw-goal\\xff --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 8,
+      "command": "contract -unquote -exit 1 task claim . --id raw-goal --actor builder\\xff",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Agent builder� is not registered in this project's policy\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 9,
+      "command": "contract -unquote -exit 1 status .\\xff",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 10,
+      "command": "contract -exit 0 task claim . --id raw-goal --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"raw-goal\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/raw-goal.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"raw-goal\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"contract\": {\n    \"id\": \"raw-goal\",\n    \"goal\": \"Raw � goal\",\n    \"scope\": {\n      \"include\": [\n        \"Raw � goal\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"A �\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    }\n  },\n  \"contract_sha256\": \"9efdfdd96582f198ffa9c16982595ff3bd28c5388ef8eeb8f4cf533ffc843fd4\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"de14393ae1440be46a43a72e078a7714e01a6f7e\"\n  },\n  \"authority_pins\": [],\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"base_revision\": \"de14393ae1440be46a43a72e078a7714e01a6f7e\",\n  \"dependency_pins\": [],\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-e54d4861326a84b60c12739e\",\n      \"request_sha256\": \"b5a9164e9ce6d90ca3a201cf4e26790485fc95ab5f326d66c5eb15bc871336da\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/raw-goal.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-1>\",\n      \"hash\": \"<stored-history-hash-2>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-3f4cd01bc9961afa-1\",\n      \"request_sha256\": \"248b752c16785a3b726dee2b2bed4a5a4cfa68749b41234b64b8a060ed272ac9\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-2>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/raw-goal/3f4cd01bc9961afabc5540f53db48b15/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"3f4cd01bc9961afabc5540f53db48b1590818b9bfd0de5b523902f85a45076ed\",\"request\":{\"operation_id\":\"cli-claim-2-3f4cd01bc9961afa-1\",\"expected_version\":1,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"base_revision\":\"de14393ae1440be46a43a72e078a7714e01a6f7e\"},\"target\":{}}"
+        }
+      }
+    },
+    {
+      "step": 11,
+      "command": "contract -exit 1 task new . --goal Blocked --acceptance Waits --write notes --id blocked --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Another Workkeel mutation is still active: $WORK/lock-��/workkeel-mutation-<lock:project>.lock\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/create/6889414c71416042fbd0dd08d068b61e/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"6889414c71416042fbd0dd08d068b61e00eae059b75468cddf039a88cabdcfe4\",\"draft\":{\"id\":\"blocked\",\"goal\":\"Blocked\",\"scope\":{\"include\":[\"Blocked\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"Waits\"]},\"environment\":{\"write_paths\":[\"notes\"]}},\"request\":{\"operation_id\":\"cli-create-2a0f736ba592f736aa94ecb3\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      }
+    },
+    {
+      "step": 12,
+      "command": "contract -exit 0 status .",
+      "answer": "go",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.status/v1\",\n  \"tasks\": [\n    {\n      \"id\": \"raw-goal\",\n      \"state\": \"build\",\n      \"title\": \"Raw � goal\",\n      \"mode\": \"task-first\",\n      \"version\": 2,\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    },\n    {\n      \"id\": \"raw-task\",\n      \"state\": \"cancelled\",\n      \"title\": \"Raw\",\n      \"mode\": \"task-first\",\n      \"version\": 2,\n      \"actor\": null,\n      \"candidate_revision\": null,\n      \"risk_tier\": \"low\",\n      \"risk_escalated\": false\n    }\n  ],\n  \"authority\": \"observation-only\",\n  \"mutation_status\": \"no-write\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 13,
+      "command": "contract -exit 0 task new . --goal Path --acceptance x --id path-task --actor builder",
+      "answer": "go",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"path-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/path-task.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"path-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"path-task\",\n    \"goal\": \"Path\",\n    \"scope\": {\n      \"include\": [\n        \"Path\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"x\"\n      ],\n      \"evidence\": []\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"070b70a72d9c32119263768c0141d9189f40bea7fdda182fef0e252b12241170\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"de14393ae1440be46a43a72e078a7714e01a6f7e\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-600db7fc14c64ad4cad9137d\",\n      \"request_sha256\": \"e9b94e2773b8e21ac951225c05fabce284790069d914a57238e8295c1d75f757\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/create/e38ce88e05b9d046d32ab8b35d4dc489/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"e38ce88e05b9d046d32ab8b35d4dc489ae356390ebd3f3200e419f3d9efb3775\",\"draft\":{\"id\":\"path-task\",\"goal\":\"Path\",\"scope\":{\"include\":[\"Path\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"x\"]}},\"request\":{\"operation_id\":\"cli-create-600db7fc14c64ad4cad9137d\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      }
+    }
+  ]
+}

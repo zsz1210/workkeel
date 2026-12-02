@@ -1,0 +1,175 @@
+{
+  "source": {
+    "workkeel": "2.1.0",
+    "node": "v24.20.0"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "command": "contract -exit 0 init .",
+      "answer": "go",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
+      "stderr": "",
+      "files": {
+        "WORKKEEL.md": {
+          "mode": "0600",
+          "data": "# Workkeel project instructions\n\nRun the `workkeel` command at the version `workkeel.lock` pins; never hand-edit records under `.ai-org/`.\nClaim before work and stay inside the task's approved paths, tools, network and data.\nMatch and read applicable Skills; report what was applied, checked and left unverified.\nHand off the exact committed candidate with evidence; `task evidence-check` helps map criteria.\nA different registered Agent reviews it; an approving Principal closes it. Closing never publishes.\nCommit `workkeel.lock` and this file now; commit `.ai-org/` after task records are created.\nIgnore `.workkeel/` (local settings). Make a baseline Git commit before starting task work.\nDetails: https://github.com/zsz1210/workkeel/blob/main/docs/getting-started/workkeel.md\n"
+        },
+        "workkeel.lock": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"cli\": {\n    \"package_name\": \"@zsz1210/workkeel\",\n    \"version\": \"3.0.0\"\n  },\n  \"policy\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  }\n}\n"
+        }
+      }
+    },
+    {
+      "step": 2,
+      "command": "contract -exit 1 task new . --goal Blocked --acceptance Waits --id blocked --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Another Workkeel mutation is still active: $WORK/.tmp/workkeel-mutation-<lock:project>.lock\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/create/b9ba52cd49895b3c5a938e59c66bb091/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"b9ba52cd49895b3c5a938e59c66bb0918ab5ce69d51df27b4f593ff0ec868042\",\"draft\":{\"id\":\"blocked\",\"goal\":\"Blocked\",\"scope\":{\"include\":[\"Blocked\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"Waits\"]}},\"request\":{\"operation_id\":\"cli-create-e2180360b46649a5c52aee10\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      },
+      "locks_before": [
+        "workkeel-mutation-<lock:project>.lock"
+      ],
+      "locks": [
+        "workkeel-mutation-<lock:project>.lock"
+      ]
+    },
+    {
+      "step": 3,
+      "command": "contract -exit 1 policy update . --policy policy-b.json --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Another Workkeel mutation is still active: $WORK/.tmp/workkeel-mutation-<lock:project>.lock\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n",
+      "locks_before": [
+        "workkeel-mutation-<lock:project>.lock"
+      ],
+      "locks": [
+        "workkeel-mutation-<lock:project>.lock"
+      ]
+    },
+    {
+      "step": 4,
+      "command": "contract -exit 0 task new . --goal Blocked --acceptance Waits --id blocked --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"blocked\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/blocked.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"blocked\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"blocked\",\n    \"goal\": \"Blocked\",\n    \"scope\": {\n      \"include\": [\n        \"Blocked\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"Waits\"\n      ],\n      \"evidence\": []\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"46e9c675359edec19918f4c83fa9c6434abf82d66ba54e704ad1d5f2c94e76eb\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"3207382fc63aa19b26a33bab294684ec590f3502\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-e2180360b46649a5c52aee10\",\n      \"request_sha256\": \"c7e67fdaa65fc2effcdbfbcc3c2569ec6c90ed070552567618c5af45ab74a2ba\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        }
+      }
+    },
+    {
+      "step": 5,
+      "command": "contract -exit 0 task claim . --id blocked --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"blocked\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/blocked.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"blocked\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"contract\": {\n    \"id\": \"blocked\",\n    \"goal\": \"Blocked\",\n    \"scope\": {\n      \"include\": [\n        \"Blocked\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"Waits\"\n      ],\n      \"evidence\": []\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"environment\": {\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"write_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"46e9c675359edec19918f4c83fa9c6434abf82d66ba54e704ad1d5f2c94e76eb\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"3207382fc63aa19b26a33bab294684ec590f3502\"\n  },\n  \"authority_pins\": [],\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"base_revision\": \"3207382fc63aa19b26a33bab294684ec590f3502\",\n  \"dependency_pins\": [],\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-e2180360b46649a5c52aee10\",\n      \"request_sha256\": \"c7e67fdaa65fc2effcdbfbcc3c2569ec6c90ed070552567618c5af45ab74a2ba\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/blocked.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-1>\",\n      \"hash\": \"<stored-history-hash-2>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-60bdc4fde4245e91-1\",\n      \"request_sha256\": \"fe7d0f54ccc2f8a20f89cbfe7fafda44531a13bb57b5f546218ec95a4149fdf9\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-2>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/blocked/60bdc4fde4245e919b17176da73e4d07/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"60bdc4fde4245e919b17176da73e4d07784649750c7a09b072026f0210980857\",\"request\":{\"operation_id\":\"cli-claim-2-60bdc4fde4245e91-1\",\"expected_version\":1,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"base_revision\":\"3207382fc63aa19b26a33bab294684ec590f3502\"},\"target\":{}}"
+        }
+      }
+    },
+    {
+      "step": 6,
+      "command": "contract -exit 1 upgrade . --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Another Workkeel mutation is still active: $WORK/.tmp/workkeel-mutation-<lock:project>.lock\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n",
+      "locks_before": [
+        "workkeel-mutation-<lock:project>.lock"
+      ],
+      "locks": [
+        "workkeel-mutation-<lock:project>.lock"
+      ]
+    },
+    {
+      "step": 7,
+      "command": "contract -exit 0 policy update . --policy policy-b.json --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": true,\n  \"mutation_status\": \"applied\",\n  \"limitations\": [\n    \"Open tasks approved under the previous policy stop at their next operation until they are cancelled and re-created.\"\n  ]\n}\n",
+      "stderr": "",
+      "files": {
+        "workkeel.lock": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"cli\": {\n    \"package_name\": \"@zsz1210/workkeel\",\n    \"version\": \"3.0.0\"\n  },\n  \"policy\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      },\n      {\n        \"agent_id\": \"second\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"gemini\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  }\n}\n"
+        }
+      },
+      "locks_before": [
+        "workkeel-mutation-<lock:project>.lock"
+      ]
+    },
+    {
+      "step": 8,
+      "command": "contract -exit 1 init .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Another Workkeel mutation is still active: $WORK/.tmp/workkeel-mutation-<lock:fresh>.lock\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n",
+      "locks_before": [
+        "workkeel-mutation-<lock:fresh>.lock"
+      ],
+      "locks": [
+        "workkeel-mutation-<lock:fresh>.lock"
+      ]
+    },
+    {
+      "step": 9,
+      "command": "contract -exit 0 init .",
+      "answer": "go",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
+      "stderr": "",
+      "files": {
+        "WORKKEEL.md": {
+          "mode": "0600",
+          "data": "# Workkeel project instructions\n\nRun the `workkeel` command at the version `workkeel.lock` pins; never hand-edit records under `.ai-org/`.\nClaim before work and stay inside the task's approved paths, tools, network and data.\nMatch and read applicable Skills; report what was applied, checked and left unverified.\nHand off the exact committed candidate with evidence; `task evidence-check` helps map criteria.\nA different registered Agent reviews it; an approving Principal closes it. Closing never publishes.\nCommit `workkeel.lock` and this file now; commit `.ai-org/` after task records are created.\nIgnore `.workkeel/` (local settings). Make a baseline Git commit before starting task work.\nDetails: https://github.com/zsz1210/workkeel/blob/main/docs/getting-started/workkeel.md\n"
+        },
+        "workkeel.lock": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"cli\": {\n    \"package_name\": \"@zsz1210/workkeel\",\n    \"version\": \"3.0.0\"\n  },\n  \"policy\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  }\n}\n"
+        }
+      }
+    },
+    {
+      "step": 10,
+      "command": "contract -exit 1 task claim . --id blocked --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, open '$WORK/no-such-tmp/workkeel-mutation-<lock:project>.lock'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 11,
+      "command": "contract -exit 1 task new . --goal No lock --acceptance x --id no-lock --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, open '$WORK/no-such-tmp/workkeel-mutation-<lock:project>.lock'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/create/2e25213bbe0980b1d03093371b6083e3/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"2e25213bbe0980b1d03093371b6083e35a2a686045af472ec7c6a612ea78a38c\",\"draft\":{\"id\":\"no-lock\",\"goal\":\"No lock\",\"scope\":{\"include\":[\"No lock\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"x\"]}},\"request\":{\"operation_id\":\"cli-create-00246e1702b91d1d66680f89\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      }
+    },
+    {
+      "step": 12,
+      "command": "contract -exit 1 upgrade . --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, open '$WORK/no-such-tmp/workkeel-mutation-<lock:project>.lock'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    }
+  ]
+}

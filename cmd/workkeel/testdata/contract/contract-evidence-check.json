@@ -1,0 +1,334 @@
+{
+  "source": {
+    "workkeel": "2.1.0",
+    "node": "v24.20.0"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "command": "contract -exit 1 task evidence-check . --id t-empty --request plain.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"This repository has no commits. Make a baseline commit first (git add -A && git commit -m baseline), then retry.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 2,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request plain.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 3,
+      "command": "contract -exit 0 init .",
+      "answer": "go",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
+      "stderr": "",
+      "files": {
+        "WORKKEEL.md": {
+          "mode": "0600",
+          "data": "# Workkeel project instructions\n\nRun the `workkeel` command at the version `workkeel.lock` pins; never hand-edit records under `.ai-org/`.\nClaim before work and stay inside the task's approved paths, tools, network and data.\nMatch and read applicable Skills; report what was applied, checked and left unverified.\nHand off the exact committed candidate with evidence; `task evidence-check` helps map criteria.\nA different registered Agent reviews it; an approving Principal closes it. Closing never publishes.\nCommit `workkeel.lock` and this file now; commit `.ai-org/` after task records are created.\nIgnore `.workkeel/` (local settings). Make a baseline Git commit before starting task work.\nDetails: https://github.com/zsz1210/workkeel/blob/main/docs/getting-started/workkeel.md\n"
+        },
+        "workkeel.lock": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"cli\": {\n    \"package_name\": \"@zsz1210/workkeel\",\n    \"version\": \"3.0.0\"\n  },\n  \"policy\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  }\n}\n"
+        }
+      }
+    },
+    {
+      "step": 4,
+      "command": "contract -exit 0 task evidence-check . --id t-ev --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.completion-evidence-check/v1\",\n  \"task_id\": \"t-ev\",\n  \"candidate_revision\": \"<volatile-1@w:r.json#0>\",\n  \"approved_criteria\": 2,\n  \"covered_criteria\": 2,\n  \"evidence_files\": 2,\n  \"visual_review_rounds\": 0,\n  \"coverage_consistent\": true,\n  \"issues\": [],\n  \"semantic_correctness\": \"requires-review\",\n  \"independent_acceptance\": \"not-evaluated\",\n  \"model_calls\": 0,\n  \"mutation_status\": \"no-write\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 5,
+      "command": "contract -exit 0 task evidence-check . --id t-ev --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.completion-evidence-check/v1\",\n  \"task_id\": \"t-ev\",\n  \"candidate_revision\": \"<volatile-1@w:r.json#0|w:r.json#3>\",\n  \"approved_criteria\": 2,\n  \"covered_criteria\": 2,\n  \"evidence_files\": 3,\n  \"visual_review_rounds\": 2,\n  \"coverage_consistent\": true,\n  \"issues\": [],\n  \"semantic_correctness\": \"requires-review\",\n  \"independent_acceptance\": \"not-evaluated\",\n  \"model_calls\": 0,\n  \"mutation_status\": \"no-write\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 6,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request r.json",
+      "exit": 1,
+      "stdout": "{\n  \"schema_version\": \"workkeel.completion-evidence-check/v1\",\n  \"task_id\": \"t-ev\",\n  \"candidate_revision\": \"<volatile-1@w:r.json#4>\",\n  \"approved_criteria\": 2,\n  \"covered_criteria\": 1,\n  \"evidence_files\": 1,\n  \"visual_review_rounds\": 0,\n  \"coverage_consistent\": false,\n  \"issues\": [\n    {\n      \"code\": \"candidate-mismatch\",\n      \"criterion\": null\n    },\n    {\n      \"code\": \"unapproved-criterion\",\n      \"criterion\": \"Not approved\"\n    },\n    {\n      \"code\": \"requirement-not-passing\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-missing\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"duplicate-criterion\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"approved-criterion-uncovered\",\n      \"criterion\": \"The guide is linked\"\n    },\n    {\n      \"code\": \"self-review-candidate-mismatch\",\n      \"criterion\": null\n    },\n    {\n      \"code\": \"self-review-evidence-invalid\",\n      \"criterion\": null\n    },\n    {\n      \"code\": \"visual-review-screenshot-missing\",\n      \"criterion\": null\n    },\n    {\n      \"code\": \"visual-review-screenshot-missing\",\n      \"criterion\": null\n    },\n    {\n      \"code\": \"duplicate-self-review\",\n      \"criterion\": null\n    },\n    {\n      \"code\": \"unresolved-findings\",\n      \"criterion\": null\n    }\n  ],\n  \"semantic_correctness\": \"requires-review\",\n  \"independent_acceptance\": \"not-evaluated\",\n  \"model_calls\": 0,\n  \"mutation_status\": \"no-write\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 7,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request r.json",
+      "exit": 1,
+      "stdout": "{\n  \"schema_version\": \"workkeel.completion-evidence-check/v1\",\n  \"task_id\": \"t-ev\",\n  \"candidate_revision\": \"<volatile-1@w:r.json#0|w:r.json#1>\",\n  \"approved_criteria\": 2,\n  \"covered_criteria\": 0,\n  \"evidence_files\": 0,\n  \"visual_review_rounds\": 0,\n  \"coverage_consistent\": false,\n  \"issues\": [\n    {\n      \"code\": \"approved-criterion-uncovered\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"approved-criterion-uncovered\",\n      \"criterion\": \"The guide is linked\"\n    },\n    {\n      \"code\": \"repeated-visual-review-missing\",\n      \"criterion\": null\n    },\n    {\n      \"code\": \"visual-review-screenshot-missing\",\n      \"criterion\": null\n    }\n  ],\n  \"semantic_correctness\": \"requires-review\",\n  \"independent_acceptance\": \"not-evaluated\",\n  \"model_calls\": 0,\n  \"mutation_status\": \"no-write\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 8,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request r.json",
+      "exit": 1,
+      "stdout": "{\n  \"schema_version\": \"workkeel.completion-evidence-check/v1\",\n  \"task_id\": \"t-ev\",\n  \"candidate_revision\": \"<volatile-1@w:r.json#0>\",\n  \"approved_criteria\": 2,\n  \"covered_criteria\": 2,\n  \"evidence_files\": 2,\n  \"visual_review_rounds\": 0,\n  \"coverage_consistent\": false,\n  \"issues\": [\n    {\n      \"code\": \"candidate-working-tree-drift\",\n      \"criterion\": null\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"requirement-evidence-invalid\",\n      \"criterion\": \"The guide exists\"\n    }\n  ],\n  \"semantic_correctness\": \"requires-review\",\n  \"independent_acceptance\": \"not-evaluated\",\n  \"model_calls\": 0,\n  \"mutation_status\": \"no-write\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 9,
+      "command": "contract -exit 0 task evidence-check . --id t-ev --request r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.completion-evidence-check/v1\",\n  \"task_id\": \"t-ev\",\n  \"candidate_revision\": \"<volatile-1@w:r.json#0>\",\n  \"approved_criteria\": 2,\n  \"covered_criteria\": 2,\n  \"evidence_files\": 1,\n  \"visual_review_rounds\": 0,\n  \"coverage_consistent\": true,\n  \"issues\": [],\n  \"semantic_correctness\": \"requires-review\",\n  \"independent_acceptance\": \"not-evaluated\",\n  \"model_calls\": 0,\n  \"mutation_status\": \"no-write\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 10,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request r.json",
+      "exit": 1,
+      "stdout": "{\n  \"schema_version\": \"workkeel.completion-evidence-check/v1\",\n  \"task_id\": \"t-ev\",\n  \"candidate_revision\": \"<volatile-1@w:r.json#0>\",\n  \"approved_criteria\": 2,\n  \"covered_criteria\": 2,\n  \"evidence_files\": 1,\n  \"visual_review_rounds\": 0,\n  \"coverage_consistent\": false,\n  \"issues\": [\n    {\n      \"code\": \"candidate-working-tree-drift\",\n      \"criterion\": null\n    }\n  ],\n  \"semantic_correctness\": \"requires-review\",\n  \"independent_acceptance\": \"not-evaluated\",\n  \"model_calls\": 0,\n  \"mutation_status\": \"no-write\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 11,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request r.json",
+      "exit": 1,
+      "stdout": "{\n  \"schema_version\": \"workkeel.completion-evidence-check/v1\",\n  \"task_id\": \"t-ev\",\n  \"candidate_revision\": \"<volatile-1@w:r.json#0>\",\n  \"approved_criteria\": 2,\n  \"covered_criteria\": 2,\n  \"evidence_files\": 1,\n  \"visual_review_rounds\": 0,\n  \"coverage_consistent\": false,\n  \"issues\": [\n    {\n      \"code\": \"candidate-working-tree-drift\",\n      \"criterion\": null\n    }\n  ],\n  \"semantic_correctness\": \"requires-review\",\n  \"independent_acceptance\": \"not-evaluated\",\n  \"model_calls\": 0,\n  \"mutation_status\": \"no-write\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 12,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request r.json",
+      "exit": 1,
+      "stdout": "{\n  \"schema_version\": \"workkeel.completion-evidence-check/v1\",\n  \"task_id\": \"t-ev\",\n  \"candidate_revision\": \"<volatile-1@w:r.json#0>\",\n  \"approved_criteria\": 2,\n  \"covered_criteria\": 2,\n  \"evidence_files\": 1,\n  \"visual_review_rounds\": 0,\n  \"coverage_consistent\": false,\n  \"issues\": [\n    {\n      \"code\": \"candidate-working-tree-drift\",\n      \"criterion\": null\n    }\n  ],\n  \"semantic_correctness\": \"requires-review\",\n  \"independent_acceptance\": \"not-evaluated\",\n  \"model_calls\": 0,\n  \"mutation_status\": \"no-write\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 13,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Native Git observation cannot safely inspect configured clean/process filters\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 14,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid completion evidence report\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 15,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid completion evidence report\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 16,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid completion evidence report\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 17,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid completion evidence report\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 18,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid completion evidence report\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 19,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Completion evidence exceeds its bounded contract\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 20,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Completion evidence exceeds its bounded contract\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 21,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Completion evidence exceeds its bounded contract\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 22,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Completion evidence exceeds its bounded contract\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 23,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Completion evidence exceeds its bounded contract\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 24,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "{\n  \"schema_version\": \"workkeel.completion-evidence-check/v1\",\n  \"task_id\": \"t-ev\",\n  \"candidate_revision\": \"<volatile-1@w:bad.json#0|w:r.json#0>\",\n  \"approved_criteria\": 2,\n  \"covered_criteria\": 0,\n  \"evidence_files\": 0,\n  \"visual_review_rounds\": 0,\n  \"coverage_consistent\": false,\n  \"issues\": [\n    {\n      \"code\": \"approved-criterion-uncovered\",\n      \"criterion\": \"The guide exists\"\n    },\n    {\n      \"code\": \"approved-criterion-uncovered\",\n      \"criterion\": \"The guide is linked\"\n    },\n    {\n      \"code\": \"unresolved-findings\",\n      \"criterion\": null\n    }\n  ],\n  \"semantic_correctness\": \"requires-review\",\n  \"independent_acceptance\": \"not-evaluated\",\n  \"model_calls\": 0,\n  \"mutation_status\": \"no-write\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 25,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 26,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 27,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 28,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 29,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid self-review observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 30,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid self-review observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 31,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 32,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request r.json --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 33,
+      "command": "contract -exit 1 task evidence-check . --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --id\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 34,
+      "command": "contract -exit 1 task evidence-check . --id t-ev",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 35,
+      "command": "contract -exit 1 task evidence-check . --id nope --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/.ai-org/work-items/nope.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 36,
+      "command": "contract -exit 1 task evidence-check . --id ../t-ev --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 37,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request missing.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/missing.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 38,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request malformed.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid JSON\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 39,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request raw.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid UTF-8\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 40,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request link.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a regular file with no symlink components\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 41,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request ../r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input must be a normalized repository-relative file path\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 42,
+      "command": "contract -unquote -exit 1 task evidence-check . --id t-ev\\xff --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task ID\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 43,
+      "command": "contract -exit 1 task evidence-check $WORK/missing --id t-ev --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 44,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid canonical task record\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 45,
+      "command": "contract -exit 1 task evidence-check . --id t-ev --request r.json",
+      "exit": 1,
+      "stdout": "{\n  \"schema_version\": \"workkeel.completion-evidence-check/v1\",\n  \"task_id\": \"t-ev\",\n  \"candidate_revision\": \"<volatile-1@w:bad.json#0|w:r.json#0>\",\n  \"approved_criteria\": 2,\n  \"covered_criteria\": 2,\n  \"evidence_files\": 1,\n  \"visual_review_rounds\": 0,\n  \"coverage_consistent\": false,\n  \"issues\": [\n    {\n      \"code\": \"candidate-working-tree-drift\",\n      \"criterion\": null\n    }\n  ],\n  \"semantic_correctness\": \"requires-review\",\n  \"independent_acceptance\": \"not-evaluated\",\n  \"model_calls\": 0,\n  \"mutation_status\": \"no-write\"\n}\n",
+      "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"3.9.0\",\"cli_version\":\"3.0.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 3.9.0 or a newer 3.x release; the project is pinned to 3.9.0.\"}\n"
+    }
+  ]
+}

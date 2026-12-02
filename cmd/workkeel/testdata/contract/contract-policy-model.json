@@ -1,0 +1,87 @@
+{
+  "source": {
+    "workkeel": "2.1.0",
+    "node": "v24.20.0"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "command": "contract -exit 0 init .",
+      "answer": "go",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
+      "stderr": "",
+      "files": {
+        "WORKKEEL.md": {
+          "mode": "0600",
+          "data": "# Workkeel project instructions\n\nRun the `workkeel` command at the version `workkeel.lock` pins; never hand-edit records under `.ai-org/`.\nClaim before work and stay inside the task's approved paths, tools, network and data.\nMatch and read applicable Skills; report what was applied, checked and left unverified.\nHand off the exact committed candidate with evidence; `task evidence-check` helps map criteria.\nA different registered Agent reviews it; an approving Principal closes it. Closing never publishes.\nCommit `workkeel.lock` and this file now; commit `.ai-org/` after task records are created.\nIgnore `.workkeel/` (local settings). Make a baseline Git commit before starting task work.\nDetails: https://github.com/zsz1210/workkeel/blob/main/docs/getting-started/workkeel.md\n"
+        },
+        "workkeel.lock": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"cli\": {\n    \"package_name\": \"@zsz1210/workkeel\",\n    \"version\": \"3.0.0\"\n  },\n  \"policy\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  }\n}\n"
+        }
+      }
+    },
+    {
+      "step": 2,
+      "command": "contract -exit 1 policy update . --policy policy-model-policy.json --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task policy; use explicit Principals, Agents, approvers and review separation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 3,
+      "command": "contract -exit 1 policy update . --policy policy-agent-routing.json --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task policy; use explicit Principals, Agents, approvers and review separation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 4,
+      "command": "contract -exit 1 policy update . --policy policy-bad-family.json --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid task policy; use explicit Principals, Agents, approvers and review separation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 5,
+      "command": "contract -exit 0 policy update . --policy policy-families.json --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": true,\n  \"mutation_status\": \"applied\",\n  \"limitations\": [\n    \"Open tasks approved under the previous policy stop at their next operation until they are cancelled and re-created.\"\n  ]\n}\n",
+      "stderr": "",
+      "files": {
+        "workkeel.lock": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"cli\": {\n    \"package_name\": \"@zsz1210/workkeel\",\n    \"version\": \"3.0.0\"\n  },\n  \"policy\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      },\n      {\n        \"agent_id\": \"auditor\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"gemini\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  }\n}\n"
+        }
+      }
+    },
+    {
+      "step": 6,
+      "command": "contract -exit 0 policy show .",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-policy/v1\",\n  \"principals\": [\n    \"owner\"\n  ],\n  \"agents\": [\n    {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\",\n      \"model_family\": \"claude\"\n    },\n    {\n      \"agent_id\": \"reviewer\",\n      \"principal_id\": \"owner\",\n      \"model_family\": \"codex\"\n    },\n    {\n      \"agent_id\": \"auditor\",\n      \"principal_id\": \"owner\",\n      \"model_family\": \"gemini\"\n    }\n  ],\n  \"approvers\": [\n    \"owner\"\n  ],\n  \"review_separation\": \"distinct-agent\"\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 7,
+      "command": "contract -exit 0 policy update . --policy policy-plain.json --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"updated\": true,\n  \"mutation_status\": \"applied\",\n  \"limitations\": [\n    \"Open tasks approved under the previous policy stop at their next operation until they are cancelled and re-created.\"\n  ]\n}\n",
+      "stderr": "",
+      "files": {
+        "workkeel.lock": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"cli\": {\n    \"package_name\": \"@zsz1210/workkeel\",\n    \"version\": \"3.0.0\"\n  },\n  \"policy\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  }\n}\n"
+        }
+      }
+    },
+    {
+      "step": 8,
+      "command": "contract -exit 0 policy show .",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.task-policy/v1\",\n  \"principals\": [\n    \"owner\"\n  ],\n  \"agents\": [\n    {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    {\n      \"agent_id\": \"reviewer\",\n      \"principal_id\": \"owner\"\n    }\n  ],\n  \"approvers\": [\n    \"owner\"\n  ],\n  \"review_separation\": \"distinct-agent\"\n}\n",
+      "stderr": ""
+    }
+  ]
+}

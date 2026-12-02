@@ -1,0 +1,458 @@
+# Contract for the write forms added in batch 5b-2: task release
+# (flags), the request-file (integration) form of every lifecycle operation,
+# task create --source with and without --request, task claim --pre-claim
+# and intake apply. Each covers valid writes, replays and conflicting
+# replays, stale versions, wrong states, request file errors, the project
+# mutation lock, crash leftovers, the loop ledger and the review recovery
+# chain. Each step is compared with its golden (the Workkeel 2.x answer, or
+# Go's own answer where marked Go-only).
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+exec wkhelper lifecycle-request:tree $WORK/files .
+contract -exit 1 task release . --id t-a --actor builder --summary 'x'
+stderr 'Initialize the project with workkeel init'
+contract -exit 0 init .
+setup-2x
+exec git add -A
+exec git commit -q -m baseline
+exec git rev-parse HEAD
+stdout-env BASE
+
+# task create --source --request: a full contract, a replay, conflicts.
+contract -exit 0 task create . --source contract-a.json --request create-a.json
+stdout '"mutation_status": "applied"'
+contract -exit 0 task create . --source contract-a.json --request create-a.json
+stdout '"replayed": true'
+exec wkhelper lifecycle-request:req other.json '{"operation_id":"create-other","expected_version":0,"actor":{"agent_id":"builder","principal_id":"owner"}}'
+contract -exit 1 task create . --source contract-a.json --request other.json
+stderr 'Task ID already exists'
+contract -exit 1 task create . --source contract-a2.json --request create-a.json
+stderr 'Task ID already exists'
+exec wkhelper lifecycle-request:req other.json '{"operation_id":"create-a","expected_version":0,"actor":{"agent_id":"reviewer","principal_id":"owner"}}'
+contract -exit 1 task create . --source contract-a.json --request other.json
+stderr 'Operation ID was already used with different input'
+exec wkhelper lifecycle-request:req other.json '{"operation_id":"create-b","expected_version":1,"actor":{"agent_id":"builder","principal_id":"owner"}}'
+contract -exit 1 task create . --source contract-b.json --request other.json
+stderr 'Task creation expects version zero'
+exec wkhelper lifecycle-request:req other.json '{"operation_id":"create-b","expected_version":0,"actor":{"agent_id":"reviewer","principal_id":"owner"},"note":"kept out"}'
+contract -exit 0 task create . --source contract-b.json --request other.json
+stderr 'unknown-fields-ignored'
+exec wkhelper lifecycle-request:req other.json '{"operation_id":"create-c","expected_version":0,"actor":{"agent_id":"ghost","principal_id":"owner"}}'
+contract -exit 1 task create . --source contract-c.json --request other.json
+stderr 'Actor must match a registered Agent and Principal'
+exec wkhelper lifecycle-request:req other.json '{"expected_version":0,"actor":{"agent_id":"builder","principal_id":"owner"}}'
+contract -exit 1 task create . --source contract-c.json --request other.json
+stderr 'Operation ID and expected version are required'
+exec wkhelper lifecycle-request:req other.json '[]'
+contract -exit 1 task create . --source contract-c.json --request other.json
+stderr 'A request object is required'
+contract -exit 1 task create . --source missing.json --request create-a.json
+stderr 'ENOENT'
+contract -exit 1 task create . --source contract-a.json --request missing.json
+stderr 'ENOENT'
+contract -exit 1 task create . --source contract-a.json --request create-a.json --id t-a
+stderr 'Option is not supported by this command'
+contract -exit 1 task create . --source contract-a.json --request create-a.json --actor builder
+stderr 'Option is not supported by this command'
+exec wkhelper lifecycle-request:req draft-bad.json '{"id":"t-bad","goal":"Bad","scope":{"include":["Bad"]},"acceptance":{"criteria":["x"]},"state":"build"}'
+contract -exit 1 task create . --source draft-bad.json --request create-a.json
+stderr 'New task must start at intake without fabricated progress'
+# A contract that fails the JSON schema: Go words the schema errors itself.
+exec wkhelper lifecycle-request:req draft-bad.json '{"id":"t-bad","goal":"Bad","scope":{"include":["Bad"]},"acceptance":{"criteria":["x"]},"extra":1}'
+exec wkhelper lifecycle-request:req create-bad.json '{"operation_id":"create-bad","expected_version":0,"actor":{"agent_id":"builder","principal_id":"owner"}}'
+contract -verdict -exit 1 task create . --source draft-bad.json --request create-bad.json
+stderr 'Incomplete task contract: /extra is not an allowed field'
+! contract task create . --source draft-bad.json --request create-bad.json
+grep '^stderr \(normalized\):' $WORK/contract-diff.txt
+
+# task create --source without --request: the operation ID comes from the
+# draft, so the same draft replays.
+contract -exit 0 task create . --source draft-d.json --actor builder
+stdout '"id": "t-d"'
+contract -exit 0 task create . --source draft-d.json --actor builder
+stdout '"replayed": true'
+contract -exit 1 task create . --source draft-d.json
+stderr 'Pass --actor <agent-id>'
+contract -exit 1 task create . --source draft-d.json --actor ghost
+contract -exit 1 task create . --source draft-d.json --actor builder --goal x
+stderr 'Option is not supported by this command'
+contract -exit 1 task create . --source missing.json --actor builder
+stderr 'ENOENT'
+exec wkhelper lifecycle-request:req draft-nul.json 'null'
+contract -exit 1 task create . --source draft-nul.json --actor builder
+stderr 'Invalid task ID'
+# Without --source, create is the short-draft form.
+contract -exit 1 task create . --request create-a.json
+stderr 'Option is not supported by this command'
+contract -exit 0 task create . --goal 'Short draft' --acceptance 'Done' --write lib --id t-short --actor builder
+stdout '"id": "t-short"'
+contract -exit 1 task create . --source '' --request create-a.json
+stderr 'Option is not supported by this command'
+
+# Lifecycle operations in the request-file form: claim, release, handoff,
+# review, rework, close and cancel, with replays and stale versions.
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"claim-a1","expected_version":"@VERSION:t-a@","actor":{"agent_id":"builder","principal_id":"owner"},"base_revision":"@HEAD@"}'
+contract -exit 0 task claim . --id t-a --request r.json
+contract -exit 0 task claim . --id t-a --request r.json
+stdout '"replayed": true'
+exec wkhelper lifecycle-request:req r2.json '{"operation_id":"claim-a1","expected_version":0,"actor":{"agent_id":"builder","principal_id":"owner"},"base_revision":"@BASE@"}'
+contract -exit 1 task claim . --id t-a --request r2.json
+stderr 'Operation ID was already used with different input'
+exec wkhelper lifecycle-request:req r2.json '{"operation_id":"claim-a2","expected_version":1,"actor":{"agent_id":"builder","principal_id":"owner"},"base_revision":"@HEAD@"}'
+contract -exit 1 task claim . --id t-a --request r2.json
+stderr 'Stale expected version; inspect current task before retrying'
+exec wkhelper lifecycle-request:req r2.json '{"operation_id":"claim-a2","expected_version":"@VERSION:t-a@","actor":{"agent_id":"builder","principal_id":"owner"},"base_revision":"@HEAD@"}'
+contract -exit 1 task claim . --id t-a --request r2.json
+stderr 'Task already claimed or not available for implementation'
+# Release in the request form: the wrong claim, then the real one.
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"release-a1","expected_version":"@VERSION:t-a@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"claim-other","summary":"Stop"}'
+contract -exit 1 task release . --id t-a --request r.json
+stderr 'Operation requires the current matching implementation claim'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"release-a1","expected_version":"@VERSION:t-a@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-a@","summary":" "}'
+contract -exit 1 task release . --id t-a --request r.json
+stderr 'A bounded nonempty summary is required'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"release-a1","expected_version":"@VERSION:t-a@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-a@","summary":"Stop for now"}'
+contract -exit 0 task release . --id t-a --request r.json
+stdout '"state": "intake"'
+contract -exit 0 task release . --id t-a --request r.json
+stdout '"replayed": true'
+exec wkhelper lifecycle-request:field-of t-a attempts
+stdout '"kind": "released"'
+# Claim again, hand off, review, fail, rework, claim, hand off, pass, close.
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"claim-a3","expected_version":"@VERSION:t-a@","actor":{"agent_id":"builder","principal_id":"owner"},"base_revision":"@HEAD@"}'
+contract -exit 0 task claim . --id t-a --request r.json
+exec wkhelper lifecycle-request:write docs/a.md 'first'
+exec git add docs
+exec git commit -q -m 'a v1'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"handoff-a1","expected_version":"@VERSION:t-a@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-a@","revision":"@HEAD@","summary":"First","evidence":["docs/a.md"],"unresolved":[]}'
+contract -exit 0 task handoff . --id t-a --request r.json
+stdout '"state": "test"'
+contract -exit 0 task handoff . --id t-a --request r.json
+stdout '"replayed": true'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"review-a1","expected_version":"@VERSION:t-a@","actor":{"agent_id":"builder","principal_id":"owner"},"revision":"@HEAD@","judgment":"fail","summary":"Self","evidence":[]}'
+contract -exit 1 task review . --id t-a --request r.json
+stderr 'Reviewer identity does not meet separation policy'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"review-a1","expected_version":"@VERSION:t-a@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"fail","summary":"Needs a test","evidence":[]}'
+contract -exit 0 task review . --id t-a --request r.json
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"rework-a1","expected_version":"@VERSION:t-a@","actor":{"agent_id":"builder","principal_id":"owner"},"summary":"[code-error] Add the test","mode":"source"}'
+contract -exit 0 task rework . --id t-a --request r.json
+! stderr 'rework-summary-unlabeled'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"claim-a4","expected_version":"@VERSION:t-a@","actor":{"agent_id":"builder","principal_id":"owner"},"base_revision":"@HEAD@"}'
+contract -exit 0 task claim . --id t-a --request r.json
+exec wkhelper lifecycle-request:write docs/a.md 'second'
+exec git add docs
+exec git commit -q -m 'a v2'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"handoff-a2","expected_version":"@VERSION:t-a@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-a@","revision":"@HEAD@","summary":"Second","evidence":["docs/a.md"],"unresolved":[]}'
+contract -exit 0 task handoff . --id t-a --request r.json
+# A review recovery chain from 2.x stops review and close in this form too.
+exec wkhelper lifecycle-request:chain add t-a
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"review-a2","expected_version":"@VERSION:t-a@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":["docs/a.md"]}'
+contract -exit 1 task review . --id t-a --request r.json
+stderr 'review recovery chain from Workkeel 2.x'
+exec wkhelper lifecycle-request:chain remove t-a
+contract -exit 0 task review . --id t-a --request r.json
+stdout '"state": "release_gate"'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"close-a1","expected_version":"@VERSION:t-a@","actor":{"agent_id":"builder","principal_id":"owner"},"revision":"@HEAD@","summary":"Accepted","rollback":"Revert docs/a.md","evidence":["docs/a.md"]}'
+exec wkhelper lifecycle-request:chain add t-a
+contract -exit 1 task close . --id t-a --request r.json
+stderr 'review recovery chain from Workkeel 2.x'
+exec wkhelper lifecycle-request:chain remove t-a
+contract -exit 0 task close . --id t-a --request r.json
+stdout '"state": "done"'
+contract -exit 0 task close . --id t-a --request r.json
+stdout '"replayed": true'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"cancel-a1","expected_version":"@VERSION:t-a@","actor":{"agent_id":"builder","principal_id":"owner"},"summary":"Too late","evidence":[]}'
+contract -exit 1 task cancel . --id t-a --request r.json
+stderr 'Terminal tasks cannot be reopened'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"cancel-b1","expected_version":"@VERSION:t-b@","actor":{"agent_id":"builder","principal_id":"owner"},"summary":"Not needed","evidence":[]}'
+contract -exit 0 task cancel . --id t-b --request r.json
+stdout '"state": "cancelled"'
+
+# Request-form errors.
+exec wkhelper lifecycle-request:req other.json '{"operation_id":"create-c","expected_version":0,"actor":{"agent_id":"builder","principal_id":"owner"}}'
+contract -exit 0 task create . --source contract-c.json --request other.json
+contract -exit 1 task claim . --id t-c --request missing.json
+stderr 'ENOENT: no such file or directory, lstat'
+contract -exit 1 task claim . --request r.json
+stderr 'Missing --id'
+contract -exit 1 task claim . --id t-c --request malformed.json
+stderr 'Contract input is not valid JSON'
+exec wkhelper lifecycle-request:raw raw.json
+contract -exit 1 task claim . --id t-c --request raw.json
+stderr 'Contract input is not valid UTF-8'
+symlink link.json -> r.json
+contract -exit 1 task claim . --id t-c --request link.json
+stderr 'Contract input must be a regular file with no symlink components'
+rm link.json
+contract -exit 1 task claim . --id t-c --request ../r.json
+stderr 'normalized repository-relative file path'
+contract -unquote -exit 1 task claim . --id t-c --request 'r\xff.json'
+contract -exit 1 task claim . --id t-c --request r.json --actor builder
+stderr 'Option is not supported by this command'
+contract -exit 1 task claim . --id nope --request r.json
+stderr 'ENOENT'
+contract -exit 1 task claim . --id ../t-c --request r.json
+stderr 'Invalid task ID'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"x","expected_version":-1,"actor":{"agent_id":"builder","principal_id":"owner"}}'
+contract -exit 1 task claim . --id t-c --request r.json
+stderr 'Operation ID and expected version are required'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"claim-c1","expected_version":"@VERSION:t-c@","actor":{"agent_id":"builder","principal_id":"owner"},"base_revision":"@HEAD@","pre_claim":false}'
+contract -exit 1 task claim . --id t-c --request r.json
+stderr 'pre_claim must be true when given'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"claim-c1","expected_version":"@VERSION:t-c@","actor":{"agent_id":"builder","principal_id":"owner"},"base_revision":"xyz"}'
+contract -exit 1 task claim . --id t-c --request r.json
+stderr 'A commit ID'
+# An action that is not a task operation, in the request form, takes the
+# lifecycle path and fails with "Unknown task operation" as in Workkeel 2.x.
+contract -exit 1 task bogus . --id t-c --request r.json
+stderr 'Unknown task operation'
+
+# task release in its flag form: the claim and summary checks and a replay;
+# a pre-claim record moves into the released attempt.
+contract -exit 0 task claim . --id t-c --actor builder
+contract -exit 1 task release . --id t-c --actor builder
+stderr 'task release needs --summary'
+contract -exit 1 task release . --id t-c --actor reviewer --summary 'Not mine'
+stderr 'Operation requires the current matching implementation claim'
+contract -exit 1 task release . --id t-c --actor builder --summary 'Wrong claim' --claim claim-x
+stderr 'This command targets claim_id claim-x, but the task''s current claim_id is claim-'
+contract -exit 0 task release . --id t-c --actor builder --summary 'Back to intake'
+stdout '"state": "intake"'
+contract -exit 0 task release . --id t-c --actor builder --summary 'Back to intake'
+stdout '"replayed": true'
+contract -exit 1 task release . --id t-c --actor builder --summary 'Again'
+stderr 'Operation requires the current matching implementation claim'
+contract -exit 1 task release . --id t-c --actor builder --summary 'x' --judgment pass
+contract -exit 1 task release . --id t-c --actor builder --summary 'x' --nope
+stderr 'Unknown option'
+
+# task claim --pre-claim: commits made for the task before its claim. BASE
+# is now the commit before them.
+exec git rev-parse HEAD
+stdout-env BASE
+exec wkhelper lifecycle-request:write lib/pre.js 'pre'
+exec git add lib
+exec git commit -q -m 'pre-claim work'
+contract -exit 1 task claim . --id t-c --actor builder --base $BASE
+stderr 'Claim base must equal current HEAD; if commits after'
+contract -exit 1 task claim . --id t-c --actor builder --pre-claim
+stderr '--pre-claim applies only to task claim with an explicit --base'
+contract -exit 1 task release . --id t-c --actor builder --summary 'x' --base $BASE --pre-claim
+stderr '--pre-claim applies only to task claim'
+contract -exit 1 task claim . --id t-c --actor builder --base 1234567890123456789012345678901234567890 --pre-claim
+stderr 'Git candidate check failed'
+exec wkhelper lifecycle-request:write docs/outside.md 'outside'
+exec git add docs
+exec git commit -q -m 'outside the roots'
+contract -exit 1 task claim . --id t-c --actor builder --base $BASE --pre-claim
+stderr 'commits before the claim change paths outside the task''s write roots'
+exec git reset -q --hard HEAD~1
+exec git checkout -q -b side $BASE
+exec wkhelper lifecycle-request:write lib/side.js 'side'
+exec git add lib
+exec git commit -q -m side
+exec git rev-parse HEAD
+stdout-env SIDE
+exec git checkout -q main
+contract -exit 1 task claim . --id t-c --actor builder --base $SIDE --pre-claim
+stderr 'is not an ancestor of HEAD'
+contract -exit 0 task claim . --id t-c --actor builder --base $BASE --pre-claim
+stdout '"state": "build"'
+exec wkhelper lifecycle-request:field-of t-c pre_claim
+stdout 'pre-claim work'
+contract -exit 0 task release . --id t-c --actor builder --summary 'Release the pre-claim'
+exec wkhelper lifecycle-request:field-of t-c attempts
+stdout '"pre_claim"'
+exec wkhelper lifecycle-request:many-commits 101
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"claim-c9","expected_version":"@VERSION:t-c@","actor":{"agent_id":"builder","principal_id":"owner"},"base_revision":"@BASE@","pre_claim":true}'
+contract -exit 1 task claim . --id t-c --request r.json
+stderr 'a pre-claim base allows at most 100'
+
+# intake apply: a fresh fingerprint creates the task, the same brief replays,
+# a stale fingerprint stops, and an edited authority file is caught.
+exec wkhelper lifecycle-request:field fingerprint intake preview . --request brief.json
+stdout-env FP
+contract -exit 1 intake apply . --request brief.json --fingerprint 00
+stderr 'Stale intake preview; inspect a fresh preview before applying'
+contract -exit 1 intake apply . --request brief.json
+stderr 'Missing --fingerprint'
+contract -exit 1 intake apply . --fingerprint $FP
+stderr 'Missing --request'
+contract -exit 1 intake apply . --request brief.json --fingerprint $FP --id x
+stderr 'Option is not supported by this command'
+contract -exit 1 intake apply . --request missing.json --fingerprint $FP
+stderr 'ENOENT'
+contract -exit 1 intake apply . --request malformed.json
+stderr 'Contract input is not valid JSON'
+contract -exit 0 intake apply . --request brief.json --fingerprint $FP
+stdout '"id": "t-intake"'
+stdout '"mutation_status": "applied"'
+contract -exit 0 intake apply . --request brief.json --fingerprint $FP
+stdout '"replayed": true'
+exec wkhelper lifecycle-request:write approval.md 'Approved again, with changes.'
+exec wkhelper lifecycle-request:field fingerprint intake preview . --request brief.json
+stdout-env FP2
+contract -exit 1 intake apply . --request brief.json --fingerprint $FP
+stderr 'Stale intake preview'
+contract -exit 1 intake apply . --request brief.json --fingerprint $FP2
+stderr 'Existing task authority differs from the preview; inspect the original task'
+exec git checkout -q -- approval.md
+exec wkhelper lifecycle-request:req brief2.json '{"schema_version":"workkeel.task-brief/v1","id":"t-intake2","goal":"Second","actor":{"agent_id":"builder","principal_id":"owner"},"acceptance":["Done"],"environment":{"cwd":".","read_paths":["."],"write_paths":["notes"],"tools":[],"resources":[],"network":{"mode":"none","hosts":[]},"external_actions":[],"data":{"classification":"internal","model_access":"none","policy_refs":[]}},"authorization":{"approved_by":"owner","approval_ref":"approval.md","operations":["read","write"],"expires_at":null},"operation_id":"intake-second"}'
+exec wkhelper lifecycle-request:field fingerprint intake preview . --request brief2.json
+stdout-env FP3
+contract -exit 0 intake apply . --request brief2.json --fingerprint $FP3
+stdout '"id": "t-intake2"'
+exec wkhelper lifecycle-request:req brief2.json '{"schema_version":"workkeel.task-brief/v2"}'
+contract -exit 1 intake apply . --request brief2.json --fingerprint $FP3
+stderr 'Missing or unknown execution fields'
+
+# The project mutation lock: every new write form waits and then fails.
+exec wkhelper lifecycle-request:lock-path
+stdout-env LOCK
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"cancel-c1","expected_version":"@VERSION:t-c@","actor":{"agent_id":"builder","principal_id":"owner"},"summary":"Locked out","evidence":[]}'
+exec wkhelper lifecycle-request:hold $WORK/ready 30000 &
+exec wkhelper lifecycle-request:wait-file $WORK/ready
+contract -exit 1 task cancel . --id t-c --request r.json
+stderr 'Another Workkeel mutation is still active'
+contract -exit 1 task create . --source draft-e.json --actor builder
+stderr 'Another Workkeel mutation is still active'
+contract -exit 1 intake apply . --request brief.json --fingerprint $FP
+stderr 'Another Workkeel mutation is still active'
+wait
+! exists $LOCK
+
+# Leftovers of a crashed write next to the task records: writes to named
+# tasks go on and leave whole records; a command that lists the task store
+# refuses them as Workkeel 2.x did.
+exec wkhelper lifecycle-request:leftover .ai-org/work-items t-c.json
+contract -exit 0 task create . --source draft-e.json --actor builder
+contract -exit 0 task cancel . --id t-c --request r.json
+exec wkhelper lifecycle-request:whole .ai-org/work-items/t-c.json
+exec wkhelper lifecycle-request:whole .ai-org/work-items/t-e.json
+contract -exit 1 task new . --goal 'Listed' --acceptance 'Done' --write g --actor builder
+stderr 'Unexpected file in task store'
+exec wkhelper lifecycle-request:clean .ai-org/work-items
+contract -exit 0 task create . --source draft-e.json --actor builder
+stdout '"replayed": true'
+
+# A hash-consistent record whose attempts are not an array (review 1): Node
+# 2.x failed on it when the operation read them; Go stops on such a record
+# before any write, a saved CLI request included (Go-only goldens).
+contract -exit 0 task claim . --id t-e --actor builder
+cp .ai-org/work-items/t-e.json $WORK/t-e.json
+exec wkhelper lifecycle-request:rehash t-e '{"attempts":{}}'
+contract -exit 1 task release . --id t-e --actor builder --summary 'Malformed attempts'
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"release-e1","expected_version":"@VERSION:t-e@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-e@","summary":"Malformed attempts"}'
+contract -exit 1 task release . --id t-e --request r.json
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+# A null attempt did not stop release in Node 2.x; Go stops on it too.
+exec wkhelper lifecycle-request:rehash t-e '{"attempts":[null]}'
+contract -exit 1 task release . --id t-e --request r.json
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+cp $WORK/t-e.json .ai-org/work-items/t-e.json
+contract -exit 0 task release . --id t-e --request r.json
+
+# Nested fields no writer produces (review 2): delivery evidence that is not
+# a list, a null implementer, a rejected attempt without its delivery. Node
+# 2.x failed where the operation read them; Go stops on the record first
+# (Go-only goldens).
+contract -exit 0 task create . --source draft-g.json --actor builder
+contract -exit 0 task claim . --id t-g --actor builder
+mkdir gdir
+exec wkhelper lifecycle-request:write gdir/g.md 'g'
+exec git add gdir
+exec git commit -q -m g
+contract -exit 0 task handoff . --id t-g --actor builder --summary 'G done' --evidence gdir/g.md
+cp .ai-org/work-items/t-g.json $WORK/t-g.json
+exec wkhelper lifecycle-request:set-field t-g delivery.evidence '{}'
+contract -exit 1 task review . --id t-g --actor reviewer --judgment pass --summary 'Good' --evidence gdir/g.md
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+cp $WORK/t-g.json .ai-org/work-items/t-g.json
+exec wkhelper lifecycle-request:set-field t-g delivery.implementer 'null'
+contract -exit 1 task review . --id t-g --actor reviewer --judgment pass --summary 'Good' --evidence gdir/g.md
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+cp $WORK/t-g.json .ai-org/work-items/t-g.json
+contract -exit 0 task review . --id t-g --actor reviewer --judgment fail --summary 'Again'
+contract -exit 0 task rework . --id t-g --actor builder --summary '[code-error] Again'
+contract -exit 0 task claim . --id t-g --actor builder
+exec wkhelper lifecycle-request:write gdir/g.md 'g2'
+exec git add gdir
+exec git commit -q -m g2
+cp .ai-org/work-items/t-g.json $WORK/t-g.json
+exec wkhelper lifecycle-request:set-field t-g attempts.0.delivery 'null'
+contract -exit 1 task handoff . --id t-g --actor builder --summary 'G again' --evidence gdir/g.md
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+cp $WORK/t-g.json .ai-org/work-items/t-g.json
+contract -exit 0 task handoff . --id t-g --actor builder --summary 'G again' --evidence gdir/g.md
+
+# A 2.x loop ledger stops every write form before it changes anything.
+mkdir .ai-org/loop
+exec wkhelper lifecycle-request:write .ai-org/loop/run.json '{}'
+exec wkhelper lifecycle-request:req r.json '{"operation_id":"claim-e1","expected_version":"@VERSION:t-e@","actor":{"agent_id":"builder","principal_id":"owner"},"base_revision":"@HEAD@"}'
+contract -exit 1 task claim . --id t-e --request r.json
+stderr 'Workkeel Loop ledger from Workkeel 2.x'
+contract -exit 1 task create . --source contract-f.json --request create-f.json
+stderr 'Workkeel Loop ledger from Workkeel 2.x'
+contract -exit 1 intake apply . --request brief.json --fingerprint $FP
+stderr 'Workkeel Loop ledger from Workkeel 2.x'
+rm .ai-org/loop
+
+# A pin this CLI cannot write to stops the writes.
+exec wkhelper lifecycle-request:pin-lock 3.9.0
+contract -exit 1 task claim . --id t-e --request r.json
+stderr 'cannot change a project pinned to 3.9.0'
+contract -exit 1 intake apply . --request brief.json --fingerprint $FP
+stderr 'cannot change a project pinned to 3.9.0'
+
+-- gitconfig --
+-- files/.gitignore --
+/r.json
+/r2.json
+/other.json
+/raw.json
+/draft-bad.json
+/create-bad.json
+/draft-nul.json
+/brief2.json
+-- files/malformed.json --
+{"operation_id":
+-- files/docs/.keep --
+-- files/lib/.keep --
+-- files/notes/.keep --
+-- files/approval.md --
+Approved by the owner.
+-- files/contract-a.json --
+{"schema_version":"workkeel.task-contract/v2","id":"t-a","goal":"Write a","scope":{"include":["Write a"],"exclude":[]},"actor":{"agent_id":"builder","principal_id":"owner"},"state":"intake","dependencies":[],"acceptance":{"criteria":["a exists"],"evidence":[]},"verification":{"risk_tier":"standard","separation":"distinct-agent","implementer":null,"reviewer":null,"candidate_revision":null},"handoff":null,"environment":{"cwd":".","read_paths":["."],"write_paths":["docs"],"tools":[],"resources":[],"network":{"mode":"none","hosts":[]},"external_actions":[],"data":{"classification":"internal","model_access":"none","policy_refs":[]}},"authorization":{"approved_by":"owner","approval_ref":"approval.md","operations":["read","write"],"expires_at":null},"skills":[],"execution":{"runtime":{"kind":"host-owned","adapter_id":null,"required_features":[]},"model_connection":{"kind":"native"}}}
+-- files/contract-a2.json --
+{"schema_version":"workkeel.task-contract/v2","id":"t-a","goal":"Write a differently","scope":{"include":["Write a"],"exclude":[]},"actor":{"agent_id":"builder","principal_id":"owner"},"state":"intake","dependencies":[],"acceptance":{"criteria":["a exists"],"evidence":[]},"verification":{"risk_tier":"standard","separation":"distinct-agent","implementer":null,"reviewer":null,"candidate_revision":null},"handoff":null,"environment":{"cwd":".","read_paths":["."],"write_paths":["docs"],"tools":[],"resources":[],"network":{"mode":"none","hosts":[]},"external_actions":[],"data":{"classification":"internal","model_access":"none","policy_refs":[]}},"authorization":{"approved_by":"owner","approval_ref":"approval.md","operations":["read","write"],"expires_at":null},"skills":[],"execution":{"runtime":{"kind":"host-owned","adapter_id":null,"required_features":[]},"model_connection":{"kind":"native"}}}
+-- files/create-a.json --
+{"operation_id":"create-a","expected_version":0,"actor":{"agent_id":"builder","principal_id":"owner"}}
+-- files/contract-b.json --
+{"id":"t-b","goal":"Short b","scope":{"include":["Short b"]},"acceptance":{"criteria":["b exists"]},"environment":{"write_paths":["notes"]}}
+-- files/contract-c.json --
+{"id":"t-c","goal":"Short c","scope":{"include":["Short c"]},"acceptance":{"criteria":["c exists"]},"environment":{"write_paths":["lib"]}}
+-- files/draft-d.json --
+{"id":"t-d","goal":"Short d","scope":{"include":["Short d"]},"acceptance":{"criteria":["d exists"]},"environment":{"write_paths":["d"]}}
+-- files/draft-e.json --
+{"id":"t-e","goal":"Short e","scope":{"include":["Short e"]},"acceptance":{"criteria":["e exists"]},"environment":{"write_paths":["e"]}}
+-- files/draft-g.json --
+{"id":"t-g","goal":"Short g","scope":{"include":["Short g"]},"acceptance":{"criteria":["g exists"]},"environment":{"write_paths":["gdir"]}}
+-- files/contract-f.json --
+{"id":"t-f","goal":"Short f","scope":{"include":["Short f"]},"acceptance":{"criteria":["f exists"]},"environment":{"write_paths":["f"]}}
+-- files/create-f.json --
+{"operation_id":"create-f","expected_version":0,"actor":{"agent_id":"builder","principal_id":"owner"}}
+-- files/brief.json --
+{"schema_version":"workkeel.task-brief/v1","id":"t-intake","goal":"Write the intake note","actor":{"agent_id":"builder","principal_id":"owner"},"acceptance":["The note exists"],"environment":{"cwd":".","read_paths":["."],"write_paths":["notes/intake"],"tools":[],"resources":[],"network":{"mode":"none","hosts":[]},"external_actions":[],"data":{"classification":"internal","model_access":"none","policy_refs":[]}},"authorization":{"approved_by":"owner","approval_ref":"approval.md","operations":["read","write"],"expires_at":null}}

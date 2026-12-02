@@ -1,0 +1,94 @@
+# The write commands init, upgrade, policy update and task
+# new|claim|handoff|review|rework|close|cancel are answered by the Go entry
+# itself. Afterwards the records it wrote pass Doctor, and a task it claimed
+# is continued and read back, so the store stays consistent from write to
+# write. (Until WOR-12 9a-6b the second half ran the Node CLI.)
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+
+mkdir project
+cd project
+exec git init -q -b main
+
+
+exec workkeel init .
+stdout '"initialized": true'
+! stderr .
+cp $WORK/gitignore .gitignore
+cp $WORK/policy.json policy.json
+exec git add -A
+exec git commit -q -m baseline
+exec workkeel upgrade . --actor builder
+stdout '"mutation_status": "already-applied"'
+exec workkeel policy update . --policy policy.json --actor builder
+stdout '"updated": true'
+exec git add -A
+exec git commit -q -m policy
+
+exec workkeel task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --actor builder
+stdout '"id": "WK-0001"'
+! stderr .
+exec workkeel task claim . --id WK-0001 --actor builder
+stdout '"state": "build"'
+cp $WORK/README.md README.md
+exec git add README.md
+exec git commit -q -m greeting
+exec workkeel task handoff . --id WK-0001 --actor builder --summary 'Greeting added' --evidence README.md
+stdout '"state": "test"'
+exec workkeel task review . --id WK-0001 --actor reviewer --judgment fail --summary 'Say it louder'
+stdout '"state": "test"'
+exec workkeel task rework . --id WK-0001 --actor builder --summary 'Say it louder'
+stdout '"state": "intake"'
+stderr 'rework-summary-unlabeled'
+exec workkeel task claim . --id WK-0001 --actor builder
+cp $WORK/README2.md README.md
+exec git add README.md
+exec git commit -q -m louder
+exec workkeel task handoff . --id WK-0001 --actor builder --summary 'Louder greeting' --evidence README.md
+exec workkeel task review . --id WK-0001 --actor reviewer --judgment pass --summary 'Loud enough' --evidence README.md
+stdout '"state": "release_gate"'
+exec workkeel task close . --id WK-0001 --actor builder --summary 'Accepted' --rollback 'Revert the greeting commits' --evidence README.md
+stdout '"state": "done"'
+! stderr .
+exec workkeel task new . --goal 'Write docs' --acceptance 'Docs exist' --write docs --actor builder
+stdout '"id": "WK-0002"'
+exec workkeel task cancel . --id WK-0002 --actor builder --summary 'Not needed'
+stdout '"state": "cancelled"'
+exec workkeel task new . --goal 'Write a guide' --acceptance 'Guide exists' --write guide --actor builder
+stdout '"id": "WK-0003"'
+exec workkeel task claim . --id WK-0003 --actor builder
+
+# A write that fails prints the lifecycle envelope.
+exitcode 1 workkeel task claim . --id WK-0003 --actor reviewer
+stderr '"next_action":"Inspect task state and operation history before retrying the same operation ID."'
+
+# The store passes Doctor, and the claimed task continues through handoff
+# and review; its record reads back.
+exec workkeel doctor .
+stdout '"valid": true'
+mkdir guide
+cp $WORK/README.md guide/index.md
+exec git add guide
+exec git commit -q -m guide
+exec workkeel task handoff . --id WK-0003 --actor builder --summary 'Guide written' --evidence guide/index.md
+stdout '"state": "test"'
+exec workkeel task review . --id WK-0003 --actor reviewer --judgment pass --summary 'Clear' --evidence guide/index.md
+stdout '"state": "release_gate"'
+exec workkeel task show . --id WK-0003
+stdout '"judgment": "pass"'
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- policy.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}, {"agent_id": "helper", "principal_id": "owner", "model_family": "gemini"}], "approvers": ["owner"], "review_separation": "distinct-agent"}
+-- README.md --
+hello
+-- README2.md --
+HELLO

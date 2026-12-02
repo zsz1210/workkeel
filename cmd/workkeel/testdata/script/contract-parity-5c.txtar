@@ -1,0 +1,258 @@
+# Contract for the phase 5c parity fixes in the shared Go code:
+# 1. JSON nested deeper than 256 levels stops Go before any use with
+#    "Unsupported JSON: nested deeper than 256 levels": a task record and a
+#    host usage measurement that Node 2.x could not digest (its stack
+#    overflowed), and records and requests Node 2.x read fine.
+# 2. A lone surrogate in a path from JSON reaches the file system, and the
+#    error messages, as U+FFFD, as in Workkeel 2.x: Skill, approval and policy
+#    refs in intake preview and start --request, and context prepare
+#    materials.
+# 3. With PATH unset or empty, Node 2.x still found Git; Go stops before it
+#    starts ("PATH is unset or empty, so git cannot be found; set PATH").
+# 4. Every record a lifecycle write reads is shape- and state-checked before
+#    the review recovery precheck and the loop-ledger check (the three 5b-2
+#    review findings).
+# Each step is compared with its golden: the Workkeel 2.x answer, or, for
+# the inputs Go handed to Node before WOR-12 9a-6b and now refuses, Go's own
+# answer (Go-only goldens).
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+exec wkhelper parity-5c:tree $WORK/files .
+contract -exit 0 init .
+setup-2x
+exec wkhelper parity-5c:field fingerprint instructions preview .
+stdout-env IFP
+exec workkeel instructions apply . --fingerprint $IFP
+exec git add -A
+exec git commit -q -m baseline
+
+# 1. Nesting depth. A task record with 9000 nested arrays in an unused field
+# and a matching record digest: Node 2.x overflowed its stack on the digest;
+# Go stops every command that reads it, reads and writes alike (Go-only
+# goldens).
+contract -exit 0 task new . --goal 'Deep' --acceptance 'Done' --write deep --id t-deep --actor builder
+contract -exit 0 task claim . --id t-deep --actor builder
+cp .ai-org/work-items/t-deep.json $WORK/t-deep.json
+exec wkhelper parity-5c:deep record t-deep 9000
+contract -exit 1 task show . --id t-deep
+stderr 'Unsupported JSON: nested deeper than 256 levels'
+contract -exit 1 status .
+contract -exit 1 task release . --id t-deep --actor builder --summary 'Stop'
+stderr 'Unsupported JSON: nested deeper than 256 levels'
+exec wkhelper parity-5c:req r.json '{"operation_id":"release-deep","expected_version":"@VERSION:t-deep@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-deep@","summary":"Stop"}'
+contract -exit 1 task release . --id t-deep --request r.json
+stderr 'Unsupported JSON: nested deeper than 256 levels'
+# 300 levels: Node 2.x read the record; Go stops on it (Go-only golden).
+exec wkhelper parity-5c:deep record t-deep 300
+contract -exit 1 task show . --id t-deep
+stderr 'Unsupported JSON: nested deeper than 256 levels'
+cp $WORK/t-deep.json .ai-org/work-items/t-deep.json
+contract -exit 0 task show . --id t-deep
+# A request file nested 300 levels deep in a field Node 2.x ignored: Go stops
+# on it (Go-only golden). The same request without the deep field then
+# releases the task, as Node 2.x did.
+exec wkhelper parity-5c:deep request r.json 300 '{"operation_id":"release-deep","expected_version":"@VERSION:t-deep@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-deep@","summary":"Stop"}'
+contract -exit 1 task release . --id t-deep --request r.json
+stderr 'Unsupported JSON: nested deeper than 256 levels'
+exec wkhelper parity-5c:deep request r.json 0 '{"operation_id":"release-deep","expected_version":"@VERSION:t-deep@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-deep@","summary":"Stop"}'
+exec workkeel task release . --id t-deep --request r.json
+contract -exit 0 task claim . --id t-deep --actor builder
+# A host usage measurement with 9000 nested arrays and a matching checksum:
+# Node 2.x could not verify it, so the binding was unavailable; Go stops on
+# the JSON (Go-only goldens).
+exec wkhelper parity-5c:deep measurement t-deep 9000
+contract -exit 1 task metrics . --id t-deep
+stderr 'Unsupported JSON: nested deeper than 256 levels'
+exec wkhelper parity-5c:deep measurement t-deep 300
+contract -exit 1 task metrics . --id t-deep
+stderr 'Unsupported JSON: nested deeper than 256 levels'
+exec wkhelper parity-5c:deep measurement t-deep 0
+contract -exit 0 task metrics . --id t-deep
+rm .ai-org/host-usage
+
+# 2. Lone surrogates in paths from JSON: Workkeel 2.x looked the file up as
+# U+FFFD and named that path; a file that exists under that name never
+# reads, since its real path differs from the requested one. Go gives the
+# same answers.
+exec wkhelper parity-5c:brief b.json '{"skills":["\ud800.md"]}'
+contract -exit 1 intake preview . --request b.json
+stderr 'ENOENT: no such file or directory, lstat'
+stderr '\x{FFFD}\.md'
+contract -exit 1 start . --request b.json
+stdout '\x{FFFD}\.md'
+exec wkhelper parity-5c:brief b.json '{"skills":["skills/\udc00/SKILL.md"]}'
+contract -exit 1 intake preview . --request b.json
+stderr 'skills/\x{FFFD}'
+exec wkhelper parity-5c:brief b.json '{"authorization":{"approved_by":"owner","approval_ref":"\ud800.md","operations":["read","write"],"expires_at":null}}'
+contract -exit 1 intake preview . --request b.json
+stderr '\x{FFFD}\.md'
+exec wkhelper parity-5c:brief b.json '{"environment":{"cwd":".","read_paths":["."],"write_paths":["docs"],"tools":[],"resources":[],"network":{"mode":"none","hosts":[]},"external_actions":[],"data":{"classification":"internal","model_access":"none","policy_refs":["\ud800.md"]}}}'
+contract -exit 1 intake preview . --request b.json
+stderr '\x{FFFD}\.md'
+contract -exit 1 start . --request b.json
+exec wkhelper parity-5c:write '�.md' 'Replacement character'
+exec wkhelper parity-5c:brief b.json '{"skills":["\ud800.md"]}'
+contract -exit 1 intake preview . --request b.json
+stderr 'Contract input changed while reading'
+contract -exit 1 start . --request b.json
+stdout 'Contract input changed while reading'
+exec wkhelper parity-5c:brief b.json '{"authorization":{"approved_by":"owner","approval_ref":"\ud800.md","operations":["read","write"],"expires_at":null}}'
+contract -exit 1 intake preview . --request b.json
+stderr 'Contract input changed while reading'
+contract -exit 0 task new . --goal 'Material' --acceptance 'Done' --write docs --read . --id t-mat --actor builder
+cp .ai-org/work-items/t-mat.json $WORK/t-mat.json
+exec wkhelper parity-5c:contract t-mat '{"skills":["\ud800.md"]}'
+exec wkhelper parity-5c:write m.json '{"kind":"initial","instruction":"x","write_paths":["docs"],"materials":[]}'
+contract -exit 1 context prepare . --id t-mat --request m.json
+stderr 'Contract input changed while reading'
+rm '�.md'
+contract -exit 1 context prepare . --id t-mat --request m.json
+stderr 'ENOENT: no such file or directory, lstat'
+stderr '\x{FFFD}\.md'
+exec wkhelper parity-5c:contract t-mat '{"skills":[],"environment":{"cwd":".","read_paths":["."],"write_paths":["docs"],"tools":[],"resources":[],"network":{"mode":"none","hosts":[]},"external_actions":[],"data":{"classification":"internal","model_access":"none","policy_refs":["docs/\udc00.md"]}}}'
+contract -exit 1 context prepare . --id t-mat --request m.json
+stderr 'docs/\x{FFFD}\.md'
+cp $WORK/t-mat.json .ai-org/work-items/t-mat.json
+contract -exit 0 context prepare . --id t-mat --request m.json
+# Evidence named with a lone surrogate and committed as U+FFFD: Workkeel 2.x
+# passed the path to Git as U+FFFD (execFile encodes its arguments), found
+# the blob and recorded the delivery; Go encodes Git's arguments the same way
+# (review 1).
+contract -exit 0 task new . --goal 'Evidence' --acceptance 'Done' --write evd --id t-ev --actor builder
+contract -exit 0 task claim . --id t-ev --actor builder
+mkdir evd
+exec wkhelper parity-5c:write 'evd/�.md' 'Evidence'
+exec git add evd
+exec git commit -q -m evidence
+exec wkhelper parity-5c:req r.json '{"operation_id":"handoff-ev","expected_version":"@VERSION:t-ev@","actor":{"agent_id":"builder","principal_id":"owner"},"claim_id":"@CLAIM:t-ev@","revision":"@HEAD@","summary":"Evidence","evidence":["evd/\ud800.md"],"unresolved":[]}'
+contract -exit 0 task handoff . --id t-ev --request r.json
+stdout '"mutation_status": "applied"'
+contract -exit 0 task show . --id t-ev
+stdout 'evd/\\ud800\.md'
+contract -exit 0 task summary . --id t-ev
+exec wkhelper parity-5c:req r.json '{"operation_id":"review-ev","expected_version":"@VERSION:t-ev@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":["evd/\ud800.md"]}'
+contract -exit 0 task review . --id t-ev --request r.json
+contract -exit 0 task metrics . --id t-ev
+
+# 3. PATH unset or empty: Node 2.x ran Git from its default directories; Go
+# stops before it looks Git up and writes nothing (Go-only goldens). The
+# writes then run with PATH, so the task reaches the state Node 2.x left.
+exec git add -A
+exec git commit -q -m tasks
+exec wkhelper parity-5c:req review.json '{"kind":"review","instruction":"x","write_paths":[],"materials":[{"path":"approval.md","use":"required","purpose":"source"},{"path":"notes/diff.md","use":"required","purpose":"diff"}],"candidate_revision":"@HEAD@"}'
+contract -nopath start .
+contract -nopath -exit 1 status .
+stderr 'PATH is unset or empty, so git cannot be found; set PATH'
+contract -nopath context prepare . --id t-mat --request review.json
+contract -nopath -exit 1 task claim . --id t-mat --actor builder
+stderr 'PATH is unset or empty, so git cannot be found; set PATH'
+exec workkeel task claim . --id t-mat --actor builder
+contract -nopath -exit 1 task release . --id t-mat --actor builder --summary 'Path'
+exec workkeel task release . --id t-mat --actor builder --summary 'Path'
+contract -emptypath -exit 1 status .
+contract -emptypath -exit 1 task claim . --id t-mat --actor builder
+exec workkeel task claim . --id t-mat --actor builder
+contract -exit 0 task release . --id t-mat --actor builder --summary 'Path again'
+
+# 4. Records a lifecycle write reads. (a) Another hash-consistent record
+# with attempts {}: Node 2.x's task-store scan failed on it; Go stops on it
+# (Go-only goldens). Neither writes anything.
+contract -exit 0 task new . --goal 'Other' --acceptance 'Done' --write other --id t-other --actor builder
+contract -exit 0 task new . --goal 'Claimed' --acceptance 'Done' --write claimed --id t-claim --actor builder
+cp .ai-org/work-items/t-other.json $WORK/t-other.json
+exec wkhelper parity-5c:rehash t-other '{"attempts":{}}'
+contract -exit 1 task claim . --id t-claim --actor builder
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+exec wkhelper parity-5c:req r.json '{"operation_id":"claim-c1","expected_version":"@VERSION:t-claim@","actor":{"agent_id":"builder","principal_id":"owner"},"base_revision":"@HEAD@"}'
+contract -exit 1 task claim . --id t-claim --request r.json
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+# task new lists the store for the next ID.
+contract -exit 1 task new . --goal 'Next' --acceptance 'Done' --write next --actor builder
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+cp $WORK/t-other.json .ai-org/work-items/t-other.json
+contract -exit 0 task claim . --id t-claim --request r.json
+
+# (b) State "test" with no delivery or review: no writer records it, and a
+# request-file review failed on it in Node 2.x; Go stops on it (Go-only
+# golden).
+cp .ai-org/work-items/t-claim.json $WORK/t-claim.json
+exec wkhelper parity-5c:rehash t-claim '{"state":"test","claim":null}'
+exec wkhelper parity-5c:req r.json '{"operation_id":"review-c1","expected_version":"@VERSION:t-claim@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":[]}'
+contract -exit 1 task review . --id t-claim --request r.json
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+# cancel reads no delivery field; Node 2.x cancelled, Go stops on the record
+# (Go-only golden).
+contract -exit 1 task cancel . --id t-claim --actor builder --summary 'Stop'
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+cp $WORK/t-claim.json .ai-org/work-items/t-claim.json
+
+# (c) A delivery whose claim_id cannot become text, no recovery directory and
+# a loop ledger: Node 2.x failed building the chain path, before the ledger
+# stop; Go stops on the record (Go-only goldens).
+mkdir claimed
+exec wkhelper parity-5c:write claimed/c.md 'c'
+exec git add claimed
+exec git commit -q -m claimed
+contract -exit 0 task handoff . --id t-claim --actor builder --summary 'Claimed done' --evidence claimed/c.md
+cp .ai-org/work-items/t-claim.json $WORK/t-claim.json
+exec wkhelper parity-5c:set-field t-claim delivery.claim_id '{"toString":null}'
+mkdir .ai-org/loop
+exec wkhelper parity-5c:write .ai-org/loop/run.json '{}'
+exec wkhelper parity-5c:req r.json '{"operation_id":"review-c2","expected_version":"@VERSION:t-claim@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":[]}'
+contract -exit 1 task review . --id t-claim --request r.json
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+contract -exit 1 task close . --id t-claim --actor builder --summary 'Done' --rollback 'Revert'
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+# Without the odd claim_id the ledger stops the review, as in Workkeel 2.x.
+cp $WORK/t-claim.json .ai-org/work-items/t-claim.json
+contract -exit 1 task review . --id t-claim --request r.json
+stderr 'Workkeel Loop ledger from Workkeel 2.x'
+rm .ai-org/loop
+contract -exit 0 task review . --id t-claim --request r.json
+
+# (d) A released attempt that also carries a delivery (review 2): Node 2.x
+# read the delivery evidence of every attempt for an elevated review and
+# failed on it; Go stops on such an attempt before the review (Go-only
+# golden).
+contract -exit 0 task new . --goal 'Released' --acceptance 'Done' --write reldir --risk high --id t-rel --actor builder
+contract -exit 0 task claim . --id t-rel --actor builder
+contract -exit 0 task release . --id t-rel --actor builder --summary 'Again'
+contract -exit 0 task claim . --id t-rel --actor builder
+mkdir reldir
+exec wkhelper parity-5c:write reldir/r.md 'r'
+exec git add reldir
+exec git commit -q -m rel
+contract -exit 0 task handoff . --id t-rel --actor builder --summary 'Rel done' --evidence reldir/r.md
+cp .ai-org/work-items/t-rel.json $WORK/t-rel.json
+exec wkhelper parity-5c:set-field t-rel attempts.0.delivery '{"evidence":[null]}'
+exec wkhelper parity-5c:req r.json '{"operation_id":"review-rel","expected_version":"@VERSION:t-rel@","actor":{"agent_id":"reviewer","principal_id":"owner"},"revision":"@HEAD@","judgment":"pass","summary":"Good","evidence":["reldir/r.md"]}'
+contract -exit 1 task review . --id t-rel --request r.json
+stderr 'Unsupported task record: a field does not have the shape Workkeel writes'
+cp $WORK/t-rel.json .ai-org/work-items/t-rel.json
+contract -exit 1 task review . --id t-rel --request r.json
+stderr 'High-risk review requires the reviewer''s own workkeel.review-report/v1 evidence'
+
+-- gitconfig --
+-- files/.gitignore --
+/r.json
+/b.json
+/m.json
+/review.json
+-- files/approval.md --
+Approved by the owner.
+-- files/docs/.keep --
+-- files/skills/.keep --
+-- files/notes/diff.md --
+The change.

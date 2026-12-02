@@ -29,20 +29,22 @@ For a pull request:
 1. Create a focused branch and state the user problem and proposed behavior.
 2. Keep framework files generic. Preserve managed, project-owned, and generated
    file boundaries; add a decision record when changing a durable contract.
-3. In the private workspace, add meaningful behavioral tests where needed. Use `npm ci --ignore-scripts`
-   and follow the [testing guide](docs/getting-started/testing.md):
-   `npm run verify:fast` for prose-only edits and `npm run verify` for
-   behavioral candidates.
+3. In the private workspace, add meaningful behavioral tests where needed. Use
+   the Go version that `go.mod` names and follow the
+   [testing guide](docs/getting-started/testing.md): `go vet ./...` and
+   `go test ./...` for prose-only edits, plus `go test -race ./...` and
+   golangci-lint v2.15.0 for behavioral candidates.
 4. Describe the exact candidate tested, what the checks prove, and any
    unverified behavior. Have a different registered Agent review it before
    task acceptance. A passing test or PR check does not itself accept a task.
 5. Promote only reviewed source commits to the clean public checkout. Never copy
    the private workspace wholesale. Install its local pre-push hook with
-   `npm run setup:hooks`. The hook allows pushes only to `workkeel/*` branches.
-   Before any public push:
-   - Run `npm run check:source-checkout`.
+   `git config --local core.hooksPath .githooks`. The hook allows pushes only to
+   `workkeel/*` branches. Before any public push:
+   - Run `go run ./internal/repocheck/cmd/repocheck source-checkout`.
    - Review additions to `public-files.json`.
-   - Run `npm run check:publication` and `npm run check:public-history`.
+   - Run `go run ./internal/repocheck/cmd/repocheck publication` and
+     `go run ./internal/repocheck/cmd/repocheck publication --history`.
 
    Follow the [publication boundary guide](docs/operations/publication-boundary.md).
    Publication and package release require separate maintainer authorization.

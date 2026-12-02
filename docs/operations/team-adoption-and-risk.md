@@ -75,6 +75,62 @@ Example policy fragment:
 Patterns cannot be negated or absolute. `deploy/**` also covers dotfiles such as
 `deploy/.env`.
 
+### Pattern syntax
+
+Workkeel 3 matches `risk_paths` patterns with this grammar and nothing else:
+
+```text
+pattern      = segment *( "/" segment )
+segment      = "**" / 1*( literal / "*" / "?" / alternatives )
+alternatives = "{" alternative 1*( "," alternative ) "}"
+alternative  = 1*( literal / "*" / "?" )
+literal      = any character except * ? { } , [ ] ( ) ! + | " \ /
+               and control characters
+```
+
+| Syntax | Meaning |
+| --- | --- |
+| `**` | A whole path segment: zero or more path segments. `deploy/**` matches `deploy`, `deploy/app` and `deploy/app/.env`; `**/.env` matches `.env` and `app/.env`; `src/**/*.go` matches `src/main.go` and `src/a/b/main.go`. |
+| `*` | Any characters within one segment, never `/`. `*.md` matches `README.md` and `.md`, not `docs/a.md`. |
+| `?` | Exactly one character within a segment, never `/`. |
+| `{a,b}` | One of two or more alternatives in a segment, such as `*.{yml,yaml}` or `{src,lib}/**`. An alternative may hold `*` and `?`, but not `/`, `**`, `..` or another `{`. |
+
+Dotfiles count: `*` and `**` match names that start with `.`. A segment that
+starts with `*` or is `**` never matches the segments `.` and `..`; `?`, and a
+wildcard after `?` or `{`, can (`?*` and `{*,x}` match `..`), exactly as in
+picomatch. Git never reports such a path, so this matters only for a write
+path written as `.`. A write path inside the base of a `base/**` pattern takes
+that pattern's tier, so `deploy/**` sets the floor of a task that writes
+`deploy/app`. These rules give the same tiers as Workkeel 2.x, which used
+picomatch 4 with `dot: true`.
+
+Any other glob syntax is an error in Workkeel 3, not a different tier:
+character classes such as `[ab]`, extglobs such as `@(a|b)`, `!(a)`, `+(a)`,
+`*(a)` and `?(a)`, regular expression groups and `|`, ranges such as `{1..3}`,
+nested braces, a brace with one or empty alternatives, `**` inside a segment
+(`src**`), a comma or `}` outside braces, quotes and `+`. Escapes with `\`, a
+leading `!` and absolute paths were already invalid. When the policy holds such
+a pattern, every command that reads the tiers stops before it writes anything:
+`task new`, `task create`, `intake preview` and `intake apply`, and claim,
+release, handoff, review, rework and close of an active task. The error names
+the tier and the pattern:
+
+```text
+Unsupported risk_paths pattern "src/[ab]/**" in the high tier: character classes [...] are not supported. Workkeel 3 matches only ** (a whole path segment), *, ? and {a,b} alternatives; rewrite the pattern with policy update
+```
+
+`workkeel doctor` reports the same message for each active task. `task cancel`
+still works. Workkeel 2.x matched these patterns with picomatch; if a 2.x policy
+uses them, rewrite them with the syntax above (for example `src/{a,b}/**` for
+`src/[ab]/**`) and apply the policy with `workkeel policy update`. `init
+--policy` and `policy update` refuse a policy that holds such a pattern with
+the same error, after their own policy checks (an invalid policy keeps its
+error) and before they write anything: no project mutation lock,
+`workkeel.lock` or `WORKKEEL.md`. Workkeel 2.x stored it.
+
+Such a pattern is refused in every case, also when `PATH` is unset or empty
+(a command that then needs Git stops with its own error after this check).
+
 ## Choosing a tier
 
 | Tier | Use it for | Typical examples |
@@ -105,13 +161,11 @@ passing review of that commit.
 | Rollback plan at handoff | Optional | Optional | Optional | Required |
 | Approval record | Not required | Not required | Not required | A committed `--approval` record whose content in the candidate must match what was approved |
 
-Optional automation (whole goals, bounded autonomy and automatic improvement)
-accepts only `low` and `standard` work. High and critical tasks always go through
-the manual lifecycle: another model family reviews, then a person confirms.
+High and critical tasks always go through the manual lifecycle: another model
+family reviews, then a person confirms.
 Below high risk, an issue that only appears under concurrent use is recorded as
 a known issue, not a blocker. Past the rework limit, `rework` is refused and the
-work stops until a person re-scopes it, approves a new task or cancels it. A goal's
-`max_reworks` is clamped to the same limit for each component's risk.
+work stops until a person re-scopes it, approves a new task or cancels it.
 
 The [independent QA and release gate](workkeel-review-assessment.md#independent-qa-and-release-gate)
 specifies finding dispositions, bounded rework and mandatory Codex/Claude
@@ -166,10 +220,14 @@ for one review are left unknown.
 
 `workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>
 [--previous sha256] [--json]` observes the preceding seven days once, then stops.
-The fixed cutoff must have an offset and the timezone must be an IANA zone.
+The fixed cutoff must be an ISO 8601 date and time with `Z` or `±HH:MM`, from
+2020 through 2050 (UTC), and the timezone must be a time zone ID such as
+`Asia/Tokyo` or `UTC` (letter case does not matter), not a UTC offset.
 The interval includes its start and excludes its cutoff. Selection uses task
-history and goal-operation events, including check failures before handoff;
-a task's last update is never the period filter. Run this command weekly with
+history; a task's last update is never the period filter. Workkeel 3 does not
+read the goal operations that Workkeel 2.x kept under `.ai-org/goals/` (check
+runs and repairs of the removed goal layer), and leaves them in place; 2.x
+selected and counted those too. Run this command weekly with
 the agreed cutoff. There is no background scheduler or model call.
 
 The report groups task counts, first-pass rate, failed/stopped/unfinished tasks
@@ -180,12 +238,10 @@ Tasks not yet handed off are also listed separately.
 First and last review scores retain their actual reviewer, candidate, round and
 evidence; an unscored last review stays unknown even if an earlier score exists.
 
-One correction iteration counts as one rework round. Native review rework and
-a goal repair for the same candidate are deduplicated. Several failing checks or
-findings in that iteration do not multiply rounds. Check-failure repairs before
-handoff are included. A failed check without a repair is a failure, not a repair
-round. Unavailable check history makes complete rework totals/averages/maxima
-unknown; the report separately shows recorded lower bounds. Scores, unknown task
+One correction iteration counts as one rework round. Several failing findings
+in that iteration do not multiply rounds. Check history (2.x goal operations)
+is not read, so complete rework totals/averages/maxima are unknown; the report
+separately shows recorded lower bounds. Scores, unknown task
 types, missing checks and source errors have explicit coverage. Native contracts
 lack a task-type field: explicit non-code scores are excluded, while unknown
 unscored tasks remain visible. Token usage is recorded only, never optimized.
@@ -241,8 +297,7 @@ A `partial` source has some unreadable records; those records appear in
 `coverage.errors`.
 
 The report does not read backup copies. The rule checks each segment of a
-project path and each entry name in a task store (`.ai-org/work-items/`), for
-both current and 0.1.0-beta.1 projects:
+project path and each entry name in a task store (`.ai-org/work-items/`):
 
 - A name `backup` or `backups`, in any case, is a backup directory.
 - A name that ends with `.bak` or `.backup`, in any case, is a backup copy. A
@@ -258,28 +313,20 @@ Skipped projects appear in `excluded_sources`, with a repeated root as
 `coverage.excluded`. Only the report skips them. `workkeel status` and the
 lifecycle commands still stop on an unexpected entry in a task store.
 
-### Reading 0.1.0-beta.1 projects
+### 0.1.0-beta.1 projects
 
-The report reads a project with a `workkeel.project/v1` lock pinned to
-`0.1.0-beta.1` for statistics only. It reads the task records and their history,
-and writes nothing. It does not migrate or upgrade the project. All other
-commands, including `status`, `task claim` and `task close`, still refuse that
-pin. The report checks each record against the format that 0.1.0-beta.1
-wrote, at every level: the record, its contract, claim, delivery, review,
-closeout, attempts, pins and history. It also checks the hash chain, the record
-digest and the contract digest. A record with an unknown field or value at any
-level, or a broken chain, goes to `coverage.errors` with its task ID and the
-first failing path. The report does not
-guess the missing parts and does not count them as zero. A legacy project has no
-goal history, so check repairs stay unknown, as for current projects without
-goals.
+Workkeel 3 does not read 0.1.0-beta.1 projects (a `workkeel.project/v1` lock).
+The report stops before it reads any task, also when such a project is one of
+several `--project` sources, and writes nothing:
 
-This changes two single-source results. Before, a report on a 0.1.0-beta.1
-project stopped with `source-error` and no data. Now it reads the records and
-adds `input.format` and `input.excluded`. Before, a backup entry in a current
-task store made the listing fail with `source-error`. Now the report skips it and
-adds `input.excluded`. Reports on current projects without backup entries keep
-the same fields, fingerprint and exit code.
+```text
+Unsupported 0.1.0-beta.1 project "<path>": Workkeel 3 does not read workkeel.project/v1 task records; run stats --report for this project with Workkeel 2.x
+```
+
+Workkeel 2.x reads the task records of such a project for statistics only,
+with the format that 0.1.0-beta.1 wrote, and reports them as source format
+`legacy-0.1.0-beta.1`. All other commands, including `status`, `task claim`
+and `task close`, refuse that pin as before.
 
 ### Exit codes for schedulers
 
@@ -288,16 +335,17 @@ With `--strict`, it exits 3 when `stop_reason` is `source-error` or
 `wall-clock-limit`, or when `coverage.errors` is not empty. The report is still
 printed, so the scheduler can read the cause. Invalid arguments exit 1.
 
-The optional trial infrastructure, including persistent run limits and sealed
-comparison records, is described in [the loop trial guide](loop-trial.md).
+Workkeel 3.0.0 removes the Workkeel Loop trial infrastructure (persistent run
+limits and the loop ledger). While a 2.x ledger, `.ai-org/loop/run.json`, is in a
+project, task writes stop; use Workkeel 2.1.0 there.
 
 ## Rolling out
 
 1. **Agree the policy first.** Start from `workkeel init .`, or write
    `task-policy.json` with the real Principals, Agents, approvers,
    `review_separation` and `risk_paths`, review it like code and pass it with
-   `--policy`. Then commit `workkeel.lock`, `workkeelw.mjs`,
-   `WORKKEEL.md` and `.ai-org/`, and ignore `.workkeel/`.
+   `--policy`. Then commit `workkeel.lock`, `WORKKEEL.md` and `.ai-org/`, and
+   ignore `.workkeel/`.
 2. **Mark the dangerous paths.** List deployment, CI, migrations, authentication
    and secret-handling paths under `high` or `critical`. Anything not listed
    defaults to `standard`, except files under `docs/` and Markdown files, which

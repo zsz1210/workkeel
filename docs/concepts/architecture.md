@@ -7,11 +7,11 @@ to record claims, handoffs, review and acceptance. These make up the core.
 Your existing coding tool executes the work and enforces its permissions.
 You need no server or model call for core task coordination.
 
-![Workkeel core: repository files and CLI, beside your coding tool. Dashed optional boxes: Workkeel Loop L1 report and native dispatch.](../assets/workkeel-core-optional.svg)
+![Workkeel core: repository files and CLI, beside your coding tool. Dashed optional boxes: weekly report and native dispatch.](../assets/workkeel-core-optional.svg)
 
-The dashed boxes show optional additions. Use native dispatch to record execution handoffs. For a weekly read-only view
+The dashed boxes show optional additions. Workkeel 3.0.0 removes native dispatch. For a weekly read-only view
 with no model/API spend, use the
-[Workkeel Loop L1 report](../operations/loop-trial.md) through
+[weekly report](../operations/team-adoption-and-risk.md#review-scores-optional) through
 `workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>`.
 
 ## Workkeel execution and authority boundaries
@@ -35,17 +35,17 @@ they are not authority or a mandatory generic model-capability catalog. Model
 transport is separate. Native coordination uses the existing coding agent.
 Workkeel 2.0.0 removed the opt-in workflow runner.
 
-Goals and opt-in autonomy continue eligible approved work. Improvement discovery
-creates evidenced proposals rather than new permission. Versioned Skill reuse
-stays project-local. Dispatch completion does not accept a task, and a Skill
-cannot grant authority. See
-[ADR-0085](../adr/0085-native-workspace-bounded-autonomy-and-skill-learning.md).
+A Skill cannot grant authority. Workkeel 3.0.0 removes goals, opt-in autonomy,
+the Workkeel Loop and the Codex host runtime, which continued approved work
+from inside Workkeel; see
+[ADR-0085](../adr/0085-native-workspace-bounded-autonomy-and-skill-learning.md),
+which 3.0.0 supersedes.
 
 | Boundary | Authoritative source | Enforcement |
 | --- | --- | --- |
 | Task approval and acceptance | Immutable task contract; canonical task operations | Claim, scope, dependency, evidence and distinct-review guards |
 | Model selection | Approved node/rule/default policy; runtime catalog | Connection pinning, reported-model continuity and refusal of silent rerouting |
-| Files, tools and networking | Actual qualified coding host | Codex permission profiles and disabled unsupported tools; unsupported constraints stop launch |
+| Files, tools and networking | Actual qualified coding host | The coding host's own permission controls; Workkeel launches no host process |
 | Project context | Native instructions and selected Skill sources | Bounded selection, full reading and separate output review; prompts are not a sandbox |
 
 Recovery state is local and excluded from Git. It can include task outputs; retain

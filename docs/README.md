@@ -24,24 +24,20 @@ Workkeel in your own project is a separate use case.
 | Review dependencies and licenses | [Third-party notices](../THIRD_PARTY_NOTICES.md) |
 | Develop and test the framework | [Private development workspace](operations/framework-development.md), [testing](getting-started/testing.md), [contributing](../CONTRIBUTING.md) |
 | Keep source and task state separate | [Publication boundary](operations/publication-boundary.md), [public source decision](adr/0083-public-source-private-state.md), [foundations](adr/0091-foundations.md) |
-| Publish an npm release | [npm release operations](operations/npm-release.md) |
+| Package a Workkeel 3.0 release (drafts, not published) | [Release packaging](operations/release-packaging.md) |
+| Deprecate the Workkeel 2.x npm package (draft notice) | [npm 2.x deprecation](operations/npm-2x-deprecation.md) |
+| Publish a Workkeel 2.x npm release (historical, not in use for 3.0) | [npm release operations](operations/npm-release.md) |
 | Maintain the public GitHub repository | [Repository settings](operations/publication-boundary.md#public-repository-settings), [security reporting](../SECURITY.md) |
 
-## Optional subsystems
+## Removed subsystems
 
-These subsystems are listed only by `workkeel help advanced`. The core lifecycle
-never needs them, and each one stays off until you use it. They are kept and tested,
-but may be removed in a later release if nobody uses them. Workkeel 2.0.0
-removed the monitor, workspace, workflow and headroom subsystems; see the
-[changelog](../CHANGELOG.md).
-
-| Goal | Read |
-| --- | --- |
-| Validate, find and reuse lessons; inspect source changes | [Native Learning](extensions/workkeel-learning.md) |
-| Compare, activate and revalidate a project Skill version | [Versioned Skill learning](extensions/workkeel-skill-lifecycle.md) |
-| Bind host sessions and collect recorded time and tokens | [Task metrics and native execution reports](operations/workkeel-usage.md) |
-| Deliver all mandatory repositories with distinct review and bounded repair | [Whole-goal coordination](operations/workkeel-goals.md), [opt-in improvement](operations/workkeel-autonomy.md) |
-| Record execution handoffs and requested models | [Native dispatch](operations/workkeel-native-dispatch.md) |
+Workkeel 2.0.0 removed the monitor, workspace, workflow and headroom subsystems.
+Workkeel 3.0.0 removes the remaining optional subsystems: learning,
+skill-lifecycle, the loop comparison validators, model policy, retention, native
+dispatch, host usage collection, review recovery, goals, autonomy, the Workkeel
+Loop and the Codex host runtime; see the [changelog](../CHANGELOG.md). Use
+Workkeel 2.1.0 for them. Workkeel 3.0.0 never changes or deletes the records
+they left in a project.
 
 ## Decision records
 

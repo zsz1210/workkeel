@@ -1,0 +1,1125 @@
+{
+  "source": {
+    "workkeel": "2.1.0",
+    "node": "v24.20.0"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "command": "contract -exit 0 init . --policy policy.json",
+      "answer": "go",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
+      "stderr": "",
+      "files": {
+        "WORKKEEL.md": {
+          "mode": "0600",
+          "data": "# Workkeel project instructions\n\nRun the `workkeel` command at the version `workkeel.lock` pins; never hand-edit records under `.ai-org/`.\nClaim before work and stay inside the task's approved paths, tools, network and data.\nMatch and read applicable Skills; report what was applied, checked and left unverified.\nHand off the exact committed candidate with evidence; `task evidence-check` helps map criteria.\nA different registered Agent reviews it; an approving Principal closes it. Closing never publishes.\nCommit `workkeel.lock` and this file now; commit `.ai-org/` after task records are created.\nIgnore `.workkeel/` (local settings). Make a baseline Git commit before starting task work.\nDetails: https://github.com/zsz1210/workkeel/blob/main/docs/getting-started/workkeel.md\n"
+        },
+        "workkeel.lock": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"cli\": {\n    \"package_name\": \"@zsz1210/workkeel\",\n    \"version\": \"3.0.0\"\n  },\n  \"policy\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\",\n    \"requirements_refs\": [\n      \"requirements.json\"\n    ]\n  }\n}\n"
+        }
+      }
+    },
+    {
+      "step": 2,
+      "command": "contract -exit 0 task new . --goal Guide --acceptance The guide exists --write docs --id t-doc --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-doc.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"t-doc\",\n    \"goal\": \"Guide\",\n    \"scope\": {\n      \"include\": [\n        \"Guide\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"b9a13b5753f5ea67879b40079420a338bf07a48214cd0b46e426099f3b325947\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-c138a6f93f11628673f17530\",\n      \"request_sha256\": \"16d90c1ab812535b0afdab468d64d635ba78e528c40f69c5475b11df51c524aa\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/create/2b6ac4b28fd206cf87ba4d2ad5c202a5/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"2b6ac4b28fd206cf87ba4d2ad5c202a5bf5d808f9925389c314da882b8ba0cf9\",\"draft\":{\"id\":\"t-doc\",\"goal\":\"Guide\",\"scope\":{\"include\":[\"Guide\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"The guide exists\"]},\"environment\":{\"write_paths\":[\"docs\"]}},\"request\":{\"operation_id\":\"cli-create-c138a6f93f11628673f17530\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      }
+    },
+    {
+      "step": 3,
+      "command": "contract -exit 0 task new . --goal Screen --acceptance The screen shows the guide --write ui --id t-ui --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-ui\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-ui.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-ui\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"t-ui\",\n    \"goal\": \"Screen\",\n    \"scope\": {\n      \"include\": [\n        \"Screen\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The screen shows the guide\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"ui\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"a84c859171ac48f8e6a69bda8098b0607965354e48f34e26a3306b04252e21a1\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-2574ae2d844ba25f118ca0f9\",\n      \"request_sha256\": \"54c20c0b67267639f7137792225cff4dc5e3291ff9674f8bc40e858c3cb280e4\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/create/64d7a1931bbcc4c7a6f65935d669e69b/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"64d7a1931bbcc4c7a6f65935d669e69b0aa8c5209577b83eb52beff2ed9f56a6\",\"draft\":{\"id\":\"t-ui\",\"goal\":\"Screen\",\"scope\":{\"include\":[\"Screen\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"The screen shows the guide\"]},\"environment\":{\"write_paths\":[\"ui\"]}},\"request\":{\"operation_id\":\"cli-create-2574ae2d844ba25f118ca0f9\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      }
+    },
+    {
+      "step": 4,
+      "command": "contract -exit 0 task new . --goal Notes --acceptance Notes exist --write notes --id t-notes --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-notes\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-notes.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-notes\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"t-notes\",\n    \"goal\": \"Notes\",\n    \"scope\": {\n      \"include\": [\n        \"Notes\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"Notes exist\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"notes\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"19c17a4c087f5cbdb00c273690f7be6a7d105a660afccd6a51880e46af3e5477\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-ec8afa083c7d667e8640ada0\",\n      \"request_sha256\": \"120c032eb9c19e16dd1fcf53231f2dce421c8ef9645b533dbc0c8c94bb113696\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/create/8cec0e7bd7e947418662cc30b29185da/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"8cec0e7bd7e947418662cc30b29185da4dc69cbe64ae8dbb030e2694bae13382\",\"draft\":{\"id\":\"t-notes\",\"goal\":\"Notes\",\"scope\":{\"include\":[\"Notes\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"Notes exist\"]},\"environment\":{\"write_paths\":[\"notes\"]}},\"request\":{\"operation_id\":\"cli-create-ec8afa083c7d667e8640ada0\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      }
+    },
+    {
+      "step": 5,
+      "command": "contract -exit 0 task new . --goal Narrow --acceptance The guide exists --write docs --read docs --read decision.md --id t-narrow --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-narrow\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-narrow.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-narrow\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"t-narrow\",\n    \"goal\": \"Narrow\",\n    \"scope\": {\n      \"include\": [\n        \"Narrow\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"read_paths\": [\n        \"docs\",\n        \"decision.md\"\n      ],\n      \"cwd\": \".\",\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"cc7b57e69689c3e383d1fb9fac4d21e74eaec94bb472613161f13321aaf97663\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-fa475466c71bdbfe527ee200\",\n      \"request_sha256\": \"e431c38675ac7b746ce78a5a551dc169ae2654001eddd3e6fd0d43eb05e98816\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/create/a0e0186f62ae2d7b82eea97df3daf2a8/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"a0e0186f62ae2d7b82eea97df3daf2a8124342afc32c63a27eb3e0407ad17c8f\",\"draft\":{\"id\":\"t-narrow\",\"goal\":\"Narrow\",\"scope\":{\"include\":[\"Narrow\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"The guide exists\"]},\"environment\":{\"write_paths\":[\"docs\"],\"read_paths\":[\"docs\",\"decision.md\"]}},\"request\":{\"operation_id\":\"cli-create-fa475466c71bdbfe527ee200\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      }
+    },
+    {
+      "step": 6,
+      "command": "contract -exit 0 task show . --id t-doc",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"t-doc\",\n    \"goal\": \"Guide\",\n    \"scope\": {\n      \"include\": [\n        \"Guide\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"b9a13b5753f5ea67879b40079420a338bf07a48214cd0b46e426099f3b325947\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-c138a6f93f11628673f17530\",\n      \"request_sha256\": \"16d90c1ab812535b0afdab468d64d635ba78e528c40f69c5475b11df51c524aa\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-doc.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-1>\",\n      \"hash\": \"<stored-history-hash-2>\"\n    }\n  ]\n}\n",
+      "stderr": ""
+    },
+    {
+      "step": 7,
+      "command": "contract -exit 0 task claim . --id t-notes --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-notes\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-notes.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-notes\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"contract\": {\n    \"id\": \"t-notes\",\n    \"goal\": \"Notes\",\n    \"scope\": {\n      \"include\": [\n        \"Notes\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"Notes exist\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"notes\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"19c17a4c087f5cbdb00c273690f7be6a7d105a660afccd6a51880e46af3e5477\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"base_revision\": \"<volatile-1>\",\n  \"dependency_pins\": [],\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-ec8afa083c7d667e8640ada0\",\n      \"request_sha256\": \"120c032eb9c19e16dd1fcf53231f2dce421c8ef9645b533dbc0c8c94bb113696\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-notes.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-5>\",\n      \"hash\": \"<stored-history-hash-6>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-1deee4c94c7474f2-1\",\n      \"request_sha256\": \"<volatile-2>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-6>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/t-notes/1deee4c94c7474f29b2b95f61d670338/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"1deee4c94c7474f29b2b95f61d6703389542193d75f5cdd3ece2d6ca16207ea5\",\"request\":{\"operation_id\":\"cli-claim-2-1deee4c94c7474f2-1\",\"expected_version\":1,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"base_revision\":\"<volatile-1>\"},\"target\":{}}"
+        }
+      }
+    },
+    {
+      "step": 8,
+      "command": "contract -exit 0 task handoff . --id t-notes --actor builder --summary Notes --evidence notes/a.md",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-notes\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-notes.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-notes\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"contract\": {\n    \"id\": \"t-notes\",\n    \"goal\": \"Notes\",\n    \"scope\": {\n      \"include\": [\n        \"Notes\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"Notes exist\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"notes\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"19c17a4c087f5cbdb00c273690f7be6a7d105a660afccd6a51880e46af3e5477\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": \"<volatile-2@w:.ai-org/work-items/t-notes.json#6|w:.git/workkeel/cli-operations/t-notes/1deee4c94c7474f29b2b95f61d670338/1.json#2>\",\n  \"dependency_pins\": [],\n  \"delivery\": {\n    \"revision\": \"<volatile-1>\",\n    \"summary\": \"Notes\",\n    \"implementer\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"claim_id\": \"<stored-claim-id-1>\",\n    \"evidence\": [\n      {\n        \"path\": \"notes/a.md\",\n        \"source\": \"candidate\"\n      }\n    ]\n  },\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-ec8afa083c7d667e8640ada0\",\n      \"request_sha256\": \"120c032eb9c19e16dd1fcf53231f2dce421c8ef9645b533dbc0c8c94bb113696\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-notes.json#1>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-5>\",\n      \"hash\": \"<stored-history-hash-6>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-1deee4c94c7474f2-1\",\n      \"request_sha256\": \"<volatile-3@w:.ai-org/work-items/t-notes.json#13>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-notes.json#0|t:.ai-org/work-items/t-notes.json#2>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-6>\",\n      \"record_sha256\": \"<stored-history-hash-7>\",\n      \"hash\": \"<stored-history-hash-8>\"\n    },\n    {\n      \"sequence\": 3,\n      \"action\": \"handoff\",\n      \"operation_id\": \"cli-handoff-3-5fbbd7c834432842-1\",\n      \"request_sha256\": \"<volatile-4>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"test\",\n      \"revision\": \"<volatile-1>\",\n      \"previous_hash\": \"<stored-history-hash-8>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"summary\": \"Notes\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/t-notes/5fbbd7c834432842bb2b9d74f9694e8d/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"5fbbd7c834432842bb2b9d74f9694e8d89c9fc62c2322365dee4cdd1ab52d5f7\",\"request\":{\"operation_id\":\"cli-handoff-3-5fbbd7c834432842-1\",\"expected_version\":2,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1>\",\"summary\":\"Notes\",\"evidence\":[\"notes/a.md\"],\"unresolved\":[]},\"target\":{\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1>\"}}"
+        }
+      }
+    },
+    {
+      "step": 9,
+      "command": "contract -exit 0 task claim . --id t-doc --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-doc.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"contract\": {\n    \"id\": \"t-doc\",\n    \"goal\": \"Guide\",\n    \"scope\": {\n      \"include\": [\n        \"Guide\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"b9a13b5753f5ea67879b40079420a338bf07a48214cd0b46e426099f3b325947\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"base_revision\": \"<volatile-1@w:.ai-org/work-items/t-notes.json#21|w:.ai-org/work-items/t-notes.json#7>\",\n  \"dependency_pins\": [],\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-c138a6f93f11628673f17530\",\n      \"request_sha256\": \"16d90c1ab812535b0afdab468d64d635ba78e528c40f69c5475b11df51c524aa\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-doc.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-1>\",\n      \"hash\": \"<stored-history-hash-2>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-29c4a11d541659a5-1\",\n      \"request_sha256\": \"<volatile-2>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-2>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/t-doc/29c4a11d541659a597c9e340b83d0b7a/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"29c4a11d541659a597c9e340b83d0b7afdca8f8ff92893e165c811e1b3b929ef\",\"request\":{\"operation_id\":\"cli-claim-2-29c4a11d541659a5-1\",\"expected_version\":1,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"base_revision\":\"<volatile-1@w:.ai-org/work-items/t-notes.json#21|w:.ai-org/work-items/t-notes.json#7>\"},\"target\":{}}"
+        }
+      }
+    },
+    {
+      "step": 10,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence docs/guide.md",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/t-doc/dfc3e80e699f475462588303619f42cd/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"dfc3e80e699f475462588303619f42cdeb8f484229a92aa16e7eb36f01e3423d\",\"request\":{\"operation_id\":\"cli-handoff-3-dfc3e80e699f4754-1\",\"expected_version\":2,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1>\",\"summary\":\"Guide\",\"evidence\":[\"docs/guide.md\"],\"unresolved\":[]},\"target\":{\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1>\"}}"
+        }
+      }
+    },
+    {
+      "step": 11,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/bad.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/t-doc/72d2d96a02a350acf3bbaec95c0fc841/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"72d2d96a02a350acf3bbaec95c0fc841724accba3b40e16e4e67807a0773181e\",\"request\":{\"operation_id\":\"cli-handoff-3-72d2d96a02a350ac-1\",\"expected_version\":2,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.git/workkeel/cli-operations/t-doc/dfc3e80e699f475462588303619f42cd/1.json#2|w:.git/workkeel/cli-operations/t-doc/dfc3e80e699f475462588303619f42cd/1.json#3>\",\"summary\":\"Guide\",\"evidence\":[\".ai-org/reports/bad.json\"],\"unresolved\":[]},\"target\":{\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.git/workkeel/cli-operations/t-doc/dfc3e80e699f475462588303619f42cd/1.json#2|w:.git/workkeel/cli-operations/t-doc/dfc3e80e699f475462588303619f42cd/1.json#3>\"}}"
+        }
+      }
+    },
+    {
+      "step": 12,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/t-doc/0f92a71c4b9fb83748775a324db89aa9/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"0f92a71c4b9fb83748775a324db89aa917e776f1649d7208020d723d0cecc4b6\",\"request\":{\"operation_id\":\"cli-handoff-3-0f92a71c4b9fb837-1\",\"expected_version\":2,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.git/workkeel/cli-operations/t-doc/72d2d96a02a350acf3bbaec95c0fc841/1.json#2>\",\"summary\":\"Guide\",\"evidence\":[\".ai-org/reports/d.json\"],\"unresolved\":[]},\"target\":{\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.git/workkeel/cli-operations/t-doc/72d2d96a02a350acf3bbaec95c0fc841/1.json#2>\"}}"
+        }
+      }
+    },
+    {
+      "step": 13,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 14,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json --evidence .ai-org/reports/d2.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/t-doc/44bc8c705484c6ccc2b301c2f37c7b2b/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"44bc8c705484c6ccc2b301c2f37c7b2be9d7de2c6619d5fdd832964dd8ce3217\",\"request\":{\"operation_id\":\"cli-handoff-3-44bc8c705484c6cc-1\",\"expected_version\":2,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\"summary\":\"Guide\",\"evidence\":[\".ai-org/reports/d.json\",\".ai-org/reports/d2.json\"],\"unresolved\":[]},\"target\":{\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\"}}"
+        }
+      }
+    },
+    {
+      "step": 15,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/t-doc/88f14040c2f87517718652994dbcd35b/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"88f14040c2f87517718652994dbcd35be024a610e79183a8ba6a04649f28f7ca\",\"request\":{\"operation_id\":\"cli-handoff-3-88f14040c2f87517-1\",\"expected_version\":2,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\"summary\":\"Guide\",\"evidence\":[\".ai-org/reports/d.json\",\".ai-org/reports/d.json\"],\"unresolved\":[]},\"target\":{\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\"}}"
+        }
+      }
+    },
+    {
+      "step": 16,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/deep.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/t-doc/c449bf3632993b35d029cc080f7ff95b/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"c449bf3632993b35d029cc080f7ff95bb84677e51a085499ca6951394ee3f3da\",\"request\":{\"operation_id\":\"cli-handoff-3-c449bf3632993b35-1\",\"expected_version\":2,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\"summary\":\"Guide\",\"evidence\":[\".ai-org/reports/deep.json\"],\"unresolved\":[]},\"target\":{\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\"}}"
+        }
+      }
+    },
+    {
+      "step": 17,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/deep.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 18,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/deep.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 19,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/list.json --evidence .ai-org/reports/text.json --evidence missing.json --evidence /abs.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/t-doc/2d3f51ec3d7ebf805862fcc91abca3cf/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"2d3f51ec3d7ebf805862fcc91abca3cfb25b7eda57748deab145f3b17e8a340b\",\"request\":{\"operation_id\":\"cli-handoff-3-2d3f51ec3d7ebf80-1\",\"expected_version\":2,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\"summary\":\"Guide\",\"evidence\":[\".ai-org/reports/list.json\",\".ai-org/reports/text.json\",\"missing.json\",\"/abs.json\"],\"unresolved\":[]},\"target\":{\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\"}}"
+        }
+      }
+    },
+    {
+      "step": 20,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 21,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 22,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 23,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 24,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 25,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 26,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 27,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 28,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 29,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid requirement outcome coverage\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 30,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid requirement outcome coverage\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 31,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid requirement outcome coverage\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 32,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid requirement outcome coverage\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 33,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid requirement outcome coverage\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 34,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 35,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 36,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: original decision sources were not identified\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 37,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence digest mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 38,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 39,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: original decision sources were not identified\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 40,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence digest mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 41,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Maximum call stack size exceeded\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 42,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Maximum call stack size exceeded\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 43,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: unresolved requirement findings\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 44,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid or missing requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 45,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid or missing requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 46,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid or missing requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 47,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid or missing requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 48,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: invalid or missing requirement observation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 49,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 50,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement is not passing: R1\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 51,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: original decision sources were not identified\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 52,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: original decision sources were not identified\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 53,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 54,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 55,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 56,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 57,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 58,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 59,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 60,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 61,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence digest mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 62,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Cannot convert object to primitive value\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 63,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Cannot convert object to primitive value\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 64,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 65,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Cannot convert object to primitive value\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 66,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Invalid evidence pin\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 67,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence digest mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 68,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, realpath '$WORK/req/docs/none.md'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 69,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence must be regular\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 70,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence must be a literal file\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 71,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence must be a literal file\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 72,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, realpath '$WORK/req/linked/none.md'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 73,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence must be a literal file\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 74,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, realpath '$WORK/req/docs/�.md'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 75,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence is empty, changed or invalid while opening\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 76,
+      "command": "contract -exit 1 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence is empty, changed or invalid while opening\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 77,
+      "command": "contract -exit 1 task handoff . --id t-doc --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"request.evidence is not iterable\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 78,
+      "command": "contract -exit 1 task handoff . --id t-doc --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"request.evidence is not iterable\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 79,
+      "command": "contract -exit 1 task handoff . --id t-doc --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"request.evidence is not iterable\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 80,
+      "command": "contract -exit 1 task handoff . --id t-doc --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Distinct repository evidence paths are required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 81,
+      "command": "contract -exit 1 task handoff . --id t-doc --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Distinct repository evidence paths are required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 82,
+      "command": "contract -exit 1 task handoff . --id t-doc --request r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one delivery requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 83,
+      "command": "contract -exit 0 task handoff . --id t-doc --actor builder --summary Guide --evidence .ai-org/reports/d.json --evidence docs/guide.md",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-doc.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"contract\": {\n    \"id\": \"t-doc\",\n    \"goal\": \"Guide\",\n    \"scope\": {\n      \"include\": [\n        \"Guide\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"b9a13b5753f5ea67879b40079420a338bf07a48214cd0b46e426099f3b325947\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": \"<volatile-2@w:.ai-org/work-items/t-doc.json#6|w:.ai-org/work-items/t-notes.json#21>\",\n  \"dependency_pins\": [],\n  \"delivery\": {\n    \"revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n    \"summary\": \"Guide\",\n    \"implementer\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"claim_id\": \"<stored-claim-id-1>\",\n    \"evidence\": [\n      {\n        \"path\": \".ai-org/reports/d.json\",\n        \"source\": \"workspace\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"source\": \"candidate\"\n      }\n    ]\n  },\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-c138a6f93f11628673f17530\",\n      \"request_sha256\": \"16d90c1ab812535b0afdab468d64d635ba78e528c40f69c5475b11df51c524aa\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-doc.json#1>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-1>\",\n      \"hash\": \"<stored-history-hash-2>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-29c4a11d541659a5-1\",\n      \"request_sha256\": \"<volatile-3@w:.ai-org/work-items/t-doc.json#13>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-doc.json#0|t:.ai-org/work-items/t-doc.json#2>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-2>\",\n      \"record_sha256\": \"<stored-history-hash-3>\",\n      \"hash\": \"<stored-history-hash-4>\"\n    },\n    {\n      \"sequence\": 3,\n      \"action\": \"handoff\",\n      \"operation_id\": \"cli-handoff-3-651cb52e2399737d-1\",\n      \"request_sha256\": \"<volatile-4>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"test\",\n      \"revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n      \"previous_hash\": \"<stored-history-hash-4>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"summary\": \"Guide\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/t-doc/651cb52e2399737df91e3a1c123e4445/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"651cb52e2399737df91e3a1c123e44459bc51dee39dc02d649fa10ac86d5ad66\",\"request\":{\"operation_id\":\"cli-handoff-3-651cb52e2399737d-1\",\"expected_version\":2,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\"summary\":\"Guide\",\"evidence\":[\".ai-org/reports/d.json\",\"docs/guide.md\"],\"unresolved\":[]},\"target\":{\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\"}}"
+        }
+      }
+    },
+    {
+      "step": 84,
+      "command": "contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence docs/guide.md",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one review requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/t-doc/438d65ab5b5c2c10e8600b2a557a7231/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"438d65ab5b5c2c10e8600b2a557a7231e5fc9353b089e715e863e185de7fff7f\",\"request\":{\"operation_id\":\"cli-review-4-438d65ab5b5c2c10-1\",\"expected_version\":3,\"actor\":{\"agent_id\":\"reviewer\",\"principal_id\":\"owner\"},\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\"judgment\":\"pass\",\"summary\":\"Checked\",\"evidence\":[\"docs/guide.md\"]},\"target\":{\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\"}}"
+        }
+      }
+    },
+    {
+      "step": 85,
+      "command": "contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: unresolved requirement findings\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/t-doc/243ab9d4ca12628424297ede70d1f477/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"243ab9d4ca12628424297ede70d1f4778d2ccafddde636169435b0e9aa0fbd7c\",\"request\":{\"operation_id\":\"cli-review-4-243ab9d4ca126284-1\",\"expected_version\":3,\"actor\":{\"agent_id\":\"reviewer\",\"principal_id\":\"owner\"},\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\"judgment\":\"pass\",\"summary\":\"Checked\",\"evidence\":[\".ai-org/reports/r.json\"]},\"target\":{\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\"}}"
+        }
+      }
+    },
+    {
+      "step": 86,
+      "command": "contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement report authority, actor or candidate mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 87,
+      "command": "contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: requirement is not passing: R1\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 88,
+      "command": "contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one review requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 89,
+      "command": "contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence digest mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 90,
+      "command": "contract -exit 0 task review . --id t-doc --actor reviewer --judgment pass --summary Checked --evidence .ai-org/reports/r.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 4,\n  \"state\": \"release_gate\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-doc.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 4,\n  \"state\": \"release_gate\",\n  \"contract\": {\n    \"id\": \"t-doc\",\n    \"goal\": \"Guide\",\n    \"scope\": {\n      \"include\": [\n        \"Guide\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"b9a13b5753f5ea67879b40079420a338bf07a48214cd0b46e426099f3b325947\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": \"<volatile-2@w:.ai-org/work-items/t-doc.json#6|w:.ai-org/work-items/t-notes.json#21>\",\n  \"dependency_pins\": [],\n  \"delivery\": {\n    \"revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n    \"summary\": \"Guide\",\n    \"implementer\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"claim_id\": \"claim-<volatile-3@w:.ai-org/work-items/t-doc.json#8|w:.git/workkeel/cli-operations/t-doc/0f92a71c4b9fb83748775a324db89aa9/1.json#2>-<volatile-4>-<volatile-5>-<volatile-6>-<volatile-7@w:.ai-org/work-items/t-doc.json#9|w:.git/workkeel/cli-operations/t-doc/0f92a71c4b9fb83748775a324db89aa9/1.json#3>\",\n    \"evidence\": [\n      {\n        \"path\": \".ai-org/reports/d.json\",\n        \"source\": \"workspace\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"source\": \"candidate\"\n      }\n    ]\n  },\n  \"review\": {\n    \"actor\": {\n      \"agent_id\": \"reviewer\",\n      \"principal_id\": \"owner\"\n    },\n    \"revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n    \"judgment\": \"pass\",\n    \"summary\": \"Checked\",\n    \"evidence\": [\n      {\n        \"path\": \".ai-org/reports/r.json\",\n        \"source\": \"workspace\"\n      }\n    ]\n  },\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-c138a6f93f11628673f17530\",\n      \"request_sha256\": \"16d90c1ab812535b0afdab468d64d635ba78e528c40f69c5475b11df51c524aa\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-doc.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-1>\",\n      \"hash\": \"<stored-history-hash-2>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-29c4a11d541659a5-1\",\n      \"request_sha256\": \"<volatile-8@w:.ai-org/work-items/t-doc.json#16>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-doc.json#1>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-2>\",\n      \"record_sha256\": \"<stored-history-hash-3>\",\n      \"hash\": \"<stored-history-hash-4>\"\n    },\n    {\n      \"sequence\": 3,\n      \"action\": \"handoff\",\n      \"operation_id\": \"cli-handoff-3-651cb52e2399737d-1\",\n      \"request_sha256\": \"<volatile-9@w:.ai-org/work-items/t-doc.json#20>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-doc.json#2>\",\n      \"state\": \"test\",\n      \"revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n      \"previous_hash\": \"<stored-history-hash-4>\",\n      \"record_sha256\": \"<stored-history-hash-5>\",\n      \"summary\": \"Guide\",\n      \"hash\": \"<stored-history-hash-6>\"\n    },\n    {\n      \"sequence\": 4,\n      \"action\": \"review\",\n      \"operation_id\": \"cli-review-4-243ab9d4ca126284-1\",\n      \"request_sha256\": \"<volatile-10>\",\n      \"actor\": {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"release_gate\",\n      \"revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n      \"previous_hash\": \"<stored-history-hash-6>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"summary\": \"Checked\",\n      \"judgment\": \"pass\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        }
+      }
+    },
+    {
+      "step": 91,
+      "command": "contract -exit 1 task close . --id t-doc --actor builder --summary Accepted --rollback Revert the guide --evidence docs/guide.md",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence digest mismatch\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/t-doc/0f096b212c6585efcc2879f7aff2e4cb/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"0f096b212c6585efcc2879f7aff2e4cb3764c327e52dd817d26e68c42c2396e0\",\"request\":{\"operation_id\":\"cli-close-5-0f096b212c6585ef-1\",\"expected_version\":4,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\"summary\":\"Accepted\",\"rollback\":\"Revert the guide\",\"evidence\":[\"docs/guide.md\"]},\"target\":{\"revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\"}}"
+        }
+      }
+    },
+    {
+      "step": 92,
+      "command": "contract -exit 1 task close . --id t-doc --actor builder --summary Accepted --rollback Revert the guide --evidence docs/guide.md",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: one review requirement outcome report is required\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 93,
+      "command": "contract -exit 0 task close . --id t-doc --actor builder --summary Accepted --rollback Revert the guide --evidence docs/guide.md",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 5,\n  \"state\": \"done\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-doc.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-doc\",\n  \"version\": 5,\n  \"state\": \"done\",\n  \"contract\": {\n    \"id\": \"t-doc\",\n    \"goal\": \"Guide\",\n    \"scope\": {\n      \"include\": [\n        \"Guide\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"b9a13b5753f5ea67879b40079420a338bf07a48214cd0b46e426099f3b325947\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": \"<volatile-2@w:.ai-org/work-items/t-doc.json#6|w:.ai-org/work-items/t-notes.json#21>\",\n  \"dependency_pins\": [],\n  \"delivery\": {\n    \"revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n    \"summary\": \"Guide\",\n    \"implementer\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"claim_id\": \"claim-<volatile-3@w:.ai-org/work-items/t-doc.json#8|w:.git/workkeel/cli-operations/t-doc/0f92a71c4b9fb83748775a324db89aa9/1.json#2>-<volatile-4>-<volatile-5>-<volatile-6>-<volatile-7@w:.ai-org/work-items/t-doc.json#9|w:.git/workkeel/cli-operations/t-doc/0f92a71c4b9fb83748775a324db89aa9/1.json#3>\",\n    \"evidence\": [\n      {\n        \"path\": \".ai-org/reports/d.json\",\n        \"source\": \"workspace\"\n      },\n      {\n        \"path\": \"docs/guide.md\",\n        \"source\": \"candidate\"\n      }\n    ]\n  },\n  \"review\": {\n    \"actor\": {\n      \"agent_id\": \"reviewer\",\n      \"principal_id\": \"owner\"\n    },\n    \"revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n    \"judgment\": \"pass\",\n    \"summary\": \"Checked\",\n    \"evidence\": [\n      {\n        \"path\": \".ai-org/reports/r.json\",\n        \"source\": \"workspace\"\n      }\n    ]\n  },\n  \"closeout\": {\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n    \"summary\": \"Accepted\",\n    \"rollback\": \"Revert the guide\",\n    \"evidence\": [\n      {\n        \"path\": \"docs/guide.md\",\n        \"source\": \"candidate\"\n      }\n    ],\n    \"external_release\": \"not-performed\"\n  },\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-c138a6f93f11628673f17530\",\n      \"request_sha256\": \"16d90c1ab812535b0afdab468d64d635ba78e528c40f69c5475b11df51c524aa\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-doc.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-1>\",\n      \"hash\": \"<stored-history-hash-2>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-29c4a11d541659a5-1\",\n      \"request_sha256\": \"<volatile-8@w:.ai-org/work-items/t-doc.json#17>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-doc.json#1>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-2>\",\n      \"record_sha256\": \"<stored-history-hash-3>\",\n      \"hash\": \"<stored-history-hash-4>\"\n    },\n    {\n      \"sequence\": 3,\n      \"action\": \"handoff\",\n      \"operation_id\": \"cli-handoff-3-651cb52e2399737d-1\",\n      \"request_sha256\": \"<volatile-9@w:.ai-org/work-items/t-doc.json#21>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-doc.json#2>\",\n      \"state\": \"test\",\n      \"revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n      \"previous_hash\": \"<stored-history-hash-4>\",\n      \"record_sha256\": \"<stored-history-hash-5>\",\n      \"summary\": \"Guide\",\n      \"hash\": \"<stored-history-hash-6>\"\n    },\n    {\n      \"sequence\": 4,\n      \"action\": \"review\",\n      \"operation_id\": \"cli-review-4-243ab9d4ca126284-1\",\n      \"request_sha256\": \"<volatile-10@w:.ai-org/work-items/t-doc.json#26>\",\n      \"actor\": {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-doc.json#3>\",\n      \"state\": \"release_gate\",\n      \"revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n      \"previous_hash\": \"<stored-history-hash-6>\",\n      \"record_sha256\": \"<stored-history-hash-7>\",\n      \"summary\": \"Checked\",\n      \"judgment\": \"pass\",\n      \"hash\": \"<stored-history-hash-8>\"\n    },\n    {\n      \"sequence\": 5,\n      \"action\": \"close\",\n      \"operation_id\": \"cli-close-5-0f096b212c6585ef-1\",\n      \"request_sha256\": \"<volatile-11>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"done\",\n      \"revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n      \"previous_hash\": \"<stored-history-hash-8>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"summary\": \"Accepted\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        }
+      }
+    },
+    {
+      "step": 94,
+      "command": "contract -exit 0 task claim . --id t-narrow --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-narrow\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-narrow.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-narrow\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"contract\": {\n    \"id\": \"t-narrow\",\n    \"goal\": \"Narrow\",\n    \"scope\": {\n      \"include\": [\n        \"Narrow\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"read_paths\": [\n        \"docs\",\n        \"decision.md\"\n      ],\n      \"cwd\": \".\",\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"cc7b57e69689c3e383d1fb9fac4d21e74eaec94bb472613161f13321aaf97663\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"base_revision\": \"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n  \"dependency_pins\": [],\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-fa475466c71bdbfe527ee200\",\n      \"request_sha256\": \"e431c38675ac7b746ce78a5a551dc169ae2654001eddd3e6fd0d43eb05e98816\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-narrow.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-11>\",\n      \"hash\": \"<stored-history-hash-12>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-ae44570748683000-1\",\n      \"request_sha256\": \"<volatile-2>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-12>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/t-narrow/ae44570748683000db0aa6d769395925/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"ae44570748683000db0aa6d76939592524d5b8b25c09d07342096648fe828b7b\",\"request\":{\"operation_id\":\"cli-claim-2-ae44570748683000-1\",\"expected_version\":1,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"base_revision\":\"<volatile-1@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\"},\"target\":{}}"
+        }
+      }
+    },
+    {
+      "step": 95,
+      "command": "contract -exit 1 task handoff . --id t-narrow --actor builder --summary Narrow --evidence .ai-org/reports/n.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence is outside task read authority\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/t-narrow/ae3ad97670f1f466452ff1aa301bc482/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"ae3ad97670f1f466452ff1aa301bc4826d44056fd48fa4253bbae295bddfb2a1\",\"request\":{\"operation_id\":\"cli-handoff-3-ae3ad97670f1f466-1\",\"expected_version\":2,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/n.json#2>\",\"summary\":\"Narrow\",\"evidence\":[\".ai-org/reports/n.json\"],\"unresolved\":[]},\"target\":{\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/n.json#2>\"}}"
+        }
+      }
+    },
+    {
+      "step": 96,
+      "command": "contract -exit 1 task handoff . --id t-narrow --actor builder --summary Narrow --evidence .ai-org/reports/n.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence is outside task read authority\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 97,
+      "command": "contract -exit 1 task handoff . --id t-narrow --actor builder --summary Narrow --evidence .ai-org/reports/n.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Evidence is outside task read authority\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 98,
+      "command": "contract -exit 0 task handoff . --id t-narrow --actor builder --summary Narrow --evidence .ai-org/reports/n.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-narrow\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1@w:.ai-org/reports/n.json#2|w:.git/workkeel/cli-operations/t-narrow/ae3ad97670f1f466452ff1aa301bc482/1.json#2>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-narrow.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-narrow\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"contract\": {\n    \"id\": \"t-narrow\",\n    \"goal\": \"Narrow\",\n    \"scope\": {\n      \"include\": [\n        \"Narrow\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The guide exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"docs\"\n      ],\n      \"read_paths\": [\n        \"docs\",\n        \"decision.md\"\n      ],\n      \"cwd\": \".\",\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"cc7b57e69689c3e383d1fb9fac4d21e74eaec94bb472613161f13321aaf97663\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": \"<volatile-2@w:.ai-org/reports/d.json#2|w:.ai-org/reports/d2.json#2>\",\n  \"dependency_pins\": [],\n  \"delivery\": {\n    \"revision\": \"<volatile-1@w:.ai-org/reports/n.json#2|w:.git/workkeel/cli-operations/t-narrow/ae3ad97670f1f466452ff1aa301bc482/1.json#2>\",\n    \"summary\": \"Narrow\",\n    \"implementer\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"claim_id\": \"<stored-claim-id-1>\",\n    \"evidence\": [\n      {\n        \"path\": \".ai-org/reports/n.json\",\n        \"source\": \"workspace\"\n      }\n    ]\n  },\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-fa475466c71bdbfe527ee200\",\n      \"request_sha256\": \"e431c38675ac7b746ce78a5a551dc169ae2654001eddd3e6fd0d43eb05e98816\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-narrow.json#1>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-11>\",\n      \"hash\": \"<stored-history-hash-12>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-ae44570748683000-1\",\n      \"request_sha256\": \"<volatile-3@w:.ai-org/work-items/t-narrow.json#13>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-narrow.json#0|t:.ai-org/work-items/t-narrow.json#2>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-12>\",\n      \"record_sha256\": \"<stored-history-hash-13>\",\n      \"hash\": \"<stored-history-hash-14>\"\n    },\n    {\n      \"sequence\": 3,\n      \"action\": \"handoff\",\n      \"operation_id\": \"cli-handoff-3-ae3ad97670f1f466-1\",\n      \"request_sha256\": \"<volatile-4>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"test\",\n      \"revision\": \"<volatile-1@w:.ai-org/reports/n.json#2|w:.git/workkeel/cli-operations/t-narrow/ae3ad97670f1f466452ff1aa301bc482/1.json#2>\",\n      \"previous_hash\": \"<stored-history-hash-14>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"summary\": \"Narrow\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        }
+      }
+    },
+    {
+      "step": 99,
+      "command": "contract -exit 0 task claim . --id t-ui --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-ui\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-ui.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-ui\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"contract\": {\n    \"id\": \"t-ui\",\n    \"goal\": \"Screen\",\n    \"scope\": {\n      \"include\": [\n        \"Screen\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The screen shows the guide\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"ui\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"a84c859171ac48f8e6a69bda8098b0607965354e48f34e26a3306b04252e21a1\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"base_revision\": \"<volatile-1@w:.ai-org/reports/n.json#2|w:.ai-org/work-items/t-narrow.json#21>\",\n  \"dependency_pins\": [],\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-2574ae2d844ba25f118ca0f9\",\n      \"request_sha256\": \"54c20c0b67267639f7137792225cff4dc5e3291ff9674f8bc40e858c3cb280e4\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-ui.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-23>\",\n      \"hash\": \"<stored-history-hash-24>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-e5fffcdb93305adf-1\",\n      \"request_sha256\": \"<volatile-2>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-24>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/t-ui/e5fffcdb93305adf74d319a07bc2b130/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"e5fffcdb93305adf74d319a07bc2b130868c871620c306b42dd9366156fee0c2\",\"request\":{\"operation_id\":\"cli-claim-2-e5fffcdb93305adf-1\",\"expected_version\":1,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"base_revision\":\"<volatile-1@w:.ai-org/reports/n.json#2|w:.ai-org/work-items/t-narrow.json#21>\"},\"target\":{}}"
+        }
+      }
+    },
+    {
+      "step": 100,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Requirements: visual evidence missing: V1\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/t-ui/29e0d67f749db0aa45a2c8a17c138305/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"29e0d67f749db0aa45a2c8a17c1383057403a6f2ac142d813e96cb74d7b92020\",\"request\":{\"operation_id\":\"cli-handoff-3-29e0d67f749db0aa-1\",\"expected_version\":2,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/u.json#2>\",\"summary\":\"Screen\",\"evidence\":[\".ai-org/reports/u.json\"],\"unresolved\":[]},\"target\":{\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1@w:.ai-org/reports/u.json#2>\"}}"
+        }
+      }
+    },
+    {
+      "step": 101,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 102,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 103,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 104,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 105,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 106,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 107,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 108,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 109,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 110,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 111,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 112,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 113,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 114,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 115,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 116,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 117,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 118,
+      "command": "contract -exit 1 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Browser evidence is not a complete supported PNG screenshot\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 119,
+      "command": "contract -exit 0 task handoff . --id t-ui --actor builder --summary Screen --evidence .ai-org/reports/u.json",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-ui\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1@w:.ai-org/reports/u.json#2|w:.git/workkeel/cli-operations/t-ui/29e0d67f749db0aa45a2c8a17c138305/1.json#2>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-ui.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-ui\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"contract\": {\n    \"id\": \"t-ui\",\n    \"goal\": \"Screen\",\n    \"scope\": {\n      \"include\": [\n        \"Screen\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The screen shows the guide\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"ui\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"a84c859171ac48f8e6a69bda8098b0607965354e48f34e26a3306b04252e21a1\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": \"<volatile-2@w:.ai-org/reports/n.json#2|w:.ai-org/work-items/t-narrow.json#21>\",\n  \"dependency_pins\": [],\n  \"delivery\": {\n    \"revision\": \"<volatile-1@w:.ai-org/reports/u.json#2|w:.git/workkeel/cli-operations/t-ui/29e0d67f749db0aa45a2c8a17c138305/1.json#2>\",\n    \"summary\": \"Screen\",\n    \"implementer\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"claim_id\": \"<stored-claim-id-1>\",\n    \"evidence\": [\n      {\n        \"path\": \".ai-org/reports/u.json\",\n        \"source\": \"workspace\"\n      }\n    ]\n  },\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-2574ae2d844ba25f118ca0f9\",\n      \"request_sha256\": \"54c20c0b67267639f7137792225cff4dc5e3291ff9674f8bc40e858c3cb280e4\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-ui.json#1>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-23>\",\n      \"hash\": \"<stored-history-hash-24>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-e5fffcdb93305adf-1\",\n      \"request_sha256\": \"<volatile-3@w:.ai-org/work-items/t-ui.json#13>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-ui.json#0|t:.ai-org/work-items/t-ui.json#2>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-24>\",\n      \"record_sha256\": \"<stored-history-hash-25>\",\n      \"hash\": \"<stored-history-hash-26>\"\n    },\n    {\n      \"sequence\": 3,\n      \"action\": \"handoff\",\n      \"operation_id\": \"cli-handoff-3-29e0d67f749db0aa-1\",\n      \"request_sha256\": \"<volatile-4>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"test\",\n      \"revision\": \"<volatile-1@w:.ai-org/reports/u.json#2|w:.git/workkeel/cli-operations/t-ui/29e0d67f749db0aa45a2c8a17c138305/1.json#2>\",\n      \"previous_hash\": \"<stored-history-hash-26>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"summary\": \"Screen\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        }
+      }
+    },
+    {
+      "step": 120,
+      "command": "contract -exit 0 task review . --id t-ui --actor reviewer --judgment fail --summary Needs a larger shot --evidence ui/index.html",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-ui\",\n  \"version\": 4,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1@w:.ai-org/reports/u.json#2|w:.ai-org/work-items/t-ui.json#21>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-ui.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-ui\",\n  \"version\": 4,\n  \"state\": \"test\",\n  \"contract\": {\n    \"id\": \"t-ui\",\n    \"goal\": \"Screen\",\n    \"scope\": {\n      \"include\": [\n        \"Screen\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"The screen shows the guide\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"ui\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\"\n        ]\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"a84c859171ac48f8e6a69bda8098b0607965354e48f34e26a3306b04252e21a1\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"6c4956eae2ccecafd4d761adf7d6c6f5e37108a8\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": \"<volatile-2@w:.ai-org/reports/n.json#2|w:.ai-org/work-items/t-narrow.json#21>\",\n  \"dependency_pins\": [],\n  \"delivery\": {\n    \"revision\": \"<volatile-1@w:.ai-org/reports/u.json#2|w:.ai-org/work-items/t-ui.json#21>\",\n    \"summary\": \"Screen\",\n    \"implementer\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"claim_id\": \"claim-<volatile-3@w:.ai-org/work-items/t-ui.json#8|w:.git/workkeel/cli-operations/t-ui/29e0d67f749db0aa45a2c8a17c138305/1.json#2>-<volatile-4>-<volatile-5>-<volatile-6>-<volatile-7@w:.ai-org/work-items/t-ui.json#9|w:.git/workkeel/cli-operations/t-ui/29e0d67f749db0aa45a2c8a17c138305/1.json#3>\",\n    \"evidence\": [\n      {\n        \"path\": \".ai-org/reports/u.json\",\n        \"source\": \"workspace\"\n      }\n    ]\n  },\n  \"review\": {\n    \"actor\": {\n      \"agent_id\": \"reviewer\",\n      \"principal_id\": \"owner\"\n    },\n    \"revision\": \"<volatile-1@w:.ai-org/reports/u.json#2|w:.ai-org/work-items/t-ui.json#21>\",\n    \"judgment\": \"fail\",\n    \"summary\": \"Needs a larger shot\",\n    \"evidence\": [\n      {\n        \"path\": \"ui/index.html\",\n        \"source\": \"candidate\"\n      }\n    ]\n  },\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-2574ae2d844ba25f118ca0f9\",\n      \"request_sha256\": \"54c20c0b67267639f7137792225cff4dc5e3291ff9674f8bc40e858c3cb280e4\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-ui.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-23>\",\n      \"hash\": \"<stored-history-hash-24>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-e5fffcdb93305adf-1\",\n      \"request_sha256\": \"<volatile-8@w:.ai-org/work-items/t-ui.json#16>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-ui.json#1>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-24>\",\n      \"record_sha256\": \"<stored-history-hash-25>\",\n      \"hash\": \"<stored-history-hash-26>\"\n    },\n    {\n      \"sequence\": 3,\n      \"action\": \"handoff\",\n      \"operation_id\": \"cli-handoff-3-29e0d67f749db0aa-1\",\n      \"request_sha256\": \"<volatile-9@w:.ai-org/work-items/t-ui.json#20>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-ui.json#2>\",\n      \"state\": \"test\",\n      \"revision\": \"<volatile-1@w:.ai-org/reports/u.json#2|w:.ai-org/work-items/t-ui.json#21>\",\n      \"previous_hash\": \"<stored-history-hash-26>\",\n      \"record_sha256\": \"<stored-history-hash-27>\",\n      \"summary\": \"Screen\",\n      \"hash\": \"<stored-history-hash-28>\"\n    },\n    {\n      \"sequence\": 4,\n      \"action\": \"review\",\n      \"operation_id\": \"cli-review-4-5821d65b011ed554-1\",\n      \"request_sha256\": \"<volatile-10>\",\n      \"actor\": {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"test\",\n      \"revision\": \"<volatile-1@w:.ai-org/reports/u.json#2|w:.ai-org/work-items/t-ui.json#21>\",\n      \"previous_hash\": \"<stored-history-hash-28>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"summary\": \"Needs a larger shot\",\n      \"judgment\": \"fail\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/t-ui/5821d65b011ed5549bfa6a9f5c021413/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"5821d65b011ed5549bfa6a9f5c021413b872b2b2114b32d100918c89d375a77e\",\"request\":{\"operation_id\":\"cli-review-4-5821d65b011ed554-1\",\"expected_version\":3,\"actor\":{\"agent_id\":\"reviewer\",\"principal_id\":\"owner\"},\"revision\":\"<volatile-1@w:.ai-org/reports/u.json#2|w:.ai-org/work-items/t-ui.json#21>\",\"judgment\":\"fail\",\"summary\":\"Needs a larger shot\",\"evidence\":[\"ui/index.html\"]},\"target\":{\"revision\":\"<volatile-1@w:.ai-org/reports/u.json#2|w:.ai-org/work-items/t-ui.json#21>\"}}"
+        }
+      }
+    },
+    {
+      "step": 121,
+      "command": "contract -exit 0 task create . --source draft-deep.json --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-deep\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-deep.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-deep\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"t-deep\",\n    \"goal\": \"Extra\",\n    \"scope\": {\n      \"include\": [\n        \"Extra\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"Extra exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"extra\"\n      ],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\",\n          \"deep-ref.json\"\n        ]\n      },\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": []\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"b6a0163ac90473fb5174ff2d30ffe658b4748d3356e564673173406a607238aa\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"<volatile-1>\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    },\n    {\n      \"path\": \"deep-ref.json\",\n      \"sha256\": \"95f87fceb5b77ea97f483cde7d07c9eae2a2d6bdf78d156fe26fd1d498307635\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-a973cc78b03ed536a89b03b6\",\n      \"request_sha256\": \"9c3cf1f637707ff21b4d6a88f5207192d273e5693566496d1143fda474168af0\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        }
+      }
+    },
+    {
+      "step": 122,
+      "command": "contract -exit 0 task claim . --id t-deep --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-deep\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-deep.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-deep\",\n  \"version\": 2,\n  \"state\": \"build\",\n  \"contract\": {\n    \"id\": \"t-deep\",\n    \"goal\": \"Extra\",\n    \"scope\": {\n      \"include\": [\n        \"Extra\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"Extra exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"extra\"\n      ],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\",\n          \"deep-ref.json\"\n        ]\n      },\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": []\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"b6a0163ac90473fb5174ff2d30ffe658b4748d3356e564673173406a607238aa\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"<volatile-1@w:.ai-org/work-items/t-deep.json#4>\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    },\n    {\n      \"path\": \"deep-ref.json\",\n      \"sha256\": \"95f87fceb5b77ea97f483cde7d07c9eae2a2d6bdf78d156fe26fd1d498307635\"\n    }\n  ],\n  \"claim\": {\n    \"id\": \"<claim-id-1>\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"at\": \"<timestamp>\"\n  },\n  \"base_revision\": \"<volatile-1@w:.ai-org/work-items/t-deep.json#4>\",\n  \"dependency_pins\": [],\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-a973cc78b03ed536a89b03b6\",\n      \"request_sha256\": \"9c3cf1f637707ff21b4d6a88f5207192d273e5693566496d1143fda474168af0\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-deep.json#0>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-1>\",\n      \"hash\": \"<stored-history-hash-2>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-0edbe6e39a9d62c5-1\",\n      \"request_sha256\": \"<volatile-2>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-2>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/t-deep/0edbe6e39a9d62c541cce08e8e1a76c3/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"0edbe6e39a9d62c541cce08e8e1a76c3a774aba17bb84a9765eaef72450f3b41\",\"request\":{\"operation_id\":\"cli-claim-2-0edbe6e39a9d62c5-1\",\"expected_version\":1,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"base_revision\":\"<volatile-1@w:.ai-org/work-items/t-deep.json#4>\"},\"target\":{}}"
+        }
+      }
+    },
+    {
+      "step": 123,
+      "command": "contract -exit 0 task handoff . --id t-deep --actor builder --summary Extra --evidence extra/a.md",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"t-deep\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"claim\": null,\n  \"candidate_revision\": \"<volatile-1>\",\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/t-deep.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"t-deep\",\n  \"version\": 3,\n  \"state\": \"test\",\n  \"contract\": {\n    \"id\": \"t-deep\",\n    \"goal\": \"Extra\",\n    \"scope\": {\n      \"include\": [\n        \"Extra\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"Extra exists\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"extra\"\n      ],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": [\n          \"requirements.json\",\n          \"deep-ref.json\"\n        ]\n      },\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": []\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"standard\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"b6a0163ac90473fb5174ff2d30ffe658b4748d3356e564673173406a607238aa\",\n  \"policy_sha256\": \"0104eb23e184c54988541b6a3b564fc79e959f745c965f38767006321a941ba4\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"<volatile-2@w:.ai-org/work-items/t-deep.json#4|w:.ai-org/work-items/t-deep.json#7>\"\n  },\n  \"authority_pins\": [\n    {\n      \"path\": \"requirements.json\",\n      \"sha256\": \"f13b7d671a04b298defdd00a2fbe8268fedf76f4866a6aa0f44944b79c7e5556\"\n    },\n    {\n      \"path\": \"deep-ref.json\",\n      \"sha256\": \"95f87fceb5b77ea97f483cde7d07c9eae2a2d6bdf78d156fe26fd1d498307635\"\n    }\n  ],\n  \"claim\": null,\n  \"base_revision\": \"<volatile-2@w:.ai-org/work-items/t-deep.json#4|w:.ai-org/work-items/t-deep.json#7>\",\n  \"dependency_pins\": [],\n  \"delivery\": {\n    \"revision\": \"<volatile-1>\",\n    \"summary\": \"Extra\",\n    \"implementer\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"claim_id\": \"<stored-claim-id-1>\",\n    \"evidence\": [\n      {\n        \"path\": \"extra/a.md\",\n        \"source\": \"candidate\"\n      }\n    ]\n  },\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-a973cc78b03ed536a89b03b6\",\n      \"request_sha256\": \"9c3cf1f637707ff21b4d6a88f5207192d273e5693566496d1143fda474168af0\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-deep.json#1>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<stored-history-hash-1>\",\n      \"hash\": \"<stored-history-hash-2>\"\n    },\n    {\n      \"sequence\": 2,\n      \"action\": \"claim\",\n      \"operation_id\": \"cli-claim-2-0edbe6e39a9d62c5-1\",\n      \"request_sha256\": \"<volatile-3@w:.ai-org/work-items/t-deep.json#14>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<time@t:.ai-org/work-items/t-deep.json#0|t:.ai-org/work-items/t-deep.json#2>\",\n      \"state\": \"build\",\n      \"revision\": null,\n      \"previous_hash\": \"<stored-history-hash-2>\",\n      \"record_sha256\": \"<stored-history-hash-3>\",\n      \"hash\": \"<stored-history-hash-4>\"\n    },\n    {\n      \"sequence\": 3,\n      \"action\": \"handoff\",\n      \"operation_id\": \"cli-handoff-3-1ef0f0d8c2183aa5-1\",\n      \"request_sha256\": \"<volatile-4>\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"test\",\n      \"revision\": \"<volatile-1>\",\n      \"previous_hash\": \"<stored-history-hash-4>\",\n      \"record_sha256\": \"<history-hash-1>\",\n      \"summary\": \"Extra\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/t-deep/1ef0f0d8c2183aa5090ec124f1675546/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"1ef0f0d8c2183aa5090ec124f1675546fca0fe89423592f4a678dac6db12b896\",\"request\":{\"operation_id\":\"cli-handoff-3-1ef0f0d8c2183aa5-1\",\"expected_version\":2,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"},\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1>\",\"summary\":\"Extra\",\"evidence\":[\"extra/a.md\"],\"unresolved\":[]},\"target\":{\"claim_id\":\"<stored-claim-id-1>\",\"revision\":\"<volatile-1>\"}}"
+        }
+      }
+    },
+    {
+      "step": 124,
+      "command": "contract -exit 1 task review . --id t-deep --actor reviewer --judgment pass --summary Checked --evidence extra/a.md",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing or unknown execution fields\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n",
+      "files": {
+        ".git/workkeel/cli-operations/t-deep/53a806f319197b22ed2a8f956563cbcf/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"53a806f319197b22ed2a8f956563cbcff459bd2f4eabfd0b3ad751ad27a066a2\",\"request\":{\"operation_id\":\"cli-review-4-53a806f319197b22-1\",\"expected_version\":3,\"actor\":{\"agent_id\":\"reviewer\",\"principal_id\":\"owner\"},\"revision\":\"<volatile-1@w:.ai-org/work-items/t-deep.json#22|w:.ai-org/work-items/t-deep.json#8>\",\"judgment\":\"pass\",\"summary\":\"Checked\",\"evidence\":[\"extra/a.md\"]},\"target\":{\"revision\":\"<volatile-1@w:.ai-org/work-items/t-deep.json#22|w:.ai-org/work-items/t-deep.json#8>\"}}"
+        }
+      }
+    }
+  ]
+}

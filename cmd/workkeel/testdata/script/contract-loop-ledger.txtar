@@ -1,0 +1,146 @@
+# Contract for the Workkeel Loop ledger stop (Workkeel 3.0.0, batch 5 of
+# phase 4.5). The Workkeel Loop left the core; a 2.x ledger at
+# .ai-org/loop/run.json, in any shape, stops every task write that charged it,
+# under the project lock and before any project write. Each contract line
+# compares exit code, stdout, stderr and the project tree with its golden (the
+# Workkeel 2.x answer); the cmp lines show that the records and the ledger are
+# left as they were. Without a ledger, or with an empty .ai-org/loop
+# directory, the writes are unchanged.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+contract -exit 0 init .
+setup-2x
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id test-task --actor builder
+contract -exit 0 task new . --goal 'Write notes' --acceptance 'Notes exist' --write docs --id build-task --actor builder
+contract -exit 0 task new . --goal 'Later work' --acceptance 'Done' --write src --id intake-task --actor builder
+contract -exit 0 task claim . --id test-task --actor builder
+contract -exit 0 task claim . --id build-task --actor builder
+cp $WORK/README.md README.md
+exec git add README.md
+exec git commit -q -m greeting
+contract -exit 0 task handoff . --id test-task --actor builder --summary 'Greeting added' --evidence README.md
+exec wkhelper loop-ledger:snapshot save
+
+# A valid 2.x ledger of an ended run (one readLoopRun of Workkeel 2.1.0
+# accepts): every write stops, a task ID the create check would reject included.
+exec wkhelper loop-ledger:ledger valid
+contract -exit 1 task new . --goal 'Third' --acceptance 'Done' --write lib --id new-task --actor builder
+cmp stderr $WORK/ledger.err
+! exists .ai-org/work-items/new-task.json
+exec wkhelper loop-ledger:create-request bad.json
+contract -exit 1 task create . --source bad.json --actor builder
+cmp stderr $WORK/ledger.err
+contract -exit 1 task new . --goal 'Bad ID' --acceptance 'Never' --write lib --id 'bad id' --actor builder
+cmp stderr $WORK/ledger.err
+rm bad.json
+contract -exit 1 task claim . --id intake-task --actor builder
+cmp stderr $WORK/ledger.err
+contract -exit 1 task handoff . --id build-task --actor builder --summary 'Notes' --evidence README.md
+cmp stderr $WORK/ledger.err
+contract -exit 1 task release . --id build-task --actor builder --summary 'Stop here'
+cmp stderr $WORK/ledger.err
+contract -exit 1 task review . --id test-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
+cmp stderr $WORK/ledger.err
+contract -exit 1 task review . --id test-task --actor reviewer --judgment fail --summary 'Not yet'
+cmp stderr $WORK/ledger.err
+contract -exit 1 task rework . --id test-task --actor builder --summary 'Again'
+cmp stderr $WORK/ledger.err
+contract -exit 1 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
+cmp stderr $WORK/ledger.err
+contract -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
+cmp stderr $WORK/ledger.err
+exec wkhelper loop-ledger:claim-request intake-task claim.json
+contract -exit 1 task claim . --id intake-task --request claim.json
+cmp stderr $WORK/ledger.err
+rm claim.json
+exec wkhelper loop-ledger:snapshot check
+cmp .ai-org/loop/run.json $WORK/run.json
+
+# A valid running 2.x run: the same stop, and the ledger is not charged.
+exec wkhelper loop-ledger:ledger running
+contract -exit 1 task claim . --id intake-task --actor builder
+cmp stderr $WORK/ledger.err
+contract -exit 1 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
+cmp stderr $WORK/ledger.err
+contract -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
+cmp stderr $WORK/ledger.err
+cmp .ai-org/loop/run.json $WORK/running.json
+exec wkhelper loop-ledger:snapshot check
+
+# A ledger that is not valid JSON, an empty file, a symlink to a file, a
+# dangling symlink, a directory, and a file or symlink where .ai-org/loop
+# belongs: the same stop, and nothing changes.
+exec wkhelper loop-ledger:ledger malformed
+contract -exit 1 task claim . --id intake-task --actor builder
+cmp stderr $WORK/ledger.err
+contract -exit 1 task review . --id test-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
+cmp stderr $WORK/ledger.err
+cmp .ai-org/loop/run.json $WORK/malformed.json
+exec wkhelper loop-ledger:ledger empty
+contract -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
+cmp stderr $WORK/ledger.err
+exec wkhelper loop-ledger:ledger symlink
+contract -exit 1 task new . --goal 'Third' --acceptance 'Done' --write lib --id new-task --actor builder
+cmp stderr $WORK/ledger.err
+contract -exit 1 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
+cmp stderr $WORK/ledger.err
+cmp README.md $WORK/README.md
+exec wkhelper loop-ledger:ledger dangling
+contract -exit 1 task claim . --id intake-task --actor builder
+cmp stderr $WORK/ledger.err
+exec wkhelper loop-ledger:ledger directory
+contract -exit 1 task handoff . --id build-task --actor builder --summary 'Notes' --evidence README.md
+cmp stderr $WORK/ledger.err
+contract -exit 1 task review . --id test-task --actor reviewer --judgment fail --summary 'Not yet'
+cmp stderr $WORK/ledger.err
+exists .ai-org/loop/run.json/kept
+exec wkhelper loop-ledger:ledger loop-file
+contract -exit 1 task claim . --id intake-task --actor builder
+cmp stderr $WORK/ledger.err
+exec wkhelper loop-ledger:ledger loop-symlink
+contract -exit 1 task cancel . --id intake-task --actor builder --summary 'Not needed'
+cmp stderr $WORK/ledger.err
+exec wkhelper loop-ledger:snapshot check
+
+# An empty .ai-org/loop directory is no ledger: the writes go through.
+exec wkhelper loop-ledger:ledger empty-directory
+contract -exit 0 task review . --id test-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
+stdout '"state": "release_gate"'
+contract -exit 0 task close . --id test-task --actor builder --summary 'Accepted' --rollback 'Revert'
+stdout '"state": "done"'
+exec wkhelper loop-ledger:ledger clear
+contract -exit 0 task cancel . --id intake-task --actor builder --summary 'Not needed'
+stdout '"state": "cancelled"'
+contract -exit 0 task release . --id build-task --actor builder --summary 'Stop here'
+stdout '"state": "intake"'
+
+-- gitconfig --
+[init]
+	defaultBranch = main
+-- gitignore --
+.workkeel/
+-- README.md --
+hello
+-- run.json --
+{"value":{"schema_version":"workkeel.loop-run/v1","id":"synthetic-trial","goal_id":"synthetic-goal","proposal_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","baseline_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","cost_path":{"path":"synthetic-local-host","billing":"local"},"started_at":"2026-01-01T00:00:00.000Z","deadline":"2026-01-01T02:00:00.000Z","operations":1,"attempts":[{"number":1,"operation":"native-task-claim","at":"2026-01-01T00:00:01.000Z"}],"status":"completed","stop":{"requested":false,"confirmed":false,"unknown":[],"reason":null},"user_clearances":0,"completion_reason":"success"},"sha256":"7de21a5d5d34e4fe9d31e42975383d4bac1e783bdf9e2ba574784081bcabd740"}
+-- running.json --
+{"value":{"schema_version":"workkeel.loop-run/v1","id":"synthetic-trial","goal_id":"synthetic-goal","proposal_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","baseline_sha256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","cost_path":{"path":"synthetic-local-host","billing":"local"},"started_at":"2026-01-01T00:00:00.000Z","deadline":"2026-01-01T02:00:00.000Z","operations":1,"attempts":[{"number":1,"operation":"native-task-claim","at":"2026-01-01T00:00:01.000Z"}],"status":"running","stop":{"requested":false,"confirmed":false,"unknown":[],"reason":null},"user_clearances":0},"sha256":"8a2702c61658e8779e4c9ac741ef43637f15c4ef088b5892ecd7d0f0dc18fd46"}
+-- malformed.json --
+{"value":
+-- ledger.err --
+{"schema_version":"workkeel.operation-error/v1","message":"This project has a Workkeel Loop ledger from Workkeel 2.x (.ai-org/loop/run.json). Workkeel 3.0.0 does not run the Workkeel Loop, so task writes stop here; use Workkeel 2.1.0 for this project.","mutation_status":"inspect-before-retry","next_action":"Inspect task state and operation history before retrying the same operation ID."}

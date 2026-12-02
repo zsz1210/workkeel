@@ -33,14 +33,14 @@ The normal integration path retains these requirements on `main`:
 | Pull request before merging | Required |
 | Approving GitHub reviews | Zero required; additional human review remains welcome |
 | Code Owner approval / approval of the latest reviewable push by another person | Not required |
-| Required status check | `Verify (Node.js 24)`, bound to the existing GitHub Actions app |
+| Required status check | `Verify (Go)`, bound to the existing GitHub Actions app |
 | Branch up to date before merging | Required by strict status checks |
 | Review conversations | Must be resolved |
 | Force pushes / branch deletion | Remain disabled |
 
 `CODEOWNERS` remains ownership guidance. See [repository settings](docs/operations/publication-boundary.md#public-repository-settings) for the configuration and read-only verification commands, including the administrator-enforcement boundary. This policy grants no bypass permission. Normal authorized work uses an ordinary PR merge after the required checks, rather than a recurring administrator exception. GitHub documents [PR requirements and optional approvals](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule) as separate choices.
 
-Optional GitHub approval does not remove engineering review. Current toolkit work must satisfy its approved native task contract, evidence tied to the tested candidate revision, review by a distinct registered Agent and acceptance by an authorized Principal. Registered Agent identities are not substitute GitHub accounts or fabricated human approvals. Follow the [testing guide](docs/getting-started/testing.md): behavioral candidates and releases require full local verification; prose-only changes use `verify:fast`; relevant organization-state checks remain required. The GitHub CI badge does not prove these local checks or independent review took place; the integration owner must verify their recorded evidence before merging.
+Optional GitHub approval does not remove engineering review. Current toolkit work must satisfy its approved native task contract, evidence tied to the tested candidate revision, review by a distinct registered Agent and acceptance by an authorized Principal. Registered Agent identities are not substitute GitHub accounts or fabricated human approvals. Follow the [testing guide](docs/getting-started/testing.md): behavioral candidates and releases require full local verification; prose-only changes use `go vet ./...` and `go test ./...`; relevant organization-state checks remain required. The GitHub CI badge does not prove these local checks or independent review took place; the integration owner must verify their recorded evidence before merging.
 
 When the maintainer has already authorized a task through PR integration, its agent may complete the ordinary merge within that scope without requesting another confirmation solely to replace impossible self-approval. Passing CI or changing repository settings does not grant new task authority. Applicable approvals for consequential or irreversible changes, spending, publication, deployment, and other external actions still apply; merging is not release authorization.
 

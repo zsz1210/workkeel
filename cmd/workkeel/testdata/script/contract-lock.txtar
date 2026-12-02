@@ -1,0 +1,86 @@
+# The project mutation lock under lock contention. Go takes the same lock
+# file as Workkeel 2.x ($TMPDIR/workkeel-mutation-<hash>.lock), so a write
+# waits for another writer and, after 40 tries 50 ms apart, fails with the
+# Workkeel 2.x error. A lock older than five minutes is stale and removed.
+# Each step is compared with its golden (the Workkeel 2.x answer).
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir project
+cd project
+exec git init -q -b main
+contract -exit 0 init .
+setup-2x
+cp $WORK/gitignore .gitignore
+cp $WORK/policy-b.json policy-b.json
+exec git add -A
+exec git commit -q -m baseline
+exec wkhelper lock:lock-path
+stdout-env LOCK
+
+# A second writer: a helper process holds the project lock with Workkeel's
+# lock code while the run tries to create a task. It waits and then fails
+# with the golden's error; the holder's lock is still there afterwards.
+exec wkhelper lock:hold $WORK/ready 12000 &
+exec wkhelper lock:wait-file $WORK/ready
+contract -exit 1 task new . --goal 'Blocked' --acceptance 'Waits' --id blocked --actor builder
+stderr '"message":"Another Workkeel mutation is still active: .*workkeel-mutation-[0-9a-f]{20}\.lock"'
+exists $LOCK
+contract -exit 1 policy update . --policy policy-b.json --actor builder
+stderr 'Another Workkeel mutation is still active'
+wait
+! exists $LOCK
+
+# Once the holder is gone, the same commands succeed.
+contract -exit 0 task new . --goal 'Blocked' --acceptance 'Waits' --id blocked --actor builder
+contract -exit 0 task claim . --id blocked --actor builder
+
+# A lock file left by a writer that did not exit cleanly blocks until it is
+# five minutes old; then it is stale and removed, and the write proceeds.
+exec wkhelper lock:lock-file $LOCK 0
+contract -exit 1 upgrade . --actor builder
+exists $LOCK
+exec wkhelper lock:lock-file $LOCK 600
+contract -exit 0 policy update . --policy policy-b.json --actor builder
+stdout '"updated": true'
+! exists $LOCK
+
+# init takes the lock of the repository it initializes.
+cd $WORK
+mkdir fresh
+cd fresh
+exec git init -q -b main
+exec wkhelper lock:lock-path
+stdout-env FRESH
+exec wkhelper lock:lock-file $FRESH 0
+contract -exit 1 init .
+! exists workkeel.lock
+rm $FRESH
+contract -exit 0 init .
+setup-2x
+
+# Without a usable lock directory every write fails as in Workkeel 2.x,
+# naming the lock it could not create: the project mutation lock, the first
+# lock every task write takes.
+cd $WORK/project
+env SAVED_TMPDIR=$TMPDIR
+env TMPDIR=$WORK/no-such-tmp
+contract -exit 1 task claim . --id blocked --actor builder
+stderr 'ENOENT: no such file or directory, open'
+contract -exit 1 task new . --goal 'No lock' --acceptance 'x' --id no-lock --actor builder
+contract -exit 1 upgrade . --actor builder
+env TMPDIR=$SAVED_TMPDIR
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- policy-b.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}, {"agent_id": "second", "principal_id": "owner", "model_family": "gemini"}], "approvers": ["owner"], "review_separation": "distinct-agent"}

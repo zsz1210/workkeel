@@ -1,0 +1,50 @@
+# Contract for score key checks. keys() in the Workkeel 2.x scoring module
+# reported the first key outside the allowed list, but an empty-string key
+# was falsy there, so a score with a "" property was accepted. The strict
+# weekly report must then exit 0, as in the golden. See contract.txtar for
+# the harness.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+
+mkdir project
+cd project
+exec git init -q -b main
+exec workkeel init .
+setup-2x
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+exec workkeel task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --write .ai-org/artifacts --id demo-task --actor builder
+exec workkeel task claim . --id demo-task --actor builder
+cp $WORK/README.md README.md
+mkdir .ai-org/artifacts/demo-task
+cp $WORK/check.md .ai-org/artifacts/demo-task/check.md
+exec git add README.md .ai-org
+exec git commit -q -m greeting
+exec workkeel task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence .ai-org/artifacts/demo-task/check.md
+exec wkhelper score-keys:review-report .ai-org/artifacts/demo-task/review-r1.json
+exec workkeel task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
+exec workkeel task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
+
+# The score with a "" property counts, so there is no failed source.
+now-env CUTOFF 1h
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --strict
+stdout '^# Workkeel stats report'
+! stdout 'Invalid score'
+contract -exit 0 stats . --json
+stdout '"total": 18'
+! stdout 'Invalid score'
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- README.md --
+hello
+-- check.md --
+The README says hello.

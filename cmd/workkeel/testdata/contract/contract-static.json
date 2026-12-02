@@ -1,0 +1,589 @@
+{
+  "source": {
+    "workkeel": "2.1.0",
+    "node": "v24.20.0"
+  },
+  "steps": [
+    {
+      "step": 1,
+      "command": "contract -exit 0 help advanced",
+      "exit": 0,
+      "stdout": "Workkeel — repository-native task coordination for coding agents\n\nCore lifecycle, every form:\nworkkeel start [target] [--request brief.json]\nworkkeel init [target] [--principal id] [--builder family] [--reviewer family] | [--policy repository-policy.json]  defaults: claude builder, codex reviewer\nworkkeel policy show [target] | policy update [target] --policy repository-policy.json [--actor id]\nworkkeel status [target] [--stale-after hours] | doctor [target]\nworkkeel upgrade [target] [--actor id]\nworkkeel task new [target] --goal text --acceptance text [--acceptance text] [--write path] [--read path] [--risk tier] [--approval path] [--skill path] [--id id] [--actor id]\nworkkeel task create [target] --source contract.json --request request.json\nworkkeel task show [target] --id task-id\nworkkeel task claim|release|handoff|review|rework|close|cancel [target] --id task-id [--actor id] [--summary text] [--evidence path] [--judgment pass|fail] [--revision sha] [--rollback text] [--expect version]\nworkkeel task claim [target] --id task-id --base sha --pre-claim   (adopt earlier commits made for this task; see docs)\nworkkeel task <operation> [target] --id task-id --request request.json   (integration form)\nworkkeel task observe [target] --id task-id --request observation.json   (writes an observation record; task state unchanged)\nworkkeel intake preview [target] --request brief.json\nworkkeel intake apply [target] --request brief.json --fingerprint sha256\nworkkeel instructions preview|apply [target] [--fingerprint sha256]\n\nRead-only checks and reports:\nworkkeel task assess [target] --id task-id [--request assessment.json]\nworkkeel task evidence-check [target] --id task-id --request completion-evidence.json\nworkkeel task metrics|summary [target] --id task-id\nworkkeel stats [target]                     review scores and rework by risk tier\nworkkeel stats [target] --report --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]\n                                            one-pass improvement suggestions (Markdown)\nworkkeel stats --report --project path [--project path] [--projects-file list] --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]\n                                            one merged report over several projects\nworkkeel runtime plan [target] --id task-id\nworkkeel context prepare [target] --id task-id --request material-request.json\nworkkeel skills audit [target] --request skill-use.json\n\nAll task commands return JSON. Lifecycle mutation requests contain operation_id,\nexpected_version and actor.\nA CLI with the pinned major version (or 3.x with a 2.x pin) and not older than the pin is compatible.\nOtherwise reads warn on stderr and mutations stop until workkeel upgrade.\nSee docs/getting-started/workkeel.md and docs/README.md.\nNative host execution is the default. Runtime plans do not launch models or grant\npermissions. Workkeel 2.0.0 removed monitor, workspace, workflow and headroom.\nWorkkeel 3.0.0 removes learning, skill-lifecycle, model-policy, retention, dispatch,\nusage, goal and autonomy.\n\n",
+      "stderr": ""
+    },
+    {
+      "step": 2,
+      "command": "contract -exit 0 --help advanced",
+      "exit": 0,
+      "stdout": "Workkeel — repository-native task coordination for coding agents\n\nCore lifecycle, every form:\nworkkeel start [target] [--request brief.json]\nworkkeel init [target] [--principal id] [--builder family] [--reviewer family] | [--policy repository-policy.json]  defaults: claude builder, codex reviewer\nworkkeel policy show [target] | policy update [target] --policy repository-policy.json [--actor id]\nworkkeel status [target] [--stale-after hours] | doctor [target]\nworkkeel upgrade [target] [--actor id]\nworkkeel task new [target] --goal text --acceptance text [--acceptance text] [--write path] [--read path] [--risk tier] [--approval path] [--skill path] [--id id] [--actor id]\nworkkeel task create [target] --source contract.json --request request.json\nworkkeel task show [target] --id task-id\nworkkeel task claim|release|handoff|review|rework|close|cancel [target] --id task-id [--actor id] [--summary text] [--evidence path] [--judgment pass|fail] [--revision sha] [--rollback text] [--expect version]\nworkkeel task claim [target] --id task-id --base sha --pre-claim   (adopt earlier commits made for this task; see docs)\nworkkeel task <operation> [target] --id task-id --request request.json   (integration form)\nworkkeel task observe [target] --id task-id --request observation.json   (writes an observation record; task state unchanged)\nworkkeel intake preview [target] --request brief.json\nworkkeel intake apply [target] --request brief.json --fingerprint sha256\nworkkeel instructions preview|apply [target] [--fingerprint sha256]\n\nRead-only checks and reports:\nworkkeel task assess [target] --id task-id [--request assessment.json]\nworkkeel task evidence-check [target] --id task-id --request completion-evidence.json\nworkkeel task metrics|summary [target] --id task-id\nworkkeel stats [target]                     review scores and rework by risk tier\nworkkeel stats [target] --report --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]\n                                            one-pass improvement suggestions (Markdown)\nworkkeel stats --report --project path [--project path] [--projects-file list] --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]\n                                            one merged report over several projects\nworkkeel runtime plan [target] --id task-id\nworkkeel context prepare [target] --id task-id --request material-request.json\nworkkeel skills audit [target] --request skill-use.json\n\nAll task commands return JSON. Lifecycle mutation requests contain operation_id,\nexpected_version and actor.\nA CLI with the pinned major version (or 3.x with a 2.x pin) and not older than the pin is compatible.\nOtherwise reads warn on stderr and mutations stop until workkeel upgrade.\nSee docs/getting-started/workkeel.md and docs/README.md.\nNative host execution is the default. Runtime plans do not launch models or grant\npermissions. Workkeel 2.0.0 removed monitor, workspace, workflow and headroom.\nWorkkeel 3.0.0 removes learning, skill-lifecycle, model-policy, retention, dispatch,\nusage, goal and autonomy.\n\n",
+      "stderr": ""
+    },
+    {
+      "step": 3,
+      "command": "contract -exit 0 -h advanced",
+      "exit": 0,
+      "stdout": "Workkeel — repository-native task coordination for coding agents\n\nCore lifecycle, every form:\nworkkeel start [target] [--request brief.json]\nworkkeel init [target] [--principal id] [--builder family] [--reviewer family] | [--policy repository-policy.json]  defaults: claude builder, codex reviewer\nworkkeel policy show [target] | policy update [target] --policy repository-policy.json [--actor id]\nworkkeel status [target] [--stale-after hours] | doctor [target]\nworkkeel upgrade [target] [--actor id]\nworkkeel task new [target] --goal text --acceptance text [--acceptance text] [--write path] [--read path] [--risk tier] [--approval path] [--skill path] [--id id] [--actor id]\nworkkeel task create [target] --source contract.json --request request.json\nworkkeel task show [target] --id task-id\nworkkeel task claim|release|handoff|review|rework|close|cancel [target] --id task-id [--actor id] [--summary text] [--evidence path] [--judgment pass|fail] [--revision sha] [--rollback text] [--expect version]\nworkkeel task claim [target] --id task-id --base sha --pre-claim   (adopt earlier commits made for this task; see docs)\nworkkeel task <operation> [target] --id task-id --request request.json   (integration form)\nworkkeel task observe [target] --id task-id --request observation.json   (writes an observation record; task state unchanged)\nworkkeel intake preview [target] --request brief.json\nworkkeel intake apply [target] --request brief.json --fingerprint sha256\nworkkeel instructions preview|apply [target] [--fingerprint sha256]\n\nRead-only checks and reports:\nworkkeel task assess [target] --id task-id [--request assessment.json]\nworkkeel task evidence-check [target] --id task-id --request completion-evidence.json\nworkkeel task metrics|summary [target] --id task-id\nworkkeel stats [target]                     review scores and rework by risk tier\nworkkeel stats [target] --report --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]\n                                            one-pass improvement suggestions (Markdown)\nworkkeel stats --report --project path [--project path] [--projects-file list] --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]\n                                            one merged report over several projects\nworkkeel runtime plan [target] --id task-id\nworkkeel context prepare [target] --id task-id --request material-request.json\nworkkeel skills audit [target] --request skill-use.json\n\nAll task commands return JSON. Lifecycle mutation requests contain operation_id,\nexpected_version and actor.\nA CLI with the pinned major version (or 3.x with a 2.x pin) and not older than the pin is compatible.\nOtherwise reads warn on stderr and mutations stop until workkeel upgrade.\nSee docs/getting-started/workkeel.md and docs/README.md.\nNative host execution is the default. Runtime plans do not launch models or grant\npermissions. Workkeel 2.0.0 removed monitor, workspace, workflow and headroom.\nWorkkeel 3.0.0 removes learning, skill-lifecycle, model-policy, retention, dispatch,\nusage, goal and autonomy.\n\n",
+      "stderr": ""
+    },
+    {
+      "step": 4,
+      "command": "contract -exit 0 help advanced extra --bogus",
+      "exit": 0,
+      "stdout": "Workkeel — repository-native task coordination for coding agents\n\nCore lifecycle, every form:\nworkkeel start [target] [--request brief.json]\nworkkeel init [target] [--principal id] [--builder family] [--reviewer family] | [--policy repository-policy.json]  defaults: claude builder, codex reviewer\nworkkeel policy show [target] | policy update [target] --policy repository-policy.json [--actor id]\nworkkeel status [target] [--stale-after hours] | doctor [target]\nworkkeel upgrade [target] [--actor id]\nworkkeel task new [target] --goal text --acceptance text [--acceptance text] [--write path] [--read path] [--risk tier] [--approval path] [--skill path] [--id id] [--actor id]\nworkkeel task create [target] --source contract.json --request request.json\nworkkeel task show [target] --id task-id\nworkkeel task claim|release|handoff|review|rework|close|cancel [target] --id task-id [--actor id] [--summary text] [--evidence path] [--judgment pass|fail] [--revision sha] [--rollback text] [--expect version]\nworkkeel task claim [target] --id task-id --base sha --pre-claim   (adopt earlier commits made for this task; see docs)\nworkkeel task <operation> [target] --id task-id --request request.json   (integration form)\nworkkeel task observe [target] --id task-id --request observation.json   (writes an observation record; task state unchanged)\nworkkeel intake preview [target] --request brief.json\nworkkeel intake apply [target] --request brief.json --fingerprint sha256\nworkkeel instructions preview|apply [target] [--fingerprint sha256]\n\nRead-only checks and reports:\nworkkeel task assess [target] --id task-id [--request assessment.json]\nworkkeel task evidence-check [target] --id task-id --request completion-evidence.json\nworkkeel task metrics|summary [target] --id task-id\nworkkeel stats [target]                     review scores and rework by risk tier\nworkkeel stats [target] --report --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]\n                                            one-pass improvement suggestions (Markdown)\nworkkeel stats --report --project path [--project path] [--projects-file list] --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]\n                                            one merged report over several projects\nworkkeel runtime plan [target] --id task-id\nworkkeel context prepare [target] --id task-id --request material-request.json\nworkkeel skills audit [target] --request skill-use.json\n\nAll task commands return JSON. Lifecycle mutation requests contain operation_id,\nexpected_version and actor.\nA CLI with the pinned major version (or 3.x with a 2.x pin) and not older than the pin is compatible.\nOtherwise reads warn on stderr and mutations stop until workkeel upgrade.\nSee docs/getting-started/workkeel.md and docs/README.md.\nNative host execution is the default. Runtime plans do not launch models or grant\npermissions. Workkeel 2.0.0 removed monitor, workspace, workflow and headroom.\nWorkkeel 3.0.0 removes learning, skill-lifecycle, model-policy, retention, dispatch,\nusage, goal and autonomy.\n\n",
+      "stderr": ""
+    },
+    {
+      "step": 5,
+      "command": "contract -exit 0 help Advanced",
+      "exit": 0,
+      "stdout": "Workkeel — repository-native task coordination for coding agents\n\nworkkeel start [target]                     read-only next-step guidance\nworkkeel init [target] [--builder family] [--reviewer family]  defaults: claude builder, codex reviewer\nworkkeel task new [target] --goal text --acceptance text [--write path]\nworkkeel task claim|handoff|review|rework|close|cancel [target] --id task-id --actor id [--summary text] [--evidence path] [--judgment pass|fail] [--rollback text]\nworkkeel status [target] [--stale-after hours] | doctor [target]\nworkkeel upgrade [target] [--actor id]      move the project pin to this CLI\nworkkeel help advanced                      request-file forms and every option\n\nCommands print JSON. A different Agent reviews; an approving Principal closes.\nSee docs/getting-started/workkeel.md.\n\n",
+      "stderr": ""
+    },
+    {
+      "step": 6,
+      "command": "contract -exit 0 help --bogus advanced",
+      "exit": 0,
+      "stdout": "Workkeel — repository-native task coordination for coding agents\n\nworkkeel start [target]                     read-only next-step guidance\nworkkeel init [target] [--builder family] [--reviewer family]  defaults: claude builder, codex reviewer\nworkkeel task new [target] --goal text --acceptance text [--write path]\nworkkeel task claim|handoff|review|rework|close|cancel [target] --id task-id --actor id [--summary text] [--evidence path] [--judgment pass|fail] [--rollback text]\nworkkeel status [target] [--stale-after hours] | doctor [target]\nworkkeel upgrade [target] [--actor id]      move the project pin to this CLI\nworkkeel help advanced                      request-file forms and every option\n\nCommands print JSON. A different Agent reviews; an approving Principal closes.\nSee docs/getting-started/workkeel.md.\n\n",
+      "stderr": ""
+    },
+    {
+      "step": 7,
+      "command": "contract -exit 1 monitor",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel monitor` command was removed in Workkeel 2.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Read task state with `workkeel status` and `workkeel task show|summary|metrics`.\"}\n"
+    },
+    {
+      "step": 8,
+      "command": "contract -exit 1 workspace list .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel workspace` command was removed in Workkeel 2.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Run `workkeel status` in each project. Workkeel does not read or change existing workspace state directories.\"}\n"
+    },
+    {
+      "step": 9,
+      "command": "contract -exit 1 workflow run . --request workflow.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel workflow` command was removed in Workkeel 2.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Run each step in your agent host and record it with the task lifecycle (`workkeel task claim|handoff|review|close`). Workkeel does not read or change existing workflow records.\"}\n"
+    },
+    {
+      "step": 10,
+      "command": "contract -exit 1 headroom",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel headroom` command was removed in Workkeel 2.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Read tool output directly. Workkeel no longer compresses tool output. Execution policies do not need the `headroom` key; an old `headroom` key with mode `off` or `lossless` is still accepted and has no effect.\"}\n"
+    },
+    {
+      "step": 11,
+      "command": "contract -exit 1 learning list .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel learning` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read or change learning records. Workkeel does not read, change or delete existing .ai-org/learning records.\"}\n"
+    },
+    {
+      "step": 12,
+      "command": "contract -exit 1 skill-lifecycle list .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel skill-lifecycle` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read or change Skill lifecycle records. Workkeel does not read, change or delete existing .ai-org/learning/skill-lifecycle records.\"}\n"
+    },
+    {
+      "step": 13,
+      "command": "contract -exit 1 model-policy show . --id p",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel model-policy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to read, draft, approve or preview model policies. Workkeel does not read, change or delete existing .ai-org/model-policies records.\"}\n"
+    },
+    {
+      "step": 14,
+      "command": "contract -exit 1 retention inventory .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel retention` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to inventory, preview, archive or verify retention archives. Workkeel does not read, change or delete existing .ai-org/retention archives.\"}\n"
+    },
+    {
+      "step": 15,
+      "command": "contract -exit 1 dispatch show .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel dispatch` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to prepare, plan, bind or show dispatch tickets. Workkeel does not read, change or delete existing .ai-org/dispatch records.\"}\n"
+    },
+    {
+      "step": 16,
+      "command": "contract -exit 1 usage report .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel usage` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to bind, report or collect host usage. `workkeel task metrics` still reads existing .ai-org/host-usage records; Workkeel does not change or delete them.\"}\n"
+    },
+    {
+      "step": 17,
+      "command": "contract -exit 1 goal serve .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
+    },
+    {
+      "step": 18,
+      "command": "contract -exit 1 autonomy serve .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel autonomy` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to show, run or control autonomy. Workkeel does not read, change or delete existing .ai-org/autonomy records, and it starts no autonomy service.\"}\n"
+    },
+    {
+      "step": 19,
+      "command": "contract -exit 1 monitor --bogus -x",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel monitor` command was removed in Workkeel 2.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Read task state with `workkeel status` and `workkeel task show|summary|metrics`.\"}\n"
+    },
+    {
+      "step": 20,
+      "command": "contract -exit 1 goal a b c d --id x --id y",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
+    },
+    {
+      "step": 21,
+      "command": "contract -exit 1 workspace $WORK/missing",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel workspace` command was removed in Workkeel 2.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Run `workkeel status` in each project. Workkeel does not read or change existing workspace state directories.\"}\n"
+    },
+    {
+      "step": 22,
+      "command": "contract -exit 1 foo",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 23,
+      "command": "contract -exit 1 foo $WORK/missing",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 24,
+      "command": "contract -exit 1 --json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 25,
+      "command": "contract -exit 1 --json version",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 26,
+      "command": "contract -exit 1 context bogus .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 27,
+      "command": "contract -exit 1 task bogus .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Initialize the project with workkeel init before using task commands\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 28,
+      "command": "contract -exit 1 foo --bogus",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown, repeated or incomplete Workkeel option: Unknown option '--bogus'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \\\"--bogus\\\"\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 29,
+      "command": "contract -exit 1 foo a b c",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unexpected argument: b\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 30,
+      "command": "contract -exit 1 -x",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown, repeated or incomplete Workkeel option: Unknown option '-x'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \\\"-x\\\"\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 31,
+      "command": "contract -exit 1 --json --bogus",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown, repeated or incomplete Workkeel option: Unknown option '--bogus'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \\\"--bogus\\\"\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 32,
+      "command": "contract -exit 1 context bogus --id",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown, repeated or incomplete Workkeel option: Option '--id <value>' argument missing\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 33,
+      "command": "contract -exit 1 runtime --id a --id b",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown, repeated or incomplete Workkeel option: --id is repeated\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 34,
+      "command": "contract -exit 1 skills bogus . extra",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unexpected argument: extra\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 35,
+      "command": "contract -exit 1 intake bogus . extra",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unexpected argument: extra\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 36,
+      "command": "contract -exit 1 instructions bogus --bogus",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown, repeated or incomplete Workkeel option: Unknown option '--bogus'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \\\"--bogus\\\"\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 37,
+      "command": "contract -exit 1 task bogus --bogus",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown, repeated or incomplete Workkeel option: Unknown option '--bogus'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \\\"--bogus\\\"\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 38,
+      "command": "contract -exit 1 task claim --bogus",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown, repeated or incomplete Workkeel option: Unknown option '--bogus'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \\\"--bogus\\\"\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Inspect task state and operation history before retrying the same operation ID.\"}\n"
+    },
+    {
+      "step": 39,
+      "command": "contract -exit 1 task --id x claim extra extra",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unexpected argument: extra\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 40,
+      "command": "contract -exit 1 foo task claim --bogus",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown, repeated or incomplete Workkeel option: Unknown option '--bogus'. To specify a positional argument starting with a '-', place it at the end of the command after '--', as in '-- \\\"--bogus\\\"\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 41,
+      "command": "contract -exit 0 init .",
+      "answer": "go",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"initialized\": true,\n  \"mode\": \"task-first\",\n  \"commit\": [\n    \"workkeel.lock\",\n    \"WORKKEEL.md\"\n  ],\n  \"next_action\": \"Commit the generated setup files now; commit .ai-org/ after task records are created.\",\n  \"suggested_gitignore\": [\n    \".workkeel/\"\n  ],\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\"\n}\n",
+      "stderr": "",
+      "files": {
+        "WORKKEEL.md": {
+          "mode": "0600",
+          "data": "# Workkeel project instructions\n\nRun the `workkeel` command at the version `workkeel.lock` pins; never hand-edit records under `.ai-org/`.\nClaim before work and stay inside the task's approved paths, tools, network and data.\nMatch and read applicable Skills; report what was applied, checked and left unverified.\nHand off the exact committed candidate with evidence; `task evidence-check` helps map criteria.\nA different registered Agent reviews it; an approving Principal closes it. Closing never publishes.\nCommit `workkeel.lock` and this file now; commit `.ai-org/` after task records are created.\nIgnore `.workkeel/` (local settings). Make a baseline Git commit before starting task work.\nDetails: https://github.com/zsz1210/workkeel/blob/main/docs/getting-started/workkeel.md\n"
+        },
+        "workkeel.lock": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.project/v2\",\n  \"cli\": {\n    \"package_name\": \"@zsz1210/workkeel\",\n    \"version\": \"3.0.0\"\n  },\n  \"policy\": {\n    \"schema_version\": \"workkeel.task-policy/v1\",\n    \"principals\": [\n      \"owner\"\n    ],\n    \"agents\": [\n      {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"claude\"\n      },\n      {\n        \"agent_id\": \"reviewer\",\n        \"principal_id\": \"owner\",\n        \"model_family\": \"codex\"\n      }\n    ],\n    \"approvers\": [\n      \"owner\"\n    ],\n    \"review_separation\": \"distinct-agent\"\n  }\n}\n"
+        }
+      }
+    },
+    {
+      "step": 42,
+      "command": "contract -exit 0 task new . --goal Add a greeting --acceptance README says hello --write README.md --id demo-task --actor builder",
+      "exit": 0,
+      "stdout": "{\n  \"schema_version\": \"workkeel.operation-result/v1\",\n  \"id\": \"demo-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"claim\": null,\n  \"candidate_revision\": null,\n  \"replayed\": false,\n  \"mutation_status\": \"applied\",\n  \"execution_authorized\": false,\n  \"boundary_enforcement\": \"host-responsibility\",\n  \"external_release\": \"not-performed\"\n}\n",
+      "stderr": "",
+      "files": {
+        ".ai-org/work-items/demo-task.json": {
+          "mode": "0600",
+          "data": "{\n  \"schema_version\": \"workkeel.work-item/v1\",\n  \"id\": \"demo-task\",\n  \"version\": 1,\n  \"state\": \"intake\",\n  \"contract\": {\n    \"id\": \"demo-task\",\n    \"goal\": \"Add a greeting\",\n    \"scope\": {\n      \"include\": [\n        \"Add a greeting\"\n      ],\n      \"exclude\": []\n    },\n    \"acceptance\": {\n      \"criteria\": [\n        \"README says hello\"\n      ],\n      \"evidence\": []\n    },\n    \"environment\": {\n      \"write_paths\": [\n        \"README.md\"\n      ],\n      \"cwd\": \".\",\n      \"read_paths\": [\n        \".\"\n      ],\n      \"tools\": [],\n      \"resources\": [],\n      \"network\": {\n        \"mode\": \"none\",\n        \"hosts\": []\n      },\n      \"external_actions\": [],\n      \"data\": {\n        \"classification\": \"internal\",\n        \"model_access\": \"none\",\n        \"policy_refs\": []\n      }\n    },\n    \"schema_version\": \"workkeel.task-contract/v2\",\n    \"state\": \"intake\",\n    \"actor\": {\n      \"agent_id\": \"builder\",\n      \"principal_id\": \"owner\"\n    },\n    \"dependencies\": [],\n    \"handoff\": null,\n    \"skills\": [],\n    \"authorization\": {\n      \"approved_by\": \"owner\",\n      \"approval_ref\": null,\n      \"operations\": [\n        \"read\",\n        \"write\"\n      ],\n      \"expires_at\": null\n    },\n    \"execution\": {\n      \"runtime\": {\n        \"kind\": \"host-owned\",\n        \"adapter_id\": null,\n        \"required_features\": []\n      },\n      \"model_connection\": {\n        \"kind\": \"native\"\n      }\n    },\n    \"verification\": {\n      \"risk_tier\": \"low\",\n      \"separation\": \"distinct-agent\",\n      \"implementer\": null,\n      \"reviewer\": null,\n      \"candidate_revision\": null\n    }\n  },\n  \"contract_sha256\": \"39e03a99a54185b0a6005b9ff53fd65b6aa525e5e0ac6a79a9f9e6e8bbbb3caa\",\n  \"policy_sha256\": \"fca23e26654867c269105a5e4796f4cbd33c47d1f5e994f7680e9df39703bd22\",\n  \"approval\": {\n    \"approved_by\": \"owner\",\n    \"approved_at_revision\": \"1bd51a40ee01f61e52eddbac0cc9967535694370\"\n  },\n  \"authority_pins\": [],\n  \"claim\": null,\n  \"base_revision\": null,\n  \"dependency_pins\": null,\n  \"delivery\": null,\n  \"review\": null,\n  \"closeout\": null,\n  \"attempts\": [],\n  \"history\": [\n    {\n      \"sequence\": 1,\n      \"action\": \"create\",\n      \"operation_id\": \"cli-create-8e222e8766049b82d81f00f9\",\n      \"request_sha256\": \"a952c7987f791492b9ef1e5e680557ce3b24da5da3b566b4a48651a1c6ed55d8\",\n      \"actor\": {\n        \"agent_id\": \"builder\",\n        \"principal_id\": \"owner\"\n      },\n      \"at\": \"<timestamp>\",\n      \"state\": \"intake\",\n      \"revision\": null,\n      \"previous_hash\": null,\n      \"record_sha256\": \"<history-hash-1>\",\n      \"hash\": \"<history-hash-2>\"\n    }\n  ]\n}\n"
+        },
+        ".git/workkeel/cli-operations/create/c378a4456342b343ca9e7782f955a67b/1.json": {
+          "mode": "0600",
+          "data": "{\"key\":\"c378a4456342b343ca9e7782f955a67bfd7e9f3f380621cdd85e5a3938777542\",\"draft\":{\"id\":\"demo-task\",\"goal\":\"Add a greeting\",\"scope\":{\"include\":[\"Add a greeting\"],\"exclude\":[]},\"acceptance\":{\"criteria\":[\"README says hello\"]},\"environment\":{\"write_paths\":[\"README.md\"]}},\"request\":{\"operation_id\":\"cli-create-8e222e8766049b82d81f00f9\",\"expected_version\":0,\"actor\":{\"agent_id\":\"builder\",\"principal_id\":\"owner\"}}}"
+        }
+      }
+    },
+    {
+      "step": 43,
+      "command": "contract -exit 0 help advanced",
+      "exit": 0,
+      "stdout": "Workkeel — repository-native task coordination for coding agents\n\nCore lifecycle, every form:\nworkkeel start [target] [--request brief.json]\nworkkeel init [target] [--principal id] [--builder family] [--reviewer family] | [--policy repository-policy.json]  defaults: claude builder, codex reviewer\nworkkeel policy show [target] | policy update [target] --policy repository-policy.json [--actor id]\nworkkeel status [target] [--stale-after hours] | doctor [target]\nworkkeel upgrade [target] [--actor id]\nworkkeel task new [target] --goal text --acceptance text [--acceptance text] [--write path] [--read path] [--risk tier] [--approval path] [--skill path] [--id id] [--actor id]\nworkkeel task create [target] --source contract.json --request request.json\nworkkeel task show [target] --id task-id\nworkkeel task claim|release|handoff|review|rework|close|cancel [target] --id task-id [--actor id] [--summary text] [--evidence path] [--judgment pass|fail] [--revision sha] [--rollback text] [--expect version]\nworkkeel task claim [target] --id task-id --base sha --pre-claim   (adopt earlier commits made for this task; see docs)\nworkkeel task <operation> [target] --id task-id --request request.json   (integration form)\nworkkeel task observe [target] --id task-id --request observation.json   (writes an observation record; task state unchanged)\nworkkeel intake preview [target] --request brief.json\nworkkeel intake apply [target] --request brief.json --fingerprint sha256\nworkkeel instructions preview|apply [target] [--fingerprint sha256]\n\nRead-only checks and reports:\nworkkeel task assess [target] --id task-id [--request assessment.json]\nworkkeel task evidence-check [target] --id task-id --request completion-evidence.json\nworkkeel task metrics|summary [target] --id task-id\nworkkeel stats [target]                     review scores and rework by risk tier\nworkkeel stats [target] --report --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]\n                                            one-pass improvement suggestions (Markdown)\nworkkeel stats --report --project path [--project path] [--projects-file list] --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]\n                                            one merged report over several projects\nworkkeel runtime plan [target] --id task-id\nworkkeel context prepare [target] --id task-id --request material-request.json\nworkkeel skills audit [target] --request skill-use.json\n\nAll task commands return JSON. Lifecycle mutation requests contain operation_id,\nexpected_version and actor.\nA CLI with the pinned major version (or 3.x with a 2.x pin) and not older than the pin is compatible.\nOtherwise reads warn on stderr and mutations stop until workkeel upgrade.\nSee docs/getting-started/workkeel.md and docs/README.md.\nNative host execution is the default. Runtime plans do not launch models or grant\npermissions. Workkeel 2.0.0 removed monitor, workspace, workflow and headroom.\nWorkkeel 3.0.0 removes learning, skill-lifecycle, model-policy, retention, dispatch,\nusage, goal and autonomy.\n\n",
+      "stderr": ""
+    },
+    {
+      "step": 44,
+      "command": "contract -exit 1 monitor .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel monitor` command was removed in Workkeel 2.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Read task state with `workkeel status` and `workkeel task show|summary|metrics`.\"}\n"
+    },
+    {
+      "step": 45,
+      "command": "contract -exit 1 headroom",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel headroom` command was removed in Workkeel 2.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Read tool output directly. Workkeel no longer compresses tool output. Execution policies do not need the `headroom` key; an old `headroom` key with mode `off` or `lossless` is still accepted and has no effect.\"}\n"
+    },
+    {
+      "step": 46,
+      "command": "contract -exit 1 foo",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported Workkeel command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 47,
+      "command": "contract -exit 1 foo . --id demo-task",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported Workkeel command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 48,
+      "command": "contract -exit 1 --json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported Workkeel command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 49,
+      "command": "contract -exit 1 --json version",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported Workkeel command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 50,
+      "command": "contract -exit 1 context bogus . --id demo-task",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported Workkeel command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 51,
+      "command": "contract -exit 1 context",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported Workkeel command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 52,
+      "command": "contract -exit 1 runtime bogus . --id demo-task",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported Workkeel command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 53,
+      "command": "contract -exit 1 runtime",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported Workkeel command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 54,
+      "command": "contract -exit 1 skills bogus . --request brief.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported Workkeel command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 55,
+      "command": "contract -exit 1 skills",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unsupported Workkeel command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 56,
+      "command": "contract -exit 1 instructions bogus",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Instructions requires preview or apply\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 57,
+      "command": "contract -exit 1 instructions",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Instructions requires preview or apply\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 58,
+      "command": "contract -exit 1 instructions bogus --fingerprint abc",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Instructions requires preview or apply\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 59,
+      "command": "contract -exit 1 instructions bogus --id demo-task",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 60,
+      "command": "contract -exit 1 intake bogus",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --request\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 61,
+      "command": "contract -exit 1 intake bogus . --request brief.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Intake requires preview or apply\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 62,
+      "command": "contract -exit 1 intake . --request brief.json --fingerprint abc",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Intake requires preview or apply\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 63,
+      "command": "contract -exit 1 intake bogus . --request missing.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"ENOENT: no such file or directory, lstat '$WORK/project/missing.json'\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 64,
+      "command": "contract -exit 1 intake bogus . --request not-json.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid JSON\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 65,
+      "command": "contract -exit 1 intake bogus . --request brief.json --id demo-task",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 66,
+      "command": "contract -exit 1 task bogus .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --id\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 67,
+      "command": "contract -exit 1 task",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --id\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 68,
+      "command": "contract -exit 1 task bogus . --goal Not here",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 69,
+      "command": "contract -exit 1 task bogus . --request brief.json --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Option is not supported by this command\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 70,
+      "command": "contract -exit 1 task bogus . --id  --summary Empty id",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Missing --id\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 71,
+      "command": "contract -exit 1 task bogus . --id demo-task --actor builder",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown task operation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 72,
+      "command": "contract -exit 1 task bogus . --id demo-task --request brief.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Unknown task operation\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 73,
+      "command": "contract -exit 1 foo",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"4.0.0\",\"cli_version\":\"3.0.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 4.0.0 or a newer 4.x release; the project is pinned to 4.0.0.\"}\n{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Workkeel 3.0.0 cannot change a project pinned to 4.0.0. Install Workkeel 4.0.0 or a newer 4.x release; the project is pinned to 4.0.0.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 74,
+      "command": "contract -exit 1 context bogus .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"4.0.0\",\"cli_version\":\"3.0.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 4.0.0 or a newer 4.x release; the project is pinned to 4.0.0.\"}\n{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Workkeel 3.0.0 cannot change a project pinned to 4.0.0. Install Workkeel 4.0.0 or a newer 4.x release; the project is pinned to 4.0.0.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 75,
+      "command": "contract -exit 1 intake bogus . --request brief.json",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"4.0.0\",\"cli_version\":\"3.0.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 4.0.0 or a newer 4.x release; the project is pinned to 4.0.0.\"}\n{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Workkeel 3.0.0 cannot change a project pinned to 4.0.0. Install Workkeel 4.0.0 or a newer 4.x release; the project is pinned to 4.0.0.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 76,
+      "command": "contract -exit 1 task bogus . --id demo-task",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.warning/v1\",\"code\":\"cli-cli-older\",\"lock_version\":\"4.0.0\",\"cli_version\":\"3.0.0\",\"effect\":\"Read commands continue; mutations are blocked.\",\"next_action\":\"Install Workkeel 4.0.0 or a newer 4.x release; the project is pinned to 4.0.0.\"}\n{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Workkeel 3.0.0 cannot change a project pinned to 4.0.0. Install Workkeel 4.0.0 or a newer 4.x release; the project is pinned to 4.0.0.\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 77,
+      "command": "contract -exit 1 goal list .",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"code\":\"command-removed\",\"message\":\"The `workkeel goal` command was removed in Workkeel 3.0.0.\",\"mutation_status\":\"no-write\",\"next_action\":\"Use Workkeel 2.1.0 to list, show, run or control goals and the Workkeel Loop. Workkeel starts no goal service and does not read, change or delete existing .ai-org/goals records. While a 2.x .ai-org/loop/run.json exists, task writes stop; Workkeel never changes or deletes it.\"}\n"
+    },
+    {
+      "step": 78,
+      "command": "contract -exit 1 foo",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid JSON\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 79,
+      "command": "contract -exit 1 instructions bogus",
+      "exit": 1,
+      "stdout": "",
+      "stderr": "{\"schema_version\":\"workkeel.operation-error/v1\",\"message\":\"Contract input is not valid JSON\",\"mutation_status\":\"inspect-before-retry\",\"next_action\":\"Read the message, fix the cause, then rerun the command.\"}\n"
+    },
+    {
+      "step": 80,
+      "command": "contract -exit 0 help advanced",
+      "exit": 0,
+      "stdout": "Workkeel — repository-native task coordination for coding agents\n\nCore lifecycle, every form:\nworkkeel start [target] [--request brief.json]\nworkkeel init [target] [--principal id] [--builder family] [--reviewer family] | [--policy repository-policy.json]  defaults: claude builder, codex reviewer\nworkkeel policy show [target] | policy update [target] --policy repository-policy.json [--actor id]\nworkkeel status [target] [--stale-after hours] | doctor [target]\nworkkeel upgrade [target] [--actor id]\nworkkeel task new [target] --goal text --acceptance text [--acceptance text] [--write path] [--read path] [--risk tier] [--approval path] [--skill path] [--id id] [--actor id]\nworkkeel task create [target] --source contract.json --request request.json\nworkkeel task show [target] --id task-id\nworkkeel task claim|release|handoff|review|rework|close|cancel [target] --id task-id [--actor id] [--summary text] [--evidence path] [--judgment pass|fail] [--revision sha] [--rollback text] [--expect version]\nworkkeel task claim [target] --id task-id --base sha --pre-claim   (adopt earlier commits made for this task; see docs)\nworkkeel task <operation> [target] --id task-id --request request.json   (integration form)\nworkkeel task observe [target] --id task-id --request observation.json   (writes an observation record; task state unchanged)\nworkkeel intake preview [target] --request brief.json\nworkkeel intake apply [target] --request brief.json --fingerprint sha256\nworkkeel instructions preview|apply [target] [--fingerprint sha256]\n\nRead-only checks and reports:\nworkkeel task assess [target] --id task-id [--request assessment.json]\nworkkeel task evidence-check [target] --id task-id --request completion-evidence.json\nworkkeel task metrics|summary [target] --id task-id\nworkkeel stats [target]                     review scores and rework by risk tier\nworkkeel stats [target] --report --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]\n                                            one-pass improvement suggestions (Markdown)\nworkkeel stats --report --project path [--project path] [--projects-file list] --cutoff ISO --timezone IANA [--previous sha256] [--strict] [--json]\n                                            one merged report over several projects\nworkkeel runtime plan [target] --id task-id\nworkkeel context prepare [target] --id task-id --request material-request.json\nworkkeel skills audit [target] --request skill-use.json\n\nAll task commands return JSON. Lifecycle mutation requests contain operation_id,\nexpected_version and actor.\nA CLI with the pinned major version (or 3.x with a 2.x pin) and not older than the pin is compatible.\nOtherwise reads warn on stderr and mutations stop until workkeel upgrade.\nSee docs/getting-started/workkeel.md and docs/README.md.\nNative host execution is the default. Runtime plans do not launch models or grant\npermissions. Workkeel 2.0.0 removed monitor, workspace, workflow and headroom.\nWorkkeel 3.0.0 removes learning, skill-lifecycle, model-policy, retention, dispatch,\nusage, goal and autonomy.\n\n",
+      "stderr": ""
+    }
+  ]
+}

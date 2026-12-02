@@ -1,0 +1,99 @@
+# Write inputs the Go port used to leave to Node. Go has answered the
+# --request integration form since batch 5b-2, risk_paths globs since WOR-12
+# 9a-2 (contract-risk-paths.txtar), decision source bundles (requirement
+# outcome reports) since WOR-12 9a-3 (contract-requirement-outcomes.txtar).
+# (A 2.x Workkeel Loop ledger stops Go as it stopped Workkeel 2.x, see
+# contract-loop-ledger.txtar.) Each step is compared with its golden: Go
+# must end in the state Workkeel 2.x left.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+# risk_paths: Go has matched the risk floor itself since WOR-12 9a-2.
+mkdir globs
+cd globs
+exec git init -q -b main
+cp $WORK/policy-globs.json policy.json
+contract -exit 0 init . --policy policy.json
+setup-2x
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+contract -exit 0 task new . --goal 'Deploy change' --acceptance 'Deployed' --write deploy --risk high --id deploy-task --actor builder
+exists .git/workkeel/cli-operations/create
+contract -exit 0 task new . --goal 'Deploy again' --acceptance 'Deployed' --write deploy --risk high --id deploy-2 --actor builder
+contract -exit 1 task new . --goal 'Too low' --acceptance 'x' --write deploy --risk standard --id low-deploy --actor builder
+contract -exit 0 task claim . --id deploy-task --actor builder
+
+# A decision source bundle: Go has answered handoff, review and close since
+# WOR-12 9a-3; the bundle's one requirement is outside the write roots, so no
+# report is needed.
+cd $WORK
+mkdir decisions
+cd decisions
+exec git init -q -b main
+contract -exit 0 init .
+setup-2x
+cp $WORK/gitignore .gitignore
+mkdir notes
+cp $WORK/decision.md notes/decision.md
+exec wkhelper write-fallback:bundle notes/decision.md notes/bundle.json
+cp $WORK/policy-requirements.json policy.json
+exec git add -A
+exec git commit -q -m baseline
+contract -exit 0 policy update . --policy policy.json --actor builder
+exec git add -A
+exec git commit -q -m policy
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id req-task --actor builder
+contract -exit 0 task claim . --id req-task --actor builder
+cp $WORK/README.md README.md
+exec git add README.md
+exec git commit -q -m greeting
+contract -exit 0 task handoff . --id req-task --actor builder --summary 'Greeting added' --evidence README.md
+contract -exit 0 task review . --id req-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
+contract -exit 0 task close . --id req-task --actor builder --summary 'Accepted' --rollback 'Revert'
+
+# The --request form. An empty review recovery chain directory is no chain
+# (Workkeel 3.0.0 checks it in Go; contract-usage.txtar covers a chain that
+# stops review and close).
+cd $WORK
+mkdir recovery
+cd recovery
+exec git init -q -b main
+contract -exit 0 init .
+setup-2x
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+contract -exit 0 task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id rec-task --actor builder
+exec wkhelper write-fallback:claim-request rec-task claim.json
+contract -exit 0 task claim . --id rec-task --request claim.json
+contract -exit 0 task claim . --id rec-task --request claim.json
+stdout '"replayed": true'
+rm claim.json
+cp $WORK/README.md README.md
+exec git add README.md
+exec git commit -q -m greeting
+contract -exit 0 task handoff . --id rec-task --actor builder --summary 'Greeting added' --evidence README.md
+exec wkhelper write-fallback:recovery-dir rec-task
+contract -exit 0 task review . --id rec-task --actor reviewer --judgment pass --summary 'Good' --evidence README.md
+contract -exit 0 task close . --id rec-task --actor builder --summary 'Accepted' --rollback 'Revert'
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- README.md --
+hello
+-- policy-globs.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}], "approvers": ["owner"], "review_separation": "distinct-agent", "risk_paths": {"high": ["deploy/**"]}}
+-- policy-requirements.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}], "approvers": ["owner"], "review_separation": "distinct-agent", "requirements_refs": ["notes/bundle.json"]}
+-- decision.md --
+The settings page keeps its current layout.

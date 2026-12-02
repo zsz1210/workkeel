@@ -9,24 +9,25 @@ changing the ignore policy blocks new observation writes for inspection.
 Use this path in an initialized task-first project. Your coding-tool conversation is
 the place to agree on work and execute it.
 No desktop plugin, global model change, background service or extra dependency
-is required. Commands below use `workkeel` as shorthand for
-`node /path/to/workkeel/bin/workkeel.mjs` from the reviewed source checkout.
+is required. Commands below use the `workkeel` command at the version the
+project's `workkeel.lock` pins.
 
 ## Keep one delivery together
 
 Use one native task for one approved user outcome. Implementation, documentation,
-review and verification can be dispatch nodes under that task. Before intake,
+review and verification can be separate steps under that task. Before intake,
 check their shared files, dependencies, candidate integration and release boundary.
-Use the existing dispatch planner for parallel nodes with nonconflicting scopes.
+Run parallel steps only with nonconflicting scopes; Workkeel 3.0.0 removed the
+dispatch planner.
 Separate checkouts are appropriate when independently claimed tasks need separate
 candidates; a combined checkout must not bypass either task's path restrictions.
 
-Check the brief's paths, current launcher, approval/document conventions and
+Check the brief's paths, pinned CLI version, approval/document conventions and
 publication prerequisites before pinning it. Run the relevant inexpensive checks
 before the final full suite. A changed approved scope still requires explicit
 authority; never edit a pinned contract merely to make a candidate fit.
 
-For resumption, start with the [compact delivery context](workkeel-native-dispatch.md#compact-resumption-and-execution-receipts).
+For resumption, start with `workkeel task summary`.
 Read required project instructions and follow the current scope, attention reasons,
 candidate and evidence references. Open detailed history only to resolve a concrete
 question. A status question needs no new claim or repeat of completed verification.
@@ -36,9 +37,6 @@ The default delivery path uses the existing [native lifecycle requests](../getti
 read current task facts, save the complete request, inspect it, then apply it with
 the pinned native CLI. Use the documented request fields and relevant references;
 required project instructions and the approved contract remain mandatory.
-The source-checkout `guide` and `prepare` helpers are experimental and are not
-required by this path. The helper adds intermediate steps and is intended
-for explicitly scoped evaluation; see [its limits](workkeel-native-dispatch.md#direct-and-prepared-delivery-requests).
 
 ## One brief instead of repeating the full contract
 
@@ -47,12 +45,6 @@ When work has approved supporting decisions, preserve their original sources in 
 new brief. Summaries, current code and old screenshots cannot replace those
 decisions. Applicable criteria must survive derived implementation tasks; discovery
 assesses them without claiming fulfillment. Do not rewrite an existing contract.
-
-For relevant work with reusable prior evidence, use native
-[Learning search and use records](../extensions/workkeel-learning.md). Query the
-task's concrete topic, check applicability, and record a decision only when the
-guidance actually changes the work. Found/read/applied/outcome remain separate;
-there is no mandatory retrospective for every task or silent historical import.
 
 Run `workkeel start .` to identify the next setup step and obtain an incomplete
 brief draft. After saving the approved brief, `workkeel start . --request brief.json`
@@ -108,13 +100,8 @@ Intake and the lifecycle commands do not launch a model.
 Keep each executor's prompt bounded to its goal, permitted files, relevant
 interfaces, acceptance and required instructions. Link supporting evidence instead
 of copying the full parent discussion into every node. One executor reports its
-own work; the coordinator alone performs lifecycle mutations. Prepare each exact
-host binding at dispatch and complete its report before the task's closing steps.
-Use the [capture helper](workkeel-usage.md#capture-an-operation-from-start-to-finish)
-when the host does not already report active intervals. Begin before product work,
-pause during waits, resume only while working, then finish and inspect the receipt.
-Keep the original binding while waiting for a late host completion row. Explicit
-source metadata is required; a missing child report is not evidence of zero usage.
+own work; the coordinator alone performs lifecycle mutations. A missing child
+report is not evidence of zero usage.
 
 ## Handoff and quality
 
@@ -128,20 +115,17 @@ First-review quality is unknown before a review. Lifecycle duration includes wai
 work; recorded time and tokens cover explicitly bound native reports and run
 journals recorded before 2.0.0 only.
 
-Use the [delivery report check and review packet](workkeel-native-dispatch.md#check-expected-operations-before-handoff-and-closeout)
-to check expected bindings before handoff and reports before acceptance. The
+Check expected bindings before handoff and reports before acceptance. The
 distinct reviewer inspects the delivered candidate and records its judgment in
 the same turn; the coordinator must not impersonate that reviewer.
 
 Keep coordination with the Agent that already knows the task. Use programs for
 numeric reports and evidence checks; creating another Agent solely to copy
 numbers, update status or reformat a report adds another context handoff.
-For measurement-enabled work, declare preparation, implementation, review and
-closeout in the expected work plan before detailed execution. Follow the
-[recording-boundary table](workkeel-usage.md#recording-boundaries-for-new-work)
-immediately after claim. Inspect excluded responses at begin and preserve pending
-terminal collection through closeout. A mixed coordinator turn must not be
-reported as several invented stage operations.
+Workkeel 3.0.0 no longer binds or collects host usage for new work; `task metrics`
+reads only what Workkeel 2.x recorded (see
+[native execution reports](workkeel-usage.md#native-execution-reports)). A mixed
+coordinator turn must not be reported as several invented stage operations.
 Delegate a separate implementation only when its scope is independent enough to
 justify that handoff. Actual independent review remains a separate responsibility.
 For a small coupled helper, test and documentation change, keep implementation
@@ -149,17 +133,15 @@ with that coordinator and dispatch only the distinct review. Do not create a
 separate Agent simply because the changes occupy several files.
 
 Prepare delivery documents before committing and verifying the final candidate.
-The optional [evidence preflight and report](workkeel-native-dispatch.md#delivery-evidence-preflight-and-report)
-checks explicit files and produces a numeric summary from existing receipts.
 Then run the required repository gate on that candidate. If documentation is
 added later, check it before naming it as evidence. Prefer committing evidence in
 the candidate, where Git keeps it immutable; handoff records paths, not digests.
 A generated report never substitutes for executing verification
 or obtaining an actual independent review.
 
-Use the same expected-operation list for handoff and closeout reporting. The
-delivery check separates native task acceptance, terminal source collection and
-required metric completeness. A completed task can still have a pending source;
+Use the same expected-operation list for handoff and closeout reporting. Keep
+native task acceptance, terminal source collection and required metric
+completeness separate. A completed task can still have a pending source;
 keep that binding and its explicit follow-up instead of reopening the task or
 inventing missing time. Record any remaining reporting gap in closeout evidence.
 When a late terminal row arrives, collect that same source and generate a new
@@ -171,10 +153,14 @@ token rows never extend a stopped activity clock.
 Timeline rows distinguish a failed review followed by rework from a voluntary
 release of the task claim. A release returns the task to intake so another
 executor can claim it; it does not establish a review failure. New history events
-retain the operation summary and review judgment in their hash chain. For older
-events, `task summary` can recover the summary from a bounded, task-local operation
-request only when its complete request digest matches that history event. Missing
-requests stay unexplained; the current task title is not a transition reason.
+retain the operation summary and review judgment in their hash chain. An older
+or integration-form release, handoff, review, rework, close or cancel event
+without a recorded summary shows the reason `Not recorded: this event has no
+summary in the task record`, with `reason_source` `unknown` and, for a review
+without a recorded judgment, no outcome. Workkeel 3 does not recover these from
+saved operation requests (Workkeel 2.x read a task-local request under
+`.ai-org/artifacts/<task-id>/` whose digest matched the event); the current task
+title is never a transition reason.
 
 ## Optional attributed observations
 
@@ -246,10 +232,10 @@ observations remain supported.
 
 ## Measurement limits
 
-Host-owned tasks report lifecycle transitions independently from usage. The
-optional [native measurement collector](workkeel-usage.md#native-execution-reports) reads metadata
-from explicitly bound operations; it does not scan unrelated conversations or
-call models. Native tokens can arrive before timing. A total turn duration is
+Host-owned tasks report lifecycle transitions independently from usage. Task
+metrics read the [host usage records](workkeel-usage.md#native-execution-reports)
+Workkeel 2.x kept for explicitly bound operations; they do not scan unrelated
+conversations or call models. Native tokens can arrive before timing. A total turn duration is
 kept separate when human waiting cannot be excluded. Task content, documents and
 events remain available when either measurement is missing. A recorded zero is
 preserved; missing measurements are not zero.
@@ -266,7 +252,7 @@ file neither shrinks Git history nor proves that its references are unused.
 ## Preserve approved requirements
 
 Use this guard when an approved product decision must survive planning,
-implementation and autonomous improvement. It extends native task gates without
+implementation and later improvement. It extends native task gates without
 adding another workflow or requiring a different Agent for every activity.
 
 ### Original decisions and scope
@@ -323,8 +309,7 @@ task; never overwrite sources pinned by running or accepted work.
 Prepared material includes one `requirements_alignment` row per active decision:
 `{id, status: "aligned", observation}`. Conflicts or uncertainty block preparation.
 Original source files are included automatically. Guarded graph runtime nodes
-require prepared material. The native goal host supplies original quotations and
-pins to roles and requests structured results.
+require prepared material.
 
 Discovery returns `requirement_assessments` beside `proposals`. Each active
 decision needs `id`, `status`, `observation`, `sources`, `evidence` and
@@ -333,22 +318,9 @@ decision needs `id`, `status`, `observation`, `sources`, `evidence` and
 requirements need a linked proposal. Non-applicability needs a concrete scope
 reason. Assessment does not establish product fulfillment.
 
-The controller attempts eligible known proposals before new exploration.
-Unresolved scope or risk leaves `known-findings-need-attention`; waiting calls no
-model. Resolve the finding through authorized work instead of downgrading risk.
-There is no automatic dismissal of manual proposals. The standing goal approver can
-settle a stale or equivalent proposal with `goal dispose-proposal . --request
-request.json` (`goal_id`, `proposal_id`, `disposition` of `superseded`,
-`dismissed` or `needs-reevaluation`, `superseded_by` for `superseded`, and a
-`reason`, plus `actor`, `operation_id` and admission journal `expected_version`).
-The proposal must exist in the local autonomy inventory and originate from a
-discovery admission of that standing goal. A replacement must also exist and
-belong to that source; self-replacement, unknown IDs and foreign sources fail
-without recording a decision. The proposal stops blocking exploration; its record, evidence and any
-reservation stay, and nothing is retried automatically. A separately approved repair
-and a newly accepted continuation goal can establish the next baseline; the prior
-proposal and its evidence remain historical. Changing source bytes alone is not
-proof that a finding was resolved.
+Workkeel 3.0.0 removes the goal controller and the autonomy inventory that
+attempted known proposals and settled them with `goal dispose-proposal`; use
+Workkeel 2.1.0 for them. The discovery report check above stays in the core.
 
 ### Native delivery gates
 
@@ -398,7 +370,7 @@ references, missing evidence, legitimate supersession and a successful complete
 delivery. Run affected checks during repair, then the required full gate on the
 frozen candidate. Track uncovered/reopened requirements, repair rounds and
 reported time/usage; unavailable usage stays unknown. Keep real evidence and
-[scoped learning](../extensions/workkeel-learning.md) private. One incident does
+lessons private. One incident does
 not automatically become a framework-wide Skill.
 
 ## Task material and confirmed continuation
@@ -452,12 +424,14 @@ reconsideration produces a point judgment, never a new whole-candidate PASS.
 Optional material `kinds` selects applicable types; required contract refs cannot
 be filtered out. Arbitrary specification text is never truncated. Requests are
 bounded to 64 selected materials and 1 MiB of source text; split larger work.
-`summarizeChecks` groups exact status/message pairs with all original test IDs,
-without asserting acceptance. Preserve original check evidence beside summaries.
+Workkeel 2.x also exported `summarizeChecks`, which groups exact status/message
+pairs with all original test IDs without asserting acceptance; Workkeel 3 has no
+JavaScript API. Preserve original check evidence beside summaries.
 
 ### Scope and limits
 
-The personal `prepare-stage.mjs` wrapper and CLI use the same core preparation.
+In Workkeel 2.x, the personal `prepare-stage.mjs` wrapper and the CLI used the
+same core preparation; Workkeel 3 provides it through the CLI only.
 Free-text callers retain responsibility for semantic scope; this system validates
 structured scopes and provenance, not the truth of arbitrary instructions.
 Required materials may make a prepared packet larger. No speed, token-cost or

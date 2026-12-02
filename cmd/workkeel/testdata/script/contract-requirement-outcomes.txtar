@@ -1,0 +1,521 @@
+# Requirement outcome reports in Go (WOR-12 9a-3). A task whose contract
+# pins decision sources (environment.data.policy_refs) with applicable
+# requirements needs one workkeel.requirement-outcomes/v1 report per phase:
+# the delivery report at handoff, and at a passing review and at close both
+# the delivery and the review report (assertRequirementOutcomes in the
+# Workkeel 2.x requirements module). Each report's evidence pins are checked
+# as literal files (checkEvidenceFile in the Workkeel 2.x evidence file
+# module), and a visual requirement needs a screenshot that is a complete PNG
+# (assertScreenshotPNG in the Workkeel 2.x browser check module).
+#
+# Each step must match its golden (the Workkeel 2.x answer) on exit code,
+# stdout, stderr, files and locks. Every failing step is also a no-write
+# step: the contract compares the files the run leaves, and Workkeel 2.x
+# wrote nothing before it failed.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+mkdir req
+cd req
+exec git init -q -b main
+exec wkhelper requirement-outcomes:tree $WORK/files .
+contract -exit 0 init . --policy policy.json
+setup-2x
+exec wkhelper requirement-outcomes:make-requirements
+exec wkhelper requirement-outcomes:png shots
+exec git add -A
+exec git commit -q -m baseline
+exec git rev-parse HEAD
+stdout-env BASE
+
+# Tasks: t-doc and t-ui each have one applicable requirement (R1, V1, the
+# visual one); t-notes writes outside every requirement path, so it needs no
+# report; t-narrow reads only docs and the decision.
+contract -exit 0 task new . --goal 'Guide' --acceptance 'The guide exists' --write docs --id t-doc --actor builder
+contract -exit 0 task new . --goal 'Screen' --acceptance 'The screen shows the guide' --write ui --id t-ui --actor builder
+contract -exit 0 task new . --goal 'Notes' --acceptance 'Notes exist' --write notes --id t-notes --actor builder
+contract -exit 0 task new . --goal 'Narrow' --acceptance 'The guide exists' --write docs --read docs --read decision.md --id t-narrow --actor builder
+contract -exit 0 task show . --id t-doc
+stdout '"policy_refs": \['
+exec git add -A
+exec git commit -q -m tasks
+
+# A task without applicable requirements hands off without a report.
+contract -exit 0 task claim . --id t-notes --actor builder
+exec wkhelper requirement-outcomes:write notes/a.md 'Notes'
+exec git add -A
+exec git commit -q -m notes
+contract -exit 0 task handoff . --id t-notes --actor builder --summary 'Notes' --evidence notes/a.md
+
+# t-doc: the delivery report at handoff.
+contract -exit 0 task claim . --id t-doc --actor builder
+exec wkhelper requirement-outcomes:write docs/guide.md '# Guide\n\nDone.'
+exec git add -A
+exec git commit -q -m guide
+mkdir .ai-org/reports
+mkdir .ai-org/artifacts/t-doc
+exec wkhelper requirement-outcomes:write .ai-org/artifacts/t-doc/obs.txt 'Observed.'
+
+# No report, an unparsable file, a report for another phase or candidate,
+# and two matching reports: exactly one is required.
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence docs/guide.md
+stderr '"message":"Requirements: one delivery requirement outcome report is required"'
+exec wkhelper requirement-outcomes:write .ai-org/reports/bad.json '{"schema_version":'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/bad.json
+stderr 'one delivery requirement outcome report is required'
+exec wkhelper requirement-outcomes:outcome t-doc review .ai-org/reports/d.json builder
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'one delivery requirement outcome report is required'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"top":{"candidate_revision":"@BASE@"}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'one delivery requirement outcome report is required'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d2.json builder
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json --evidence .ai-org/reports/d2.json
+stderr 'one delivery requirement outcome report is required'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json --evidence .ai-org/reports/d.json
+stderr 'one delivery requirement outcome report is required'
+# JSON nested deeper than 256 levels: JSON.parse read it and the report
+# filter skipped it in Workkeel 2.x; Go skips it as well.
+exec wkhelper requirement-outcomes:deep .ai-org/reports/deep.json 300
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/deep.json
+stderr '"message":"Requirements: one delivery requirement outcome report is required"'
+exec wkhelper requirement-outcomes:deep .ai-org/reports/deep.json 300 '{"schema_version":"workkeel.requirement-outcomes/v1","phase":"delivery","candidate_revision":"x","deep":@@}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/deep.json
+stderr 'one delivery requirement outcome report is required'
+exec wkhelper requirement-outcomes:deep .ai-org/reports/deep.json 300 '[@@'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/deep.json
+stderr 'one delivery requirement outcome report is required'
+exec wkhelper requirement-outcomes:write .ai-org/reports/list.json '[1]'
+exec wkhelper requirement-outcomes:write .ai-org/reports/text.json '"text"'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/list.json --evidence .ai-org/reports/text.json --evidence missing.json --evidence /abs.json
+stderr 'one delivery requirement outcome report is required'
+
+# Authority, actor and candidate: task, contract, decision pins (stale
+# requirements_sha256) and actor.
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"top":{"task_id":"t-ui"}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Requirements: requirement report authority, actor or candidate mismatch"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"top":{"contract_sha256":"0000000000000000000000000000000000000000000000000000000000000000"}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'authority, actor or candidate mismatch'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"stale":true}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'authority, actor or candidate mismatch'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json reviewer
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'authority, actor or candidate mismatch'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"top":{"actor":{"agent_id":"builder","principal_id":"other"}}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'authority, actor or candidate mismatch'
+
+# Malformed reports: unknown and missing keys, a bad actor, coverage and
+# findings.
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"top":{"note":"x"}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Missing or unknown execution fields"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"delete":["open_findings"]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Missing or unknown execution fields"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"top":{"actor":null}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Missing or unknown execution fields"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"top":{"actor":{"agent_id":"builder","principal_id":"owner","x":1}}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Missing or unknown execution fields"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"top":{"requirements":[]}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Requirements: invalid requirement outcome coverage"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"top":{"requirements":{}}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid requirement outcome coverage'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"top":{"open_findings":[" "]}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid requirement outcome coverage'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"top":{"open_findings":"none"}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid requirement outcome coverage'
+# A matching report whose deep parts Workkeel 2.x compared without recursion.
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"deep":"open_findings"}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid requirement outcome coverage'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"deep":"task_id"}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'authority, actor or candidate mismatch'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"deep":"extra"}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Missing or unknown execution fields"'
+# Deep row sources never equal the source pins; a deep digest array is
+# converted by String() and then compared strictly.
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"row":{"sources":["#DEEP#"]}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'original decision sources were not identified'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"#DEEPSHA#","kind":"check"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence digest mismatch"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"#DEEP#","kind":"check"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+# 2,000 levels, below the stack limit of Node 2.x, are still answered as in
+# the golden.
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"row":{"sources":["#DEEP:2000#"]}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'original decision sources were not identified'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"#DEEPSHA:2000#","kind":"check"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence digest mismatch"'
+# Known exception (user decision B, 2026-11-30 22:44 JST): past its stack
+# limit Node 2.x threw RangeError and Go reports the mismatch, both with exit
+# 1 and no write. "! contract" shows the difference is only stderr.
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"row":{"sources":["#DEEP:100000#"]}}'
+! contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'original decision sources were not identified'
+grep 'Maximum call stack size exceeded' $WORK/contract-diff.txt
+! grep 'exit code|files|lock' $WORK/contract-diff.txt
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"#DEEPSHA:100000#","kind":"check"}]}'
+! contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence digest mismatch"'
+grep 'Maximum call stack size exceeded' $WORK/contract-diff.txt
+! grep 'exit code|files|lock' $WORK/contract-diff.txt
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"top":{"open_findings":["The footer is missing"]}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Requirements: unresolved requirement findings"'
+
+# Rows: unknown ID, bad status, no evidence, not passing, unknown sources.
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"row":{"id":"V1"}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Requirements: invalid or missing requirement observation"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"row":{"id":"R0"}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid or missing requirement observation'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"row":{"status":"done"}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid or missing requirement observation'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"row":{"observation":""}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid or missing requirement observation'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"row":{"evidence":[]}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'invalid or missing requirement observation'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"row":{"extra":1}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Missing or unknown execution fields"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"row":{"status":"partial"}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Requirements: requirement is not passing: R1"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"row":{"sources":[]}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Requirements: original decision sources were not identified"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"row":{"sources":[{"sha256":"@DECISION@","path":"decision.md"}]}}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'original decision sources were not identified'
+
+# Evidence pins: shape, read authority, literal regular files, size,
+# digest. Each pin is [path, kind] (the digest computed) or a raw pin.
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"xyz","kind":"observation"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[["docs/guide.md","photo"]]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":["docs/guide.md"]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[null]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[["docs/../docs/guide.md","observation"]]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[["/etc/hosts","observation"]]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/a:b.md","sha256":"@DECISION@","kind":"observation"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[["docs//guide.md","observation"]]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+# A digest in an array passes the pattern test (String coercion) but not the
+# strict comparison.
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[["docs/guide.md","observation","array"]]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence digest mismatch"'
+# A digest String() cannot convert: an object with its own toString key,
+# also inside an array.
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":{"toString":null},"kind":"check"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Cannot convert object to primitive value"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":["a",[{"toString":"x"}]],"kind":"check"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Cannot convert object to primitive value"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":{"valueOf":null},"kind":"check"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":{"toString":null},"kind":"photo"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Cannot convert object to primitive value"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/../x","sha256":{"toString":null},"kind":"check"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Invalid evidence pin"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/guide.md","sha256":"0000000000000000000000000000000000000000000000000000000000000000","kind":"check"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence digest mismatch"'
+# Missing files, directories, symlinks (file and component), case and a lone
+# surrogate.
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/none.md","sha256":"@DECISION@","kind":"observation"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"ENOENT: no such file or directory, realpath '
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs","sha256":"@DECISION@","kind":"observation"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence must be regular"'
+exec wkhelper requirement-outcomes:link ../docs/guide.md notes/link.md
+exec wkhelper requirement-outcomes:link docs linked
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[["notes/link.md","observation"]]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence must be a literal file"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[["linked/guide.md","observation"]]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence must be a literal file"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"linked/none.md","sha256":"@DECISION@","kind":"observation"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"ENOENT: no such file or directory, realpath '
+rm notes/link.md
+rm linked
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"DOCS/guide.md","sha256":"@DECISION@","kind":"observation"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[{"path":"docs/\ud800.md","sha256":"@DECISION@","kind":"observation"}]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr 'ENOENT'
+# Empty and too large files. (An unreadable file cannot be snapshotted by
+# the contract command.)
+exec wkhelper requirement-outcomes:write .ai-org/artifacts/t-doc/empty.txt ''
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[[".ai-org/artifacts/t-doc/empty.txt","observation"]]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence is empty, changed or invalid while opening"'
+rm .ai-org/artifacts/t-doc/empty.txt
+exec wkhelper requirement-outcomes:big .ai-org/artifacts/t-doc/big.txt 10485761
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[[".ai-org/artifacts/t-doc/big.txt","observation"]]}'
+contract -exit 1 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json
+stderr '"message":"Evidence is empty, changed or invalid while opening"'
+rm .ai-org/artifacts/t-doc/big.txt
+exec wkhelper requirement-outcomes:big .ai-org/artifacts/t-doc/max.txt 10485760
+# Another task's artifacts are outside this task's read authority only when
+# the read paths do not cover them (t-narrow below); here "." covers them.
+
+# The request form: evidence that is not iterable, and a string, whose
+# characters are read as paths.
+exec wkhelper requirement-outcomes:handoff-request t-doc r.json 5
+contract -exit 1 task handoff . --id t-doc --request r.json
+stderr '"message":"request.evidence is not iterable"'
+exec wkhelper requirement-outcomes:handoff-request t-doc r.json '{"a":1}'
+contract -exit 1 task handoff . --id t-doc --request r.json
+stderr '"message":"request.evidence is not iterable"'
+exec wkhelper requirement-outcomes:handoff-request t-doc r.json null
+contract -exit 1 task handoff . --id t-doc --request r.json
+stderr '"message":"request.evidence is not iterable"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery x builder
+exec wkhelper requirement-outcomes:handoff-request t-doc r.json '"x"'
+contract -exit 1 task handoff . --id t-doc --request r.json
+stderr 'Distinct repository evidence paths are required'
+exec wkhelper requirement-outcomes:handoff-request t-doc r.json '"xy"'
+contract -exit 1 task handoff . --id t-doc --request r.json
+stderr 'Distinct repository evidence paths are required'
+rm x
+exec wkhelper requirement-outcomes:handoff-request t-doc r.json '[1,null,{"path":"x"}]'
+contract -exit 1 task handoff . --id t-doc --request r.json
+stderr 'one delivery requirement outcome report is required'
+rm r.json
+
+# A valid delivery report with several pins, one of them the 10 MiB
+# maximum, one in the task's artifacts, then the handoff.
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/d.json builder '{"pins":[["docs/guide.md","observation"],[".ai-org/artifacts/t-doc/obs.txt","check"],[".ai-org/artifacts/t-doc/max.txt","observation"]]}'
+contract -exit 0 task handoff . --id t-doc --actor builder --summary 'Guide' --evidence .ai-org/reports/d.json --evidence docs/guide.md
+stdout '"state": "test"'
+
+# Review: a passing review needs its own report as well as the delivery
+# report; the delivery report is checked again.
+contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence docs/guide.md
+stderr '"message":"Requirements: one review requirement outcome report is required"'
+exec wkhelper requirement-outcomes:outcome t-doc review .ai-org/reports/r.json reviewer '{"top":{"open_findings":["Typo"]}}'
+contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence .ai-org/reports/r.json
+stderr '"message":"Requirements: unresolved requirement findings"'
+exec wkhelper requirement-outcomes:outcome t-doc review .ai-org/reports/r.json builder
+contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence .ai-org/reports/r.json
+stderr 'authority, actor or candidate mismatch'
+exec wkhelper requirement-outcomes:outcome t-doc review .ai-org/reports/r.json reviewer '{"row":{"status":"fail"}}'
+contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence .ai-org/reports/r.json
+stderr '"message":"Requirements: requirement is not passing: R1"'
+exec wkhelper requirement-outcomes:outcome t-doc delivery .ai-org/reports/r.json reviewer
+contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence .ai-org/reports/r.json
+stderr 'one review requirement outcome report is required'
+# The delivery pin in the task's artifacts changed after the handoff.
+exec wkhelper requirement-outcomes:write .ai-org/artifacts/t-doc/obs.txt 'Observed again.'
+exec wkhelper requirement-outcomes:outcome t-doc review .ai-org/reports/r.json reviewer
+contract -exit 1 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence .ai-org/reports/r.json
+stderr '"message":"Evidence digest mismatch"'
+exec wkhelper requirement-outcomes:write .ai-org/artifacts/t-doc/obs.txt 'Observed.'
+contract -exit 0 task review . --id t-doc --actor reviewer --judgment pass --summary 'Checked' --evidence .ai-org/reports/r.json
+stdout '"state": "release_gate"'
+
+# Close checks both reports again from the record.
+exec wkhelper requirement-outcomes:write .ai-org/artifacts/t-doc/obs.txt 'Observed later.'
+contract -exit 1 task close . --id t-doc --actor builder --summary 'Accepted' --rollback 'Revert the guide' --evidence docs/guide.md
+stderr '"message":"Evidence digest mismatch"'
+exec wkhelper requirement-outcomes:write .ai-org/artifacts/t-doc/obs.txt 'Observed.'
+exec wkhelper requirement-outcomes:write .ai-org/reports/r.json '{}'
+contract -exit 1 task close . --id t-doc --actor builder --summary 'Accepted' --rollback 'Revert the guide' --evidence docs/guide.md
+exec wkhelper requirement-outcomes:outcome t-doc review .ai-org/reports/r.json reviewer
+contract -exit 0 task close . --id t-doc --actor builder --summary 'Accepted' --rollback 'Revert the guide' --evidence docs/guide.md
+stdout '"state": "done"'
+
+# t-narrow reads docs and the decision only: a pin elsewhere is outside its
+# read authority, its own artifacts are inside.
+contract -exit 0 task claim . --id t-narrow --actor builder
+exec wkhelper requirement-outcomes:write docs/narrow.md 'Narrow'
+exec git add -A
+exec git commit -q -m narrow
+exec wkhelper requirement-outcomes:outcome t-narrow delivery .ai-org/reports/n.json builder '{"pins":[["notes/a.md","observation"]]}'
+contract -exit 1 task handoff . --id t-narrow --actor builder --summary 'Narrow' --evidence .ai-org/reports/n.json
+stderr '"message":"Evidence is outside task read authority"'
+exec wkhelper requirement-outcomes:outcome t-narrow delivery .ai-org/reports/n.json builder '{"pins":[[".ai-org/artifacts/t-doc/obs.txt","observation"]]}'
+contract -exit 1 task handoff . --id t-narrow --actor builder --summary 'Narrow' --evidence .ai-org/reports/n.json
+stderr '"message":"Evidence is outside task read authority"'
+exec wkhelper requirement-outcomes:outcome t-narrow delivery .ai-org/reports/n.json builder '{"pins":[{"path":"docsx/a.md","sha256":"@DECISION@","kind":"observation"}]}'
+contract -exit 1 task handoff . --id t-narrow --actor builder --summary 'Narrow' --evidence .ai-org/reports/n.json
+stderr '"message":"Evidence is outside task read authority"'
+mkdir .ai-org/artifacts/t-narrow
+exec wkhelper requirement-outcomes:write .ai-org/artifacts/t-narrow/obs.txt 'Narrow observed.'
+exec wkhelper requirement-outcomes:outcome t-narrow delivery .ai-org/reports/n.json builder '{"pins":[[".ai-org/artifacts/t-narrow/obs.txt","observation"],["docs/narrow.md","observation"]]}'
+contract -exit 0 task handoff . --id t-narrow --actor builder --summary 'Narrow' --evidence .ai-org/reports/n.json
+
+# t-ui: the visual requirement needs a screenshot pin that is a complete
+# PNG. Each file of the corpus (the requirement-outcomes:png helper) is
+# pinned on its own.
+contract -exit 0 task claim . --id t-ui --actor builder
+exec wkhelper requirement-outcomes:write ui/index.html '<p>Guide</p>'
+exec git add -A
+exec git commit -q -m ui
+exec wkhelper requirement-outcomes:outcome t-ui delivery .ai-org/reports/u.json builder '{"row":{"id":"V1"},"pins":[["ui/index.html","observation"]]}'
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr '"message":"Requirements: visual evidence missing: V1"'
+exec wkhelper requirement-outcomes:outcome t-ui delivery .ai-org/reports/u.json builder '{"row":{"id":"V1"},"pins":[["ui/index.html","screenshot"]]}'
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr '"message":"Browser evidence is not a complete supported PNG screenshot"'
+exec wkhelper requirement-outcomes:shot bad-signature
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr '"message":"Browser evidence is not a complete supported PNG screenshot"'
+exec wkhelper requirement-outcomes:shot truncated-chunk
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot bad-crc
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot missing-ihdr
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot missing-iend
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot zero-width
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot zero-height
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot huge-width
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot huge-area
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot bad-zlib
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot zlib-trailing-data
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot decoded-too-long
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot data-after-iend
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot interlaced
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot bad-filter
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot split-idat
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot preset-dictionary
+contract -exit 1 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stderr 'not a complete supported PNG'
+exec wkhelper requirement-outcomes:shot valid-rgba
+contract -exit 0 task handoff . --id t-ui --actor builder --summary 'Screen' --evidence .ai-org/reports/u.json
+stdout '"state": "test"'
+
+# A failing review needs no report; a passing one checks the screenshot
+# again.
+contract -exit 0 task review . --id t-ui --actor reviewer --judgment fail --summary 'Needs a larger shot' --evidence ui/index.html
+stdout '"state": "test"'
+
+# A decision source document nested deeper than 256 levels: JSON.parse read
+# it in Workkeel 2.x and Go reads it too; a document of another schema is
+# skipped, a requirements bundle with a deep extra field fails its exact
+# keys. Claim and handoff load the requirements in Go.
+exec wkhelper requirement-outcomes:deep deep-ref.json 300 '{"schema_version":"other/v1","x":@@}'
+cp $WORK/draft-deep.json draft-deep.json
+exec git add -A
+exec git commit -q -m deep-ref
+contract -exit 0 task create . --source draft-deep.json --actor builder
+contract -exit 0 task claim . --id t-deep --actor builder
+mkdir extra
+exec wkhelper requirement-outcomes:write extra/a.md 'Extra'
+exec git add -A
+exec git commit -q -m extra
+contract -exit 0 task handoff . --id t-deep --actor builder --summary 'Extra' --evidence extra/a.md
+stdout '"state": "test"'
+exec wkhelper requirement-outcomes:deep deep-ref.json 300 '{"schema_version":"workkeel.requirements/v1","id":"deep","requirements":[],"x":@@}'
+exec git add -A
+exec git commit -q -m deep-bundle
+contract -exit 1 task review . --id t-deep --actor reviewer --judgment pass --summary 'Checked' --evidence extra/a.md
+stderr '"message":"Missing or unknown execution fields"'
+
+-- draft-deep.json --
+{"id":"t-deep","goal":"Extra","scope":{"include":["Extra"]},"acceptance":{"criteria":["Extra exists"]},"environment":{"write_paths":["extra"],"data":{"classification":"internal","model_access":"none","policy_refs":["requirements.json","deep-ref.json"]}}}
+-- gitconfig --
+-- files/.gitignore --
+.workkeel/
+/r.json
+/x
+-- files/policy.json --
+{
+  "schema_version": "workkeel.task-policy/v1",
+  "principals": ["owner"],
+  "agents": [
+    {"agent_id": "builder", "principal_id": "owner", "model_family": "claude"},
+    {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}
+  ],
+  "approvers": ["owner"],
+  "review_separation": "distinct-agent",
+  "requirements_refs": ["requirements.json"]
+}
+-- files/decision.md --
+The guide must exist under docs. The screen must show the guide.
+-- files/docs/guide.md --
+# Guide
+-- files/ui/index.html --
+<p></p>
+-- files/notes/.keep --
+keep

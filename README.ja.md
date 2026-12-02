@@ -9,9 +9,9 @@
 
 [![CI](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml/badge.svg)](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml)
 
-[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 · Node.js 24.15+ · [MIT](LICENSE)
+Workkeel 3.0.0（Go）· 未リリース · 以前のリリース：[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0（Node.js 版 CLI）· [MIT](LICENSE)
 
-どの部分が安定版・ベストエフォート・実験的機能かは、[2.0 の互換性保証](docs/concepts/compatibility.md)（英語）にまとめています。
+どの部分が安定版・ベストエフォート・実験的機能かは、[互換性保証](docs/concepts/compatibility.md)（英語）にまとめています。
 
 ## Workkeel を使う理由
 
@@ -75,26 +75,22 @@ CLI はライフサイクルを記録するだけで、編集やレビューは 
 
 ## クイックスタート
 
-Git、Node.js 24.15+、コーディングツールが必要です。npm から CLI をインストールすると、`workkeel` コマンドを使えます。
-
-```sh
-npm install -g @zsz1210/workkeel
-```
-
-`@next` はインストールしないでください。この dist-tag は古い `0.1.0-beta.1` を指したままです。
-
-現在のソースから動かす場合は、clone します。
+Git とコーディングツールが必要です。Workkeel 3.0.0 は Go で書かれた単一のコマンド `workkeel` です。
+まだリリースしていないため、3.0 のリリースアーカイブ、Homebrew の formula、npm パッケージはありません。
+ソースを clone して、`go.mod` に書かれたバージョンの Go でビルドします。
 
 ```sh
 git clone https://github.com/zsz1210/workkeel.git
 cd workkeel
-npm ci --omit=optional --ignore-scripts
-alias workkeel="node $PWD/bin/workkeel.mjs"
+go build -o workkeel ./cmd/workkeel
+./workkeel version    # 3.0.0 と表示されます
 ```
 
-シェルのエイリアスは、定義した対話シェルの中でしか使えません。Agent のツール呼び出しや CI のような
-非対話シェルでは、`workkeel` のエイリアスは動きません。初期化後は `node workkeelw.mjs` を、
-ローカルにインストールした場合は `npx --no-install workkeel` を使ってください。
+ビルドした `workkeel` を `PATH` に置くか、clone の中で `workkeel` の代わりに `go run ./cmd/workkeel` を実行してください。
+3.0 のリリースアーカイブと Homebrew の formula は下書きだけで、まだ公開していません。詳しくは[リリースのパッケージング](docs/operations/release-packaging.md)（英語）を参照してください。
+
+npm の Workkeel 2.1.0（`@zsz1210/workkeel`）は、2.x 系の以前の Node.js 版 CLI で、Node.js 24.15+ が必要です。現在の CLI ではありません。
+Workkeel 3.0.0 は 2.x でセットアップしたプロジェクトでも動きます。[2.x からのアップグレード](#2x-からのアップグレード)を参照してください。
 
 タスクを始める前に、リポジトリにはベースラインのコミットが必要です。新しいリポジトリでは、
 含めるファイルを確認してから `git add -A && git commit -m baseline` を実行します。
@@ -103,7 +99,7 @@ alias workkeel="node $PWD/bin/workkeel.mjs"
 `init` の後にもう一度 `workkeel start .` を実行すると、任意で使える[指示ファイルの連携](docs/extensions/workkeel-context.md#connect-native-instructions)の案内を確認できます。
 初期化、ポリシー、証跡、ロールバックは[クイックスタートガイド](docs/getting-started/workkeel.md)を参照してください。
 Workkeel 自体の開発は[貢献ガイド](CONTRIBUTING.md)に従ってください。
-`node workkeelw.mjs` が CLI を探す順序は、[プロジェクトのランチャーが CLI を探す順序](docs/getting-started/workkeel.md#how-the-project-launcher-finds-the-cli)（英語）を参照してください。
+Workkeel 3 はプロジェクトのランチャーを書き込みません。`workkeel` を直接実行してください。Workkeel 2.x が書き込んだ `workkeelw.mjs` については、[プロジェクトのランチャーが CLI を探す順序](docs/getting-started/workkeel.md#how-the-project-launcher-finds-the-cli)（英語）を参照してください。
 
 ## リスク区分
 
@@ -119,6 +115,15 @@ Workkeel 自体の開発は[貢献ガイド](CONTRIBUTING.md)に従ってくだ�
 Must fix は進行を止める指摘、Consider／Note／Dismiss は記録する指摘として扱い、
 `high` と `critical` には Codex／Claude による独立した相互レビューを求めます。
 CLI は登録済みのモデルファミリーを検査しますが、それだけでは相互レビューの実施を証明できません。
+
+## 2.x からのアップグレード
+
+Workkeel 3.0.0 は、Workkeel 2.x でセットアップしたプロジェクトでも動きます。`workkeel.lock` で 2.x を固定したプロジェクトは互換として扱い、バージョンの警告なしでコマンドが動きます。固定バージョンは変更しません。
+3.0.0 に移すには、承認権を持つ Principal が `workkeel upgrade --actor <id>` を実行します。タスクの記録は変換しません。
+
+Workkeel 3.0.0 では、任意のサブシステム（learning、skill-lifecycle、model policy、retention、native dispatch、host usage の収集、review recovery、goal、autonomy、Workkeel Loop）を削除しました。
+これらのコマンドは `command-removed` エラーを表示し、終了コード 1 で終わります。記録はそのまま残ります。これらを使う場合は Workkeel 2.1.0 を使ってください。
+Workkeel 3 は `workkeelw.mjs` ランチャーを使わないので、削除してかまいません。詳しくは [CHANGELOG](CHANGELOG.md#300) を参照してください。
 
 ## 1.x からのアップグレード
 
@@ -137,10 +142,8 @@ Workkeel 2.0.0 では、任意のコマンドを 4 つ削除しました。
 
 ## 任意の追加機能
 
-- **[タスク計測とネイティブ実行レポート](docs/operations/workkeel-usage.md)：**`workkeel task metrics` で記録済みのトークンと時間を読み取ります。`workkeel usage` はホストのレポートを紐づけて収集します。
-- **[Workkeel Loop L1 レポート](docs/operations/loop-trial.md)：**`workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>` が読み取り専用の週次レポートを生成します。モデル／API の費用はかかりません。`--project` を繰り返すと、複数のプロジェクトをまとめて集計できます。0.1.0-beta.1 のタスク記録も、変更せずに読み取ります。
-- **[ネイティブディスパッチ](docs/operations/workkeel-native-dispatch.md)：**実行の引き継ぎと指定モデルを記録し、何が実行されたかをホストが報告します。
-- **[Bot レイヤーの参考運用](docs/operations/reference-usage-bot-layer.md)：**プロジェクト Bot、Claude Code、Codex を人の承認で連携させる一例です。コアには含まれません。
+- **[タスク計測](docs/operations/workkeel-usage.md)：**`workkeel task metrics` で記録済みのトークンと時間を読み取ります。Workkeel 2.x が記録したホスト使用量も含みます。
+- **[週次レポート](docs/operations/team-adoption-and-risk.md#review-scores-optional)：**`workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>` が読み取り専用の週次レポートを生成します。モデル／API の費用はかかりません。`--project` を繰り返すと、複数のプロジェクトをまとめて集計できます。0.1.0-beta.1 のプロジェクトは読み取りません。その場合は Workkeel 2.x を使ってください。
 
 これらの機能やその他の任意機能は、[ドキュメント一覧](docs/README.md)で確認できます。
 

@@ -5,7 +5,415 @@ line. Historical release entries describe their own versions, not current-main
 qualification. Actual development tasks and validation records stay private;
 repository migration does not republish old tags, archives or npm versions.
 
-## Unreleased changes
+## 3.0.0
+
+Not released yet. Workkeel 3.0.0 is the Go `workkeel` command; there is no tag,
+GitHub Release, Homebrew formula in a tap or npm package for it. Build it from a
+source checkout (`go build -o workkeel ./cmd/workkeel`). The release packaging is
+drafted; see [release packaging](docs/operations/release-packaging.md).
+
+### Breaking changes
+
+- The CLI version is 3.0.0: `workkeel version` and `--version` print `3.0.0`,
+  `workkeel init` pins new projects to `3.0.0` in `workkeel.lock`, and
+  `workkeel upgrade` moves a pin to `3.0.0`. Messages that name the running
+  CLI (the compatibility warnings and the `cannot change a project pinned
+  to` error) say `3.0.0`.
+- `workkeel runtime plan` no longer prints the `transport_implementation`
+  field. It named `src/codex-app-server-provider.mjs`, the Node module that left
+  the repository with the rest of the Node source. Every other field is
+  unchanged, and a runtime with `adapter_id` `codex-app-server` is still
+  accepted.
+- Removed native learning (`workkeel learning`) and the versioned Skill
+  lifecycle (`workkeel skill-lifecycle`). Both commands now stop with the
+  `command-removed` error (`mutation_status: no-write`, exit code 1) before
+  they read project state, and point to Workkeel 2.1.0. Existing
+  `.ai-org/learning/` records stay in place; Workkeel does not read, change or
+  delete them. Retention inventory and archive skip the whole
+  `.ai-org/learning/` subtree, in any letter case, without opening it.
+- `workkeel context prepare` no longer accepts `learning_query` and no longer
+  adds learning material or a learning review instruction to the packet.
+- The Codex host keeps versioned project Skills under
+  `.agents/skills/workkeel-local/` disabled, because no version can be active
+  without the Skill lifecycle.
+- Removed the loop comparison validators (`src/workkeel-loop-comparison.mjs`).
+  The loop run guard stays.
+- Removed the model-policy command (`workkeel model-policy show|draft|approve|preview`).
+  It now stops with the same `command-removed` error before it reads project
+  state, and points to Workkeel 2.1.0. Existing `.ai-org/model-policies/`
+  records (approved versions and drafts) stay in place; Workkeel never changes
+  or deletes them. Removed the model rules editor module
+  (`src/workkeel-model-rules-ui.mjs`), which no page served since 2.0.0.
+- Model policy and its routing are no longer part of the core. The core keeps
+  only the shape checks for the `model_policy` pin, model `routing` entries and
+  runtime routing tuples (`src/workkeel-model-pin.mjs`); execution policies
+  validate exactly as before. Dispatch, usage and goal runtime still read an
+  approved model policy through their pinned bridge until those subsystems
+  leave the core.
+- Removed the retention command (`workkeel retention inventory|preview|archive|verify|usage`).
+  It now stops with the same `command-removed` error before it reads project
+  state, and points to Workkeel 2.1.0. Existing `.ai-org/retention/` archives
+  stay in place; Workkeel never changes or deletes them.
+- Removed the source-checkout delivery and evidence helpers: `scripts/workkeel-delivery`,
+  `-delivery-preflight`, `-delivery-request`, `-check-evidence`,
+  `-execution-capture`, `-evidence-availability`, `-iteration`,
+  `-history-recover` and `-media-retention`, with the command supervisor they
+  used (`src/workkeel-command-supervisor.mjs`, `src/workkeel-command-worker.mjs`).
+  They were never npm package exports. Use a Workkeel 2.1.0 source checkout to
+  run them. Existing ignored `.ai-org/execution-capture/` ledgers stay in place.
+- Removed the Claude supplied-source review protocol module
+  (`src/workkeel-claude-review.mjs`), which no command used.
+- Removed native dispatch (`workkeel dispatch prepare|plan|bind|show`) and host
+  usage collection (`workkeel usage bind|report|activity|collect|close`). Both
+  commands now stop with the same `command-removed` error before they read
+  project state, and point to Workkeel 2.1.0. Also removed: the dispatch
+  classifier, the source-checkout helpers `scripts/prepare-workkeel-dispatch.mjs`,
+  `scripts/collect-workkeel-host-usage.mjs` and
+  `scripts/workkeel-background-collector.mjs`, and the optional Bot-layer
+  reference guide. Existing `.ai-org/dispatch/` and `.ai-org/host-usage/`
+  records stay in place; Workkeel never changes or deletes them.
+- `workkeel task metrics` still reads existing `.ai-org/host-usage/` records,
+  read-only, with the same checks and the same output as Workkeel 2.1.0, except
+  that a binding with a 2.x dispatch ticket is ignored (see below). The Go
+  entry reads them itself.
+- Removed interrupted review recovery (`recoverInterruptedReview`,
+  `readReviewRecovery`, `confirmReviewRecoveryStopped`). If a Workkeel 2.x
+  recovery chain exists under `.ai-org/review-recovery/` for a task's current
+  delivery, `task review` and `task close` now stop before any write and tell
+  you to finish with Workkeel 2.1.0 or cancel the task. Before 3.0, a completed
+  recovery attempt could be reviewed and closed. Cancel, and rework after a
+  failed review, stay available. Without a chain, review and close behave as
+  before. Workkeel never changes or deletes the chain.
+- Removed goals (`workkeel goal list|show|tick|serve|create|pause|resume|cancel|recover|extend-admission|dispose-proposal`)
+  and autonomy (`workkeel autonomy show|policy|pause|resume|event|tick|serve`),
+  with the improvement cycle, the Workkeel Loop run guard, the Codex host
+  runtime and its JSON-RPC client, role preflight, model policy and model
+  routing. Both commands, the resident `serve` services and `tick` included, now
+  stop with the same `command-removed` error before they read project state,
+  start no process and point to Workkeel 2.1.0. `workkeel help advanced` no
+  longer lists optional subsystems. The model-pin shape checks
+  (`src/workkeel-model-pin.mjs`) stay in the core. Existing `.ai-org/goals/`,
+  `.ai-org/autonomy/`, `.ai-org/loop/` and `.ai-org/model-policies/` records stay
+  in place; Workkeel never changes or deletes them.
+- A Workkeel Loop ledger from Workkeel 2.x (`.ai-org/loop/run.json`) now stops
+  task create and every lifecycle action (claim, release, handoff, review,
+  rework, close and cancel, replays included) before any write, whatever the
+  file holds; a symlink, directory or unreadable entry at that path counts too.
+  Before 3.0, an active run charged each action to the ledger or refused it
+  once the run had stopped, and an ended run let the actions through.
+  Use Workkeel 2.1.0 for such a project. Without the file, or with an empty
+  `.ai-org/loop/` directory, the actions behave as before. The Go entry now
+  stops natively instead of handing the project to Node.
+- Policy `risk_paths` patterns now follow a documented grammar: `**` as a whole
+  path segment, `*`, `?` and `{a,b}` alternatives, with the same tiers as
+  Workkeel 2.x for those patterns (picomatch 4 with dotfiles matched). Any other
+  glob syntax, such as character classes (`[ab]`), extglobs (`@(a|b)`,
+  `!(a)`, `+(a)`), `|` or `(...)` groups, ranges (`{1..3}`), nested braces or
+  `**` inside a segment, is an error: task creation, intake and every
+  lifecycle action except cancel stop before any write, also when the
+  command would otherwise stop on another input, with a message that
+  names the tier and the pattern, and `workkeel doctor` reports it for each
+  active task. Before 3.0, picomatch matched these patterns. `init --policy`
+  and `policy update` refuse a policy with such a pattern with the same error,
+  after their own policy checks and before they write anything (the project
+  mutation lock, `workkeel.lock` or `WORKKEEL.md`); 2.x
+  stored it. This holds with `PATH` unset or empty too. See the risk_paths
+  section of
+  docs/operations/team-adoption-and-risk.md.
+- `workkeel task metrics` ignores a `.ai-org/host-usage/` binding that names a
+  2.x dispatch ticket: it adds no run and no error for any task, and the
+  binding and its ticket under `.ai-org/dispatch/` stay in place, unread past
+  the binding's own checks. 2.x validated the ticket and reported the run with
+  its dispatch fields (`execution_id`, the requested model and reasoning,
+  `selection_match`), or, for a ticket with a layered model selection
+  (`model_policy` set), which cannot be re-resolved since model routing left
+  the core, failed the task's metrics as unavailable. Bindings without a
+  ticket read as before.
+- `workkeel task metrics` ignores 2.0 workflow execution journals under
+  `.ai-org/execution/<run-id>/`; it neither reads nor changes them. 2.x added
+  the runs of the task to the metrics and failed on a journal it could not
+  read. An entry there whose name is not a run ID is still the error
+  `Unexpected execution entry; task measurements are incomplete`.
+- `workkeel stats --report` ignores `.ai-org/goals/`, the 2.x goal operation
+  history, as the removed `goal` command says; it neither reads nor changes
+  it. 2.x added goal operations to the report (check history, failed checks,
+  token records and rework coverage) and reported a goal it could not read as
+  a source error.
+- `workkeel stats --report` refuses a 0.1.0-beta.1 project (a
+  `workkeel.lock` with `schema_version` `workkeel.project/v1`), also as one
+  of several `--project` sources, before it reads any task:
+  `Unsupported 0.1.0-beta.1 project "<path>": Workkeel 3 does not read
+  workkeel.project/v1 task records; run stats --report for this project with
+  Workkeel 2.x` (exit code 1, nothing written). 2.x read those records for
+  statistics with its 0.1.0-beta.1 reader (source format
+  `legacy-0.1.0-beta.1`). Other commands on such a project are unchanged.
+- `workkeel task summary` no longer recovers a missing event reason from
+  saved request files. A release, handoff, review, rework, close or cancel
+  event that recorded no summary (older or integration-form records) now has
+  the reason `Not recorded: this event has no summary in the task record`,
+  `reason_source` `unknown`, and, for a review that recorded no judgment, the
+  outcome `null`. 2.x looked for the matching request under
+  `.ai-org/artifacts/<task-id>/` and showed its summary and judgment
+  (`reason_source` `request`), or `null`. Events that recorded a summary are
+  unchanged, and the rest of the summary is the same.
+- A task contract or intake brief that fails the JSON schema is now rejected
+  with Workkeel's own wording instead of Ajv's. The same inputs are rejected,
+  with the same exit code (1), and nothing is written. Each problem names the
+  JSON Pointer of the value in the task contract, for example
+  `Incomplete brief: /environment/cwd is required; /goal must be a non-blank
+  string` or `Incomplete task contract: /scope/extra is not an allowed field`.
+  Problems are separated by `; `, in schema order. A wrong `schema_version`
+  keeps its existing message. This affects `task new`, `task create`,
+  `intake preview`, `intake apply` and the `start --request` guide. The Go
+  entry decides these itself. As in 2.x,
+  the flag form of `task new` saves its retry request under
+  `.git/workkeel/cli-operations/` before any check, so that request stays
+  after such an error; no project file is written.
+- Dates are read as ISO 8601 only. Workkeel 3 reads a date
+  (`YYYY`, `YYYY-MM`, `YYYY-MM-DD`, or an expanded year `±YYYYYY`), optionally
+  followed by `T` and `HH:MM`, `HH:MM:SS` or `HH:MM:SS.fraction` and then `Z`,
+  `±HH:MM`, `±HHMM` or nothing, with the same value as 2.x: a date alone is
+  UTC, `24:00` is the end of the day, a lower-case `t` or `z` is accepted, and
+  a fraction of any length is read to milliseconds as 2.x did. A date and time
+  without an offset is local time; Workkeel 3 reads it only for a written
+  year from 2020 through 2050 and when the local time zone is set by an ID
+  that 2.x resolved with ICU (`TZ=Asia/Tokyo`, or `/etc/localtime` linked to
+  such a zone), and stops with an error otherwise (for example `TZ=UTC+9`,
+  `TZ=asia/tokyo` or `TZ=JST`, which 2.x resolved through the C library). Any other date is an error, `Unsupported
+  date "<value>": Workkeel 3 reads ISO 8601 dates only, such as 2026-11-30 or
+  2026-11-30T09:00:00.000Z`, also where 2.x read it through `Date.parse` (for
+  example `2026-06-01 00:00:00Z` with a space, or `2026-02-30`, which 2.x
+  rolled over to March 2) or treated it as invalid without an error. This
+  applies to `stats --report --cutoff` (which still needs `Z` or `±HH:MM`),
+  the `observed_at` of `task observe` and of stored observations read by
+  `task summary`, a contract's `expires_at` (task creation, intake, `task
+  summary`, `doctor`, `runtime plan`), and stored record times (`status
+  --stale-after`, `task summary`, `task metrics`, `stats`). The error comes
+  before any write. Workkeel itself writes every time in this form.
+- `stats --report --timezone` accepts every time zone ID that 2.x accepted
+  (the IANA names, their links and ICU's own IDs such as `IST`, in any ASCII
+  letter case) and prints `cutoff_local` exactly as 2.x did, for cutoffs from
+  2020 through 2050 (UTC). A UTC offset as the time zone (`+09:00`) and a
+  cutoff outside those years are errors (`Unsupported --timezone ...`,
+  `Unsupported --cutoff ...`); 2.x accepted both. An unknown name is still
+  `Invalid --timezone`.
+- Known limitation of 3.0: a gateway `base_url` whose host has a non-ASCII
+  character, which 2.x converted with IDNA (UTS #46), is an error
+  (`Unsupported gateway base_url host ...`) wherever the contract is checked,
+  before anything is written; write the host in its `xn--` form (for example
+  `xn--exmple-cua.com` for `exämple.com`). Every other base URL is read and
+  normalized as 2.x did.
+- `task assess` reads dimension entries (tests, oracles, inputs,
+  configuration, runtime, tools, packages) only when every path or name is
+  printable ASCII and no two in one list are equal ignoring letter case and
+  punctuation (for example `a-b` and `ab`, or `A.js` and `a.js`). Otherwise it
+  stops before reading anything with `Unsupported review assessment dimension
+  <name>: ...`. 2.x accepted such names and ordered the lists with locale
+  collation.
+- The flag forms of `task new` and of the lifecycle operations (`task claim`,
+  `release`, `handoff`, `review`, `rework`, `close`, `cancel`) check the
+  stored contracts they will read (the task, its dependencies, for claim
+  every task, and for close of a task without a review its earlier records
+  in Git history) for these dates and gateway URLs before they save their
+  retry request under `.git/workkeel/`, so such an error leaves nothing
+  behind.
+- Workkeel is now the Go `workkeel` command only. The Node implementation is
+  gone from the repository: `src/`, `bin/workkeel.mjs`, the Node tests
+  (`test/`), the Node scripts (`scripts/*.mjs`), `package.json`,
+  `package-lock.json` and `tsconfig.json`. There is no npm package for 3.0;
+  build the command from a source checkout with Go (`go build -o workkeel
+  ./cmd/workkeel`); the 3.0 release packaging is drafted but not published (see
+  below). Workkeel 2.1.0 on npm stays the Node CLI for 2.x. The repository checks are Go programs
+  (`go test ./...` runs the documentation checks; `go run
+  ./internal/repocheck/cmd/repocheck publication|source-checkout` runs the
+  publication allowlist and the source-checkout boundary), CI runs Go only,
+  and the pre-push hook runs the Go checks. The npm release workflow is kept
+  but disabled until the 3.0 release packaging. The npm package publication
+  audit and the manual Node generators of the time zone table and the docs
+  diagrams moved to the private tools archive.
+- `workkeel init` no longer writes the `workkeelw.mjs` launcher, which ran
+  the Node CLI: it writes `workkeel.lock` and `WORKKEEL.md`, and lists only
+  those two to commit. `WORKKEEL.md` now tells agents to run the `workkeel`
+  command at the version `workkeel.lock` pins. `workkeel upgrade` no longer
+  writes or rewrites a launcher: one that Workkeel 2.x wrote is left
+  unchanged and reported on stderr with a `workkeel.warning/v1` warning
+  (`"code":"stale-launcher"`, `"path":"workkeelw.mjs"`); `updated` never lists
+  it. `workkeel start` no longer needs the launcher in an initialized
+  project. A `workkeelw.mjs` left without a `workkeel.lock` still stops
+  `init` and is reported by `start`, as an earlier setup to inspect.
+- The Go `workkeel` entry no longer hands any input to the Node
+  implementation: it no longer starts `bin/workkeel.mjs`, and
+  `WORKKEEL_NODE` and `WORKKEEL_NODE_ENTRY` are no longer read. The inputs it
+  used to hand over are answered by the Go entry itself, before any project
+  file is written. Where the answer differs from 2.x:
+  - A task record, host usage record or `workkeel.lock` shaped in a way no
+    Workkeel writer produces (a field of another type, fields that do not fit
+    the task's state, a time or evidence path that is not a string, a
+    contract without its environment or authorization object, evidence that
+    is not a list, a lock `cli` that is not an object): the command stops
+    with exit code 1 and an `Unsupported task record: ...` (or `Unsupported
+    host usage ...`, `Unsupported workkeel.lock: ...`) error. 2.x failed with
+    a JavaScript TypeError message or, for some commands (`task cancel`, a
+    release with a null attempt), went on. A flag-form lifecycle write now
+    stops before it saves its retry request.
+  - JSON nested deeper than 256 levels, in any file Workkeel reads: the
+    command stops with `Unsupported JSON: nested deeper than 256 levels`. 2.x
+    read such files up to its stack limit and failed with `Maximum call stack
+    size exceeded` beyond it; a host usage measurement that deep made the
+    binding unavailable instead of stopping `task metrics`.
+  - `PATH` unset or empty: a command that runs Git stops with `PATH is unset
+    or empty, so git cannot be found; set PATH`. 2.x found Git in libuv's
+    default directories. An unsupported `risk_paths` pattern is still refused
+    first, so the earlier known limitation for an unset `PATH` is gone. A
+    `PATH` or other environment value that is not UTF-8 is now used as its
+    raw bytes, as other programs use it; 2.x decoded it first, so it could
+    look Git up in other directories.
+  - A saved CLI request under `.git/workkeel/cli-operations/` that cannot be
+    read, is not a JSON object, has a file name Workkeel does not write, or
+    lacks its request or target object: the command stops and names the
+    request to remove.
+  - Git that times out or cannot start: the command stops with its own
+    error (a timeout names the Git command). Git output past a command's limit still fails with `stdout
+    maxBuffer length exceeded`, as in 2.x.
+  - `HOME` unset for `init`: it stops with `HOME is not set; set it to the
+    home directory`; 2.x asked the password database. A target
+    that cannot be accessed, or a directory that cannot be created, stops the
+    command with the file system error.
+  - A gateway model connection whose `credential_env` or `base_url` is not a
+    string, a review rubric named like a built-in JavaScript object property
+    (such as `constructor`), a task draft whose text or environment fields
+    have other types, a `task assess` path with a lone UTF-16 surrogate, and
+    `git diff --raw` output Git does not write: each stops the command with
+    its own error. `task assess` reports an impact statement that is not JSON
+    as `Impact statement <path> is not valid JSON` instead of V8's
+    `JSON.parse` message.
+  - A working directory that cannot be read (on Linux, after it was
+    removed) stops the command with `Cannot read the current working
+    directory: ...`. On macOS the Go entry keeps the path it started in and
+    runs as usual, where 2.x failed with `ENOENT: ... uv_cwd`.
+  - A task command with an unknown action is answered as 2.x answered it:
+    it reads the request or the task and fails with `Unknown task
+    operation`.
+
+### Changes
+
+- A project pinned to Workkeel 2.x stays compatible under Workkeel 3.x. With a
+  2.x pin in `workkeel.lock` (for example `2.1.0` or `2.0.0`), Workkeel 3.0.0
+  prints no `cli-major-mismatch` warning, runs commands that write as it does
+  for a 3.x pin, and leaves the pin unchanged; only `workkeel upgrade` moves it
+  to `3.0.0`, without converting records. Without this rule, the major version
+  change would have blocked every write in existing 2.x projects until upgrade.
+  Other pins are checked as before: a pin newer than the CLI (such as `3.9.0`
+  or `4.0.0`) warns `cli-cli-older` and stops writes, and a pin of another
+  major version (such as `1.x` or `0.x`) warns `cli-major-mismatch` and stops
+  writes until `workkeel upgrade`. `workkeel help advanced` says so: "A CLI
+  with the pinned major version (or 3.x with a 2.x pin) and not older than the
+  pin is compatible."
+- Release packaging drafts, none of which publishes anything: a GoReleaser
+  configuration (`.goreleaser.yml`) for macOS, Linux and Windows archives on
+  amd64 and arm64 with SHA-256 checksums, with GitHub Release creation
+  disabled; a Homebrew formula draft (`packaging/homebrew/workkeel.rb`) that is
+  in no tap and carries a placeholder checksum; and a draft notice for
+  deprecating the 2.x npm package ([npm 2.x
+  deprecation](docs/operations/npm-2x-deprecation.md)). No workflow runs them,
+  and `.github/workflows/publish-npm.yml` stays disabled. GoReleaser's `dist/`
+  output is ignored by Git.
+- Documentation describes Workkeel 3.0.0 as the current CLI: the READMEs and
+  the quick start build the Go command from source, name npm 2.1.0 as the
+  earlier Node.js CLI of the 2.x line, and explain the 2.x pin rule above; the
+  compatibility guarantees page describes 3.0; the npm release guide is marked
+  historical.
+- `public-files.json` lists only files that exist in the current source. The
+  706 reviewed paths that earlier commits contain but the source no longer has
+  (mostly the 2.x Node.js CLI) moved to a new `history_only_files` list. The
+  publication check allows those paths only in older commits of a history
+  check; in the working tree, the index or a checked tip commit they fail as
+  not allowlisted. See [public source
+  boundary](docs/operations/publication-boundary.md).
+- `repocheck publication --history` without commit IDs reads only the history
+  that HEAD reaches. It used to read every local branch and tag as well, so a
+  checkout that held other branches or the old `v1.x`/`v2.x` tags failed on
+  commits that were not being checked. With full commit IDs, as the pre-push
+  hook passes them, it reads what those commits reach, as before.
+- An evidence pin whose path differs from the stored file name only in letter
+  case is rejected as "Evidence must be a literal file" on every file system.
+  On a case-sensitive one (Linux, case-sensitive APFS) it used to fail with
+  ENOENT, while a default macOS volume gave the literal-file error.
+- CI runs `go test -race` with a 15-minute timeout. Under the race detector
+  `cmd/workkeel` takes about nine minutes on a GitHub runner, so the default
+  10-minute test timeout cancelled the scripts still running.
+- The Go entry now reads every time zone, ISO 8601 date and gateway base URL
+  that it accepts itself, with the same output as the Node implementation:
+  `stats --report` for every time zone ID and for cutoffs from 2020 through
+  2050, `--cutoff`, `observed_at`, `expires_at` and record times in every ISO
+  8601 form listed under the breaking changes, and gateway base URLs that
+  WHATWG URL parsing normalizes (scheme and host letter case, IPv4 short and
+  hexadecimal forms, IPv6 hosts, default ports, `.` and `..` segments,
+  percent-encoding of the path, an empty query or fragment). It no longer
+  hands these to Node.
+- The Go entry now answers `stats --report`, `task metrics` and `task
+  summary` itself when the project holds old 2.x data (goal operations,
+  workflow execution journals, dispatch-bound host usage, events without a
+  recorded summary) or is a 0.1.0-beta.1 project, as listed under the breaking
+  changes, and no longer hands these to Node. For a project without such data
+  the output is the same as the Node implementation's.
+- Execution policies no longer need the `headroom` key. Old policy files that
+  contain `headroom: { "mode": "off" | "lossless" }` stay valid. A missing key
+  means `off`. `lossless` has no effect, and the Codex runtime no longer
+  rejects it or tells you to use Headroom. Goal runs no longer add the key.
+  This resolves the 2.0.0 known issue about the required `headroom` key.
+- Documentation: the offline explorer `docs/assets/workkeel-flow.html` no
+  longer shows the removed graph runner. It now steps through the native task
+  lifecycle: claim, handoff, review, rework, acceptance and cancellation. This
+  resolves the 2.0.0 known issue about the explorer.
+- The Go entry now answers `intake preview`, `instructions preview`,
+  `instructions apply` and `context prepare` itself, with the same output,
+  errors, exit codes and files as the Node implementation. `instructions apply`
+  writes under the project mutation lock, as before.
+- The Go entry now also answers `task assess`, `task evidence-check`,
+  `runtime plan` and `skills audit` itself, and the error for a `policy`
+  action other than `show` or `update`, with the same output, errors and exit
+  codes as the Node implementation. These commands write nothing.
+- The Go entry now also runs the remaining task writes itself: `task observe`,
+  `task release`, the `--request` form of every lifecycle operation, `task
+  create --source` (with or without `--request`), `task claim --pre-claim`
+  and `intake apply`, with the same output, errors, exit codes and files as
+  the Node implementation. Every write runs under the project mutation lock,
+  as before.
+- The Go entry now matches policy `risk_paths` globs itself, for the task
+  risk floor (`task new`, `task create`, intake and the checks of every
+  lifecycle action and of `workkeel doctor`) and for the escalation at
+  handoff, with the same tiers, output, errors, exit codes and files as the
+  Node implementation. Before, a policy with any `risk_paths` pattern sent these
+  commands to Node.
+- The Go entry now checks the requirement outcome reports of tasks with
+  decision sources (`policy_refs`) itself at `task handoff`, `task review` and
+  `task close`, including the evidence pins and the full PNG check of visual
+  evidence, with the same output, errors, exit codes and files as the Node
+  implementation; these commands no longer hand such tasks to Node. One known
+  exception: when a report's `requirements[].sources` or an evidence pin's
+  `sha256` nests arrays past Node's own stack limit (about 7,700 and 2,800
+  levels in Node 24), Node fails with `RangeError: Maximum call stack size
+  exceeded`, while the Go entry reports the mismatch it gives at smaller
+  depths. Both exit 1 and write nothing.
+- The Go entry now answers `task summary` for a task with observation records
+  (`.ai-org/observations/<id>`) itself: the latest observation, the
+  pre-delivery review totals, delivery progress and the iteration window, with
+  the same output, errors and exit codes as the Node implementation. Before,
+  every observed task's summary went to Node.
+- The Go entry no longer treats a write as a saved CLI request just because the
+  project path contains `/workkeel/cli-operations/`. Such a project could hand
+  a command to Node after Go had already changed a project file.
+- The Go entry now answers `workkeel help advanced`, every removed command
+  and the errors for an unknown command, an unknown action and arguments that
+  do not parse itself, byte for byte as the Node implementation does.
+- A path from JSON with a lone surrogate is looked up, named in errors and
+  passed to Git with U+FFFD in its place, as in the Node implementation. A
+  task write checks every task record it reads (the task itself, its
+  dependencies and, for `task claim` and a task created without `--id`, every
+  record in the task store) for fields no Workkeel writer produces before
+  anything is checked or written (see the breaking change on the Node
+  hand-off for the answer).
 
 ## 2.1.0
 

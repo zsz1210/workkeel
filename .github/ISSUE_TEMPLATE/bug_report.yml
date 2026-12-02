@@ -40,10 +40,10 @@ body:
     validations:
       required: true
   - type: input
-    id: node
+    id: install
     attributes:
-      label: Node.js version
-      placeholder: v24.x or later
+      label: How Workkeel was installed
+      placeholder: npm package 2.x with Node.js v24.x, or a Go build of a 3.x source checkout (go version)
     validations:
       required: true
   - type: dropdown

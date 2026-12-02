@@ -1,0 +1,374 @@
+# Contract for the write commands init, upgrade, policy update and task
+# new|claim|handoff|review|rework|close|cancel. Each step must match its
+# golden (the Workkeel 2.x answer) on exit code, stdout, stderr, the files
+# outside .git (.ai-org/, workkeel.lock, ...), .git/workkeel and the mutation
+# lock.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+env GIT_AUTHOR_DATE=2026-01-01T00:00:00Z
+env GIT_COMMITTER_DATE=2026-01-01T00:00:00Z
+
+# init: refused outside Git, on a file, with bad flags or a bad policy.
+mkdir plain
+cd plain
+contract -exit 1 init .
+cd $WORK
+mkdir repo
+cd repo
+exec git init -q -b main
+contract -exit 1 init . --actor builder
+contract -exit 1 init . --principal 'no spaces'
+contract -exit 1 init . --policy missing.json
+cp $WORK/bad-policy.json bad-policy.json
+contract -exit 1 init . --policy bad-policy.json
+cp $WORK/notes.txt notes.txt
+contract -exit 1 init notes.txt
+rm notes.txt
+mkdir .ai-org
+contract -exit 1 init .
+rm .ai-org
+rm bad-policy.json
+
+# init with named families and a principal, then with a policy file.
+contract -exit 0 init . --principal lead --builder gpt --reviewer gemini
+setup-2x
+stdout '"initialized": true'
+contract -exit 1 init .
+cd $WORK
+mkdir policy-init
+cd policy-init
+exec git init -q -b main
+cp $WORK/policy-a.json policy.json
+contract -exit 0 init . --policy policy.json
+setup-2x
+grep '"agent_id": "maker"' workkeel.lock
+
+# The main project for the task lifecycle.
+cd $WORK
+mkdir project
+cd project
+exec git init -q -b main
+contract -exit 0 init .
+setup-2x
+cp $WORK/gitignore .gitignore
+cp $WORK/policy-b.json policy-b.json
+cp $WORK/policy-bad.json policy-bad.json
+exec git add -A
+exec git commit -q -m baseline
+
+# upgrade on the current pin, then from an older and a newer pin. The
+# workkeelw.mjs launcher Workkeel 2.x wrote (setup-2x) is left as it is, also
+# after it was edited, and every upgrade reports it as stale (D8; Go-only
+# goldens: Workkeel 2.x rewrote it).
+contract -exit 0 upgrade . --actor builder
+stdout '"mutation_status": "already-applied"'
+contract -exit 1 upgrade .
+contract -exit 1 upgrade . --actor nobody
+contract -exit 1 upgrade . --id x
+exec wkhelper writes:pin-lock 2.0.0
+exec wkhelper writes:edit workkeelw.mjs '// stale launcher'
+contract -exit 0 upgrade . --actor builder
+stdout '"from": "2.0.0"'
+! stdout '"workkeelw.mjs"'
+stderr '"code":"stale-launcher"'
+grep '// stale launcher' workkeelw.mjs
+contract -exit 0 upgrade . --actor builder
+exec wkhelper writes:pin-lock 1.4.0
+contract -exit 0 upgrade . --actor builder
+stdout '"from": "1.4.0"'
+exec wkhelper writes:pin-lock 3.9.0
+contract -exit 1 upgrade . --actor builder
+stderr 'never downgrades'
+contract -exit 1 task new . --goal 'Blocked' --acceptance 'Blocked' --actor builder
+stderr 'cannot change a project pinned to 3.9.0'
+contract -exit 1 policy update . --policy policy-b.json --actor builder
+exec git checkout -q -- workkeel.lock workkeelw.mjs
+
+# The default actor comes from .workkeel/local.json.
+mkdir .workkeel
+cp $WORK/local-builder.json .workkeel/local.json
+contract -exit 0 upgrade .
+cp $WORK/local-bad.json .workkeel/local.json
+contract -exit 1 upgrade .
+rm .workkeel
+
+# policy update: unchanged, refused, then applied.
+cp $WORK/policy-same.json policy-same.json
+contract -exit 0 policy update . --policy policy-same.json --actor builder
+stdout '"mutation_status": "already-applied"'
+rm policy-same.json
+contract -exit 1 policy update . --actor builder
+contract -exit 1 policy update . --policy policy-bad.json --actor builder
+contract -exit 1 policy update . --policy policy-b.json --actor nobody
+contract -exit 1 policy update . --policy policy-b.json --actor builder --id x
+contract -exit 0 policy update . --policy policy-b.json --actor builder
+stdout '"updated": true'
+exec git add -A
+exec git commit -q -m 'policy b'
+
+# task new: an allocated ID, a replay, conflicts and refused drafts.
+contract -exit 0 task new . --goal 'First goal' --acceptance 'It works' --write src --actor builder
+stdout '"id": "WK-0001"'
+contract -exit 0 task new . --goal 'First goal' --acceptance 'It works' --write src --actor builder
+stdout '"replayed": true'
+contract -exit 0 task new . --goal 'Second goal' --acceptance 'One' --acceptance 'Two' --write docs --read docs --read src --include docs --exclude src --risk standard --actor builder
+stdout '"id": "WK-0002"'
+contract -exit 1 task new . --goal 'Other goal' --acceptance 'It works' --id WK-0001 --actor builder
+stderr 'Task ID already exists'
+contract -exit 1 task new . --goal 'No criteria' --actor builder
+contract -exit 1 task new . --acceptance 'No goal' --actor builder
+contract -exit 1 task new . --goal 'Low on code' --acceptance 'x' --write src --risk low --actor builder
+stderr 'below the standard tier'
+contract -exit 1 task new . --goal 'Bad id' --acceptance 'x' --id 'bad id' --actor builder
+contract -exit 1 task new . --goal 'Outsider creates' --acceptance 'x' --actor outsider
+stderr 'approving Principal'
+contract -exit 1 task new . --goal 'Nobody' --acceptance 'x' --actor nobody
+contract -exit 1 task new . --goal 'No actor' --acceptance 'x'
+contract -exit 1 task new . --goal 'Bad flag' --acceptance 'x' --summary s --actor builder
+contract -exit 1 task new . --goal 'Critical' --acceptance 'x' --write src --risk critical --actor builder
+stderr 'approval_ref'
+mkdir approvals skills
+cp $WORK/approval.md approvals/high.md
+cp $WORK/skill.md skills/SKILL.md
+exec git add approvals skills
+exec git commit -q -m approvals
+contract -exit 0 task new . --goal 'Risky work' --acceptance 'Reviewed' --write lib --risk high --approval approvals/high.md --skill skills/SKILL.md --id high-task --actor builder
+contract -exit 1 task new . --goal 'Missing approval' --acceptance 'x' --approval approvals/none.md --actor builder
+
+# claim: refused claims, then a claim and an overlapping one.
+contract -exit 1 task claim . --id WK-0001 --actor reviewer
+contract -exit 1 task claim . --id WK-0001
+contract -exit 1 task claim . --id missing --actor builder
+contract -exit 1 task claim . --id WK-0001 --actor builder --pre-claim
+contract -exit 1 task claim . --id WK-0001 --actor builder --base 0000
+contract -exit 1 task claim . --id WK-0001 --actor builder --expect 7
+contract -exit 1 task claim . --id WK-0001 --actor builder --expect x
+contract -exit 1 task claim . --id WK-0001 --actor builder --request claim.json --summary s
+contract -exit 0 task claim . --id WK-0001 --actor builder --expect 1
+stdout '"state": "build"'
+contract -exit 0 task claim . --id WK-0001 --actor builder --expect 1
+stdout '"replayed": true'
+contract -exit 1 task claim . --id WK-0001 --actor builder
+
+# handoff: refused deliveries, then one with an abbreviated revision.
+contract -exit 1 task handoff . --id WK-0001 --actor builder
+contract -exit 1 task handoff . --id WK-0001 --actor builder --summary 'Nothing committed'
+stderr 'evidence'
+mkdir src
+cp $WORK/code.js src/code.js
+exec git add src
+exec git commit -q -m code
+cp $WORK/code.js src/extra.js
+contract -exit 1 task handoff . --id WK-0001 --actor builder --summary 'Untracked file' --evidence src/code.js
+stderr 'untracked files present'
+rm src/extra.js
+contract -exit 1 task handoff . --id WK-0001 --actor builder --summary 'Missing evidence' --evidence src/none.js
+contract -exit 1 task handoff . --id WK-0001 --actor reviewer --summary 'Wrong actor' --evidence src/code.js
+contract -exit 1 task handoff . --id WK-0001 --actor builder --summary 'Other claim' --claim claim-x --evidence src/code.js
+exec git rev-parse --short=7 HEAD
+stdout-env SHORT
+contract -exit 1 task handoff . --id WK-0001 --actor builder --summary 'Twice' --evidence src/code.js --evidence src/code.js
+stderr 'Distinct repository evidence'
+contract -exit 0 task handoff . --id WK-0001 --actor builder --summary 'Code added' --evidence src/code.js --unresolved 'Edge case open' --rollback 'Revert it' --revision $SHORT
+stdout '"state": "test"'
+contract -exit 0 task handoff . --id WK-0001 --actor builder --summary 'Code added' --evidence src/code.js --unresolved 'Edge case open' --rollback 'Revert it' --revision $SHORT
+stdout '"replayed": true'
+
+# review: refused reviews, a failing review and labeled and unlabeled rework.
+contract -exit 1 task review . --id WK-0001 --actor builder --judgment pass --summary 'Self review'
+contract -exit 1 task review . --id WK-0001 --actor reviewer --summary 'No judgment'
+contract -exit 1 task review . --id WK-0001 --actor reviewer --judgment maybe --summary 'Unknown judgment'
+contract -exit 1 task review . --id WK-0001 --actor reviewer --judgment pass --summary 'Wrong revision' --revision 1234567
+contract -exit 1 task review . --id WK-0001 --actor reviewer --judgment pass --summary 'Attempt' --attempt a1
+contract -exit 1 task rework . --id WK-0001 --actor builder --summary 'Not failed'
+contract -exit 1 task close . --id WK-0001 --actor builder --summary 'Too early' --rollback 'Revert'
+contract -exit 0 task review . --id WK-0001 --actor reviewer --judgment fail --summary 'Needs a test'
+contract -exit 1 task rework . --id WK-0001 --actor outsider --summary 'Not an approver'
+contract -exit 1 task rework . --id WK-0001 --actor builder --summary 'Bad mode' --mode later
+contract -exit 0 task rework . --id WK-0001 --actor builder --summary 'Add the missing test' --mode source
+stderr 'rework-summary-unlabeled'
+contract -exit 0 task claim . --id WK-0001 --actor builder
+contract -exit 1 task handoff . --id WK-0001 --actor builder --summary 'Same commit' --evidence src/code.js
+stderr 'not the rejected revision'
+cp $WORK/code2.js src/code.js
+exec git add src
+exec git commit -q -m 'code v2'
+contract -exit 0 task handoff . --id WK-0001 --actor builder --summary 'Test added' --evidence src/code.js
+contract -exit 0 task review . --id WK-0001 --actor reviewer --judgment pass --summary 'Good now' --evidence src/code.js
+
+# close: refused closes, an unreviewed commit, then the accepted close.
+contract -exit 1 task close . --id WK-0001 --actor builder --summary 'No rollback'
+contract -exit 1 task close . --id WK-0001 --actor outsider --summary 'Not approver' --rollback 'Revert'
+contract -exit 1 task close . --id WK-0001 --actor builder --summary 'Wrong revision' --rollback 'Revert' --revision 1234567
+cp $WORK/code.js src/later.js
+exec git add src
+exec git commit -q -m 'later change'
+contract -exit 1 task close . --id WK-0001 --actor builder --summary 'After a commit' --rollback 'Revert'
+stderr 'unreviewed commit'
+exec git reset -q --hard HEAD~1
+contract -exit 0 task close . --id WK-0001 --actor builder --summary 'Accepted' --rollback 'Revert the code commits' --evidence src/code.js
+stdout '"state": "done"'
+contract -exit 0 task close . --id WK-0001 --actor builder --summary 'Accepted' --rollback 'Revert the code commits' --evidence src/code.js
+stdout '"replayed": true'
+contract -exit 1 task cancel . --id WK-0001 --actor builder --summary 'Too late'
+stderr 'Terminal tasks cannot be reopened'
+contract -exit 1 task new . --goal 'First goal' --acceptance 'It works' --write src --actor builder
+stderr 'already exists and is done'
+
+# A low-risk docs task is escalated at handoff when the span since its first,
+# rejected claim includes other work outside the write roots.
+contract -exit 0 task new . --goal 'Docs only' --acceptance 'Docs' --write docs --risk low --id docs-task --actor builder
+contract -exit 0 task claim . --id docs-task --actor builder
+contract -exit 1 task claim . --id WK-0002 --actor builder
+stderr 'overlapping write roots'
+mkdir docs
+cp $WORK/code.js docs/a.md
+exec git add docs
+exec git commit -q -m 'docs a'
+contract -exit 0 task handoff . --id docs-task --actor builder --summary 'Docs a'
+contract -exit 0 task review . --id docs-task --actor reviewer --judgment fail --summary 'More docs'
+contract -exit 0 task rework . --id docs-task --actor builder --summary '[scope] Cover the tool too'
+! stderr .
+cp $WORK/code.js tool.js
+exec git add tool.js
+exec git commit -q -m tool
+contract -exit 0 task claim . --id docs-task --actor builder
+cp $WORK/code2.js docs/b.md
+exec git add docs
+exec git commit -q -m 'docs b'
+contract -exit 1 task handoff . --id docs-task --actor builder --summary 'Docs b'
+stderr 'needs evidence'
+contract -exit 0 task handoff . --id docs-task --actor builder --summary 'Docs b' --evidence docs/b.md
+contract -exit 0 task show . --id docs-task
+stdout '"escalated_from": "low"'
+stdout '"tool.js"'
+
+# A claim base before HEAD needs --pre-claim, and commits inside the write roots.
+contract -exit 0 task cancel . --id docs-task --actor builder --summary 'Replaced' --evidence tool.js
+stdout '"state": "cancelled"'
+exec git rev-parse --short=7 HEAD
+stdout-env BASE
+cp $WORK/code.js docs/notes.md
+exec git add docs
+exec git commit -q -m 'docs early'
+contract -exit 1 task claim . --id WK-0002 --actor builder --base $BASE
+stderr 'pre_claim'
+contract -exit 0 task claim . --id WK-0002 --actor builder --base $BASE --pre-claim
+stdout '"state": "build"'
+contract -exit 0 task show . --id WK-0002
+stdout '"pre_claim"'
+
+# High risk: a reviewer from another model family and the reviewer's own report.
+contract -exit 0 task cancel . --id WK-0002 --actor builder --summary 'Not needed'
+contract -exit 0 task claim . --id high-task --actor builder
+mkdir lib
+cp $WORK/code.js lib/core.js
+exec git add lib
+exec git commit -q -m core
+contract -exit 0 task handoff . --id high-task --actor builder --summary 'Core added' --evidence lib/core.js
+contract -exit 1 task review . --id high-task --actor reviewer --judgment pass --summary 'No report' --evidence lib/core.js
+stderr 'workkeel.review-report/v1'
+contract -exit 1 task review . --id high-task --actor builder2 --judgment pass --summary 'Same family'
+stderr 'different model family'
+mkdir .ai-org/reports
+exec wkhelper writes:review-report high-task .ai-org/reports/high.json pass
+contract -exit 0 task review . --id high-task --actor reviewer --judgment pass --summary 'Reviewed' --evidence .ai-org/reports/high.json
+contract -exit 0 task close . --id high-task --actor builder --summary 'Accepted' --rollback 'Revert core'
+stdout '"state": "done"'
+
+# Saved CLI requests: a retried command resends its request, an undelivered
+# handoff follows HEAD, and a command whose target changed is refused.
+cd $WORK
+mkdir retry
+cd retry
+exec git init -q -b main
+contract -exit 0 init .
+setup-2x
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+contract -exit 0 task new . --goal 'Retry' --acceptance 'Done' --write src --id r1 --actor builder
+contract -exit 0 task claim . --id r1 --actor builder
+mkdir src
+cp $WORK/code.js src/a.js
+exec git add src
+exec git commit -q -m a
+contract -exit 1 task handoff . --id r1 --actor builder --summary 'Retry me' --evidence src/b.js
+cp $WORK/code2.js src/b.js
+exec git add src
+exec git commit -q -m b
+contract -exit 0 task handoff . --id r1 --actor builder --summary 'Retry me' --evidence src/b.js
+contract -exit 1 task handoff . --id r1 --actor builder --summary 'Late' --claim claim-x --evidence src/b.js
+stderr 'current claim_id is \(none\)'
+contract -exit 1 task handoff . --id r1 --actor builder --summary 'Empty claim' --claim '' --evidence src/b.js
+contract -exit 0 task review . --id r1 --actor reviewer --judgment fail --summary 'Again'
+contract -exit 0 task rework . --id r1 --actor builder --summary '[tests] Again'
+contract -exit 0 task rework . --id r1 --actor builder --summary '[tests] Again'
+stdout '"replayed": true'
+contract -exit 0 task claim . --id r1 --actor builder
+cp $WORK/code.js src/b.js
+exec git add src
+exec git commit -q -m 'b again'
+contract -exit 0 task handoff . --id r1 --actor builder --summary 'Second delivery' --evidence src/b.js
+contract -exit 1 task review . --id r1 --actor reviewer --judgment fail --summary 'Again'
+stderr 'This command first targeted revision'
+contract -exit 1 task review . --id r1 --actor reviewer --judgment pass --summary 'Stale' --expect 3
+contract -exit 0 task review . --id r1 --actor reviewer --judgment pass --summary 'Good' --evidence src/b.js
+contract -exit 0 task cancel . --id r1 --actor builder --summary 'Stopped after review' --evidence src/b.js
+stdout '"state": "cancelled"'
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- notes.txt --
+not a directory
+-- bad-policy.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": [], "agents": [], "approvers": [], "review_separation": "distinct-agent"}
+-- policy-a.json --
+{
+  "schema_version": "workkeel.task-policy/v1",
+  "principals": ["owner"],
+  "agents": [
+    {"agent_id": "maker", "principal_id": "owner", "model_family": "claude"},
+    {"agent_id": "checker", "principal_id": "owner", "model_family": "codex"}
+  ],
+  "approvers": ["owner"],
+  "review_separation": "distinct-agent"
+}
+-- policy-same.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "owner", "model_family": "claude"}, {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"}], "approvers": ["owner"], "review_separation": "distinct-agent"}
+-- policy-b.json --
+{
+  "schema_version": "workkeel.task-policy/v1",
+  "principals": ["owner", "auditor"],
+  "agents": [
+    {"agent_id": "builder", "principal_id": "owner", "model_family": "claude"},
+    {"agent_id": "builder2", "principal_id": "owner", "model_family": "claude"},
+    {"agent_id": "reviewer", "principal_id": "owner", "model_family": "codex"},
+    {"agent_id": "outsider", "principal_id": "auditor", "model_family": "gemini"}
+  ],
+  "approvers": ["owner"],
+  "review_separation": "distinct-agent"
+}
+-- policy-bad.json --
+{"schema_version": "workkeel.task-policy/v1", "principals": ["owner"], "agents": [{"agent_id": "builder", "principal_id": "other"}], "approvers": ["owner"], "review_separation": "distinct-agent"}
+-- local-builder.json --
+{"agent_id": "builder"}
+-- local-bad.json --
+{"agent": "builder"}
+-- approval.md --
+Approved for the high-risk core change.
+-- skill.md --
+# Skill
+
+Do the work carefully.
+-- code.js --
+export const value = 1;
+-- code2.js --
+export const value = 2;

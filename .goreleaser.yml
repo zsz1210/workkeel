@@ -1,0 +1,73 @@
+# GoReleaser configuration for the Workkeel 3 Go CLI. DRAFT (WOR-12 9b).
+#
+# This file only describes how a future 3.x release would be built. It cannot
+# publish anything by itself:
+#   - no workflow in .github/workflows runs GoReleaser;
+#   - release.disable is true, so even `goreleaser release` with a tag and a
+#     token creates no GitHub Release and uploads no asset;
+#   - there is no brews, homebrew_casks, nfpms, dockers, snapcrafts, blobs,
+#     publishers, announce or npm section, so nothing goes to a tap, a
+#     registry or a package index. The Homebrew formula is a separate draft in
+#     packaging/homebrew/workkeel.rb.
+# To try it locally without a tag: goreleaser release --snapshot --clean
+# (writes dist/ only). See docs/operations/release-packaging.md.
+#
+# The version a binary prints comes from internal/cli Version (a constant,
+# 3.0.0); a release tag must be v<that version>. The ldflags do not override it.
+# Needs GoReleaser v2.8 or newer (archives.ids, archives.formats).
+version: 2
+
+project_name: workkeel
+
+before:
+  hooks:
+    - go mod verify
+
+builds:
+  - id: workkeel
+    main: ./cmd/workkeel
+    binary: workkeel
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: workkeel
+    ids:
+      - workkeel
+    formats:
+      - tar.gz
+    format_overrides:
+      - goos: windows
+        formats:
+          - zip
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+      - THIRD_PARTY_NOTICES.md
+
+checksum:
+  name_template: checksums.txt
+  algorithm: sha256
+
+snapshot:
+  version_template: "{{ incpatch .Version }}-snapshot"
+
+changelog:
+  disable: true
+
+release:
+  disable: true

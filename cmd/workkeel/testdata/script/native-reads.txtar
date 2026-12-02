@@ -1,0 +1,74 @@
+# The read-only commands start, status, doctor, policy show, task
+# show|summary|metrics and every stats form are answered by the Go entry
+# itself. Each command is a contract step, compared with its golden.
+[!exec:git] skip 'needs git'
+
+env GIT_CONFIG_NOSYSTEM=1
+env GIT_CONFIG_GLOBAL=$WORK/gitconfig
+env GIT_AUTHOR_NAME=Fixture
+env GIT_AUTHOR_EMAIL=fixture@example.invalid
+env GIT_COMMITTER_NAME=Fixture
+env GIT_COMMITTER_EMAIL=fixture@example.invalid
+
+mkdir project
+cd project
+exec git init -q -b main
+exec workkeel init .
+setup-2x
+cp $WORK/gitignore .gitignore
+exec git add -A
+exec git commit -q -m baseline
+exec workkeel task new . --goal 'Add a greeting' --acceptance 'README says hello' --write README.md --id demo-task --actor builder
+exec workkeel task claim . --id demo-task --actor builder
+cp $WORK/README.md README.md
+mkdir .ai-org/artifacts/demo-task
+cp $WORK/check.md .ai-org/artifacts/demo-task/check.md
+exec git add README.md .ai-org
+exec git commit -q -m greeting
+exec workkeel task handoff . --id demo-task --actor builder --summary 'Greeting added' --evidence .ai-org/artifacts/demo-task/check.md
+exec wkhelper native-reads:review-report .ai-org/artifacts/demo-task/review-r1.json
+exec workkeel task review . --id demo-task --actor reviewer --judgment pass --summary 'Meets the criterion' --evidence .ai-org/artifacts/demo-task/review-r1.json
+exec workkeel task close . --id demo-task --actor builder --summary Accepted --rollback 'Revert the greeting commit' --evidence .ai-org/artifacts/demo-task/review-r1.json
+exec workkeel task new . --goal 'Document the greeting' --acceptance 'Docs exist' --write docs --id doc-task --actor builder
+exec workkeel task claim . --id doc-task --actor builder
+now-env CUTOFF 1h
+
+# Each read is a contract step: the Go run against its golden (the Workkeel
+# 2.x answer, recorded in WOR-12 9a-6a).
+contract -exit 0 start .
+contract -exit 0 status .
+! stderr .
+contract -exit 0 status . --stale-after 1000000
+contract -exit 0 doctor .
+contract -exit 0 policy show .
+contract -exit 0 task show . --id demo-task
+contract -exit 0 stats .
+contract -exit 0 stats . --json
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone Asia/Tokyo
+contract -exit 0 stats . --report --cutoff $CUTOFF --timezone UTC --json
+contract -exit 0 stats --report --project . --project $WORK/missing --cutoff $CUTOFF --timezone UTC --json
+contract -exit 0 stats --report --projects-file $WORK/projects.txt --cutoff $CUTOFF --timezone UTC
+contract -exit 1 task show . --id missing-task
+contract -exit 1 status . --bogus
+
+exec workkeel task summary . --id demo-task
+stdout '"schema_version": "workkeel.task-summary/v1"'
+stdout '"locally_accepted": true'
+exec workkeel task summary . --id doc-task
+stdout '"ongoing": true'
+exec workkeel task metrics . --id doc-task
+stdout '"schema_version": "workkeel.task-measurements/v1"'
+
+# An unknown task action fails as Node 2.x did, after reading the task.
+! exec workkeel task bogus . --id doc-task --actor builder --summary 'Not now'
+stderr '"message":"Unknown task operation"'
+
+-- gitconfig --
+-- gitignore --
+.workkeel/
+-- README.md --
+hello
+-- check.md --
+The README says hello.
+-- projects.txt --
+project

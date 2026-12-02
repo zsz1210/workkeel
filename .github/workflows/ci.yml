@@ -17,59 +17,81 @@ permissions:
 
 jobs:
   verify:
-    name: Verify (Node.js 24)
+    name: Verify (Go)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7
+      - id: setup-go
+        name: Set up Go from go.mod
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - id: install
-        name: Install pinned dependencies
-        if: ${{ always() }}
-        run: npm ci --ignore-scripts
-      - id: doctor
-        name: Native clean-clone entrypoint and publication boundary
-        if: ${{ always() && steps.install.outcome == 'success' }}
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+      - id: boundary
+        name: Clean-clone entrypoint and publication boundary
+        if: ${{ always() && steps.setup-go.outcome == 'success' }}
         run: |
-          node ./bin/workkeel.mjs start .
-          npm run check:source-checkout
-          npm run check:publication
-          npm run check:public-history
-      - id: verify
-        name: Verify — repository checks and full contract suite
-        if: ${{ always() && steps.install.outcome == 'success' }}
-        run: |
-          npm run verify
-          npm run check:source-checkout
+          go run ./cmd/workkeel start .
+          go run ./internal/repocheck/cmd/repocheck source-checkout
+          go run ./internal/repocheck/cmd/repocheck publication
+          go run ./internal/repocheck/cmd/repocheck publication --history
+      - id: go-vet
+        name: go vet
+        if: ${{ always() && steps.setup-go.outcome == 'success' }}
+        run: go vet ./...
+      - id: go-test
+        name: go test — unit tests, contract goldens and documentation checks
+        if: ${{ always() && steps.setup-go.outcome == 'success' }}
+        run: go test -count=1 ./...
+      - id: go-race
+        name: go test -race
+        if: ${{ always() && steps.setup-go.outcome == 'success' }}
+        run: go test -race -count=1 -timeout 15m ./...
+      - id: go-lint
+        name: golangci-lint
+        if: ${{ always() && steps.setup-go.outcome == 'success' }}
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        with:
+          version: v2.15.0
+      - id: post-verify
+        name: Source checkout after verification (tests leave no private state)
+        if: ${{ always() && steps.setup-go.outcome == 'success' }}
+        run: go run ./internal/repocheck/cmd/repocheck source-checkout
       - name: Report verification results
         if: ${{ always() }}
         env:
-          INSTALL_OUTCOME: ${{ steps.install.outcome }}
-          DOCTOR_OUTCOME: ${{ steps.doctor.outcome }}
-          VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+          SETUP_GO_OUTCOME: ${{ steps.setup-go.outcome }}
+          BOUNDARY_OUTCOME: ${{ steps.boundary.outcome }}
+          GO_VET_OUTCOME: ${{ steps.go-vet.outcome }}
+          GO_TEST_OUTCOME: ${{ steps.go-test.outcome }}
+          GO_RACE_OUTCOME: ${{ steps.go-race.outcome }}
+          GO_LINT_OUTCOME: ${{ steps.go-lint.outcome }}
+          POST_VERIFY_OUTCOME: ${{ steps.post-verify.outcome }}
         run: |
           {
             echo "### CI verification"
             echo
-            echo "- Runtime: \`Node.js 24\`"
-            echo "- Dependency install: \`$INSTALL_OUTCOME\`"
-            echo "- Clean-clone entrypoint and publication boundary: \`$DOCTOR_OUTCOME\`"
-            echo "- npm run verify: \`$VERIFY_OUTCOME\`"
-            echo
-            echo "Release publishing reruns verification. Browser verification remains local."
+            echo "- Set up Go: \`$SETUP_GO_OUTCOME\`"
+            echo "- Clean-clone entrypoint and publication boundary: \`$BOUNDARY_OUTCOME\`"
+            echo "- go vet: \`$GO_VET_OUTCOME\`"
+            echo "- go test: \`$GO_TEST_OUTCOME\`"
+            echo "- go test -race: \`$GO_RACE_OUTCOME\`"
+            echo "- golangci-lint: \`$GO_LINT_OUTCOME\`"
+            echo "- Source checkout after verification: \`$POST_VERIFY_OUTCOME\`"
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Enforce aggregated verification result
         if: ${{ always() }}
         env:
-          INSTALL_OUTCOME: ${{ steps.install.outcome }}
-          DOCTOR_OUTCOME: ${{ steps.doctor.outcome }}
-          VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+          SETUP_GO_OUTCOME: ${{ steps.setup-go.outcome }}
+          BOUNDARY_OUTCOME: ${{ steps.boundary.outcome }}
+          GO_VET_OUTCOME: ${{ steps.go-vet.outcome }}
+          GO_TEST_OUTCOME: ${{ steps.go-test.outcome }}
+          GO_RACE_OUTCOME: ${{ steps.go-race.outcome }}
+          GO_LINT_OUTCOME: ${{ steps.go-lint.outcome }}
+          POST_VERIFY_OUTCOME: ${{ steps.post-verify.outcome }}
         run: |
           failed=0
           require_success() {
@@ -78,7 +100,11 @@ jobs:
               failed=1
             fi
           }
-          require_success "Dependency install" "$INSTALL_OUTCOME"
-          require_success "Clean-clone entrypoint and publication boundary" "$DOCTOR_OUTCOME"
-          require_success "Verification" "$VERIFY_OUTCOME"
+          require_success "Set up Go" "$SETUP_GO_OUTCOME"
+          require_success "Clean-clone entrypoint and publication boundary" "$BOUNDARY_OUTCOME"
+          require_success "go vet" "$GO_VET_OUTCOME"
+          require_success "go test" "$GO_TEST_OUTCOME"
+          require_success "go test -race" "$GO_RACE_OUTCOME"
+          require_success "golangci-lint" "$GO_LINT_OUTCOME"
+          require_success "Source checkout after verification" "$POST_VERIFY_OUTCOME"
           exit "$failed"
