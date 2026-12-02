@@ -1,7 +1,6 @@
 package native
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -14,7 +13,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"unicode/utf8"
 )
 
 // Node's answers to the cross-checks in this package are kept in
@@ -33,13 +31,6 @@ type nodeAnswerFile map[string]nodeAnswerText
 
 type nodeAnswerText []byte
 
-func (a nodeAnswerText) MarshalJSON() ([]byte, error) {
-	if utf8.Valid(a) {
-		return marshalAnswer(string(a))
-	}
-	return marshalAnswer(map[string]string{"base64": base64.StdEncoding.EncodeToString(a)})
-}
-
 func (a *nodeAnswerText) UnmarshalJSON(b []byte) error {
 	var s string
 	if err := json.Unmarshal(b, &s); err == nil {
@@ -55,15 +46,6 @@ func (a *nodeAnswerText) UnmarshalJSON(b []byte) error {
 	data, err := base64.StdEncoding.DecodeString(obj.Base64)
 	*a = data
 	return err
-}
-
-func marshalAnswer(v any) ([]byte, error) {
-	var buf bytes.Buffer
-	enc := json.NewEncoder(&buf)
-	enc.SetEscapeHTML(false)
-	enc.SetIndent("", "  ")
-	err := enc.Encode(v)
-	return bytes.TrimSuffix(buf.Bytes(), []byte("\n")), err
 }
 
 var nodeAnswers = struct {

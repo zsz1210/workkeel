@@ -185,9 +185,6 @@ func Arr(v Value) ([]Value, bool) { a, ok := v.([]Value); return a, ok }
 // Str returns v as a string and whether it is one.
 func Str(v Value) (string, bool) { s, ok := v.(string); return s, ok }
 
-// Num returns v as a number and whether it is one.
-func Num(v Value) (float64, bool) { n, ok := v.(float64); return n, ok }
-
 // Truthy is JavaScript ToBoolean.
 func Truthy(v Value) bool {
 	switch x := v.(type) {

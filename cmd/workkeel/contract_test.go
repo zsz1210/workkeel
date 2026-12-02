@@ -433,69 +433,9 @@ func readContractTree(dir string) (map[string]contractFile, error) {
 // isUnder reports whether slash path p is root or inside it.
 func isUnder(p, root string) bool { return p == root || strings.HasPrefix(p, root+"/") }
 
-// copyTree copies the regular files, directories and symbolic links under src
-// to dst with their exact permission bits. Directories are created writable
-// for the copy and get their own bits back afterwards, deepest first.
-func copyTree(src, dst string) error {
-	type dirMode struct {
-		path string
-		mode fs.FileMode
-	}
-	var dirs []dirMode
-	err := filepath.WalkDir(src, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, err := filepath.Rel(src, path)
-		if err != nil {
-			return err
-		}
-		target := filepath.Join(dst, rel)
-		info, err := d.Info()
-		if err != nil {
-			return err
-		}
-		switch {
-		case d.IsDir():
-			dirs = append(dirs, dirMode{target, info.Mode().Perm()})
-			if err := os.MkdirAll(target, 0o700); err != nil {
-				return err
-			}
-			return os.Chmod(target, 0o700)
-		case info.Mode()&fs.ModeSymlink != 0:
-			link, err := os.Readlink(path)
-			if err != nil {
-				return err
-			}
-			return os.Symlink(link, target)
-		case info.Mode().IsRegular():
-			data, err := os.ReadFile(path)
-			if err != nil {
-				return err
-			}
-			if err := os.WriteFile(target, data, 0o600); err != nil {
-				return err
-			}
-			// WriteFile applies the umask; set the recorded bits exactly.
-			return os.Chmod(target, info.Mode().Perm())
-		default:
-			return fmt.Errorf("contract: cannot copy %s: %v", rel, info.Mode().Type())
-		}
-	})
-	if err != nil {
-		return err
-	}
-	for i := len(dirs) - 1; i >= 0; i-- {
-		if err := os.Chmod(dirs[i].path, dirs[i].mode); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 // clearDir removes everything inside dir but keeps dir itself, the working
 // directory of the script. Every directory, dir included, is made writable
-// first, so read-only ones can be emptied; copyTree sets dir's bits again.
+// first, so read-only ones can be emptied.
 func clearDir(dir string) error {
 	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
