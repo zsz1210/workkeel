@@ -1,8 +1,8 @@
 # Evidence guarantees
 
-A task record holds several kinds of evidence, and they do not all carry the
-same guarantee. Some are fixed by a Git commit, some by a stored SHA-256 digest,
-and some only by a path. This page says what each kind fixes, when Workkeel
+A task record holds several kinds of evidence with different guarantees. A Git
+commit fixes some, a stored SHA-256 digest fixes others, and some are recorded
+only by path. This page says what each kind fixes, when Workkeel
 checks it again, whether it can stop `task close`, and what is still only the
 author's word.
 
@@ -152,9 +152,8 @@ so an uncommitted file is pinned too. It also stores the digest of the project
 policy.
 
 - **Policy:** checked before every lifecycle command except `cancel`, and by
-  Doctor for active tasks. A changed
-  policy stops the task with `Task policy changed after approval`; the summary
-  shows `policy_current: false`.
+  Doctor for active tasks. A changed policy stops the task with
+  `Task policy changed after approval`; the summary shows `policy_current: false`.
 - **Approval, data-policy and Skill files:** editing them later does not stop an
   active task. Only `critical` close compares the approval record committed in
   the candidate with its pin. `task assess` reports a pinned file it cannot read,
@@ -171,11 +170,11 @@ policy.
 
 - `committed`: the file is in the delivered commit. Its content is what that commit
   holds.
-- `present`: a file exists at that path now. Nothing more.
+- `present`: a file exists at that path now. It says nothing about the content.
 - `current_digest`: the digest of the file as it is now, for your own comparison.
   It was not recorded at submission.
 - `evidence_current: true`: the policy is unchanged and every recorded evidence
-  path is still readable. It is not a content check of workspace reports.
+  path is still readable. Workkeel does not compare workspace report contents.
 - A matching observation digest: the evidence file is byte for byte the one
   pinned in the observation record, unless the whole record was replaced.
 - A matching requirement evidence digest: the evidence file matches the digest

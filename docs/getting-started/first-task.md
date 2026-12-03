@@ -21,9 +21,26 @@ extra registered name, so the closeout shows the owner's decision apart from the
 builder's work. It does not need a third model session; you can run its command
 yourself.
 
-Principals and Agents are names you register, not authenticated accounts. Here
-you type every command yourself; each step names the role whose identity the
-command uses.
+Principals and Agents are names you register, not authenticated accounts. Each
+step names the role whose identity the command uses.
+
+## Choose how to run it
+
+Pick one path before you start.
+
+- **A. Practice alone.** You type every command in one terminal, including the
+  reviewer's. This teaches the commands. The review in step 7 is a simulation:
+  the record names `reviewer`, but nobody reviewed the work independently.
+- **B. Two sessions.** A coding-agent session builds, and a second, new session
+  reviews. If both sessions use the same tool, change both `model_family`
+  values in step 3 before you continue.
+
+| Role | Path A | Path B |
+| --- | --- | --- |
+| Owner (you) | Your terminal: steps 1 to 4, and the decision in step 8 | Your terminal: steps 1 to 4; in step 8 you read the review and decide |
+| Builder | Your terminal: steps 5 and 6 | Session 1, started in the practice repository: steps 5 and 6 |
+| Reviewer | Your terminal: the simulated commands in step 7 | Session 2, opened after the handoff with the prompt in step 7 |
+| Approver | Your terminal: step 8 | Your terminal: step 8, after you accept |
 
 ## 1. Build the CLI (you)
 
@@ -37,7 +54,18 @@ go build -o workkeel ./cmd/workkeel
 ./workkeel version
 ```
 
-`version` prints `3.0.0`. Put the binary on your `PATH`.
+`version` prints `3.0.0`. Put the binary on your `PATH`. For the current
+shell, run this from the clone:
+
+```sh
+export PATH="$PWD:$PATH"
+workkeel version
+```
+
+The setting lasts until the shell closes. To keep it, add the same line with the
+clone's absolute path to your shell profile, such as `~/.zshrc`. On path B,
+coding-agent sessions also need to find `workkeel`, or you give them its
+absolute path.
 
 ## 2. Make a practice project (you)
 
@@ -56,7 +84,12 @@ git commit -m baseline
 ## 3. Register the identities (you)
 
 Save this policy as `task-policy.json`. It adds an `approver` Agent to the two
-Agents that plain `workkeel init` registers:
+Agents that plain `workkeel init` registers.
+
+If both sessions use the same coding tool, for example Codex for both, set
+`model_family` to that family (`codex`) for `builder` and for `reviewer` now.
+Registering a family an Agent does not use makes the record false. See
+[With only one coding tool](#with-only-one-coding-tool).
 
 ```json
 {
@@ -153,12 +186,15 @@ leaves uncommitted changes inside `docs/`.
 
 ## 7. Review (reviewer)
 
-Start a new reviewer session that has not seen the builder's conversation, and
-give it the candidate. Replace `<candidate>` with the full commit ID from the
-handoff result:
+**Path B.** Start a new reviewer session that has not seen the builder's
+conversation, in the same practice repository: open it there or `cd` into it
+first. Give it this prompt. Replace `<candidate>` with the full commit ID from
+the handoff result, and fill in the two paths:
 
 ```text
-You are the reviewer Agent `reviewer` for Workkeel task WK-0001 in this repository.
+You are the reviewer Agent `reviewer` for Workkeel task WK-0001.
+Practice repository: <absolute path to hello-docs>; work only there.
+Workkeel CLI: <absolute path to the workkeel binary>
 Candidate commit: <candidate>
 Acceptance criterion: docs/guide.md names its audience
 Approved write scope: docs/
@@ -172,9 +208,8 @@ workkeel task review . --id WK-0001 --actor reviewer --judgment <pass-or-fail> -
 Do not change product files and do not run task close.
 ```
 
-If you are typing every command yourself to practice, the commands below stand
-in for that session. They are a simulation: the report records a check you ran
-as the reviewer, not an independent review.
+**Path A (simulation).** The commands below stand in for the reviewer session.
+The report records a check you ran as the reviewer, not an independent review.
 
 ```sh
 git show --stat <candidate>
@@ -230,8 +265,7 @@ In the summary, look at:
 ## When a commit lands after the review
 
 This second task goes wrong on purpose. It uses `low` risk, which needs no
-evidence files. To keep it short, you run the reviewer's command yourself;
-with a real task, hand the candidate to a reviewer session as in step 7.
+evidence files.
 
 ```sh
 workkeel task new . --goal "Add a contact line" --acceptance "docs/guide.md says where to ask questions" --write docs --risk low --actor builder
@@ -242,6 +276,13 @@ printf '\nAsk questions in the issue tracker.\n' >> docs/guide.md
 git add docs/guide.md
 git commit -m "Add a contact line"
 workkeel task handoff . --id WK-0002 --actor builder --summary "Contact line added"
+```
+
+**Simulated review.** To keep this task short, you run the reviewer's command
+yourself on both paths. It is not an independent review; with a real task, hand
+the candidate to a reviewer session as in step 7.
+
+```sh
 workkeel task review . --id WK-0002 --actor reviewer --judgment pass --summary "Contact line present"
 ```
 
@@ -316,7 +357,7 @@ works for `low` and `standard` tasks. It is review by another session of the
 same tool, not a cross-model review: the new session does not carry the
 builder's conversation, but it shares the model's blind spots.
 
-1. Register both Agents with the model family they really use. If both are
+1. Register both Agents with the model family each one uses. If both are
    Claude Code sessions, set `model_family` to `claude` for `builder` and for
    `reviewer` in `task-policy.json`. Do this before you create tasks.
 2. Let the builder session claim, build and hand off as in steps 5 and 6.
@@ -345,7 +386,7 @@ requires. With the same family for both Agents, a `high` review stops with
 ## Next
 
 - [Evidence guarantees](../concepts/evidence-guarantees.md): what `committed`,
-  `present` and the various digests let you trust.
+  `present` and each digest let you trust.
 - [Quick start](workkeel.md): request files, pre-claim work, rework labels and
   the complete command reference.
 - [Adoption and risk tiers](../operations/team-adoption-and-risk.md): custom

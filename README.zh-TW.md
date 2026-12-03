@@ -45,7 +45,7 @@ Workkeel 不是 sandbox，也不是 agent runtime，不會替你部署。
 ## 流程預覽
 
 這裡只列出一個任務會用到的指令，完整走一次請看[第一次任務](docs/getting-started/first-task.md)（英文）。依下方步驟安裝 CLI，再到已有 baseline commit 的 Git 專案執行。輸出只列出部分 JSON 欄位。
-[第一次任務第 3 步](docs/getting-started/first-task.md#3-register-the-identities-you)的政策檔會在同一位 `owner` 下註冊 `builder`、`reviewer` 和 `approver`；只執行 `init .` 的話，只會註冊 `builder` 和 `reviewer`。
+[第一次任務第 3 步](docs/getting-started/first-task.md#3-register-the-identities-you)的政策檔會在同一位 `owner` 下註冊 `builder`、`reviewer` 和 `approver`；直接執行 `init .` 則只會註冊 `builder` 和 `reviewer`。
 owner 核准任務與驗收，兩個 Agent 各自完成實作和審查，再由 `approver` 記錄 owner 的決定。
 
 ```text

@@ -47,7 +47,7 @@ builder が再び引き受け、新しいコミットを提出します。
 ## 流れのプレビュー
 
 ここでは 1 つのタスクで使うコマンドだけを示します。通しの手順は[最初のタスク](docs/getting-started/first-task.md)（英語）を参照してください。下の手順で CLI を用意したら、ベースラインのコミットがある Git プロジェクトで実行します。出力には JSON の一部のフィールドだけを載せています。
-[最初のタスクの手順 3](docs/getting-started/first-task.md#3-register-the-identities-you) のポリシーファイルは、1 人の `owner` の下に `builder`、`reviewer`、`approver` を登録します。`init .` だけの場合は `builder` と `reviewer` だけが登録されます。
+[最初のタスクの手順 3](docs/getting-started/first-task.md#3-register-the-identities-you) のポリシーファイルは、1 人の `owner` の下に `builder`、`reviewer`、`approver` を登録します。`init .` だけを実行した場合、登録されるのは `builder` と `reviewer` です。
 owner がタスクと受け入れを承認し、2 つの Agent がそれぞれ実装とレビューを行い、`approver` が owner の判断を記録します。
 
 ```text
