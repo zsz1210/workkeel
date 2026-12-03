@@ -131,9 +131,10 @@ registered model families, but that check does not prove cross-review happened.
 
 Workkeel 3.0.0 runs in a project that Workkeel 2.x set up. A project pinned to
 2.x in `workkeel.lock` stays compatible: commands run without a version warning,
-and Workkeel leaves the pin alone. To move the pin to 3.0.0, an approving
-Principal runs `workkeel upgrade --actor <id>`. The upgrade does not convert
-task records.
+and Workkeel leaves the pin alone. To move the pin to 3.0.0, run
+`workkeel upgrade --actor <agent-id>`. Pass the ID of a registered Agent that
+belongs to an approving Principal, not the Principal's own ID. The upgrade does
+not convert task records.
 
 Workkeel 3.0.0 removes the commands `learning`, `skill-lifecycle`,
 `model-policy`, `retention`, `dispatch`, `usage`, `goal` and `autonomy`, along

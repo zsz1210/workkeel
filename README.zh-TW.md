@@ -113,7 +113,7 @@ CLI 會檢查已註冊的模型家族，但這項檢查本身不能證明交叉�
 ## 從舊版升級
 
 用 Workkeel 2.x 設定好的專案，可以直接用 Workkeel 3.0.0。`workkeel.lock` 鎖定 2.x 的專案視為相容：指令照常執行，不會出現版本警告，Workkeel 也不會改動鎖定版本。
-要把鎖定版本移到 3.0.0，由有核准權的 Principal 執行 `workkeel upgrade --actor <id>`。這個指令不會轉換任務紀錄。
+要把鎖定版本移到 3.0.0，請執行 `workkeel upgrade --actor <agent-id>`。`<agent-id>` 要填有核准權的 Principal 底下已註冊的 Agent，不是 Principal 本身的 ID。這個指令不會轉換任務紀錄。
 
 Workkeel 3.0.0 移除了 `learning`、`skill-lifecycle`、`model-policy`、`retention`、`dispatch`、`usage`、`goal`、`autonomy` 這些指令，以及 review recovery 和 Workkeel Loop。
 執行已移除的指令會以 `command-removed` 錯誤停止，不寫入任何東西，結束碼為 1。既有紀錄留在磁碟上。

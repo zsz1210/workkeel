@@ -115,7 +115,7 @@ CLI は登録済みのモデルファミリーを検査しますが、それだ�
 ## 以前のバージョンからのアップグレード
 
 Workkeel 3.0.0 は、Workkeel 2.x でセットアップしたプロジェクトでも動きます。`workkeel.lock` で 2.x を固定したプロジェクトは互換として扱い、バージョンの警告なしでコマンドが動きます。Workkeel は固定バージョンを変更しません。
-3.0.0 に移すには、承認権を持つ Principal が `workkeel upgrade --actor <id>` を実行します。タスクの記録は変換しません。
+3.0.0 に移すには、`workkeel upgrade --actor <agent-id>` を実行します。`<agent-id>` には、承認権を持つ Principal の下に登録された Agent の ID を指定します。Principal 自身の ID ではありません。タスクの記録は変換しません。
 
 Workkeel 3.0.0 では、`learning`、`skill-lifecycle`、`model-policy`、`retention`、`dispatch`、`usage`、`goal`、`autonomy` の各コマンドと、review recovery、Workkeel Loop を削除しました。
 削除したコマンドは `command-removed` エラーで止まり、何も書き込まず、終了コード 1 で終わります。保存済みの記録はディスクに残ります。
