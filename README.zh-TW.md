@@ -98,6 +98,8 @@ go build -o workkeel ./cmd/workkeel
 第一次用 Workkeel，可以先照[第一次任務](docs/getting-started/first-task.md)（英文）做一遍：在練習用的儲存庫裡讓兩個 Agent 走完一個任務，中間會故意碰到一次結案被拒，再示範怎麼復原。
 各種任務證據分別能證明什麼，見[證據保證對照表](docs/concepts/evidence-guarantees.md)（英文）。
 
+Workkeel 需要兩個 Agent 身分，一個負責實作，一個負責審查。如果只有一種 coding tool，`low` 和 `standard` 風險的工作可以用兩個分開的會話處理，見[只有一種 coding tool 時](docs/getting-started/first-task.md#with-only-one-coding-tool)（英文）。
+
 ## 從 README 往下讀
 
 README 有三種語言，更深入的文件只有英文。建議照這個順序讀：

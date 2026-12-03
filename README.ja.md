@@ -100,6 +100,8 @@ Workkeel 自体を開発する場合は[貢献ガイド](CONTRIBUTING.md)に従�
 初めて使う場合は、[最初のタスク](docs/getting-started/first-task.md)（英語）のコマンドを順に実行してください。このガイドでは、練習用のリポジトリで 2 つの Agent が 1 つのタスクを終えるまでを進め、クローズが拒否されたときの戻し方も示します。
 タスクの証跡がそれぞれ何を保証するかは、[証跡の保証範囲](docs/concepts/evidence-guarantees.md)（英語）にまとめています。
 
+Workkeel には、実装用とレビュー用の 2 つの Agent ID が必要です。コーディングツールが 1 種類しかない場合も、`low` と `standard` の作業は 2 つの別々のセッションで進められます。[コーディングツールが 1 種類のとき](docs/getting-started/first-task.md#with-only-one-coding-tool)（英語）を参照してください。
+
 ## リスク区分
 
 | 区分 | 主な用途 | クローズ前の要件 | やり直し上限 |

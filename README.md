@@ -117,6 +117,10 @@ Agents through one task in a practice repository, including a close that
 Workkeel refuses and how to recover. [Evidence guarantees](docs/concepts/evidence-guarantees.md)
 explains what each kind of task evidence proves.
 
+Workkeel needs two Agent identities, one to build and one to review. With only
+one coding tool, two separate sessions can handle `low` and `standard` work; see
+[With only one coding tool](docs/getting-started/first-task.md#with-only-one-coding-tool).
+
 ## Risk tiers
 
 | Tier | Typical use | Before close | Rework cap |

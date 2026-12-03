@@ -14,10 +14,16 @@ and how to recover.
 | Reviewer | Agent `reviewer` under `owner` | Checks the delivered commit and records pass or fail |
 | Approver | Agent `approver` under `owner` | Records the owner's acceptance with `task close` |
 
-Principals and Agents are names you register, not authenticated accounts. In
-practice the builder and the reviewer are two coding-agent sessions, for example
-Claude Code and Codex. Here you type every command yourself; each step names the
-role whose identity the command uses.
+Only the builder and the reviewer have to be separate: two coding-agent
+sessions, for example Claude Code and Codex, or two sessions of one tool (see
+[With only one coding tool](#with-only-one-coding-tool)). The approver is an
+extra registered name, so the closeout shows the owner's decision apart from the
+builder's work. It does not need a third model session; you can run its command
+yourself.
+
+Principals and Agents are names you register, not authenticated accounts. Here
+you type every command yourself; each step names the role whose identity the
+command uses.
 
 ## 1. Build the CLI (you)
 
@@ -147,16 +153,38 @@ leaves uncommitted changes inside `docs/`.
 
 ## 7. Review (reviewer)
 
-A different Agent inspects that commit (`git show <candidate>`) against
-the criterion and writes its own report:
+Start a new reviewer session that has not seen the builder's conversation, and
+give it the candidate. Replace `<candidate>` with the full commit ID from the
+handoff result:
+
+```text
+You are the reviewer Agent `reviewer` for Workkeel task WK-0001 in this repository.
+Candidate commit: <candidate>
+Acceptance criterion: docs/guide.md names its audience
+Approved write scope: docs/
+Builder's evidence: .ai-org/artifacts/WK-0001/check.md, committed in the candidate
+
+Read the candidate yourself with git show and run the checks you need.
+The builder's evidence is a claim, not proof. Decide pass or fail on your own.
+Write the checks you ran, their output and your judgment to
+.ai-org/artifacts/WK-0001/review-r1.md, then record the judgment:
+workkeel task review . --id WK-0001 --actor reviewer --judgment <pass-or-fail> --summary "<one line>" --evidence .ai-org/artifacts/WK-0001/review-r1.md
+Do not change product files and do not run task close.
+```
+
+If you are typing every command yourself to practice, the commands below stand
+in for that session. They are a simulation: the report records a check you ran
+as the reviewer, not an independent review.
 
 ```sh
-printf 'Candidate: <candidate>\nChecked docs/guide.md line 3: names new contributors. Pass.\n' > .ai-org/artifacts/WK-0001/review-r1.md
+git show --stat <candidate>
+{ echo '$ git show <candidate> -- docs/guide.md'; git show <candidate> -- docs/guide.md; echo "exit status: $?"; echo "Judgment: pass. Line 3 names new contributors."; } > .ai-org/artifacts/WK-0001/review-r1.md
 workkeel task review . --id WK-0001 --actor reviewer --judgment pass --summary "Guide names its audience" --evidence .ai-org/artifacts/WK-0001/review-r1.md
 ```
 
-The state becomes `release_gate`. Running the review as `builder` fails: the
-reviewer must be a different Agent from the implementer.
+The state becomes `release_gate`. Running the review as `builder` fails with
+`Reviewer identity does not meet separation policy`: the reviewer must be a
+different Agent from the implementer.
 
 On a failed review (`--judgment fail`), the task stays in `test`. The approver
 runs `task rework`, and the builder claims again and delivers a new commit.
@@ -202,7 +230,8 @@ In the summary, look at:
 ## When a commit lands after the review
 
 This second task goes wrong on purpose. It uses `low` risk, which needs no
-evidence files.
+evidence files. To keep it short, you run the reviewer's command yourself;
+with a real task, hand the candidate to a reviewer session as in step 7.
 
 ```sh
 workkeel task new . --goal "Add a contact line" --acceptance "docs/guide.md says where to ask questions" --write docs --risk low --actor builder
@@ -273,6 +302,45 @@ Continue with review and close as in steps 7 and 8.
 Option 2 is `task cancel` on WK-0002, followed by a new task that covers both
 commits. Either way, do not edit task records by hand, delete files under
 `.ai-org/` or `.git/workkeel/`, or reuse a review for a commit it did not cover.
+
+## With only one coding tool
+
+"Only one Agent" can mean three different things.
+
+**One person, two Agent sessions.** This is the default and the walkthrough
+above. Workkeel does not need a second person unless your policy sets
+`review_separation` to `distinct-principal`.
+
+**One coding tool or one model family, but you can open another session.** This
+works for `low` and `standard` tasks. It is review by another session of the
+same tool, not a cross-model review: the new session does not carry the
+builder's conversation, but it shares the model's blind spots.
+
+1. Register both Agents with the model family they really use. If both are
+   Claude Code sessions, set `model_family` to `claude` for `builder` and for
+   `reviewer` in `task-policy.json`. Do this before you create tasks.
+2. Let the builder session claim, build and hand off as in steps 5 and 6.
+3. Open a new session of the same tool for the reviewer. Do not continue the
+   builder's conversation under the reviewer's name. Give it the text from
+   step 7 with the real candidate, and let it read, check and record its own
+   pass or fail.
+4. You decide whether to accept, and the approver closes as in step 8.
+
+**One session that builds and then checks its own work.** Workkeel has no mode
+that closes a task this way. That session can claim, build and hand off; a
+different session must review before the task can close.
+
+Do not:
+
+- let one session review its own work under a second Agent name;
+- register a model family the Agent does not use;
+- lower the risk tier so the task fits one tool.
+
+`high` and `critical` tasks still need a reviewer registered with a different
+model family, plus the cross-review that the
+[QA procedure](../operations/workkeel-review-assessment.md#independent-qa-and-release-gate)
+requires. With the same family for both Agents, a `high` review stops with
+`High-risk review requires a registered reviewer Agent from a different model family`.
 
 ## Next
 
