@@ -315,7 +315,9 @@
     "docs/operations/npm-2x-deprecation.md",
     "docs/operations/release-packaging.md",
     "internal/native/compat3_test.go",
-    "packaging/homebrew/workkeel.rb"
+    "packaging/homebrew/workkeel.rb",
+    "docs/concepts/evidence-guarantees.md",
+    "docs/getting-started/first-task.md"
   ],
   "history_only_files": [
     ".agents/skills/decision-interview/SKILL.md",
