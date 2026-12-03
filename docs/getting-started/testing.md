@@ -91,11 +91,12 @@ Complete candidate evidence stays private and revision-specific:
 
 ## Release and live validation
 
-Workkeel 3.0.0 is not released yet. Its release packaging is drafted
+Workkeel 3.0.0 was released on 2026-12-03 as source, with the tag `v3.0.0` and
+a GitHub Release. The release has no prebuilt binaries. Its packaging drafts
 (GoReleaser archives and a Homebrew formula, see
-[release packaging](../operations/release-packaging.md)) and has not run. The
-earlier Workkeel 2.1.0 npm package is the Node.js CLI of the 2.x line and
-requires Node.js 24.15 or later.
+[release packaging](../operations/release-packaging.md)) have not run, and no
+3.0 package is on Homebrew or npm. The earlier Workkeel 2.1.0 npm package is the
+Node.js CLI of the 2.x line and requires Node.js 24.15 or later.
 
 Release candidates should also verify clean-source recovery and pin every result
 to the exact candidate revision.

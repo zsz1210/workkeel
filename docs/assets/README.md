@@ -6,9 +6,10 @@ Workkeel uses original explanatory diagrams:
   in wide and narrow layouts, including risk, exact-commit review and explicit
   approver rework.
 - `workkeel-core-optional.svg`: repository files and CLI beside your coding tool,
-  with optional parts in dashed boxes.
-- `workkeel-architecture.svg` and `workkeel-architecture-mobile.svg`: retained
-  four-layer diagrams.
+  with the optional weekly report in a dashed box.
+- `workkeel-architecture.svg` and `workkeel-architecture-mobile.svg`: four-layer
+  diagrams kept from Workkeel 2.x. They still show native dispatch and model
+  policy, which Workkeel 3.0.0 removed, so no current guide links them.
 - `workkeel-flow.html`: self-contained, offline state animation of the task
   lifecycle (`intake` → `build` → `test` → `release_gate` → `done`); play, pause
   and step through native execution, review and handoff, rework or cancellation.
