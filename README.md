@@ -9,7 +9,7 @@ English · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
 [![CI](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml/badge.svg)](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml)
 
-Workkeel 3.0.0 (Go) · not released yet · Earlier release: [npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 (Node.js CLI) · [MIT](LICENSE)
+Workkeel 3.0.0 (Go) · released 2026-12-03, tag [v3.0.0](https://github.com/zsz1210/workkeel/releases/tag/v3.0.0) · Earlier release: [npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0 (Node.js CLI) · [MIT](LICENSE)
 
 The [compatibility guarantees](docs/concepts/compatibility.md) list what is stable, best effort or experimental.
 
@@ -85,9 +85,10 @@ Commit the `.ai-org/` task records too, with your work or after closing the task
 ## Quick start
 
 You need Git and a coding tool. Workkeel 3.0.0 is a single Go command,
-`workkeel`. It is not released yet: there is no release archive, Homebrew
-formula or npm package for 3.0. Build it from a source checkout with the Go
-version that `go.mod` names:
+`workkeel`, released 2026-12-03 with tag `v3.0.0` and a
+[GitHub Release](https://github.com/zsz1210/workkeel/releases/tag/v3.0.0).
+There is no release archive, Homebrew formula or npm package for 3.0.
+Build it from a source checkout with the Go version that `go.mod` names:
 
 ```sh
 git clone https://github.com/zsz1210/workkeel.git
@@ -97,8 +98,8 @@ go build -o workkeel ./cmd/workkeel
 ```
 
 Put the built `workkeel` binary on your `PATH`, or run `go run ./cmd/workkeel`
-from the clone in place of `workkeel`. Release archives and a Homebrew formula
-for 3.0 are drafted but not published; see
+from the clone in place of `workkeel`. There is still no release archive
+or Homebrew formula for 3.0; the packaging is drafted, see
 [release packaging](docs/operations/release-packaging.md).
 
 Workkeel 2.1.0 on npm (`@zsz1210/workkeel`) is the earlier Node.js CLI of the
