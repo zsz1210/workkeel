@@ -112,6 +112,11 @@ The [quick start guide](docs/getting-started/workkeel.md) covers initialization,
 policies, evidence and rollback. To develop Workkeel itself, follow
 [Contributing](CONTRIBUTING.md).
 
+New to Workkeel? [Your first task](docs/getting-started/first-task.md) takes two
+Agents through one task in a practice repository, including a close that
+Workkeel refuses and how to recover. [Evidence guarantees](docs/concepts/evidence-guarantees.md)
+explains what each kind of task evidence proves.
+
 ## Risk tiers
 
 | Tier | Typical use | Before close | Rework cap |
@@ -165,7 +170,8 @@ Find these and other optional parts in the [documentation index](docs/README.md)
 - Recovery from every interruption and fresh-machine installation are not fully qualified.
 - Principals and Agents are attributed names, not authenticated accounts. Workkeel cannot prove two Principals are two people or which model ran.
 - Local locks do not coordinate multiple machines. Native host usage data exists only where a Workkeel 2.x project recorded it.
+- Evidence checks bind files to commits and digests; they do not check that a report is true. Some evidence is recorded only by path; see [Evidence guarantees](docs/concepts/evidence-guarantees.md).
 
 ## Docs and contributing
 
-[Documentation](docs/README.md) · [Architecture](docs/concepts/architecture.md) · [Testing](docs/getting-started/testing.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)
+[Documentation](docs/README.md) · [First task](docs/getting-started/first-task.md) · [Evidence guarantees](docs/concepts/evidence-guarantees.md) · [Architecture](docs/concepts/architecture.md) · [Testing](docs/getting-started/testing.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT](LICENSE) · [Third-party notices](THIRD_PARTY_NOTICES.md)

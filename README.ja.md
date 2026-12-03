@@ -97,6 +97,9 @@ go build -o workkeel ./cmd/workkeel
 初期化、ポリシー、証跡、ロールバックは[クイックスタートガイド](docs/getting-started/workkeel.md)を参照してください。
 Workkeel 自体を開発する場合は[貢献ガイド](CONTRIBUTING.md)に従ってください。
 
+初めて使う場合は、[最初のタスク](docs/getting-started/first-task.md)（英語）のコマンドを順に実行してください。このガイドでは、練習用のリポジトリで 2 つの Agent が 1 つのタスクを終えるまでを進め、クローズが拒否されたときの戻し方も示します。
+タスクの証跡がそれぞれ何を保証するかは、[証跡の保証範囲](docs/concepts/evidence-guarantees.md)（英語）にまとめています。
+
 ## リスク区分
 
 | 区分 | 主な用途 | クローズ前の要件 | やり直し上限 |
@@ -138,7 +141,8 @@ Workkeel 3.0.0 では、`learning`、`skill-lifecycle`、`model-policy`、`reten
 - あらゆる中断からの復旧や、新しいマシンへのインストールは十分に検証できていません。
 - Principal と Agent は記録上の名前であり、認証済みアカウントではありません。Workkeel は 2 つの Principal が別人であることや、実際に使ったモデルを証明できません。
 - ローカルロックは複数マシン間の調整には使えません。ネイティブホストの使用量データは、Workkeel 2.x のプロジェクトが記録した場合にだけ残ります。
+- 証跡のチェックは、ファイルがどのコミットとダイジェストに対応するかを確かめるもので、報告の内容が正しいかどうかは確かめません。パスしか記録しない証跡もあります。[証跡の保証範囲](docs/concepts/evidence-guarantees.md)（英語）を参照してください。
 
 ## ドキュメントと貢献
 
-[ドキュメント](docs/README.md) · [アーキテクチャ](docs/concepts/architecture.md) · [テスト](docs/getting-started/testing.md) · [貢献ガイド](CONTRIBUTING.md) · [セキュリティ](SECURITY.md) · [MIT](LICENSE) · [サードパーティの表記](THIRD_PARTY_NOTICES.md)
+[ドキュメント](docs/README.md) · [最初のタスク](docs/getting-started/first-task.md) · [証跡の保証範囲](docs/concepts/evidence-guarantees.md) · [アーキテクチャ](docs/concepts/architecture.md) · [テスト](docs/getting-started/testing.md) · [貢献ガイド](CONTRIBUTING.md) · [セキュリティ](SECURITY.md) · [MIT](LICENSE) · [サードパーティの表記](THIRD_PARTY_NOTICES.md)

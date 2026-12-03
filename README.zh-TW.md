@@ -95,6 +95,20 @@ go build -o workkeel ./cmd/workkeel
 初始化、政策、證據與回復方式見[快速入門指南](docs/getting-started/workkeel.md)。
 要開發 Workkeel 本身，請照[貢獻指南](CONTRIBUTING.md)操作。
 
+第一次用 Workkeel，可以先照[第一次任務](docs/getting-started/first-task.md)（英文）做一遍：在練習用的儲存庫裡讓兩個 Agent 走完一個任務，中間會故意碰到一次結案被拒，再示範怎麼復原。
+各種任務證據分別能證明什麼，見[證據保證對照表](docs/concepts/evidence-guarantees.md)（英文）。
+
+## 從 README 往下讀
+
+README 有三種語言，更深入的文件只有英文。建議照這個順序讀：
+
+1. 本頁：用途、任務流程、風險等級和限制。
+2. [第一次任務](docs/getting-started/first-task.md)：從建置到結案，每一步都寫了由誰執行、哪些檔案要提交。可以直接照著指令做。
+3. [證據保證對照表](docs/concepts/evidence-guarantees.md)：看懂 summary 裡的 `committed`、`present` 和 digest 各代表什麼，哪些只是作者自己的說法。
+4. [快速入門指南](docs/getting-started/workkeel.md)：完整的指令和 request 檔格式，以及怎麼把認領前就做的工作納入任務。
+5. [團隊導入與風險等級](docs/operations/team-adoption-and-risk.md)：自訂政策，以及 `high`、`critical` 多了哪些要求。
+6. 其他主題查[文件索引](docs/README.md)。
+
 ## 風險等級
 
 | 等級 | 常見用途 | 結案前要求 | 重做上限 |
@@ -136,7 +150,8 @@ Workkeel 2.0.0 已經移除 `monitor`、`workspace`、`workflow` 和 `headroom`�
 - 尚未完整驗證所有中斷復原情境及全新機器安裝。
 - Principal 與 Agent 是署名，不是經過身分驗證的帳號。Workkeel 無法證明兩個 Principal 就是兩個人，也無法證明實際用了哪個模型。
 - 本機鎖無法協調多台機器。原生 host 用量資料只來自 Workkeel 2.x 專案留下的紀錄。
+- 證據檢查只確認檔案對到哪個 commit、哪個 digest，不檢查報告內容是否屬實；有些證據只記路徑。見[證據保證對照表](docs/concepts/evidence-guarantees.md)（英文）。
 
 ## 文件與貢獻
 
-[文件](docs/README.md) · [架構](docs/concepts/architecture.md) · [測試](docs/getting-started/testing.md) · [貢獻指南](CONTRIBUTING.md) · [安全性](SECURITY.md) · [MIT](LICENSE) · [第三方聲明](THIRD_PARTY_NOTICES.md)
+[文件](docs/README.md) · [第一次任務](docs/getting-started/first-task.md) · [證據保證](docs/concepts/evidence-guarantees.md) · [架構](docs/concepts/architecture.md) · [測試](docs/getting-started/testing.md) · [貢獻指南](CONTRIBUTING.md) · [安全性](SECURITY.md) · [MIT](LICENSE) · [第三方聲明](THIRD_PARTY_NOTICES.md)
