@@ -18,7 +18,7 @@ bindings: which commit, which file, which digest, which actor. A report that say
 | Report outside the candidate | Only the path | Summary checks the file exists now | No |
 | Observation (`task observe`) | Digest of each referenced file, at record time | Every summary and every new observation | No |
 | Completion report (`task evidence-check`) | Nothing is stored | Only when someone runs the check | No |
-| Requirement outcomes | Digests of decision sources and of each outcome's evidence files | Every lifecycle command; outcomes at handoff, passing review and close | Yes |
+| Requirement outcomes | Digests of decision sources; evidence files match the digests the current report lists | Sources at every lifecycle command; reports at handoff, passing review and close | Yes |
 | Approval sources | Digest of each approval, data-policy and Skill file at task creation | Only at `critical` close and in `task assess` | `critical` only |
 
 ## Lifecycle evidence: `--evidence` on handoff, review and close
@@ -81,9 +81,14 @@ file name is the digest of its content.
   `unavailable` with the attention reason `observation-unavailable`, and new
   observations for the task are refused.
 - **Close:** not checked.
+- **What is fixed:** unlike a requirement outcome report, the observation record
+  itself stores the evidence digests taken when it was recorded, so editing an
+  evidence file alone is detected. The digests live only in the observation
+  file; someone who rewrites the whole record and renames the file to its new
+  digest is not detected.
 - **Still the author's word:** the observed values, such as a check result or a
-  progress count. A matching digest shows the evidence file has not changed since
-  the observation was recorded; it does not show the check was run.
+  progress count. A matching digest shows the evidence file matches the record;
+  it does not show the check was run.
 
 ## Completion report
 
@@ -115,19 +120,27 @@ digest and a quote.
   a passing review needs one from the reviewer. Each report is bound to the
   task, the contract digest, the candidate, the requirement-set digest and its
   actor. Each outcome lists evidence files with digests.
-- **Checked again:** both reports, and the digest of every evidence file they
-  list, at handoff, at a passing review and again at close.
-- **Close:** yes. A missing or edited outcome report, or a changed evidence file,
-  stops close.
-- **If lost:** close stops until a matching report is back. Because the
-  report's own digest is not stored, a rewritten report with the same bindings
-  and passing outcomes also satisfies the check; a lost evidence file must be
-  restored byte for byte. If you cannot restore it, cancel the task and start a
-  new one.
-- **Still the author's word:** each outcome's `status` and `observation`. Workkeel
-  checks that every applicable requirement has a `pass`, not that the work meets
-  it. The report file is read from the working tree and its own digest is not
-  stored; the bindings and evidence digests are what is checked.
+- **Checked again:** handoff checks the builder's report. A passing review checks
+  the builder's report again and the reviewer's report. Close checks both. Each
+  time, Workkeel reads the report from the working tree, checks its bindings and
+  outcomes, and compares every evidence file with the digest that report lists
+  now.
+- **What is fixed:** the evidence files, relative to the digests in the report as
+  it stands. The report itself is not pinned: Workkeel stores neither its digest
+  nor a copy. If someone edits an evidence file and updates its digest in the
+  report, keeping the bindings and the `pass` statuses, the checks still pass.
+  A report that passes at close need not be the one submitted at handoff or
+  review.
+- **Close:** yes. A missing report, a report with broken bindings or a failing
+  outcome, or an evidence file that no longer matches the report's digest stops
+  close.
+- **If lost:** close stops until a report with matching bindings and passing
+  outcomes is back. Restore the submitted report from a commit or backup if you
+  have one. If you cannot, cancel the task and start a new one rather than
+  write a replacement.
+- **Still the author's word:** each outcome's `status` and `observation`, and the
+  report as a whole. Workkeel checks that every applicable requirement has a
+  `pass`, not that the work meets it.
 
 ## Approval sources
 
@@ -138,7 +151,8 @@ record, each data-policy file and each Skill file the contract names
 so an uncommitted file is pinned too. It also stores the digest of the project
 policy.
 
-- **Policy:** checked before every lifecycle command and by Doctor. A changed
+- **Policy:** checked before every lifecycle command except `cancel`, and by
+  Doctor for active tasks. A changed
   policy stops the task with `Task policy changed after approval`; the summary
   shows `policy_current: false`.
 - **Approval, data-policy and Skill files:** editing them later does not stop an
@@ -162,5 +176,8 @@ policy.
   It was not recorded at submission.
 - `evidence_current: true`: the policy is unchanged and every recorded evidence
   path is still readable. It is not a content check of workspace reports.
-- A matching observation or requirement digest: the file is byte-for-byte the
-  one pinned when that record was written.
+- A matching observation digest: the evidence file is byte for byte the one
+  pinned in the observation record, unless the whole record was replaced.
+- A matching requirement evidence digest: the evidence file matches the digest
+  in the outcome report as it is now. It does not show that the report is the
+  one submitted.

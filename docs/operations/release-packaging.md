@@ -68,8 +68,9 @@ ordinary development. At least:
 4. Decide where the Homebrew formula lives (a tap repository or
    homebrew-core), set its `sha256` to the digest of the `v3.0.0` source
    archive, and run `brew audit --strict` and `brew test`.
-5. Once an install path other than building from source is verified, fill in
-   and publish the [npm 2.x deprecation](npm-2x-deprecation.md) notice.
+5. The [npm 2.x deprecation](npm-2x-deprecation.md) notice does not wait for
+   packages. Before publishing it, decide which verified install path it names:
+   building from the `v3.0.0` source, or a package from steps 2 to 4.
 6. Update the READMEs, the [quick start](../getting-started/workkeel.md) and
    [testing](../getting-started/testing.md) where they say there is no prebuilt
    binary or Homebrew formula.

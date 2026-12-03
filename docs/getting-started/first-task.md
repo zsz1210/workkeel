@@ -108,13 +108,22 @@ Without `--write`, the whole repository is writable, so name the scope.
 workkeel task claim . --id WK-0001 --actor builder
 ```
 
-The state becomes `build`. The builder now edits `docs/guide.md`, runs its
-checks and writes down what it ran:
+The state becomes `build`. The builder edits `docs/guide.md`, then runs its
+check and saves the command, its output and its exit status as evidence:
 
 ```sh
 printf '# Hello\n\nThis guide is for new contributors.\n' > docs/guide.md
 mkdir -p .ai-org/artifacts/WK-0001
-printf 'Ran: grep -n "for new contributors" docs/guide.md\nResult: line 3 matches.\n' > .ai-org/artifacts/WK-0001/check.md
+{ echo '$ grep -n "for new contributors" docs/guide.md'; grep -n "for new contributors" docs/guide.md; echo "exit status: $?"; } > .ai-org/artifacts/WK-0001/check.md
+cat .ai-org/artifacts/WK-0001/check.md
+```
+
+A passing check shows `3:This guide is for new contributors.` and
+`exit status: 0`. If the file shows `exit status: 1`, the guide does not name
+its audience yet: fix the guide, run the check again and keep the new output.
+Never type a result you did not see. Then commit:
+
+```sh
 git add docs/guide.md .ai-org/artifacts/WK-0001/check.md
 git commit -m "Name the guide audience"
 ```
