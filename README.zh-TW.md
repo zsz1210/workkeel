@@ -9,7 +9,7 @@
 
 [![CI](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml/badge.svg)](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml)
 
-Workkeel 3.0.0（Go）· 已於 2026-12-03 發布，標籤 [v3.0.0](https://github.com/zsz1210/workkeel/releases/tag/v3.0.0) · 先前版本：[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0（Node.js 版 CLI）· [MIT](LICENSE)
+Workkeel 3.0.0（Go）· 2026-12-03 發布，標籤 [v3.0.0](https://github.com/zsz1210/workkeel/releases/tag/v3.0.0) · [MIT](LICENSE)
 
 哪些部分穩定、盡力維護或屬於實驗性功能，見 [相容性保證](docs/concepts/compatibility.md)（英文）。
 
@@ -23,9 +23,8 @@ Workkeel 3.0.0（Go）· 已於 2026-12-03 發布，標籤 [v3.0.0](https://gith
 ## 哪些情況不適合
 
 Workkeel 不是 sandbox，也不是 agent runtime，不會替你部署。
-你的 coding tool 負責限制權限、執行變更。使用 Workkeel 時，你會把任務授權和證據
-綁到 commit，這是它與任務追蹤器的差別。寫程式的執行迴圈則沿用你現有的工具，
-這點與 agent framework 不同。
+你的 coding tool 負責限制權限、執行變更。和任務追蹤器相比，Workkeel 把任務授權和證據
+綁到 commit；和 agent framework 相比，它把寫程式的執行迴圈留給你現有的工具。
 
 ## 一個任務怎麼走
 
@@ -37,15 +36,15 @@ Workkeel 不是 sandbox，也不是 agent runtime，不會替你部署。
 先約定範圍、權限、驗收條件和風險等級，再認領任務，用 coding tool 實作，
 交付 commit 給另一個 Agent 審查。
 如果認領前就已經提交了實作，見[認領任務前就開始的工作](docs/getting-started/workkeel.md#claim-work-that-started-before-the-task)（英文）。
-審查失敗後，任務會停在 `test`，直到 approver 執行 `task rework`，
-保存失敗紀錄，沿用同一份契約回到 `intake`。接著由 builder 重新認領，交付新的 commit。
+審查失敗後，任務會停在 `test`，直到 approver 執行 `task rework`。
+這個指令會保存失敗紀錄，並沿用同一份契約把任務送回 `intake`。接著由 builder 重新認領，交付新的 commit。
 `low` 最多重做兩次，其餘等級三次，達上限就停下來問人。
 審查通過後，由有權限的 approver 結案；`high` 與 `critical` 須由不同模型家族審查，
 完成規定的交叉審查，再由原核准人（Principal）結案。
 
 ## 30 秒示範
 
-依下方步驟安裝 CLI，再到既有 Git 專案執行示範。輸出只列出部分 JSON 欄位。
+依下方步驟安裝 CLI，再到已有 baseline commit 的 Git 專案執行示範。輸出只列出部分 JSON 欄位。
 `init` 會在同一位 `owner` 下註冊 `builder` 與 `reviewer`。模型家族預設分別為 `claude` 與 `codex`，可用 `--builder <family>` 與 `--reviewer <family>` 指定。
 owner 核准任務與驗收，兩個 Agent 各自完成實作和審查。
 
@@ -68,16 +67,16 @@ $ workkeel task close --id WK-0001 --actor builder --summary "Owner accepts" --r
 {"id":"WK-0001","state":"done","external_release":"not-performed"}
 ```
 
-這個 `low` 範例不需要證據檔；其他等級的要求見下表。
-CLI 只記錄生命週期；修改和審查由你的 Agent 完成，不是 CLI。
-也請將 `.ai-org/` 的任務紀錄一併提交，可以和工作成果一起提交，或在結案後提交。
+`external_release` 是任務結案紀錄的欄位。`not-performed` 表示這個示範任務沒有在儲存庫以外發布任何東西，和 Workkeel 3.0.0 的發布無關。
+
+這個 `low` 範例不需要證據檔，其他等級的要求見下表。
+CLI 只記錄生命週期，修改和審查由你的 Agent 完成。
+`.ai-org/` 的任務紀錄也要提交，可以跟工作成果一起，或在結案後提交。
 
 ## 快速開始
 
-你需要 Git 和 coding tool。Workkeel 3.0.0 是用 Go 寫的單一指令 `workkeel`，已於 2026-12-03 發布，
-標籤是 `v3.0.0`，並有 [GitHub Release](https://github.com/zsz1210/workkeel/releases/tag/v3.0.0)。
-3.0 仍沒有發布用的壓縮檔、Homebrew formula，也沒有 npm 套件。請 clone 原始碼，
-用 `go.mod` 寫的 Go 版本建置：
+Workkeel 3.0.0 是用 Go 寫的單一指令 `workkeel`。你需要 Git、coding tool，以及 `go.mod` 指定的 Go 版本。
+3.0 沒有發布用的壓縮檔、Homebrew formula 或 npm 套件，請從原始碼建置：
 
 ```sh
 git clone https://github.com/zsz1210/workkeel.git
@@ -87,19 +86,14 @@ go build -o workkeel ./cmd/workkeel
 ```
 
 把建置好的 `workkeel` 放進 `PATH`，或在 clone 裡用 `go run ./cmd/workkeel` 代替 `workkeel`。
-3.0 的發布用壓縮檔和 Homebrew formula 目前仍只有草稿，還沒公開，見[發布打包](docs/operations/release-packaging.md)（英文）。
-
-npm 上的 Workkeel 2.1.0（`@zsz1210/workkeel`）是 2.x 系列的舊版 Node.js CLI，需要 Node.js 24.15+，已經不是目前的 CLI。
-用 2.x 設定好的專案，Workkeel 3.0.0 也能直接使用，見[從 2.x 升級](#從-2x-升級)。
 
 開始任務前，儲存庫需要一個 baseline commit。如果是新的儲存庫，先確認要納入哪些檔案，
 再執行 `git add -A && git commit -m baseline`。
 
 切換到你自己的專案 Git 儲存庫，執行 `workkeel start .` 預覽設定步驟，不會寫入檔案。
-完成 `init` 後，再執行 `workkeel start .`，就會看到選用的[指示檔橋接](docs/extensions/workkeel-context.md#connect-native-instructions)建議。
+完成 `init` 後再執行一次 `workkeel start .`，會看到選用的[指示檔橋接](docs/extensions/workkeel-context.md#connect-native-instructions)建議。
 初始化、政策、證據與回復方式見[快速入門指南](docs/getting-started/workkeel.md)。
-開發 Workkeel 本身則請依[貢獻指南](CONTRIBUTING.md)操作。
-Workkeel 3 不會寫入專案啟動器，請直接執行 `workkeel`。Workkeel 2.x 寫入的 `workkeelw.mjs`，見[專案啟動器如何找到 CLI](docs/getting-started/workkeel.md#how-the-project-launcher-finds-the-cli)（英文）。
+要開發 Workkeel 本身，請照[貢獻指南](CONTRIBUTING.md)操作。
 
 ## 風險等級
 
@@ -116,33 +110,23 @@ Workkeel 3 不會寫入專案啟動器，請直接執行 `workkeel`。Workkeel 2
 並要求 `high`、`critical` 由 Codex／Claude 獨立交叉審查；
 CLI 會檢查已註冊的模型家族，但這項檢查本身不能證明交叉審查已完成。
 
-## 從 2.x 升級
+## 從舊版升級
 
-用 Workkeel 2.x 設定好的專案，Workkeel 3.0.0 也能直接使用。`workkeel.lock` 鎖定 2.x 的專案視為相容，指令照常執行，不會出現版本警告，也不會改動鎖定版本。
-要把鎖定版本移到 3.0.0，請由有核准權的 Principal 執行 `workkeel upgrade --actor <id>`。這個指令不會轉換任務紀錄。
+用 Workkeel 2.x 設定好的專案，可以直接用 Workkeel 3.0.0。`workkeel.lock` 鎖定 2.x 的專案視為相容：指令照常執行，不會出現版本警告，Workkeel 也不會改動鎖定版本。
+要把鎖定版本移到 3.0.0，請執行 `workkeel upgrade --actor <agent-id>`。`<agent-id>` 要填有核准權的 Principal 底下已註冊的 Agent，不是 Principal 本身的 ID。這個指令不會轉換任務紀錄。
 
-Workkeel 3.0.0 移除了選用子系統：learning、skill-lifecycle、model policy、retention、native dispatch、host usage 收集、review recovery、goal、autonomy 和 Workkeel Loop。
-執行這些指令時，CLI 會印出 `command-removed` 錯誤，並以結束碼 1 結束；既有紀錄保持原樣。需要這些功能時，請用 Workkeel 2.1.0。
-Workkeel 3 不使用 `workkeelw.mjs` 啟動器，可以刪掉。詳見 [CHANGELOG](CHANGELOG.md#300)。
+Workkeel 3.0.0 移除了 `learning`、`skill-lifecycle`、`model-policy`、`retention`、`dispatch`、`usage`、`goal`、`autonomy` 這些指令，以及 review recovery 和 Workkeel Loop。
+執行已移除的指令會以 `command-removed` 錯誤停止，不寫入任何東西，結束碼為 1。既有紀錄留在磁碟上。
+需要這些功能時，請用 Workkeel 2.1.0，也就是 npm 上的舊版 Node.js CLI（`@zsz1210/workkeel`），需要 Node.js 24.15+。
 
-## 從 1.x 升級
+`init` 不再寫入 `workkeelw.mjs` 啟動器，請直接執行 `workkeel` 執行檔。`upgrade` 會保留 2.x 留下的啟動器並發出 `stale-launcher` 警告，這個檔案可以刪掉。
+`WORKKEEL_NODE` 和 `WORKKEEL_NODE_ENTRY` 已經沒有作用。詳見 [3.0.0 CHANGELOG](CHANGELOG.md#300)。
 
-Workkeel 2.0.0 移除了四個選用指令：
-
-| 移除的指令 | 改用 |
-| --- | --- |
-| `workkeel monitor` | `workkeel status`，以及 `workkeel task show\|summary\|metrics` |
-| `workkeel workspace` | 在每個專案各自執行 `workkeel status` |
-| `workkeel workflow` | 直接在 agent host 裡做，再用 `workkeel task claim\|handoff\|review\|close` 記錄 |
-| `workkeel headroom` | 直接讀工具輸出 |
-
-執行已移除的指令時，CLI 會印出 `command-removed` 錯誤和替代做法，並以結束碼 1 結束，不會讀取或修改專案檔案。既有紀錄仍留在原處。
-
-鎖定 1.x 的專案改用 2.0.0 CLI 後，會寫入的指令都會停下，讀取的指令仍可執行，但會出現警告。請在每個專案用 2.0.0 CLI 執行 `workkeel upgrade --actor <id>` 更新鎖定版本，這個指令要由有核准權的 Principal 執行。詳見 [CHANGELOG](CHANGELOG.md#200)。
+Workkeel 2.0.0 已經移除 `monitor`、`workspace`、`workflow` 和 `headroom`。仍鎖定 1.x 的專案，請照 [2.0.0 CHANGELOG](CHANGELOG.md#200) 的升級方式處理。
 
 ## 選用功能
 
-- **[任務量測](docs/operations/workkeel-usage.md)：**`workkeel task metrics` 讀取已記錄的 token 與時間，也包含 Workkeel 2.x 記下的 host 用量。
+- **[任務量測](docs/operations/workkeel-usage.md)：**`workkeel task metrics` 讀取已記錄的 token 與時間。Workkeel 2.x 專案已經寫下的 host 用量紀錄也讀得到；Workkeel 3 不會再收集新的紀錄。
 - **[每週報告](docs/operations/team-adoption-and-risk.md#review-scores-optional)：**`workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>` 產生每週唯讀報告，模型／API 花費為零。重複 `--project` 可以一次統計多個專案。它不讀 0.1.0-beta.1 的專案，這類專案請用 Workkeel 2.x。
 
 到[文件索引](docs/README.md)查看這些功能與其他選用功能。
@@ -151,7 +135,7 @@ Workkeel 2.0.0 移除了四個選用指令：
 
 - 尚未完整驗證所有中斷復原情境及全新機器安裝。
 - Principal 與 Agent 是署名，不是經過身分驗證的帳號。Workkeel 無法證明兩個 Principal 就是兩個人，也無法證明實際用了哪個模型。
-- 本機鎖無法協調多台機器；原生 host 用量資料只有在 host 有記錄時才存在。
+- 本機鎖無法協調多台機器。原生 host 用量資料只來自 Workkeel 2.x 專案留下的紀錄。
 
 ## 文件與貢獻
 
