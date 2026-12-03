@@ -9,7 +9,7 @@
 
 [![CI](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml/badge.svg)](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml)
 
-Workkeel 3.0.0（Go）· 未リリース · 以前のリリース：[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0（Node.js 版 CLI）· [MIT](LICENSE)
+Workkeel 3.0.0（Go）· 2026-12-03 リリース、タグ [v3.0.0](https://github.com/zsz1210/workkeel/releases/tag/v3.0.0) · 以前のリリース：[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0（Node.js 版 CLI）· [MIT](LICENSE)
 
 どの部分が安定版・ベストエフォート・実験的機能かは、[互換性保証](docs/concepts/compatibility.md)（英語）にまとめています。
 
@@ -76,7 +76,8 @@ CLI はライフサイクルを記録するだけで、編集やレビューは 
 ## クイックスタート
 
 Git とコーディングツールが必要です。Workkeel 3.0.0 は Go で書かれた単一のコマンド `workkeel` です。
-まだリリースしていないため、3.0 のリリースアーカイブ、Homebrew の formula、npm パッケージはありません。
+2026-12-03 にタグ `v3.0.0` と [GitHub Release](https://github.com/zsz1210/workkeel/releases/tag/v3.0.0) を公開しました。
+3.0 のリリースアーカイブ、Homebrew の formula、npm パッケージはありません。
 ソースを clone して、`go.mod` に書かれたバージョンの Go でビルドします。
 
 ```sh
@@ -87,7 +88,7 @@ go build -o workkeel ./cmd/workkeel
 ```
 
 ビルドした `workkeel` を `PATH` に置くか、clone の中で `workkeel` の代わりに `go run ./cmd/workkeel` を実行してください。
-3.0 のリリースアーカイブと Homebrew の formula は下書きだけで、まだ公開していません。詳しくは[リリースのパッケージング](docs/operations/release-packaging.md)（英語）を参照してください。
+3.0 のリリースアーカイブと Homebrew の formula は、いまも下書きだけで公開していません。詳しくは[リリースのパッケージング](docs/operations/release-packaging.md)（英語）を参照してください。
 
 npm の Workkeel 2.1.0（`@zsz1210/workkeel`）は、2.x 系の以前の Node.js 版 CLI で、Node.js 24.15+ が必要です。現在の CLI ではありません。
 Workkeel 3.0.0 は 2.x でセットアップしたプロジェクトでも動きます。[2.x からのアップグレード](#2x-からのアップグレード)を参照してください。

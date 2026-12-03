@@ -9,7 +9,7 @@
 
 [![CI](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml/badge.svg)](https://github.com/zsz1210/workkeel/actions/workflows/ci.yml)
 
-Workkeel 3.0.0（Go）· 尚未發布 · 先前版本：[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0（Node.js 版 CLI）· [MIT](LICENSE)
+Workkeel 3.0.0（Go）· 已於 2026-12-03 發布，標籤 [v3.0.0](https://github.com/zsz1210/workkeel/releases/tag/v3.0.0) · 先前版本：[npm](https://www.npmjs.com/package/@zsz1210/workkeel) 2.1.0（Node.js 版 CLI）· [MIT](LICENSE)
 
 哪些部分穩定、盡力維護或屬於實驗性功能，見 [相容性保證](docs/concepts/compatibility.md)（英文）。
 
@@ -74,8 +74,9 @@ CLI 只記錄生命週期；修改和審查由你的 Agent 完成，不是 CLI�
 
 ## 快速開始
 
-你需要 Git 和 coding tool。Workkeel 3.0.0 是用 Go 寫的單一指令 `workkeel`，目前還沒發布，
-所以 3.0 沒有發布用的壓縮檔、Homebrew formula，也沒有 npm 套件。請 clone 原始碼，
+你需要 Git 和 coding tool。Workkeel 3.0.0 是用 Go 寫的單一指令 `workkeel`，已於 2026-12-03 發布，
+標籤是 `v3.0.0`，並有 [GitHub Release](https://github.com/zsz1210/workkeel/releases/tag/v3.0.0)。
+3.0 仍沒有發布用的壓縮檔、Homebrew formula，也沒有 npm 套件。請 clone 原始碼，
 用 `go.mod` 寫的 Go 版本建置：
 
 ```sh
@@ -86,7 +87,7 @@ go build -o workkeel ./cmd/workkeel
 ```
 
 把建置好的 `workkeel` 放進 `PATH`，或在 clone 裡用 `go run ./cmd/workkeel` 代替 `workkeel`。
-3.0 發布用的壓縮檔和 Homebrew formula 目前只有草稿，還沒公開，見[發布打包](docs/operations/release-packaging.md)（英文）。
+3.0 的發布用壓縮檔和 Homebrew formula 目前仍只有草稿，還沒公開，見[發布打包](docs/operations/release-packaging.md)（英文）。
 
 npm 上的 Workkeel 2.1.0（`@zsz1210/workkeel`）是 2.x 系列的舊版 Node.js CLI，需要 Node.js 24.15+，已經不是目前的 CLI。
 用 2.x 設定好的專案，Workkeel 3.0.0 也能直接使用，見[從 2.x 升級](#從-2x-升級)。
