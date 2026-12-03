@@ -51,16 +51,18 @@ the exact candidate. That Principal must be a registered approver. For `high` an
 `critical`, the Agent must belong to the task's approving Principal, after review by
 a different model family and the required cross-review.
 
-## 30-second demo
+## Flow preview
 
-Install the CLI below, then run the demo in a Git project with a baseline commit.
-The output includes selected JSON fields. `init` registers `builder` and `reviewer`
-under one `owner`. Their model families default to `claude` and `codex`; override
-them with `--builder <family>` and `--reviewer <family>`.
-The owner approves the task and acceptance, and the two Agents do their own work.
+This preview shows the commands of one task; [Your first task](docs/getting-started/first-task.md)
+walks through it in full. Install the CLI below and run it in a Git project with a
+baseline commit. The output includes selected JSON fields. The policy file from
+[step 3 of the first task](docs/getting-started/first-task.md#3-register-the-identities-you)
+registers `builder`, `reviewer` and `approver` under one `owner`; plain `init .`
+registers only `builder` and `reviewer`. The owner approves the task and
+acceptance, the two Agents do their own work, and `approver` records the owner's decision.
 
 ```text
-$ workkeel init .
+$ workkeel init . --policy task-policy.json
 {"initialized":true,"mode":"task-first"}
 # Ignore .workkeel/ and commit the generated setup files before claiming work.
 $ workkeel task new --goal "Clarify the guide" --acceptance "The guide names its audience" --write docs --risk low --actor builder
@@ -73,13 +75,13 @@ $ workkeel task handoff --id WK-0001 --actor builder --summary "Guide updated"
 # reviewer checks the exact delivered commit against the criterion.
 $ workkeel task review --id WK-0001 --actor reviewer --judgment pass --summary "Meets the criterion"
 {"id":"WK-0001","state":"release_gate"}
-# owner accepts; builder is a registered Agent under that approving Principal.
-$ workkeel task close --id WK-0001 --actor builder --summary "Owner accepts" --rollback "Revert the guide commit"
+# owner accepts; approver records it under the approving Principal.
+$ workkeel task close --id WK-0001 --actor approver --summary "Owner accepts" --rollback "Revert the guide commit"
 {"id":"WK-0001","state":"done","external_release":"not-performed"}
 ```
 
 `external_release` is a field of the task closeout. `not-performed` records
-that this demo task shipped nothing outside the repository; it says nothing about
+that this preview task shipped nothing outside the repository; it says nothing about
 the Workkeel 3.0.0 release.
 
 This `low` example needs no evidence files; other tiers add requirements below.

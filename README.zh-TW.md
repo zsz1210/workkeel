@@ -42,14 +42,14 @@ Workkeel 不是 sandbox，也不是 agent runtime，不會替你部署。
 審查通過後，由有權限的 approver 結案；`high` 與 `critical` 須由不同模型家族審查，
 完成規定的交叉審查，再由原核准人（Principal）結案。
 
-## 30 秒示範
+## 流程預覽
 
-依下方步驟安裝 CLI，再到已有 baseline commit 的 Git 專案執行示範。輸出只列出部分 JSON 欄位。
-`init` 會在同一位 `owner` 下註冊 `builder` 與 `reviewer`。模型家族預設分別為 `claude` 與 `codex`，可用 `--builder <family>` 與 `--reviewer <family>` 指定。
-owner 核准任務與驗收，兩個 Agent 各自完成實作和審查。
+這裡只列出一個任務會用到的指令，完整走一次請看[第一次任務](docs/getting-started/first-task.md)（英文）。依下方步驟安裝 CLI，再到已有 baseline commit 的 Git 專案執行。輸出只列出部分 JSON 欄位。
+[第一次任務第 3 步](docs/getting-started/first-task.md#3-register-the-identities-you)的政策檔會在同一位 `owner` 下註冊 `builder`、`reviewer` 和 `approver`；只執行 `init .` 的話，只會註冊 `builder` 和 `reviewer`。
+owner 核准任務與驗收，兩個 Agent 各自完成實作和審查，再由 `approver` 記錄 owner 的決定。
 
 ```text
-$ workkeel init .
+$ workkeel init . --policy task-policy.json
 {"initialized":true,"mode":"task-first"}
 # 忽略 .workkeel/，並在認領前提交產生的設定檔。
 $ workkeel task new --goal "Clarify the guide" --acceptance "The guide names its audience" --write docs --risk low --actor builder
@@ -62,12 +62,12 @@ $ workkeel task handoff --id WK-0001 --actor builder --summary "Guide updated"
 # reviewer 依驗收條件檢查交付的確切 commit。
 $ workkeel task review --id WK-0001 --actor reviewer --judgment pass --summary "Meets the criterion"
 {"id":"WK-0001","state":"release_gate"}
-# owner 驗收；builder 是這位核准 Principal 底下已註冊的 Agent。
-$ workkeel task close --id WK-0001 --actor builder --summary "Owner accepts" --rollback "Revert the guide commit"
+# owner 驗收；由核准 Principal 底下的 approver 記錄。
+$ workkeel task close --id WK-0001 --actor approver --summary "Owner accepts" --rollback "Revert the guide commit"
 {"id":"WK-0001","state":"done","external_release":"not-performed"}
 ```
 
-`external_release` 是任務結案紀錄的欄位。`not-performed` 表示這個示範任務沒有在儲存庫以外發布任何東西，和 Workkeel 3.0.0 的發布無關。
+`external_release` 是任務結案紀錄的欄位。`not-performed` 表示這個預覽任務沒有在儲存庫以外發布任何東西，和 Workkeel 3.0.0 的發布無關。
 
 這個 `low` 範例不需要證據檔，其他等級的要求見下表。
 CLI 只記錄生命週期，修改和審查由你的 Agent 完成。

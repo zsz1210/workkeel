@@ -44,14 +44,14 @@ builder が再び引き受け、新しいコミットを提出します。
 合格後は権限を持つ承認者が同じ候補をクローズします。`high` と `critical` では、
 別のモデルファミリーによるレビューと所定の相互レビューを経て、元の承認者（Principal）がクローズします。
 
-## 30 秒デモ
+## 流れのプレビュー
 
-下の手順で CLI を用意したら、ベースラインのコミットがある Git プロジェクトでデモを実行します。出力には JSON の一部のフィールドだけを載せています。
-`init` は 1 人の `owner` の下に `builder` と `reviewer` を登録します。モデルファミリーの既定値はそれぞれ `claude` と `codex` です。`--builder <family>` と `--reviewer <family>` で変更できます。
-owner がタスクと受け入れを承認し、2 つの Agent がそれぞれ実装とレビューを行います。
+ここでは 1 つのタスクで使うコマンドだけを示します。通しの手順は[最初のタスク](docs/getting-started/first-task.md)（英語）を参照してください。下の手順で CLI を用意したら、ベースラインのコミットがある Git プロジェクトで実行します。出力には JSON の一部のフィールドだけを載せています。
+[最初のタスクの手順 3](docs/getting-started/first-task.md#3-register-the-identities-you) のポリシーファイルは、1 人の `owner` の下に `builder`、`reviewer`、`approver` を登録します。`init .` だけの場合は `builder` と `reviewer` だけが登録されます。
+owner がタスクと受け入れを承認し、2 つの Agent がそれぞれ実装とレビューを行い、`approver` が owner の判断を記録します。
 
 ```text
-$ workkeel init .
+$ workkeel init . --policy task-policy.json
 {"initialized":true,"mode":"task-first"}
 # .workkeel/ を Git の対象から除外し、生成した設定ファイルをコミットしてから引き受ける。
 $ workkeel task new --goal "Clarify the guide" --acceptance "The guide names its audience" --write docs --risk low --actor builder
@@ -64,12 +64,12 @@ $ workkeel task handoff --id WK-0001 --actor builder --summary "Guide updated"
 # reviewer が提出されたコミットを受け入れ条件と照らし合わせる。
 $ workkeel task review --id WK-0001 --actor reviewer --judgment pass --summary "Meets the criterion"
 {"id":"WK-0001","state":"release_gate"}
-# owner が受け入れる。builder は、承認する Principal の下に登録された Agent。
-$ workkeel task close --id WK-0001 --actor builder --summary "Owner accepts" --rollback "Revert the guide commit"
+# owner が受け入れ、承認する Principal に属する approver が記録する。
+$ workkeel task close --id WK-0001 --actor approver --summary "Owner accepts" --rollback "Revert the guide commit"
 {"id":"WK-0001","state":"done","external_release":"not-performed"}
 ```
 
-`external_release` はタスクのクローズ記録のフィールドです。`not-performed` は、このデモのタスクがリポジトリの外に何もリリースしていないことを記録します。Workkeel 3.0.0 のリリースとは関係ありません。
+`external_release` はタスクのクローズ記録のフィールドです。`not-performed` は、このプレビューのタスクがリポジトリの外に何もリリースしていないことを記録します。Workkeel 3.0.0 のリリースとは関係ありません。
 
 この `low` の例では証跡ファイルを省略できます。他の区分の要件は下の表を参照してください。
 CLI はライフサイクルを記録するだけで、編集やレビューは Agent が行います。
