@@ -7,9 +7,11 @@ repository migration does not republish old tags, archives or npm versions.
 
 ## 3.0.0
 
-Not released yet. Workkeel 3.0.0 is the Go `workkeel` command; there is no tag,
-GitHub Release, Homebrew formula in a tap or npm package for it. Build it from a
-source checkout (`go build -o workkeel ./cmd/workkeel`). The release packaging is
+Released 2026-12-03 with tag `v3.0.0` and a
+[GitHub Release](https://github.com/zsz1210/workkeel/releases/tag/v3.0.0).
+Workkeel 3.0.0 is the Go `workkeel` command. There is no Homebrew formula
+in a tap and no npm package for 3.x. Build it from a source checkout
+(`go build -o workkeel ./cmd/workkeel`). The release packaging is
 drafted; see [release packaging](docs/operations/release-packaging.md).
 
 ### Breaking changes
