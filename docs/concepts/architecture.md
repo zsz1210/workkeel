@@ -7,11 +7,11 @@ to record claims, handoffs, review and acceptance. These make up the core.
 Your existing coding tool executes the work and enforces its permissions.
 You need no server or model call for core task coordination.
 
-![Workkeel core: repository files and CLI, beside your coding tool. Dashed optional boxes: weekly report and native dispatch.](../assets/workkeel-core-optional.svg)
+![Workkeel core: repository files and CLI, beside your coding tool. Dashed optional box: weekly report.](../assets/workkeel-core-optional.svg)
 
-The dashed boxes show optional additions. Workkeel 3.0.0 removes native dispatch. For a weekly read-only view
-with no model/API spend, use the
-[weekly report](../operations/team-adoption-and-risk.md#review-scores-optional) through
+The dashed box is the optional
+[weekly report](../operations/team-adoption-and-risk.md#review-scores-optional), a
+read-only view with no model/API spend:
 `workkeel stats --report --cutoff <ISO-time> --timezone <IANA-zone>`.
 
 ## Workkeel execution and authority boundaries
@@ -19,7 +19,10 @@ with no model/API spend, use the
 Native Workkeel coordinates approved tasks in the repository. A
 `workkeel.lock` pins the CLI and explicit Agent/Principal approval policy. Each
 `.ai-org/work-items/` record keeps an immutable contract, current claim, exact
-candidate, evidence digests, review, closeout and failed-attempt history.
+candidate, evidence references, review, closeout and failed-attempt history.
+Digests cover the contract, the policy and the approval sources; lifecycle
+evidence is recorded by path. [Evidence guarantees](evidence-guarantees.md)
+lists what each kind of evidence fixes.
 
 Framework development uses native Workkeel in a
 [separate private workspace](../operations/framework-development.md). Contributors
@@ -44,10 +47,11 @@ which 3.0.0 supersedes.
 | Boundary | Authoritative source | Enforcement |
 | --- | --- | --- |
 | Task approval and acceptance | Immutable task contract; canonical task operations | Claim, scope, dependency, evidence and distinct-review guards |
-| Model selection | Approved node/rule/default policy; runtime catalog | Connection pinning, reported-model continuity and refusal of silent rerouting |
+| Model connection | The contract's `execution.model_connection`, native by default | Recorded with the approved contract; Workkeel calls no model and does not choose or route between models |
 | Files, tools and networking | Actual qualified coding host | The coding host's own permission controls; Workkeel launches no host process |
 | Project context | Native instructions and selected Skill sources | Bounded selection, full reading and separate output review; prompts are not a sandbox |
 
 Recovery state is local and excluded from Git. It can include task outputs; retain
-it securely. A completed runtime operation is not a task review. A digest detects
-changed records, not malicious host behavior or authenticated human intent.
+it securely. A completed runtime operation is not a task review. Where a digest is
+stored, it detects a changed file or record; it does not detect malicious host
+behavior or prove authenticated human intent.

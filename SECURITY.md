@@ -2,9 +2,10 @@
 
 ## Supported version
 
-Workkeel is an experimental beta. The published prerelease is
-`0.1.0-beta.1`. Security fixes target the latest supported prerelease;
-older versions may need an upgrade.
+The supported release is Workkeel 3.0.0 (tag `v3.0.0`), the Go `workkeel`
+command. Report security issues in 3.x through the private route below.
+Security fixes target the latest 3.x release; older versions, including the
+2.x Node.js CLI and `0.1.0-beta.1`, may need an upgrade.
 
 ## Report a vulnerability
 

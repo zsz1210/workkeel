@@ -1,10 +1,10 @@
 # Homebrew formula for the Workkeel 3 Go CLI. DRAFT (WOR-12 9b).
 #
 # This file is not in any tap and is not published. There is no Workkeel tap
-# repository and no v3.0.0 tag yet. The sha256 below is a placeholder of
-# zeros, so `brew install` fails its checksum until a maintainer replaces it
-# with the digest of the published v3.0.0 source archive. See
-# docs/operations/release-packaging.md before using it.
+# repository. The v3.0.0 tag exists, but the sha256 below is still a
+# placeholder of zeros, so `brew install` fails its checksum until a maintainer
+# replaces it with the digest of the v3.0.0 source archive. Do not install from
+# this draft. See docs/operations/release-packaging.md.
 class Workkeel < Formula
   desc "Repository-native task coordination for coding agents"
   homepage "https://github.com/zsz1210/workkeel"

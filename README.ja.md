@@ -44,14 +44,14 @@ builder が再び引き受け、新しいコミットを提出します。
 合格後は権限を持つ承認者が同じ候補をクローズします。`high` と `critical` では、
 別のモデルファミリーによるレビューと所定の相互レビューを経て、元の承認者（Principal）がクローズします。
 
-## 30 秒デモ
+## 流れのプレビュー
 
-下の手順で CLI を用意したら、ベースラインのコミットがある Git プロジェクトでデモを実行します。出力には JSON の一部のフィールドだけを載せています。
-`init` は 1 人の `owner` の下に `builder` と `reviewer` を登録します。モデルファミリーの既定値はそれぞれ `claude` と `codex` です。`--builder <family>` と `--reviewer <family>` で変更できます。
-owner がタスクと受け入れを承認し、2 つの Agent がそれぞれ実装とレビューを行います。
+ここでは 1 つのタスクで使うコマンドだけを示します。通しの手順は[最初のタスク](docs/getting-started/first-task.md)（英語）を参照してください。下の手順で CLI を用意したら、ベースラインのコミットがある Git プロジェクトで実行します。出力には JSON の一部のフィールドだけを載せています。
+[最初のタスクの手順 3](docs/getting-started/first-task.md#3-register-the-identities-you) のポリシーファイルは、1 人の `owner` の下に `builder`、`reviewer`、`approver` を登録します。`init .` だけを実行した場合、登録されるのは `builder` と `reviewer` です。
+owner がタスクと受け入れを承認し、2 つの Agent がそれぞれ実装とレビューを行い、`approver` が owner の判断を記録します。
 
 ```text
-$ workkeel init .
+$ workkeel init . --policy task-policy.json
 {"initialized":true,"mode":"task-first"}
 # .workkeel/ を Git の対象から除外し、生成した設定ファイルをコミットしてから引き受ける。
 $ workkeel task new --goal "Clarify the guide" --acceptance "The guide names its audience" --write docs --risk low --actor builder
@@ -64,12 +64,12 @@ $ workkeel task handoff --id WK-0001 --actor builder --summary "Guide updated"
 # reviewer が提出されたコミットを受け入れ条件と照らし合わせる。
 $ workkeel task review --id WK-0001 --actor reviewer --judgment pass --summary "Meets the criterion"
 {"id":"WK-0001","state":"release_gate"}
-# owner が受け入れる。builder は、承認する Principal の下に登録された Agent。
-$ workkeel task close --id WK-0001 --actor builder --summary "Owner accepts" --rollback "Revert the guide commit"
+# owner が受け入れ、承認する Principal に属する approver が記録する。
+$ workkeel task close --id WK-0001 --actor approver --summary "Owner accepts" --rollback "Revert the guide commit"
 {"id":"WK-0001","state":"done","external_release":"not-performed"}
 ```
 
-`external_release` はタスクのクローズ記録のフィールドです。`not-performed` は、このデモのタスクがリポジトリの外に何もリリースしていないことを記録します。Workkeel 3.0.0 のリリースとは関係ありません。
+`external_release` はタスクのクローズ記録のフィールドです。`not-performed` は、このプレビューのタスクがリポジトリの外に何もリリースしていないことを記録します。Workkeel 3.0.0 のリリースとは関係ありません。
 
 この `low` の例では証跡ファイルを省略できます。他の区分の要件は下の表を参照してください。
 CLI はライフサイクルを記録するだけで、編集やレビューは Agent が行います。
@@ -96,6 +96,11 @@ go build -o workkeel ./cmd/workkeel
 `init` の後にもう一度 `workkeel start .` を実行すると、任意で使える[指示ファイルの連携](docs/extensions/workkeel-context.md#connect-native-instructions)の案内が出ます。
 初期化、ポリシー、証跡、ロールバックは[クイックスタートガイド](docs/getting-started/workkeel.md)を参照してください。
 Workkeel 自体を開発する場合は[貢献ガイド](CONTRIBUTING.md)に従ってください。
+
+初めて使う場合は、[最初のタスク](docs/getting-started/first-task.md)（英語）のコマンドを順に実行してください。このガイドでは、練習用のリポジトリで 2 つの Agent が 1 つのタスクを終えるまでを進め、クローズが拒否されたときの戻し方も示します。
+タスクの証跡がそれぞれ何を保証するかは、[証跡の保証範囲](docs/concepts/evidence-guarantees.md)（英語）にまとめています。
+
+Workkeel には、実装用とレビュー用の 2 つの Agent ID が必要です。コーディングツールが 1 種類しかない場合も、`low` と `standard` の作業は 2 つの別々のセッションで進められます。[コーディングツールが 1 種類のとき](docs/getting-started/first-task.md#with-only-one-coding-tool)（英語）を参照してください。
 
 ## リスク区分
 
@@ -138,7 +143,8 @@ Workkeel 3.0.0 では、`learning`、`skill-lifecycle`、`model-policy`、`reten
 - あらゆる中断からの復旧や、新しいマシンへのインストールは十分に検証できていません。
 - Principal と Agent は記録上の名前であり、認証済みアカウントではありません。Workkeel は 2 つの Principal が別人であることや、実際に使ったモデルを証明できません。
 - ローカルロックは複数マシン間の調整には使えません。ネイティブホストの使用量データは、Workkeel 2.x のプロジェクトが記録した場合にだけ残ります。
+- 証跡のチェックは、ファイルがどのコミットとダイジェストに対応するかを確かめるもので、報告の内容が正しいかどうかは確かめません。パスしか記録しない証跡もあります。[証跡の保証範囲](docs/concepts/evidence-guarantees.md)（英語）を参照してください。
 
 ## ドキュメントと貢献
 
-[ドキュメント](docs/README.md) · [アーキテクチャ](docs/concepts/architecture.md) · [テスト](docs/getting-started/testing.md) · [貢献ガイド](CONTRIBUTING.md) · [セキュリティ](SECURITY.md) · [MIT](LICENSE) · [サードパーティの表記](THIRD_PARTY_NOTICES.md)
+[ドキュメント](docs/README.md) · [最初のタスク](docs/getting-started/first-task.md) · [証跡の保証範囲](docs/concepts/evidence-guarantees.md) · [アーキテクチャ](docs/concepts/architecture.md) · [テスト](docs/getting-started/testing.md) · [貢献ガイド](CONTRIBUTING.md) · [セキュリティ](SECURITY.md) · [MIT](LICENSE) · [サードパーティの表記](THIRD_PARTY_NOTICES.md)

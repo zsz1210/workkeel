@@ -12,13 +12,18 @@ Do not run task initialization in the public framework source checkout.
 
 ## Availability and compatibility
 
-Workkeel 3.0.0 is a Go command, `workkeel`, and it is not released yet. Build
-it from a reviewed source checkout with the Go version that `go.mod` names, as
-in the [README quick start](../../README.md#quick-start):
+Workkeel 3.0.0 is a Go command, `workkeel`. Its source, the tag `v3.0.0` and
+the GitHub Release were published on 2026-12-03. There is no prebuilt binary,
+Homebrew formula or npm package for 3.0, so build it from a source checkout with
+the Go version that `go.mod` names, as in the
+[README quick start](../../README.md#quick-start):
 `go build -o workkeel ./cmd/workkeel`, or run `go run ./cmd/workkeel` from the
-checkout. `workkeel version` prints `3.0.0`. Release archives and a Homebrew
-formula are drafted for the 3.0 release but not published; see
+checkout. `workkeel version` prints `3.0.0`. The release archive and Homebrew
+formula drafts have not been used; see
 [release packaging](../operations/release-packaging.md).
+
+New to Workkeel? Walk through [your first task](first-task.md) before reading
+the reference below.
 
 Workkeel 2.1.0 on npm (`@zsz1210/workkeel`) is the earlier Node.js CLI of the
 2.x line; it needs Node.js 24.15 or newer. It is not the current CLI.
@@ -298,7 +303,9 @@ changing parameters under that ID is rejected. No claim is silently stolen.
 
 Revisions may be full or abbreviated commit IDs; the record always stores the
 full ID. Evidence is a list of paths, recorded without digests: a path committed
-in the candidate, which Git keeps immutable, or a report under `.ai-org/`. Low
+in the candidate, which Git keeps immutable, or a report under `.ai-org/`, of
+which only the path is kept. [Evidence guarantees](../concepts/evidence-guarantees.md)
+compares these with the digest-pinned kinds. Low
 risk work may hand off without evidence; standard and higher need at least one
 path. A review may put its evidence in the summary alone, except that high and
 critical reviews need the reviewer's own `workkeel.review-report/v1` file.

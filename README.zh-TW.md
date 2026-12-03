@@ -42,14 +42,14 @@ Workkeel 不是 sandbox，也不是 agent runtime，不會替你部署。
 審查通過後，由有權限的 approver 結案；`high` 與 `critical` 須由不同模型家族審查，
 完成規定的交叉審查，再由原核准人（Principal）結案。
 
-## 30 秒示範
+## 流程預覽
 
-依下方步驟安裝 CLI，再到已有 baseline commit 的 Git 專案執行示範。輸出只列出部分 JSON 欄位。
-`init` 會在同一位 `owner` 下註冊 `builder` 與 `reviewer`。模型家族預設分別為 `claude` 與 `codex`，可用 `--builder <family>` 與 `--reviewer <family>` 指定。
-owner 核准任務與驗收，兩個 Agent 各自完成實作和審查。
+這裡只列出一個任務會用到的指令，完整走一次請看[第一次任務](docs/getting-started/first-task.md)（英文）。依下方步驟安裝 CLI，再到已有 baseline commit 的 Git 專案執行。輸出只列出部分 JSON 欄位。
+[第一次任務第 3 步](docs/getting-started/first-task.md#3-register-the-identities-you)的政策檔會在同一位 `owner` 下註冊 `builder`、`reviewer` 和 `approver`；直接執行 `init .` 則只會註冊 `builder` 和 `reviewer`。
+owner 核准任務與驗收，兩個 Agent 各自完成實作和審查，再由 `approver` 記錄 owner 的決定。
 
 ```text
-$ workkeel init .
+$ workkeel init . --policy task-policy.json
 {"initialized":true,"mode":"task-first"}
 # 忽略 .workkeel/，並在認領前提交產生的設定檔。
 $ workkeel task new --goal "Clarify the guide" --acceptance "The guide names its audience" --write docs --risk low --actor builder
@@ -62,12 +62,12 @@ $ workkeel task handoff --id WK-0001 --actor builder --summary "Guide updated"
 # reviewer 依驗收條件檢查交付的確切 commit。
 $ workkeel task review --id WK-0001 --actor reviewer --judgment pass --summary "Meets the criterion"
 {"id":"WK-0001","state":"release_gate"}
-# owner 驗收；builder 是這位核准 Principal 底下已註冊的 Agent。
-$ workkeel task close --id WK-0001 --actor builder --summary "Owner accepts" --rollback "Revert the guide commit"
+# owner 驗收；由核准 Principal 底下的 approver 記錄。
+$ workkeel task close --id WK-0001 --actor approver --summary "Owner accepts" --rollback "Revert the guide commit"
 {"id":"WK-0001","state":"done","external_release":"not-performed"}
 ```
 
-`external_release` 是任務結案紀錄的欄位。`not-performed` 表示這個示範任務沒有在儲存庫以外發布任何東西，和 Workkeel 3.0.0 的發布無關。
+`external_release` 是任務結案紀錄的欄位。`not-performed` 表示這個預覽任務沒有在儲存庫以外發布任何東西，和 Workkeel 3.0.0 的發布無關。
 
 這個 `low` 範例不需要證據檔，其他等級的要求見下表。
 CLI 只記錄生命週期，修改和審查由你的 Agent 完成。
@@ -94,6 +94,22 @@ go build -o workkeel ./cmd/workkeel
 完成 `init` 後再執行一次 `workkeel start .`，會看到選用的[指示檔橋接](docs/extensions/workkeel-context.md#connect-native-instructions)建議。
 初始化、政策、證據與回復方式見[快速入門指南](docs/getting-started/workkeel.md)。
 要開發 Workkeel 本身，請照[貢獻指南](CONTRIBUTING.md)操作。
+
+第一次用 Workkeel，可以先照[第一次任務](docs/getting-started/first-task.md)（英文）做一遍：在練習用的儲存庫裡讓兩個 Agent 走完一個任務，中間會故意碰到一次結案被拒，再示範怎麼復原。
+各種任務證據分別能證明什麼，見[證據保證對照表](docs/concepts/evidence-guarantees.md)（英文）。
+
+Workkeel 需要兩個 Agent 身分，一個負責實作，一個負責審查。如果只有一種 coding tool，`low` 和 `standard` 風險的工作可以用兩個分開的會話處理，見[只有一種 coding tool 時](docs/getting-started/first-task.md#with-only-one-coding-tool)（英文）。
+
+## 從 README 往下讀
+
+README 有三種語言，更深入的文件只有英文。建議照這個順序讀：
+
+1. 本頁：用途、任務流程、風險等級和限制。
+2. [第一次任務](docs/getting-started/first-task.md)：從建置到結案，每一步都寫了由誰執行、哪些檔案要提交。可以直接照著指令做。
+3. [證據保證對照表](docs/concepts/evidence-guarantees.md)：看懂 summary 裡的 `committed`、`present` 和 digest 各代表什麼，哪些只是作者自己的說法。
+4. [快速入門指南](docs/getting-started/workkeel.md)：完整的指令和 request 檔格式，以及怎麼把認領前就做的工作納入任務。
+5. [團隊導入與風險等級](docs/operations/team-adoption-and-risk.md)：自訂政策，以及 `high`、`critical` 多了哪些要求。
+6. 其他主題查[文件索引](docs/README.md)。
 
 ## 風險等級
 
@@ -136,7 +152,8 @@ Workkeel 2.0.0 已經移除 `monitor`、`workspace`、`workflow` 和 `headroom`�
 - 尚未完整驗證所有中斷復原情境及全新機器安裝。
 - Principal 與 Agent 是署名，不是經過身分驗證的帳號。Workkeel 無法證明兩個 Principal 就是兩個人，也無法證明實際用了哪個模型。
 - 本機鎖無法協調多台機器。原生 host 用量資料只來自 Workkeel 2.x 專案留下的紀錄。
+- 證據檢查只確認檔案對到哪個 commit、哪個 digest，不檢查報告內容是否屬實；有些證據只記路徑。見[證據保證對照表](docs/concepts/evidence-guarantees.md)（英文）。
 
 ## 文件與貢獻
 
-[文件](docs/README.md) · [架構](docs/concepts/architecture.md) · [測試](docs/getting-started/testing.md) · [貢獻指南](CONTRIBUTING.md) · [安全性](SECURITY.md) · [MIT](LICENSE) · [第三方聲明](THIRD_PARTY_NOTICES.md)
+[文件](docs/README.md) · [第一次任務](docs/getting-started/first-task.md) · [證據保證](docs/concepts/evidence-guarantees.md) · [架構](docs/concepts/architecture.md) · [測試](docs/getting-started/testing.md) · [貢獻指南](CONTRIBUTING.md) · [安全性](SECURITY.md) · [MIT](LICENSE) · [第三方聲明](THIRD_PARTY_NOTICES.md)
