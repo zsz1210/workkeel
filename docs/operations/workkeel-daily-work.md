@@ -162,6 +162,37 @@ saved operation requests (Workkeel 2.x read a task-local request under
 `.ai-org/artifacts/<task-id>/` whose digest matched the event); the current task
 title is never a transition reason.
 
+## What to keep
+
+Keep the records a gate checks in the task record:
+
+- the task contract
+- the exact delivered commit
+- the review judgment, including each must-fix finding and its reproduction
+- the rework count
+- the summary of each failed attempt
+- the closeout
+
+If handoff or acceptance already names a review report or an evidence file, keep
+that file in private evidence storage. Do not drop it as a process narrative
+because it is long.
+
+Do not write a separate long handoff narrative for every task. When the
+contract, a decision, or a review already says it, link to that record instead
+of copying it.
+
+Keep a process narrative only for a high or critical task, or when someone
+explicitly asks for a retrospective. Store that narrative in private notes. Do
+not put it in a system temporary directory, and do not merge it into the task
+record.
+
+If a process note contains a fact a gate needs and the task record does not
+have it, add that fact to the task record's summary. Do not keep the whole note
+as the record.
+
+This rule applies to new records. Do not delete or rewrite existing records.
+Do not change the command-line tool to remove history.
+
 ## Optional attributed observations
 
 After a test or GitHub read, the coordinator may explicitly record bounded
