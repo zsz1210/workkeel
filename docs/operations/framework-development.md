@@ -43,6 +43,11 @@ records and evidence uncommitted, even here; preserve them in a separate private
 backup. Never push this workspace wholesale to either public or private remotes.
 Backups preserve state separately from the framework's source history.
 
+Task records a gate checks stay in this private workspace, under
+`.ai-org/work-items/`. Do not commit them, and do not copy them into the public
+source. Which records to keep, and when a process narrative is kept separately,
+is in [what to keep](workkeel-daily-work.md#what-to-keep).
+
 `init .` defaults to a `claude` builder and a `codex` reviewer; override with `--builder <family>` and `--reviewer <family>`, as described in the
 [native setup guide](../getting-started/workkeel.md). To use a different reviewed
 policy instead, save it as `.workkeel-private/policy.json` **inside the private
